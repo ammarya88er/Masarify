@@ -20,11 +20,11 @@ function check(name,run,V,key,label,stateExpr,want){
   check('اشتراك جديد: النوع',run,V,'subcycle','تجربة مجانية',"subDraft.cycle",'trial');
   check('اشتراك جديد: هتجدد',run,V,'subren','أيوه',"subDraft.willRenew",true);
   check('اشتراك جديد: العملة',run,V,'subcur2','بالدولار',"subDraft.cur",'USD');
-  check('اشتراك جديد: بعد التجربة',run,V,'subaft','سنوي',"subDraft.afterCycle",'yearly');
+  check('اشتراك جديد: بعد التجربة',run,V,'subaftn','كل سنة',"subDraft.afterCycle",'yearly');
   run("app.subPick('cycle','monthly');app.subPick('owner','me');");
   check('اشتراك جديد: متقسم',run,V,'subsplit','أيوه',"subDraft.split",true);
   run("app.startSubEdit('s1');");
-  check('تعديل اشتراك: الدورة',run,V,'sdcycles1','سنوي',"sDraft.cycle",'yearly');
+  check('تعديل اشتراك: الدورة',run,V,'sdcycles1n','كل سنة',"sDraft.cycle",'yearly');
   check('تعديل اشتراك: العملة',run,V,'sdcurs1','بالدولار',"sDraft.cur",'USD');
   check('تعديل اشتراك: متقسم',run,V,'sdsplits1','أيوه',"sDraft.split",true);
   run("app.go('wallet');wtab='subs';app.startConv('s2');");

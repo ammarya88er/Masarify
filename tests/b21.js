@@ -18,7 +18,8 @@ const {boot,seed,t,done,r2}=require('./harness');
   ]});
   const {run,V}=boot(S);
   const mo=run("Math.round((D.subs.reduce((a,s)=>a+subMonthly(s),0))*100)/100");
-  const exp=r2(103+1236/12+500+0+51.5+61.8+0+100);
+  // «في الشهر» = السنة ÷ 12: العرض متوزع على السنة
+  const exp=r2(103+1236/12+500+0+(3*51.5+9*103)/12+61.8+0+100);
   t('الإجمالي الشهري', mo===exp, mo+' vs '+exp);
   const yr=run("Math.round((D.subs.reduce((a,s)=>a+yearly(s),0))*100)/100");
   const expY=r2(103*12+1236+500*12+0+(3*51.5+9*103)+61.8*12+0+100*12);

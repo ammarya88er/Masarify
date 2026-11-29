@@ -2025,19 +2025,35 @@ function promoStep(s,pay){
   else if(!s.promo.done){s.promo.done=true;pay.promoEnd=true;}
 }
 const subPrice=s=>(s.promo&&Number(s.promo.left)>0)?Number(s.promo.amount)||0:Number(s.amount)||0;
-function promoEndDate(next,cycle,n){
+function promoEndDate(next,cycle,n,ev){
   n=Number(onlyNum(n))||0;if(!n||!next)return '';
-  return dAdd(next,(cycle==='yearly'?12:1)*n);
+  return cycStep({next:next,day:Number(String(next).slice(8,10))},cycle,ev,n);
 }
 function promoFields(o,setFn,pickFn,key){
   return `<label class="f">فيه سعر مخفض لفترة؟</label>
     ${yesNo(key,o.promo,pickFn+"_on")}
     ${o.promo?`<label class="f">السعر المخفض</label>
       <input class="f" type="text" inputmode="decimal" value="${esc(o.promoAmt||'')}" oninput="${setFn}('promoAmt',numFix(this,1))">
-      <label class="f">${o.cycle==='yearly'?'لمدة كام سنة؟':'لمدة كام شهر؟'}</label>
+      <label class="f">${(o.cycle==='monthly'&&cycPer(o.cycle,o.every).n===1)?'لمدة كام شهر؟':'لمدة كام تجديدة؟'}</label>
       <input class="f" type="text" inputmode="numeric" value="${esc(o.promoN||'')}" oninput="numFix(this,0)" onchange="${pickFn}('promoN',this.value)">
-      ${promoEndDate(o.next,o.cycle,o.promoN)?`<div class="hint">السعر العادي هيبدأ من دفعة ${dayLabel(promoEndDate(o.next,o.cycle,o.promoN))}.</div>`:''}`:''}`;
+      ${promoEndDate(o.next,o.cycle,o.promoN,o.every)?`<div class="hint">السعر العادي هيبدأ من دفعة ${dayLabel(promoEndDate(o.next,o.cycle,o.promoN,o.every))}.</div>`:''}`:''}`;
 }
+/* «النوع»: أسبوعي (كل أسبوع · كل أسبوعين · عدد تاني) · شهري (كل شهر · كل 3 شهور · كل 6 شهور · كل سنة · عدد تاني)،
+   و«تجربة مجانية» و«باقة برصيد» في «ضيف اشتراك» بس. dn: أنهي فورمة، pre: 'after' لـ«هيتجدد إزاي؟» بعد التجربة */
+function cycRows(key,d,dn,pre,opt){
+  opt=opt||{};const ck=pre?'afterCycle':'cycle', ek=pre?'afterEvery':'every', ok=pre?'afterOther':'evOther';
+  const c=d[ck]||'monthly', top=c==='yearly'?'monthly':c;
+  const tops=[{id:'weekly',label:'أسبوعي'},{id:'monthly',label:'شهري'}].concat(opt.trial?[{id:'trial',label:'تجربة مجانية'}]:[]).concat(opt.line?[{id:'line',label:'باقة برصيد'}]:[]);
+  let h=pickRow(key,tops,top,`((v)=>app.cycSet('${dn}','${pre||''}','cycle',v))`,1);
+  if(top!=='weekly'&&top!=='monthly')return h;
+  const pre0=top==='weekly'?[1,2]:[1,3,6,12], n=cycPer(c,d[ek]).n, oth=!!d[ok]||pre0.indexOf(n)<0;
+  h+=`<div style="margin-top:8px">${pickRow(key+'n',pre0.map(x=>({id:String(x),label:cycText(top,x)})).concat([{id:'o',label:'عدد تاني'}]),oth?'o':String(n),`((v)=>app.cycSet('${dn}','${pre||''}','every',v))`,1)}</div>`;
+  if(oth)h+=`<label class="f">${top==='weekly'?'كل كام أسبوع؟':'كل كام شهر؟'}</label>
+    <input class="f" type="text" inputmode="numeric" value="${esc(d[ek]||'')}" oninput="app.cycSet('${dn}','${pre||''}','num',numFix(this,0))" onchange="app.cycSet('${dn}','${pre||''}','numDone',this.value)">`;
+  return h;
+}
+/* «عدد تاني» من غير رقم: الحفظ مقفول */
+const cycOk=(d,pre)=>{const ok=pre?'afterOther':'evOther', ek=pre?'afterEvery':'every';return !d[ok]||Number(onlyNum(d[ek]||''))>0;};
 /* ---------- إشعار التسجيل التلقائي ---------- */
 function autoNoteHtml(){
   const L=D.autoNote||[];if(!L.length)return '';
@@ -2627,7 +2643,7 @@ function autoTrials(){
     if(daysTo(s.next)>0)return;
     if(!(Number(s.amount)>0))return;
     s.cycle=s.afterCycle||'monthly';s.account=subAcc(s);s.cat='subs';s.cancelAtEnd=false;
-    s.willRenew=undefined;s.afterCycle=undefined;
+    if(s.afterEvery)s.every=s.afterEvery;s.willRenew=undefined;s.afterCycle=undefined;delete s.afterEvery;
     done.push(s.name);
   });
   if(done.length)save();
@@ -2793,15 +2809,32 @@ const subDay=s=>Number(s.day)||Number(String(s.next||'').slice(8,10))||1;
 const subStep=(s,n)=>{const m=dAdd(String(s.next).slice(0,7)+'-01',n).slice(0,7);return m+'-'+pad(Math.min(subDay(s),dInMonth(m)));};
 /* أول خطوة لاشتراك قديم من غير يوم متسجل: يومه هو يوم الميعاد الحالي */
 const subKeepDay=s=>{if(!Number(s.day)&&s.next)s.day=Number(String(s.next).slice(8,10))||undefined;};
-const subNextOf=s=>{subKeepDay(s);return subStep(s,s.cycle==='yearly'?12:1);};
-const subPrevOf=s=>{subKeepDay(s);return subStep(s,s.cycle==='yearly'?-12:-1);};
+/* الدورة: أسبوعي (كل كام أسبوع) أو شهري (كل كام شهر — «سنوي» = كل 12 شهر). s.every للعدد لو مش 1 */
+const cycPer=(c,ev)=>c==='yearly'?{u:'m',n:12}:{u:c==='weekly'?'w':'m',n:Math.max(1,Math.round(Number(ev)||1))};
+const cycStep=(s,c,ev,k)=>{const p=cycPer(c,ev);return p.u==='w'?dayShift(String(s.next),7*p.n*k):subStep(s,p.n*k);};
+const subNextOf=s=>{subKeepDay(s);return cycStep(s,s.cycle,s.every,1);};
+const subPrevOf=s=>{subKeepDay(s);return cycStep(s,s.cycle,s.every,-1);};
+/* «كل شهر» / «كل 3 شهور» / «كل سنة» / «كل أسبوعين» */
+function cycText(c,ev){const p=cycPer(c,ev),n=p.n;
+  if(p.u==='w')return n===1?'كل أسبوع':n===2?'كل أسبوعين':'كل '+n+' '+(n<=10?'أسابيع':'أسبوع');
+  return n===1?'كل شهر':n===2?'كل شهرين':n===12?'كل سنة':'كل '+n+' '+(n<=10?'شهور':'شهر');}
+/* عدد الدفعات في السنة: الأسبوعي على 52 أسبوع */
+const cycPerYear=(c,ev)=>{const p=cycPer(c,ev);return p.u==='w'?52/p.n:12/p.n;};
+/* اللي بيتسجل: الرقم اللي ليه اختيار جاهز بيتسجل عليه (12 شهر = سنوي، 1 = من غير عدد) */
+function cycNorm(c,ev){
+  if(c==='trial'||c==='line')return {cycle:c};
+  const p=cycPer(c,ev);
+  if(p.u==='w')return {cycle:'weekly',every:p.n>1?p.n:undefined};
+  if(p.n===12)return {cycle:'yearly'};
+  return {cycle:'monthly',every:p.n>1?p.n:undefined};
+}
 /* حساب الاشتراكات الافتراضي: أول كارت مشتريات، وإلا أول حساب */
 function subDefAcc(){
   const l=accountsFor('me').filter(a=>!a.closed&&!isStash(a));
   const c=l.find(a=>a.credit)||l[0];return c?c.id:'';
 }
 const subAcc=s=>(s.account&&(D.accounts||[]).some(a=>a.id===s.account))?s.account:subDefAcc();
-const cycleLabel=s=>s.cycle==='trial'?'تجربة مجانية':s.cycle==='yearly'?'سنوي':'شهري';
+const cycleLabel=s=>s.cycle==='trial'?'تجربة مجانية':cycText(s.cycle,s.every);
 const subCost=s=>s.cur==='USD'?subPrice(s)*D.rate:subPrice(s);
 /* الاشتراك بتاع مين: «me» أنا (من غير قيمة = أنا)، «other» حد تاني بالكامل (s.ownerName)، «office» الدفتر التاني */
 const subOwner=s=>(s&&(s.owner==='other'||s.owner==='office'))?s.owner:'me';
@@ -2835,6 +2868,7 @@ function subLive(s){
   return true;
 }
 const subCyc=s=>s.cycle==='trial'?(s.afterCycle||'monthly'):s.cycle;
+const subEvery=s=>s.cycle==='trial'?s.afterEvery:s.every;
 /* نصيبك من سعر معين */
 function subMineAt(s,price){
   if(subOwner(s)==='office')return 0;
@@ -2859,19 +2893,14 @@ function subFeeAt(s,price){
 /* تدبير اشتراك المكتب على المكتب، فمش من تكلفتك */
 const subPayCost=(s,price)=>(s.cur==='USD'?subMineAt(s,price)*D.rate:subMineAt(s,price))+(subOwner(s)==='office'?0:subFeeAt(s,price));
 const subNowPrice=s=>s.cycle==='trial'?(Number(s.amount)||0):subPrice(s);
-/* المتوسط في الشهر: الشهري بسعره الحالي، والسنوي مقسوم على ١٢ */
-function subMonthly(s){
-  if(!subLive(s))return 0;
-  const c=subPayCost(s,subNowPrice(s));
-  return subCyc(s)==='yearly'?c/12:c;
-}
-/* اللي هيتدفع في الـ١٢ شهر الجايين: شهور العرض بسعره والباقي بالسعر العادي */
+/* المتوسط في الشهر = اللي هيتدفع في السنة ÷ 12 */
+function subMonthly(s){return yearly(s)/12;}
+/* اللي هيتدفع في السنة الجاية: عدد الدفعات في السنة (الأسبوعي على 52 أسبوع)، الدفعات اللي بالسعر المخفض بسعرها والباقي بالعادي */
 function yearly(s){
   if(!subLive(s))return 0;
-  const reg=Number(s.amount)||0;
-  if(subCyc(s)==='yearly')return subPayCost(s,subNowPrice(s));
-  const left=(s.cycle!=='trial'&&s.promo&&Number(s.promo.left)>0)?Math.min(12,Number(s.promo.left)):0;
-  return left*subPayCost(s,Number(s.promo&&s.promo.amount)||0)+(12-left)*subPayCost(s,reg);
+  const reg=Number(s.amount)||0, k=cycPerYear(subCyc(s),subEvery(s));
+  const left=(s.cycle!=='trial'&&s.promo&&Number(s.promo.left)>0)?Math.min(k,Number(s.promo.left)):0;
+  return left*subPayCost(s,Number(s.promo&&s.promo.amount)||0)+(k-left)*subPayCost(s,reg);
 }
 
 /* ==========================================================================
@@ -3916,6 +3945,11 @@ function applyTheme(){
   const cs=document.querySelector('meta[name="color-scheme"]');
   if(cs&&cs.setAttribute)cs.setAttribute('content',light?'light':'dark');
 }
+/* أي رقم عربي بيتحول إنجليزي وانت بتكتب، في كل الخانات (الكلام والأرقام) — قبل ما الخانة نفسها تتعامل مع الكتابة */
+try{document.addEventListener('input',e=>{const el=e.target;
+  if(!el||!(el.tagName==='TEXTAREA'||(el.tagName==='INPUT'&&/^(text|search|tel|)$/.test(el.type||''))))return;
+  const v=String(el.value||'');if(!/[\u0660-\u0669\u06F0-\u06F9]/.test(v))return;
+  const p=el.selectionStart;el.value=toEn(v);try{if(p!==null&&p!==undefined)el.setSelectionRange(p,p);}catch(x){}},true);}catch(e){}
 try{applyTheme();const mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)');
   if(mq&&mq.addEventListener)mq.addEventListener('change',applyTheme);}catch(e){}
 /* ---------- ملخص الشهر ----------
@@ -4193,7 +4227,7 @@ function spendCalc(){
   /* الاشتراكات اللي ميعادها لحد يوم المرتب (ومنها اللي مستني الخصم) */
   (D.subs||[]).forEach(s=>{
     if(subEnded(s)||s.cancelAtEnd||(s.cycle==='trial'&&!s.willRenew))return;
-    const c=JSON.parse(JSON.stringify(s));if(c.cycle==='trial'){c.cycle=c.afterCycle||'monthly';}
+    const c=JSON.parse(JSON.stringify(s));if(c.cycle==='trial'){c.cycle=c.afterCycle||'monthly';c.every=c.afterEvery;}
     let g=0;
     while(c.next&&c.next<=target&&g++<24){
       const price=c.cur==='USD'?r2(subPrice(c)*(D.rate||0)):subPrice(c);
@@ -4228,15 +4262,29 @@ function spendCalc(){
     const debt=Math.max(0,cardDebt(a)-(inX>0?insRemainOn(a.id):insOnAccount(a.id)));
     add(Y,inX?'باقي '+a.name+' بعد الكشف':'اللي عليك '+toName(a.name),Math.max(0,debt-inX),'');
   });
+  /* جايلك لحد المرتب — الحاجات اللي ليها تاريخ ثابت بس (فوايد الشهادات اللي بتنزل في حساب جاهز) — بتتزاد على الرقم */
+  const I=[];
+  (D.certs||[]).forEach(c0=>{if(c0.redeemed||!where(c0.account))return;
+    const c={start:c0.start,day:c0.day,covered:c0.covered,end:c0.end};let g=0;
+    while(g++<24){const d0=certNext(c), d=bankDay(d0);if(d>target||(c.end&&d0>c.end))break;
+      /* اللي ميعاده عدّى ولسه مانزلش بيبان «مستني العائد» في التنبيهات، فمش داخل هنا */
+      if(d>=td)add(I,c0.name+' — عائد',Number(c0.monthly)||0,d);c.covered=monthOf(d0);}});
   const L=peopleLedger();
-  const owe=r2(L.reduce((x,g)=>x+(g.debtTot||0),0)), rec=r2(L.reduce((x,g)=>x+(g.recTot||0),0));
+  const owe=r2(L.reduce((x,g)=>x+(g.debtTot||0),0));
   const R=L.filter(g=>(g.recTot||0)>0.004).map(g=>({label:g.who||'من غير اسم',amt:g.recTot}));
+  /* «ولو رجعلك اللي ليك»: كمان المرتجعات المحجوزة واللي الدفتر التاني عليه ليك — مالهاش ميعاد مضمون */
+  D.txns.filter(t=>t.refWait&&(t.book||'me')==='me'&&Number(t.amount)>0).forEach(t=>R.push({label:'مرتجع محجوز — '+(t.note||accName(t.account)),amt:r2(Number(t.amount))}));
+  if(officeOn()){const o=r2(Math.max(0,-loanBalance())+Math.max(0,ofeeBalance()));if(o>0.004)R.push({label:bookName()+' عليه ليك',amt:o});}
+  const rec=r2(R.reduce((x,i)=>x+i.amt,0));
   /* فلوس عليك لناس: كل واحد باسمه زي «اللي ليك» */
   L.filter(g=>(g.debtTot||0)>0.004).forEach(g=>Y.push({label:'فلوس عليك '+(g.who?toName(g.who):'لحد'),amt:g.debtTot}));
   const sx=r2(X.reduce((x,i)=>x+i.amt,0)), sy=r2(Y.reduce((x,i)=>x+i.amt,0)), sc=r2(C.reduce((x,i)=>x+i.amt,0));
-  const x=r2(liquid-sx), c=r2(x-sc);
+  /* اللي في «بيتخصم» واشتراكات الكارت من غير تاريخ (تدبير مستني، قسط استحق) مستني دلوقتي */
+  X.concat(C).forEach(i=>{if(!i.when)i.now=true;});
+  const si=r2(I.reduce((x,i)=>x+i.amt,0));
+  const x=r2(liquid+si-sx), c=r2(x-sc);
   const y=r2(c-sy);
-  return {target,late,liquid,X,C,Y,R,x,c,y,z:r2(y+rec),rec};
+  return {target,late,liquid,I,X,C,Y,R,x,c,y,z:r2(y+rec),rec};
 }
 /* اللي فاضل من كشف: لو كتبت مبلغه (أو اتقرا من الرسالة) بيتاخد هو، غير كده حسبة البرنامج */
 function stmtLeft(a,key){
@@ -4267,9 +4315,11 @@ function spendHtml(){
   if(!salaryDatesAll().length&&!(D.accounts||[]).some(a=>!a.credit))return '';
   const S=spendCalc(), f=v=>`<span class="n">${fmt(v)}</span>`;
   /* كل قسم بعنوانه ومجموعه؛ اللي ليه ميعاد بالترتيب، وبعده اللي من غير ميعاد */
-  const byDate=L=>L.slice().sort((a,b)=>(a.when?0:1)-(b.when?0:1)||String(a.when||'').localeCompare(String(b.when||'')));
+  /* اللي مالوش تاريخ (زي تدبير مستني أو قسط استحق) مستني دلوقتي: فوق خالص، وبعده الباقي بالتاريخ */
+  const rk=i=>i.now?0:i.when?1:2;
+  const byDate=L=>L.slice().sort((a,b)=>rk(a)-rk(b)||String(a.when||'').localeCompare(String(b.when||'')));
   const hd=(t,L,c)=>`<div class="sph" style="display:flex;justify-content:space-between;gap:10px${c?';color:'+c:''}"><span>${t}</span><span class="n">${fmt(Math.round(L.reduce((x,i)=>x+i.amt,0)*100)/100)}</span></div>`;
-  const lst=(L)=>L.map(i=>`<div class="arow"><span class="nm">${esc(i.label)}${i.when?`<span style="display:block;font-size:11px;color:var(--muted);margin-top:3px">${dLabel(i.when)}</span>`:''}</span><span class="vl n">${fmt(i.amt)}</span></div>`).join('');
+  const lst=(L)=>L.map(i=>`<div class="arow"><span class="nm">${esc(i.label)}${(i.now||i.when)?`<span style="display:block;font-size:11px;color:var(--muted);margin-top:3px">${i.now?'دلوقتي':dLabel(i.when)}</span>`:''}</span><span class="vl n">${fmt(i.amt)}</span></div>`).join('');
   return `<div class="sec" style="margin-top:24px">
     <div class="panel" style="padding:14px 16px;cursor:pointer" onclick="app.spendToggle()">
       <div style="font-size:12px;color:var(--muted)">تقدر تصرف لحد ${S.late?'ما المرتب ينزل':'المرتب ('+dLabel(S.target)+')'}</div>
@@ -4283,6 +4333,7 @@ function spendHtml(){
     </div>
     ${spendOpen?`<div class="panel" style="margin-top:10px">
       <div class="arow"><span class="nm">فلوسك الجاهزة (كاش وبنك ومحافظ)</span><span class="vl n">${fmt(S.liquid)}</span></div>
+      ${S.I.length?hd('جايلك لحد المرتب',S.I,'var(--mint)')+S.I.slice().sort((a,b)=>a.when<b.when?-1:1).map(i=>`<div class="arow"><span class="nm">${esc(i.label)}<span style="display:block;font-size:11px;color:var(--muted);margin-top:3px">${dLabel(i.when)}</span></span><span class="vl n" style="color:var(--mint)">${fmt(i.amt)}</span></div>`).join(''):''}
       ${S.X.length?hd('بيتخصم لحد المرتب',S.X)+lst(byDate(S.X)):''}
       ${(S.C.length||S.Y.length)?hd('باقي اللي عليك',S.C.concat(S.Y))+lst(byDate(S.C.concat(S.Y))):''}
       ${hd('اللي ليك',S.R,'var(--mint)')}
@@ -5034,9 +5085,9 @@ function subOk(){
   if(!subDraft.name.trim()||!subDraft.next)return false;
   /* أسئلة «أيوه ولا لأ» بتبدأ فاضية ولازم تتجاوب */
   if(!subOwnerOk(subDraft))return false;
-  if(subDraft.cycle==='trial'){if(subDraft.willRenew===undefined)return false;return subDraft.willRenew?Number(onlyNum(subDraft.amount))>0:true;}
+  if(subDraft.cycle==='trial'){if(subDraft.willRenew===undefined)return false;return subDraft.willRenew?Number(onlyNum(subDraft.amount))>0&&cycOk(subDraft,1):true;}
   if(subDraft.promo===undefined||((subDraft.owner||'me')==='me'&&subDraft.split===undefined))return false;
-  return Number(onlyNum(subDraft.amount))>0;}
+  return Number(onlyNum(subDraft.amount))>0&&cycOk(subDraft);}
 /* «الاشتراك ده بتاع مين؟»: لازم تختار، وحد تاني محتاج اسم، والمكتب محتاج تصنيف */
 const subOwnerOk=d=>d.owner==='me'||(d.owner==='other'&&!!String(d.ownerName||'').trim())||(d.owner==='office'&&!!d.ocat);
 function subOwnerFields(d,pick,set,key){
@@ -6849,7 +6900,7 @@ function subStoppedCard(s){
       <label class="f">المبلغ ${cur}</label>
       <input class="f" type="text" inputmode="decimal" value="${esc(resDraft.amount)}" oninput="app.resSet('amount',numFix(this,1))">
       <label class="f">الدورة</label>
-      ${pickRow('rescyc'+s.id,[{id:'monthly',label:'شهري'},{id:'yearly',label:'سنوي'}],resDraft.cycle,"((v)=>app.resSet('cycle',v,1))",1)}
+      ${cycRows('rescyc'+s.id,resDraft,'res','')}
       ${resDraft.next===today()?'<div class="hint">الميعاد النهارده: هيبقى «مستني الخصم» لحد ما تدوس «اتخصم».</div>':''}
       <button class="btn" id="ressave" ${resOk()?'':'disabled'} onclick="app.resDo('${s.id}')">رجّع التجديد</button>
       <button class="btn ghost" onclick="app.resCancel()">إلغاء</button>
@@ -6860,7 +6911,7 @@ function subStoppedCard(s){
       <span>فلوس ليك${d.who?' عند '+esc(d.who):' عند الناس'} · دفعة ${dLabel(d.date)}</span><span class="n" style="color:var(--mint);font-weight:600">${fmt(d.amount)}</span></div>`).join('')}
   </div>`;
 }
-const resOk=()=>!!resDraft.next&&resDraft.next>=today()&&Number(onlyNum(resDraft.amount))>0;
+const resOk=()=>!!resDraft.next&&resDraft.next>=today()&&Number(onlyNum(resDraft.amount))>0&&cycOk(resDraft);
 function wSubs(){
   const list=(D.subs||[]).slice().sort((a,b)=>{
     const as=subStopped(a)?1:0, bs=subStopped(b)?1:0;
@@ -6893,7 +6944,7 @@ function wSubs(){
       ${subDraft.cycle==='line'?'':subOwnerFields(subDraft,'app.subPick','app.subSet','subown')}
 
       <label class="f">النوع</label>
-      ${pickRow('subcycle',[{id:'monthly',label:'شهري'},{id:'yearly',label:'سنوي'},{id:'trial',label:'تجربة مجانية'},{id:'line',label:'باقة برصيد'}],subDraft.cycle,"((v)=>app.subPick('cycle',v))",1)}
+      ${cycRows('subcycle',subDraft,'sub','',{trial:1,line:1})}
 
       ${subDraft.cycle==='line'?lineAddHtml():`
       ${subDraft.cycle!=='trial'?`
@@ -6931,15 +6982,16 @@ function wSubs(){
           <input class="f" type="text" inputmode="decimal" value="${esc(subDraft.amount)}" oninput="app.subSet('amount',numFix(this,1))">
           <div style="margin-top:8px">${pickRow('subcur2',[{id:'EGP',label:'بالجنيه'},{id:'USD',label:'بالدولار'}],subDraft.cur,"((v)=>app.subPick('cur',v))",1)}</div>
           <label class="f">هيتجدد إزاي؟</label>
-          ${pickRow('subaft',[{id:'monthly',label:'شهري'},{id:'yearly',label:'سنوي'}],subDraft.afterCycle,"((v)=>app.subPick('afterCycle',v))",1)}`:''}
+          ${cycRows('subaft',subDraft,'sub','after')}`:''}
       `:''}
 
       ${(!ok&&subDraft.name.trim()&&(subDraft.owner===undefined||(subDraft.cycle==='trial'?subDraft.willRenew===undefined:(subDraft.promo===undefined||(subDraft.owner==='me'&&subDraft.split===undefined)))))?'<div class="hint" style="text-align:center;margin:14px 0 -6px">جاوب على كل الأسئلة الأول</div>':''}
       <button class="btn" id="subsave" ${ok?'':'disabled'} onclick="app.addSub()">احفظ</button>
       <button class="btn ghost" onclick="app.subCancel()">إلغاء</button>`}
     `:''}
-    ${(D.lines||[]).length?`<div class="sec-h"><h3 style="font-size:14px">باقات بالرصيد</h3></div>${D.lines.map(lineCard).join('')}<div style="height:10px"></div>`:''}
+    ${(D.lines||[]).length?`<div class="sec-h"><h3 style="font-size:14px">باقات بالرصيد</h3></div>${D.lines.slice().sort((a,b)=>a.next<b.next?-1:a.next>b.next?1:0).map(lineCard).join('')}<div style="height:10px"></div>`:''}
 
+    ${(list.length&&(D.lines||[]).length)?'<div class="sec-h"><h3 style="font-size:14px">اشتراكات</h3></div>':''}
     ${list.length?list.map(s=>{
       if(subStopped(s))return subStoppedCard(s);
       const trial=s.cycle==='trial';
@@ -6963,7 +7015,7 @@ function wSubs(){
         ${!trial&&subLastPay(s)&&subLastPay(s).feePending?`<div class="hint">مصاريف التدبير تقديرية <span class="n">${ARRRATE}%</span> لحد ما تأكدها من «محتاج انتباهك».</div>`:''}
         ${!trial&&!subEnded(s)&&subArrAsk(s)&&s.arr===undefined?'<div style="font-size:11.5px;color:var(--muted);margin-top:6px">التدبير هيتحدد من أول دفعة</div>':''}
         ${trial?`<div style="font-size:11.5px;color:var(--muted);margin-top:6px">بعد التجربة: ${s.willRenew
-          ?((s.afterCycle==='yearly'?'سنوي':'شهري')+' · '+money(s.amount,s.cur))
+          ?(cycText(s.afterCycle||'monthly',s.afterEvery)+' · '+money(s.amount,s.cur))
           :'هلغيها'}</div>`:''}
         <div class="chips" style="margin-top:12px">
           ${trial?`${s.willRenew?`<button class="chip sm${daysTo(s.next)<=0?' on':''}" onclick="app.convertNow('${s.id}')">حوّلها لاشتراك</button>`:''}
@@ -7017,7 +7069,7 @@ function wSubs(){
       ${sDraft.arr===undefined?'<div class="hint">لو مش عارف سيبها، وهتتحدد من أول دفعة لما تظبّط التنبيه.</div>':''}`:''}
 
           <label class="f">الدورة</label>
-          ${pickRow('sdcycle'+s.id,[{id:'monthly',label:'شهري'},{id:'yearly',label:'سنوي'}],sDraft.cycle,"((v)=>app.sdPick('cycle',v))",1)}
+          ${cycRows('sdcycle'+s.id,sDraft,'sd','')}
 
           <label class="f">الخصم الجاي</label>
           <input class="f" type="date" value="${sDraft.next}" onchange="app.sdPick('next',this.value)">
@@ -7037,7 +7089,7 @@ function wSubs(){
             <button class="btn ghost" style="margin-top:0" onclick="app.sdPersonAdd()">ضيف شخص</button>
             <div class="hint">نصيبك هيطلع <span class="n" id="sdshare">${fmt(Math.max(0,(Number(onlyNum(sDraft.amount))||0)-sDraft.people.reduce((a,p)=>a+(Number(onlyNum(p.amount))||0),0)))}</span> ${sDraft.cur==='USD'?'دولار':'جنيه'}.</div>`:''}
 
-          <button class="btn" onclick="app.saveSubEdit('${s.id}')">احفظ التعديل</button>
+          <button class="btn" id="sdsave" ${cycOk(sDraft)?'':'disabled'} onclick="app.saveSubEdit('${s.id}')">احفظ التعديل</button>
           <button class="btn ghost" onclick="app.cancelSubEdit()">إلغاء</button>
         </div>`:''}
         ${paySubFor===s.id?`<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px">
@@ -7072,7 +7124,7 @@ function wSubs(){
             <input class="f" id="convamt" type="text" inputmode="decimal" value="${esc(subDraft.amount)}" oninput="app.subSet('amount',numFix(this,1))">
             <div style="margin-top:8px">${pickRow('subcur3',[{id:'EGP',label:'بالجنيه'},{id:'USD',label:'بالدولار'}],subDraft.cur,"((v)=>app.subPick('cur',v))",1)}</div>
             <label class="f">هيتجدد إزاي؟</label>
-            ${pickRow('subaft2',[{id:'monthly',label:'شهري'},{id:'yearly',label:'سنوي'}],subDraft.afterCycle,"((v)=>app.subPick('afterCycle',v))",1)}`:''}
+            ${cycRows('subaft2',subDraft,'sub','after')}`:''}
           <label class="f">التجربة بتنتهي إمتى؟</label>
           <input class="f" type="date" value="${subDraft.next||s.next}" onchange="app.subPick('next',this.value)">
           <button class="btn" onclick="app.savePlan('${s.id}')">احفظ الخطة</button>
@@ -10690,6 +10742,20 @@ const app=new Proxy({
   personAdd(){subDraft.people.push({name:'',amount:''});render();},
   personDel(i){subDraft.people.splice(i,1);if(!subDraft.people.length)subDraft.people.push({name:'',amount:''});render();},
   subPick(k,v){subDraft[k]=v;if(k==='owner'&&v==='office'&&!subDraft.ocat)subDraft.ocat=ocatSuggest('اشتراك '+String(subDraft.name||'').trim());render();},
+  /* «النوع» و«كل قد إيه» (cycRows) */
+  cycSet(dn,pre,k,v){const d=dn==='sd'?sDraft:dn==='res'?resDraft:subDraft;
+    const ck=pre?'afterCycle':'cycle', ek=pre?'afterEvery':'every', ok=pre?'afterOther':'evOther';
+    const top=(d[ck]==='yearly'?'monthly':d[ck])||'monthly';
+    if(k==='cycle'){d[ck]=v;d[ek]='';d[ok]=false;}
+    else if(k==='every'){if(v==='o'){d[ok]=true;d[ek]='';d[ck]=top;}
+      else{d[ok]=false;const n=cycNorm(top,v);d[ck]=n.cycle;d[ek]=n.every?String(n.every):'';}}
+    else if(k==='num'){d[ok]=true;d[ck]=top;d[ek]=v;
+      setDisabled(dn==='res'?'ressave':dn==='sd'?'sdsave':'subsave',dn==='res'?resOk():dn==='sd'?cycOk(sDraft):subOk());return;}
+    else if(k==='numDone'){/* رقم ليه اختيار جاهز بيتسجل عليه */
+      const n=Number(onlyNum(v))||0, P=top==='weekly'?[1,2]:[1,3,6,12];
+      if(n>0&&P.indexOf(n)>-1){d[ok]=false;const x=cycNorm(top,n);d[ck]=x.cycle;d[ek]=x.every?String(x.every):'';}
+      else return;}
+    render();},
   subPick_on(v){subDraft.promo=!!v;render();},
   sdPick_on(v){sDraft.promo=!!v;render();},
   subSetAt(v){subDraft.at=v;},
@@ -10698,7 +10764,7 @@ const app=new Proxy({
     if(!subOk())return;
     D.subs.push({id:uid(),name:subDraft.name.trim(),
       amount:(subDraft.cycle==='trial'&&!subDraft.willRenew)?0:Number(onlyNum(subDraft.amount))||0,
-      cur:subDraft.cur,cycle:subDraft.cycle,next:subDraft.next,
+      cur:subDraft.cur,cycle:cycNorm(subDraft.cycle,subDraft.every).cycle,every:cycNorm(subDraft.cycle,subDraft.every).every,next:subDraft.next,
       account:subDraft.account||subDefAcc(),day:Number(String(subDraft.next||'').slice(8,10))||undefined,cat:'subs',cancelAtEnd:false,payments:[],dues:[],at:subDraft.at||'',
       owner:subDraft.owner==='me'?undefined:subDraft.owner,
       ownerName:subDraft.owner==='other'?String(subDraft.ownerName||'').trim():undefined,
@@ -10711,8 +10777,9 @@ const app=new Proxy({
         ?{amount:Number(onlyNum(subDraft.promoAmt)),left:Number(onlyNum(subDraft.promoN))}:undefined,
       willRenew:subDraft.cycle==='trial'?!!subDraft.willRenew:undefined,
       arr:(subDraft.cur!=='USD'&&subDraft.cycle!=='trial'&&typeof subDraft.arr==='boolean')?subDraft.arr:undefined,
-      afterCycle:subDraft.cycle==='trial'?subDraft.afterCycle:undefined});
-    subDraft={name:'',amount:'',cur:'EGP',cycle:'monthly',next:today(),account:'',cat:'subs',willRenew:undefined,afterCycle:'monthly',at:'',promo:undefined,split:undefined,owner:undefined,ownerName:'',ocat:'',people:[{name:'',amount:''}]};
+      afterCycle:subDraft.cycle==='trial'?cycNorm(subDraft.afterCycle||'monthly',subDraft.afterEvery).cycle:undefined,
+      afterEvery:subDraft.cycle==='trial'?cycNorm(subDraft.afterCycle||'monthly',subDraft.afterEvery).every:undefined});
+    subDraft=subNew();
     showSub=false;save();render();
   },
   setPaySubBal(v){paySubBal=v;},
@@ -10737,7 +10804,7 @@ const app=new Proxy({
     if(editSub===id){editSub=null;render();return;}
     const s=D.subs.find(x=>x.id===id);if(!s)return;
     const ppl=(s.people&&s.people.length)?s.people.map(p=>({name:p.name,amount:String(p.amount)})):[{name:'',amount:''}];
-    sDraft={name:s.name,amount:String(s.amount||''),cur:s.cur||'EGP',cycle:s.cycle==='yearly'?'yearly':'monthly',
+    sDraft={name:s.name,amount:String(s.amount||''),cur:s.cur||'EGP',cycle:s.cycle,every:s.every?String(s.every):'',evOther:false,
       next:s.next,at:s.at||'',split:!!(s.people&&s.people.length),people:ppl,
       promo:!!(s.promo&&Number(s.promo.left)>0),promoAmt:s.promo?String(s.promo.amount):'',promoN:s.promo?String(s.promo.left):'',
       arr:s.arr,account:s.account,owner:subOwner(s),ownerName:s.ownerName||'',ocat:s.ocat||''};
@@ -10859,7 +10926,8 @@ const app=new Proxy({
     const amt=Number(onlyNum(sDraft.amount))||0;
     if(amt>0)s.amount=amt;
     if(sDraft.next&&sDraft.next!==s.next){s.next=sDraft.next;s.day=Number(s.next.slice(8,10))||undefined;}
-    s.cur=sDraft.cur;s.cycle=sDraft.cycle;
+    if(!cycOk(sDraft))return;
+    s.cur=sDraft.cur;{const n=cycNorm(sDraft.cycle,sDraft.every);s.cycle=n.cycle;if(n.every)s.every=n.every;else delete s.every;}
     if(sDraft.account&&(D.accounts||[]).some(a=>a.id===sDraft.account))s.account=sDraft.account;
     /* التعديل من غير تغيير مايغيرش حاجة: نصيبك والعرض اللي خلص بيفضلوا زي ما هما */
     if(sDraft.split){
@@ -11044,14 +11112,14 @@ const app=new Proxy({
   lineCfg(k,v){const n=Number(onlyNum(v));if(!(n>0))return;D[k]=n;save();},
   /* «رجّع التجديد»: الميعاد بيبدأ بالنهارده (تغيّره لو مش هو)، والمبلغ والدورة زي ما كانوا لحد ما تغيّرهم */
   resOpen(id){const s=D.subs.find(x=>x.id===id);if(!s)return;
-    resFor=id;resDraft={next:today(),amount:String(Number(s.amount)||''),cycle:s.cycle==='yearly'?'yearly':'monthly'};confirmKey='';render();},
+    resFor=id;resDraft={next:today(),amount:String(Number(s.amount)||''),cycle:s.cycle,every:s.every?String(s.every):'',evOther:false};confirmKey='';render();},
   resSet(k,v,re){resDraft[k]=v;if(re)render();else setDisabled('ressave',resOk());},
   resCancel(){resFor=null;render();},
   resDo(id){const s=D.subs.find(x=>x.id===id);if(!s||!resOk())return;
     const amt=Number(onlyNum(resDraft.amount))||0;
     s.cancelAtEnd=false;delete s.held;
     if(Math.abs(amt-(Number(s.amount)||0))>0.004){s.amount=amt;delete s.promo;}
-    s.cycle=resDraft.cycle;s.next=resDraft.next;s.day=Number(s.next.slice(8,10))||undefined;
+    {const n=cycNorm(resDraft.cycle,resDraft.every);s.cycle=n.cycle;if(n.every)s.every=n.every;else delete s.every;}s.next=resDraft.next;s.day=Number(s.next.slice(8,10))||undefined;
     resFor=null;save();render();app.toast('رجع التجديد');},
   skipSub(id){
     const s=D.subs.find(x=>x.id===id);if(!s)return;
@@ -11062,20 +11130,21 @@ const app=new Proxy({
     const s=D.subs.find(x=>x.id===id);if(!s)return;
     convFor=id;
     subDraft.cur=s.cur||'EGP';subDraft.amount=s.amount?String(s.amount):'';
-    subDraft.willRenew=s.willRenew!==false;subDraft.afterCycle=s.afterCycle||'monthly';subDraft.next=s.next;
+    subDraft.willRenew=s.willRenew!==false;subDraft.afterCycle=s.afterCycle||'monthly';subDraft.afterEvery=s.afterEvery?String(s.afterEvery):'';subDraft.afterOther=false;subDraft.next=s.next;
     render();
   },
   savePlan(id){
     const s=D.subs.find(x=>x.id===id);if(!s)return;
     s.willRenew=!!subDraft.willRenew;
     if(subDraft.next&&subDraft.next!==s.next){s.next=subDraft.next;s.day=Number(s.next.slice(8,10))||undefined;}
-    if(s.willRenew){s.amount=Number(onlyNum(subDraft.amount))||0;s.cur=subDraft.cur;s.afterCycle=subDraft.afterCycle;}
+    if(s.willRenew){if(!cycOk(subDraft,1))return;s.amount=Number(onlyNum(subDraft.amount))||0;s.cur=subDraft.cur;
+      const n=cycNorm(subDraft.afterCycle||'monthly',subDraft.afterEvery);s.afterCycle=n.cycle;if(n.every)s.afterEvery=n.every;else delete s.afterEvery;}
     convFor=null;save();render();
   },
   convertNow(id){
     const s=D.subs.find(x=>x.id===id);if(!s)return;
     s.cycle=s.afterCycle||'monthly';s.account=subAcc(s);s.cat='subs';s.cancelAtEnd=false;
-    s.willRenew=undefined;s.afterCycle=undefined;
+    if(s.afterEvery)s.every=s.afterEvery;s.willRenew=undefined;s.afterCycle=undefined;delete s.afterEvery;
     convFor=null;save();render();
   },
   cancelConv(){convFor=null;render();},
