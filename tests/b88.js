@@ -64,10 +64,10 @@ const mk=o=>boot(seed(Object.assign({accounts:ACC},o||{})),NOW);
   t('من الكاش: مابتتملاش', run("draft.feeAmt")==='');
   run("app.xfeeSet('min','1');");t('من الإعدادات', run("xferFeeFor(100)")===1);
 }
-{ // زرار الدرجة
+{ // «أقلله أو أبطّله؟» في التسجيل: بيظهر لما تكتب اسم في الملاحظة
   const {run,V}=mk();run("app.go('add');app.setKind('expense');app.setCat('eatout');");
-  t('من غير درجات: مفيش «حدد درجة»', V().indexOf('حدد درجة')<0);
-  run("app.lvSetCat('snacks','harm');app.setCat('eatout');");t('بعد أول درجة: بيظهر', V().indexOf('حدد درجة')>-1);
+  t('من غير اسم: مفيش الزرار', V().indexOf('أقلله أو أبطّله؟')<0);
+  run("app.dset('note','مونستر');app.setCat('eatout');");t('مع اسم: بيظهر', V().indexOf('أقلله أو أبطّله؟')>-1);
 }
 t('الكود القديم اتشال', !/function (chargeSub|autoCharge|chargedAlready|beforeChargeTime)\(/.test(require('fs').readFileSync(__dirname+'/s0.js','utf8')));
 done();

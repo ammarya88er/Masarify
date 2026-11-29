@@ -3,7 +3,7 @@ const {boot,seed,t,done}=require('./harness');
 const tick=()=>new Promise(r=>setImmediate(r));
 (async()=>{
   { // الذكاء الاصطناعي بيرجّع الخصم لوحده — وأي «خصم» بالسالب بيتنقل للسطر
-    const mk=json=>{const x=boot(seed());x.run("localStorage.setItem(AKEY,'sk-ant-1');shrink=async()=>'b64';fetch=async()=>({status:200,json:async()=>({stop_reason:'end_turn',content:[{type:'text',text:"+JSON.stringify(json)+"}]})});");return x;};
+    const mk=json=>{const x=boot(seed());x.run("localStorage.setItem(AKEY,'sk-ant-1');shrinkAll=async()=>['b64'];shrinkKeep=async()=>'k';fetch=async()=>({status:200,json:async()=>({stop_reason:'end_turn',content:[{type:'text',text:"+JSON.stringify(json)+"}]})});");return x;};
     let x=mk('{"merchant":"Carrefour","items":[{"name":"عصير","qty":1,"amount":74.99,"cat":"drinks"},{"name":"أرز","qty":1,"amount":104.99,"cat":"grocery"}],"discount":11}');
     x.run("app.go('scan');app.pickFile({files:[{}],value:''})");for(let i=0;i<10;i++)await tick();
     t('الخصم في سطره ومش صنف', x.run("scan.disc")==='11'&&x.run("scan.items.length")===2);

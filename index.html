@@ -453,6 +453,7 @@ body.hasundo #app{padding-bottom:calc(150px + (env(safe-area-inset-bottom) * 0.3
 <div id="undopill"></div>
 <input type="file" id="picker2" accept="image/*" style="display:none" onchange="app.pickFile(this)">
 <input type="file" id="picker3" accept="image/*" style="display:none" onchange="app.pickFile(this,this.dataset.for)">
+<input type="file" id="picker4" accept="image/*" style="display:none" onchange="app.addPhoto(this)">
 
 <script>
 /* ==========================================================================
@@ -985,6 +986,9 @@ function normalizeData(){
   D.installments.forEach(i=>{if(i.mode!=='bank'&&!i.when)i.when='salary';});
   /* باقات الرصيد: النسبة بقت «% من اللي بتدفعه» (أول رقم 70)، و«فكّرني قبلها» اتشال */
   if(D.lineRate!==undefined)delete D.lineRate;
+  /* الدرجات القديمة (على التصنيفات، ومضر/مش مفيد/رفاهية) اتبدلت بـ«أقلله» و«أبطّله» على الأصناف */
+  if(D.cutCat!==undefined)delete D.cutCat;if(D.cutLv!==undefined)delete D.cutLv;
+  if(D.cutItem)Object.keys(D.cutItem).forEach(k=>{if(['less','quit','none'].indexOf(D.cutItem[k])<0)delete D.cutItem[k];});
   (D.lines||[]).forEach(l=>{delete l.snooze;});
   if(!D._insCat1){
     const tgt=D.cats.some(c=>c.id==='devices')?'devices':'other', payOf={};
@@ -993,7 +997,6 @@ function normalizeData(){
     D.txns.forEach(t=>{if(t.cat==='installment')t.cat=payOf[t.id]||tgt;
       (t.items||[]).forEach(it=>{if(it.cat==='installment')it.cat=tgt;});});
     (D.subs||[]).forEach(x=>{if(x.cat==='installment')x.cat=tgt;});
-    if(D.cutCat&&D.cutCat.installment!==undefined){if(D.cutCat[tgt]===undefined)D.cutCat[tgt]=D.cutCat.installment;delete D.cutCat.installment;}
     D.cats=D.cats.filter(c=>c.id!=='installment');
     D._insCat1=1;
   }
@@ -2916,11 +2919,12 @@ async function ghApi(path,opts){
     const r=await fetch('https://api.github.com'+path,{method:opts.method||'GET',headers:headers,cache:'no-store',
       body:opts.body?JSON.stringify(opts.body):undefined,signal:ctl?ctl.signal:undefined});
     if(!r.ok){const err=new Error('gh:'+r.status);err.status=r.status;throw err;}
+    if(r.status===204)return null;
     return await r.json();
   }finally{if(to)clearTimeout(to);}
 }
 async function ghFindGist(){
-  for(let page=1;page<=3;page++){
+  for(let page=1;page<=10;page++){
     const list=await ghApi('/gists?per_page=100&page='+page);
     const hit=list.find(g=>g.description===GIST_DESC);
     if(hit)return hit.id;
@@ -3084,6 +3088,72 @@ function scheduleGhPush(){
   clearTimeout(ghPushTimer);
   ghPushTimer=setTimeout(()=>ghSync(),2500);
 }
+/* --------------------------------------------------------------------------
+   صور الفواتير: كل فاتورة صورها في gist سري لوحده على حساب GitHub بتاع المزامنة (مش على الموبايل،
+   ومش جوه نسخة البيانات عشان المزامنة تفضل سريعة). D.rcImgs فيه رقم الـgist بس، وبعد 3 شهور بتتمسح لوحدها.
+   الصورة بتستنى هنا (IMGQ) لحد ما تترفع بس.
+   -------------------------------------------------------------------------- */
+const IMGQ='masareef:imgq', RC_DAYS=91, RC_DESC='مصاريفي — صورة فاتورة';
+function imgQ(){try{return JSON.parse(localStorage.getItem(IMGQ)||'{}')||{};}catch(e){return {};}}
+function imgQset(q){try{localStorage.setItem(IMGQ,JSON.stringify(q));}catch(e){}}
+function rcImgOf(t){const R=D.rcImgs||[];return t?R.find(e=>e.t===t.id||(t.op&&e.op&&e.op===t.op))||null:null;}
+function rcImgAdd(txnId,imgs){
+  if(!imgs||!imgs.length)return false;
+  if(!ghToken||!ghGist)return false;
+  if(!D.rcImgs)D.rcImgs=[];
+  const e={id:uid(),t:txnId,until:dayShift(today(),RC_DAYS),n:imgs.length};D.rcImgs.push(e);
+  const q=imgQ();q[e.id]=imgs;imgQset(q);
+  setTimeout(()=>{imgUpload().catch(()=>{});},0);
+  return true;
+}
+let imgBusy=false;
+async function imgUpload(){
+  if(!ghToken||imgBusy)return;imgBusy=true;
+  try{const q=imgQ();let ch=false;
+    for(const id of Object.keys(q)){
+      const e=(D.rcImgs||[]).find(x=>x.id===id);if(!e){delete q[id];ch=true;continue;}
+      const files={};q[id].forEach((b,k)=>{files['receipt-'+(k+1)+'.txt']={content:b};});
+      const g=await ghApi('/gists',{method:'POST',body:{description:RC_DESC,public:false,files}});
+      e.g=g.id;delete q[id];imgQset(q);save();ch=true;}
+    if(ch)bgRender();
+  }finally{imgBusy=false;}
+}
+/* بعد 3 شهور (أو لو الفاتورة اتمسحت من أسبوع) الصور بتتمسح من GitHub */
+async function imgSweep(){
+  if(!ghToken)return;const td=today(), R=D.rcImgs||[];let ch=false;
+  for(const e of R.slice()){
+    const t=D.txns.find(x=>x.id===e.t)||(e.op&&D.txns.find(x=>x.op===e.op));
+    if(t){if(t.op&&e.op!==t.op){e.op=t.op;ch=true;}if(e.gone){delete e.gone;ch=true;}}
+    else if(!e.gone){e.gone=td;ch=true;}
+    if(!(e.until<td||(e.gone&&-daysTo(e.gone)>=7)))continue;
+    if(e.g){try{await ghApi('/gists/'+e.g,{method:'DELETE'});}catch(err){if(err.status!==404)continue;}}
+    const q=imgQ();if(q[e.id]){delete q[e.id];imgQset(q);}
+    D.rcImgs=D.rcImgs.filter(x=>x.id!==e.id);ch=true;}
+  if(ch)save();
+}
+let imgView=null;
+async function imgOpen(txnId){
+  const t=D.txns.find(x=>x.id===txnId), e=rcImgOf(t);if(!e)return;
+  const q=imgQ();
+  if(q[e.id]){imgView={imgs:q[e.id]};render();return;}
+  if(!e.g){imgView={err:'الصورة لسه ماترفعتش — اتأكد إن فيه نت.'};render();return;}
+  imgView={loading:true};render();
+  try{const g=await ghApi('/gists/'+e.g);
+    const fs=Object.keys(g.files||{}).sort().map(k=>g.files[k]);
+    const imgs=[];for(const f of fs){let c=f.content||'';
+      if(f.truncated&&f.raw_url){const r=await fetch(f.raw_url,{cache:'no-store'});c=await r.text();}imgs.push(c);}
+    imgView={imgs};}
+  catch(err){imgView={err:err&&err.status===404?'الصورة اتمسحت.':ghErrMsg(err)};}
+  render();
+}
+function imgViewHtml(){
+  if(!imgView)return '';
+  return `<div style="position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.88);overflow:auto;padding:16px 12px 90px" onclick="app.imgClose()">
+    <div style="display:flex;justify-content:space-between;align-items:center;color:#fff;margin-bottom:12px"><b>صورة الفاتورة</b><button class="chip sm" onclick="app.imgClose()">اقفل</button></div>
+    ${imgView.loading?'<div class="spin" style="margin:60px auto"></div>':imgView.err?`<div style="color:#fff;text-align:center;margin-top:60px">${esc(imgView.err)}</div>`
+      :imgView.imgs.map(b=>`<img alt="" src="data:image/jpeg;base64,${b}" style="width:100%;border-radius:10px;margin-bottom:10px;display:block">`).join('')}
+  </div>`;
+}
 function ghSync(opt){
   if(!ghToken||!ghGist)return Promise.resolve();
   if(ghBusyP){ghAgain=true;return ghBusyP;}
@@ -3133,6 +3203,7 @@ async function ghSyncOnce(opt){
       D.ghLastSync=new Date().toISOString();
       try{localStorage.setItem(SKEY,JSON.stringify(D));}catch(e){}
       ghState.msg='';ghState.failSaid='';
+      try{await imgUpload();await imgSweep();}catch(e){}
       break;
     }
   }catch(err){ghState.msg=ghErrMsg(err);
@@ -3185,11 +3256,6 @@ function scanMatch(items,date,disc){
 function scanNeedsLine(t){
   return `خصم ${money(t.amount,'EGP')}${t.account?' من '+esc(accName(t.account)):''} · ${dLabel(t.date)}${t.place?' · '+esc(t.place):''}`;
 }
-function scanKnownNames(){
-  const seen={},out=[];
-  D.txns.forEach(t=>(t.items||[]).forEach(i=>{const n=String(i.name||'').trim(),k=normTxt(n);if(n&&!seen[k]&&n!=='خصم'&&n!=='رسوم خدمة'){seen[k]=1;out.push(n);}}));
-  return out.slice(0,200);
-}
 /* التاريخ اللي في الفاتورة ممكن يبقى يوم/شهر أو شهر/يوم أو السنة الأول —
    بنجرب كل الترتيبات وناخد اللي في آخر ٧ أيام. */
 function scanDateRead(raw){
@@ -3213,38 +3279,73 @@ function scanDateRead(raw){
   if(wk.length)return {date:wk[0],sure:wk.length===1};
   return {date:cand[0],sure:false};
 }
-function promptText(){
-  return 'دي صورة فاتورة أو إيصال شراء. اقرأ كل الأصناف المكتوبة فيها بدقة.\n\n'+
+function promptText(prev){
+  return (prev&&prev.length
+    ?'دي صور تانية لنفس الفاتورة (جزء كان ناقص). الأصناف دي اتقرت قبل كده من الصور اللي فاتت:\n'+prev.join('\n')+'\nرجّع بس الأصناف اللي في الصور دي ومش في القايمة دي (الجزء المتكرر بين الصور مايتكتبش تاني).\n\n'
+    :'دي صورة فاتورة أو إيصال شراء (ولو أكتر من صورة يبقوا أجزاء ورا بعض من نفس الفاتورة وفيه جزء متكرر بين كل صورة واللي بعدها: كل صنف يتكتب مرة واحدة بس). اقرأ كل الأصناف المكتوبة فيها بدقة.\n\n')+
   'التصنيفات المسموحة (استخدم الـ id بالظبط):\n'+
   D.cats.map(c=>c.id+' = '+c.label).join('\n')+'\n\n'+
   'قواعد:\n- كل صنف سطر لوحده بإجمالي سعره (الكمية × سعر الوحدة).\n'+
-  '- اكتب اسم الصنف بالترتيب ده بالظبط: نوع المنتج بالعربي + الماركة + الحجم أو الوزن أو العدد لو مكتوب. من غير طعم ولا أي وصف زيادة.\n'+
-  '  الحجم بالأرقام العادية (1، 1.5، 200) وبعده الوحدة بالعربي: لتر، مل، كيلو، جرام، قطعة، بيضات.\n'+
-  '  مثال: MONSTER ENERGY MANGO LOCO 500ML تتكتب: مشروب طاقة مونستر 500 مل.\n'+
-  '  ومثال: COLGATE T/P HERBAL 100ML تتكتب: معجون أسنان كولجيت 100 مل.\n'+
-  '  ومثال: JUH MILK FULL CREAM 1L تتكتب: لبن جهينة 1 لتر.\n'+
-  '  ومثال: EGGS 10PCS تتكتب: بيض 10 بيضات.\n'+
-  '  لو الحجم مش مكتوب، اكتب الاسم من غيره.\n'+
+  '- raw: الكلام المطبوع للصنف في الفاتورة حرف بحرف زي ما هو (من غير السعر).\n'+
+  '- name: اسم الصنف بالمصري زي ما الناس بتقوله، مش ترجمة حرفية. الأصل الاسم البسيط (نوع المنتج)، والماركة أو الحجم يتكتبوا بس لو فارقين.\n'+
+  '  الحاجات اللي نوعها مش فارق (سناكس وحلويات وبسكويت وشيبسي، والحاجة السايبة اللي بتتوزن من الجزارة أو الخضري): الاسم البسيط بس، زي شيبسي، بسكويت، كفتة، طماطم.\n'+
+  '  الحاجات المعبأة اللي الماركة والحجم بيفرقوا فيها: النوع + الماركة + الحجم، والحجم بالأرقام العادية وبعده الوحدة بالعربي (لتر، مل، كيلو، جرام)، زي ملح كوكس 200 جرام.\n'+
+  '- لو الاسم في الفاتورة مختصر أو رموز، استنتج المنتج من السياق.\n'+
   '- qty: عدد الوحدات اللي اتشرت من الصنف (1 لو مش مكتوب).\n'+
-  '- لو الصنف مالوش ماركة واضحة، اكتب نوعه بس (طماطم، عيش، بصل).\n'+
-  '- لو الاسم في الفاتورة مختصر أو رموز، استنتج نوع المنتج من السياق واكتبه بالعربي.\n'+
-  '- خليك ثابت: نفس المنتج ياخد نفس الاسم كل مرة.'+(scanKnownNames().length?' دي أسامي أصناف اشتريتها قبل كده — لو الصنف هو نفس المنتج بنفس الحجم، استخدم الاسم ده حرف بحرف:\n'+scanKnownNames().join('\n'):'')+'\n'+
+  '- unhealthy: true لو الصنف أكل أو شرب مش صحي (مقلي أو مجهز ومجمد للقلي، حلويات وسناكس، مشروبات محلاة أو غازية، مشروبات طاقة)، وإلا false.\n'+
+  (scanKnownPairs().length?'- دي أصناف اشتريتها قبل كده بالاسم والتصنيف اللي بستخدمهم. لو الصنف هو نفس المنتج استخدم نفس الاسم حرف بحرف ونفس التصنيف، وامشي على نفس طريقة التسمية في الأصناف الجديدة:\n'+scanKnownPairs().join('\n')+'\n':'')+
   '- لو فيه خصم على الفاتورة كلها، اكتبه في discount كرقم موجب، ومتحطوش صنف.\n'+
-  '- لو فيه ضريبة أو خدمة حطها صنف مستقل بتصنيف other.\n'+
+  '- لو فيه ضريبة أو خدمة حطها صنف مستقل بتصنيف fees.\n'+
+  '- total: الإجمالي النهائي المكتوب في الفاتورة. count: عدد الأصناف المكتوب في الفاتورة (زي TOTAL NUMBER OF ITEMS) أو null لو مش مكتوب.\n'+
+  '- points: المبلغ اللي اتدفع بنقط أو فاوتشرات أو كروت هدايا (زي CIB Points) لو مكتوب، وإلا 0.\n'+
   '- الأرقام صافية من غير عملة ولا فواصل آلاف.\n'+
   '- لو صنف مش واضح، خمّن أقرب تصنيف منطقي.\n\n'+
   'رجّع JSON بس من غير أي كلام تاني ومن غير علامات كود:\n'+
   '- date: اكتب تاريخ الشراء زي ما هو مكتوب في الفاتورة بالظبط بأرقامه وعلاماته، من غير ما تغيّر ترتيبه. ولو مش مكتوب اكتب null.\n\n'+
-  '{"merchant":"اسم المحل أو null","date":"التاريخ زي ما هو مكتوب أو null","items":[{"name":"اسم الصنف","qty":1,"amount":0,"cat":"id"}],"discount":0,"total":0}';
+  '{"merchant":"اسم المحل أو null","date":"التاريخ زي ما هو مكتوب أو null","items":[{"raw":"الكلام المطبوع","name":"اسم الصنف","qty":1,"amount":0,"cat":"id","unhealthy":false}],"discount":0,"total":0,"count":null,"points":0}';
 }
-async function shrink(file){
+/* أصنافك القديمة بتصنيفاتها (آخر تصنيف لكل اسم) — للقراءة تمشي على نفس طريقتك */
+function scanKnownPairs(){
+  const seen={},out=[];
+  D.txns.forEach(t=>(t.items||[]).forEach(i=>{const n=String(i.name||'').trim(),k=normTxt(n);
+    if(n&&i.cat&&!seen[k]&&n!=='خصم'){seen[k]=1;out.push(n+' = '+i.cat);}}));
+  return out.slice(0,250);
+}
+/* --- التعلّم من تعديلاتك: الكلام المطبوع للصنف ← الاسم والتصنيف اللي سيبتهم وقت الحفظ --- */
+const rawKey=r=>normTxt(String(r||'')).replace(/\s+/g,' ').trim();
+function scanApplyLearn(items){
+  const L=D.scanLearn||{};
+  items.forEach(i=>{const k=rawKey(i.raw);const m=k&&L[k];if(!m)return;
+    if(m.n)i.name=m.n;if(m.c&&(D.cats||[]).some(c=>c.id===m.c))i.cat=m.c;i.learned=true;});
+}
+function scanLearnSave(items){
+  items.forEach(i=>{const k=rawKey(i.raw);if(!k||!String(i.name||'').trim())return;
+    if(!D.scanLearn)D.scanLearn={};delete D.scanLearn[k];D.scanLearn[k]={n:cleanNm(i.name),c:i.cat||''};});
+  const ks=Object.keys(D.scanLearn||{});if(ks.length>1500)ks.slice(0,ks.length-1500).forEach(k=>{delete D.scanLearn[k];});
+  /* الكلام المطبوع مابيتحفظش في الفاتورة نفسها */
+  items.forEach(i=>{delete i.raw;delete i.learned;delete i.unh;delete i.catPick;});
+}
+/* الصورة للقراءة: الموديل بيصغّر أي صورة لحد ~1568 بكسل في الطول، فالفاتورة الطويلة بتتقسم أجزاء
+   ورا بعض (وفيه جزء متكرر بين كل جزء واللي بعده) عشان الحروف تفضل واضحة */
+async function shrinkAll(file){
   const url=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(new Error('img'));r.readAsDataURL(file);});
   const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('img'));i.src=url;});
-  const s=Math.min(1,1400/Math.max(img.width,img.height));
-  const c=document.createElement('canvas');
-  c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
-  c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-  return c.toDataURL('image/jpeg',.85).split(',')[1];
+  const W=img.width,H=img.height,MAX=1568,out=[];
+  const cut=(y,h)=>{const s=Math.min(1,MAX/Math.max(W,h)),c=document.createElement('canvas');
+    c.width=Math.round(W*s);c.height=Math.round(h*s);c.getContext('2d').drawImage(img,0,y,W,h,0,0,c.width,c.height);
+    return c.toDataURL('image/jpeg',.88).split(',')[1];};
+  if(H<=W*2.2)return [cut(0,H)];
+  const th=Math.round(W*1.6), step=Math.round(th*0.88);
+  for(let y=0;y<H&&out.length<6;y+=step){const h=Math.min(th,H-y);out.push(cut(y,h));if(y+h>=H)break;}
+  return out;
+}
+/* نسخة صغيرة للحفظ (تكفي تقرا منها الأرقام) */
+async function shrinkKeep(file){
+  const url=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(new Error('img'));r.readAsDataURL(file);});
+  const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('img'));i.src=url;});
+  const s=Math.min(1,1100/img.width),c=document.createElement('canvas');
+  c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  return c.toDataURL('image/jpeg',.6).split(',')[1];
 }
 /* طلب واحد لقراءة الفواتير والرسايل: بيرجّع الـJSON اللي في الرد.
    المفتاح بيحدد الخدمة: Anthropic أو Gemini. الموديلات الجديدة بترفض temperature، فمش بنبعته. */
@@ -3309,10 +3410,16 @@ function aiErrMsg(e){
   if(m==='img')return 'الصورة ماتفتحتش. خد لها سكرين شوت وارفعها.';
   return '';
 }
-async function readReceipt(b64){
-  return aiCall([
-      {type:'image',source:{type:'base64',media_type:'image/jpeg',data:b64}},
-      {type:'text',text:promptText()}],4000);
+async function readReceipt(tiles,prev){
+  return aiCall(tiles.map(b=>({type:'image',source:{type:'base64',media_type:'image/jpeg',data:b}}))
+    .concat([{type:'text',text:promptText(prev)}]),6000);
+}
+/* نتيجة القراءة ← أصناف الفاتورة (بالاسم والتصنيف اللي اتعلمهم البرنامج منك) */
+function scanItemsFrom(r){
+  const items=(r.items||[]).map(i=>{const q=Number(i.qty)||1;
+    return {name:String(i.name||'صنف'),amount:Number(i.amount)||0,cat:catOf(i.cat).id,qty:q>1?q:undefined,
+      raw:String(i.raw||'').trim()||undefined,unh:i.unhealthy===true?true:undefined};});
+  scanApplyLearn(items);return items;
 }
 /* --- قراءة رسايل البنك --- */
 /* خصم بالدولار من رسالة البنك: المحجوز = رصيد الحساب في البرنامج قبله − الرصيد اللي في الرسالة.
@@ -3992,26 +4099,24 @@ function itemParts(t){
   return parts;
 }
 /* ==========================================================================
-   الحاجات اللي عايز أقللها: درجات («مضر» و«مش مفيد» و«رفاهية» — بتتعدل من الإعدادات)
-   على تصنيف كامل (D.cutCat[تصنيف]) أو على صنف لوحده (D.cutItem[اسم]) — درجة الصنف تكسب،
-   و«none» على صنف = الصنف ده من غير درجة حتى لو تصنيفه ليه درجة.
-   مفيش حد ولا مصروف أسبوعي: بس صرفت كام وكام مرة، وبقالك قد إيه من غيرها، وقصاد متوسط آخر 3 شهور.
+   الحاجات اللي بتقللها: على كل صنف لوحده «أقلله» (عايز تجيبه أقل) أو «أبطّله» (عايز تسيبه خالص).
+   البرنامج بيقترح «أقلله» لوحده للأصناف اللي مش صحية (من قراءة الفاتورة)، وانت بتغيّر بدوسة.
+   D.cutItem[اسم] = less / quit / none (none = شلت الاقتراح، فمايتقترحش تاني).
+   مفيش متوسط ولا مبلغ ثابت: صرفت كام وكام مرة الشهر ده وأعمدة لآخر 4 شهور، و«بقالك كام يوم من غيرها».
    ========================================================================== */
-const LV_DEF=[{id:'harm',label:'مضر',color:'#E5484D'},{id:'useless',label:'مش مفيد',color:'#E8A03C'},{id:'lux',label:'رفاهية',color:'#8C7BF0'}];
-const lvList=()=>Array.isArray(D.cutLv)?D.cutLv:LV_DEF;
+const LV_DEF=[{id:'less',label:'أقلله',color:'#E8A03C'},{id:'quit',label:'أبطّله',color:'#E5484D'}];
+const lvList=()=>LV_DEF;
 const lvById=id=>lvList().find(l=>l.id===id)||null;
 const lvKey=n=>pk(cleanNm(n));
-function lvOf(cat,name){
-  const k=lvKey(name), it=k&&D.cutItem?D.cutItem[k]:undefined;
-  if(it)return it==='none'?null:lvById(it);
-  const c=D.cutCat?D.cutCat[cat]:'';return c?lvById(c):null;
-}
-const lvOn=()=>Object.keys(D.cutCat||{}).some(k=>lvById(D.cutCat[k]))||Object.keys(D.cutItem||{}).some(k=>lvById(D.cutItem[k]));
+function lvOf(cat,name){const k=lvKey(name), it=k&&D.cutItem?D.cutItem[k]:undefined;return it?lvById(it):null;}
+const lvOn=()=>Object.keys(D.cutItem||{}).some(k=>lvById(D.cutItem[k]));
+/* اقتراح «أقلله» لصنف لسه مالوش رأي منك */
+function lvSuggest(name){const k=lvKey(name);if(!k)return;if(!D.cutItem)D.cutItem={};if(D.cutItem[k]===undefined)D.cutItem[k]='less';}
 const lvDot=l=>l?`<span class="cdot" title="${esc(l.label)}" style="display:inline-block;width:8px;height:8px;border-radius:99px;background:${l.color};margin-inline-start:6px;vertical-align:middle;flex:0 0 8px"></span>`:'';
 /* الشهر الحالي (من المرتب لو متسجل، وإلا بالتقويم) */
 function lvNow(){const pers=salaryPeriods();if(pers)return {from:pers[0].from,to:pers[0].to};
   const m=monthOf(today());return {from:m+'-01',to:dayShift(mAdd(m,1)+'-01',-1)};}
-/* لكل درجة: صرفت كام وكام مرة (مرة = حركة فيها حاجة من الدرجة دي) في الفترة، وآخر مرة خالص */
+/* لكل درجة: صرفت كام وكام مرة (مرة = حركة فيها حاجة منها) في الفترة */
 function lvStats(from,to){
   const r={};lvList().forEach(l=>r[l.id]={amount:0,n:0,last:''});
   sdBuild();
@@ -4023,29 +4128,52 @@ function lvStats(from,to){
   Object.values(r).forEach(x=>{x.amount=r2s(x.amount);});
   return r;
 }
-const lvSince=d=>{if(!d)return 'مااتسجلش منها حاجة لسه';const n=-daysTo(d);
-  return n<=0?'جبت منها النهارده':n===1?'آخر مرة إمبارح':'بقالك '+plural(n,'يوم','يومين','أيام','يوم')+' من غيرها';};
-/* الرئيسية: لكل درجة صرفت كام الشهر ده وكام مرة، وبقالك قد إيه من غيرها */
+/* «أبطّله»: بقالك كام يوم من غيره، وأطول مدة من غيره (بين مرتين ورا بعض أو لحد النهارده) */
+function lvQuitStats(){
+  const ks=Object.keys(D.cutItem||{}).filter(k=>D.cutItem[k]==='quit'), out={};
+  ks.forEach(k=>out[k]={name:k,dates:[]});
+  D.txns.forEach(t=>{if((t.book||'me')!=='me'||t.kind!=='expense')return;(t.items||[]).forEach(i=>{if(i.who||i.off)return;const k=lvKey(i.name);
+    if(out[k]){out[k].name=cleanNm(i.name);out[k].dates.push(t.date);}});
+    if(!(t.items||[]).length){const k=lvKey(t.note||'');if(out[k]){out[k].name=cleanNm(t.note);out[k].dates.push(t.date);}}});
+  return ks.map(k=>{const x=out[k], ds=[...new Set(x.dates)].sort();
+    const last=ds[ds.length-1]||'', now=last?-daysTo(last):null;let best=now||0;
+    for(let i=1;i<ds.length;i++){const g=Math.round((new Date(ds[i])-new Date(ds[i-1]))/86400000)-1;if(g>best)best=g;}
+    return {key:k,name:x.name,last,now,best};});
+}
+/* أعمدة صغيرة لآخر 4 شهور (الحالي آخر واحد): الاتجاه بعينك من غير رقم تتقارن بيه */
+function lvBars(id){
+  const P=lvNow(), L=prevPeriods(P,3).reverse().concat([P]);
+  const v=L.map(x=>lvStats(x.from,x.to)[id].amount), mx=Math.max.apply(null,v.concat([1]));
+  return `<div style="display:flex;align-items:flex-end;gap:4px;height:28px;flex:0 0 auto" aria-label="آخر ${plural(L.length,'شهر','شهرين','شهور','شهر')}">${v.map((a,i)=>`<span title="${fmt(a)}" style="display:block;width:7px;border-radius:3px;height:${Math.max(2,Math.round(a/mx*28))}px;background:${i===v.length-1?'var(--text)':'var(--line)'}"></span>`).join('')}</div>`;
+}
+/* الرئيسية: «أقلله» الشهر ده بأعمدة آخر 4 شهور، و«أبطّله» صنف صنف بأيامه */
 function lvHomeHtml(){
   if(!lvOn())return '';
-  const P=lvNow(), S=lvStats(P.from,P.to);
-  const L=lvList().filter(l=>Object.values(D.cutCat||{}).indexOf(l.id)>-1||Object.values(D.cutItem||{}).indexOf(l.id)>-1);
-  if(!L.length)return '';
+  const P=lvNow(), S=lvStats(P.from,P.to), Q=lvQuitStats(), hasLess=Object.values(D.cutItem||{}).indexOf('less')>-1;
   return `<div class="sec">
-    <div class="sec-h"><h3>الحاجات اللي عايز أقللها</h3><span>الشهر ده</span></div>
-    <div class="panel">${L.map(l=>{const x=S[l.id];return `<div class="arow">
-      <span class="rail" style="background:${l.color}"></span>
-      <span class="nm">${esc(l.label)}<span style="display:block;font-size:11px;color:var(--muted);margin-top:3px">${x.n?plural(x.n,'مرة','مرتين','مرات','مرة')+' · ':''}${lvSince(x.last)}</span></span>
-      <span class="vl n">${fmt(x.amount)}</span></div>`;}).join('')}</div>
+    <div class="sec-h"><h3>الحاجات اللي بتقللها</h3><span onclick="app.goCut()" style="cursor:pointer">القايمة</span></div>
+    <div class="panel">
+      ${hasLess?`<div class="arow"><span class="rail" style="background:${LV_DEF[0].color}"></span>
+        <span class="nm">أقلله<span style="display:block;font-size:11px;color:var(--muted);margin-top:3px">${S.less.n?plural(S.less.n,'مرة واحدة','مرتين','مرات','مرة')+' الشهر ده':'ولا مرة الشهر ده'}</span></span>
+        ${lvBars('less')}<span class="vl n" style="margin-inline-start:12px">${fmt(S.less.amount)}</span></div>`:''}
+      ${Q.map(q=>`<div class="arow"><span class="rail" style="background:${LV_DEF[1].color}"></span>
+        <span class="nm"><bdi>${esc(q.name)}</bdi><span style="display:block;font-size:11px;color:var(--muted);margin-top:3px">${q.last?(q.now<=0?'جبته النهارده':'بقالك '+plural(q.now,'يوم','يومين','أيام','يوم')+' من غيره')+(q.best>q.now?' · أطول مدة '+plural(q.best,'يوم','يومين','أيام','يوم'):''):'مااتسجلش لسه'}</span></span></div>`).join('')}
+    </div>${lvSugHtml()}
   </div>`;
 }
-/* وانت بتسجل: مجموع الدرجة في الشهر لحد دلوقتي */
-/* add: اللي بتسجله دلوقتي لكل درجة (لسه ماتحفظش) */
+/* وانت بتسجل: «أقلله» الشهر ده لحد دلوقتي */
 function lvLiveLine(ids,add){
   const L=ids.map(lvById).filter(Boolean);if(!L.length)return '';
   const P=lvNow(), S=lvStats(P.from,P.to);add=add||{};
   return `<div class="hint">${L.map(l=>{const a=r2s(add[l.id]||0);return `${lvDot(l)} ${esc(l.label)} الشهر ده لحد دلوقتي <span class="n">${fmt(S[l.id].amount)}</span>${S[l.id].n?' ('+plural(S[l.id].n,'مرة','مرتين','مرات','مرة')+')':''}${a>0.004?' · ومع دي <span class="n">'+fmt(r2s(S[l.id].amount+a))+'</span>':''}`;}).join('<br>')}</div>`;
 }
+/* اقتراح من أصنافك القديمة (مرة واحدة، بمفتاح الفواتير): الأصناف اللي مش صحية بتاخد «أقلله» */
+function lvSugHtml(){
+  if(D.lvSugDone||!getKey())return '';
+  return `<div class="hint" style="margin-top:8px">البرنامج يقدر يقترح «أقلله» للأصناف اللي مش صحية من فواتيرك القديمة.
+    <button class="chip sm" style="margin-inline-start:6px" ${lvSugBusy?'disabled':''} onclick="app.lvSuggestOld()">${lvSugBusy?'بيقترح…':'اقترح'}</button></div>`;
+}
+let lvSugBusy=false;
 /* الفترات اللي قبل فترة: من المرتب لو متسجل، وإلا شهور التقويم */
 function prevPeriods(P,n){
   const pers=salaryPeriods();
@@ -4055,21 +4183,18 @@ function prevPeriods(P,n){
   return out.filter(x=>x.to>=first);
 }
 /* ملخص الشهر: كل درجة قصاد متوسط آخر 3 شهور */
+/* ملخص الشهر: «أقلله» في الفترة دي بأعمدة الشهور اللي قبلها */
 function lvSumHtml(P){
-  if(!lvOn())return '';
-  const S=lvStats(P.from,P.to), prev=prevPeriods(P,3).map(x=>lvStats(x.from,x.to));
-  const L=lvList().filter(l=>S[l.id].amount>0||prev.some(x=>x[l.id].amount>0));
-  if(!L.length)return '';
-  const nm=prev.length===1?'الشهر اللي قبله':prev.length===2?'متوسط آخر شهرين':'متوسط آخر 3 شهور';
-  return `<h4 style="font-size:13px;margin:18px 0 6px">الحاجات اللي عايز أقللها</h4>
-    <div class="panel">${L.map(l=>{const v=S[l.id].amount, avg=prev.length?r2s(prev.reduce((a,x)=>a+x[l.id].amount,0)/prev.length):null;
-      const d=avg===null?0:r2s(v-avg);
-      return `<div class="arow"><span class="rail" style="background:${l.color}"></span>
-        <span class="nm">${esc(l.label)}<span style="display:block;font-size:11px;color:var(--muted);margin-top:3px">${avg===null?'مفيش شهور قبله للمقارنة':nm+' <span class="n">'+fmt(avg)+'</span>'+(Math.abs(d)>=0.5?` · <span style="color:${d>0?'var(--clay)':'var(--mint)'}">${d>0?'أكتر':'أقل'} بـ<span class="n">${fmt(Math.abs(d))}</span></span>`:' · زيه')}</span></span>
-        <span class="vl n">${fmt(v)}</span></div>`;}).join('')}</div>`;
+  if(!Object.values(D.cutItem||{}).some(v=>v==='less'))return '';
+  const L=prevPeriods(P,3).reverse().concat([P]), v=L.map(x=>lvStats(x.from,x.to).less), mx=Math.max.apply(null,v.map(x=>x.amount).concat([1]));
+  return `<h4 style="font-size:13px;margin:18px 0 6px">الحاجات اللي بتقللها</h4>
+    <div class="panel"><div class="arow"><span class="rail" style="background:${LV_DEF[0].color}"></span>
+      <span class="nm">أقلله<span style="display:block;font-size:11px;color:var(--muted);margin-top:3px">${v[v.length-1].n?plural(v[v.length-1].n,'مرة واحدة','مرتين','مرات','مرة'):'ولا مرة'}</span></span>
+      <div style="display:flex;align-items:flex-end;gap:4px;height:28px">${v.map((x,i)=>`<span title="${fmt(x.amount)}" style="display:block;width:7px;border-radius:3px;height:${Math.max(2,Math.round(x.amount/mx*28))}px;background:${i===v.length-1?'var(--text)':'var(--line)'}"></span>`).join('')}</div>
+      <span class="vl n" style="margin-inline-start:12px">${fmt(v[v.length-1].amount)}</span></div></div>`;
 }
-/* اختيار الدرجة: صف الدرجات + «من غير» */
-const lvChips=(sel,fn,key)=>pickRow(key,lvList().map(l=>({id:l.id,label:`${lvDot(l)} ${esc(l.label)}`})).concat([{id:'',label:'من غير'}]),sel||'',fn,1);
+/* اختيار: «أقلله» · «أبطّله» · «ولا حاجة» */
+const lvChips=(sel,fn,key)=>pickRow(key,lvList().map(l=>({id:l.id,label:`${lvDot(l)} ${esc(l.label)}`})).concat([{id:'',label:'ولا حاجة'}]),sel||'',fn,1);
 /* --------------------------------------------------------------------------
    الشرا بالقسط في المصروف: الشراية نفسها مش مصروف يوم الشرا (سطرها في السجل بيفضل بمبلغه الكامل)،
    وكل قسط بيتحسب مصروف في شهره (يوم الكشف اللي نزل فيه) تحت تصنيف الحاجة، ولو أصناف من أكتر من
@@ -4137,6 +4262,20 @@ function vchSplit(mt){
 function vchLine(mt){const V=vchSplit(mt);if(!(V.tot>0.005))return '';
   const sp=V.rows.length>1||(V.rows[0]&&V.rows[0].label!=='ليك');
   return `<div class="hint" style="margin:10px 0 0;text-align:center">واتغطى بفاوتشرات <span class="n">${fmt(V.tot)}</span> جنيه — مش داخل في المصروف.${sp?`<span style="display:block;margin-top:3px">${V.rows.map(x=>`<bdi>${esc(x.label)}</bdi> <span class="n">${fmt(x.amt)}</span>`).join(' · ')}</span>`:''}</div>`;}
+/* «كان ممكن توفر»: أصناف الشهر ده اللي كانت أرخص (بسعر الوحدة) في مكان تاني اشتريتها منه قبل كده */
+function cheapSumHtml(P){
+  const g={};
+  D.txns.forEach(t=>{if((t.book||'me')!=='me'||t.kind!=='expense'||t.date<P.from||t.date>P.to)return;
+    (t.items||[]).forEach(i=>{if(i.who||i.off||!(Number(i.amount)>0))return;
+      const c=itemCheaper(i.name,i.amount,i.qty,t.place||t.merchant,t.id,i.cat);if(!c||c.date>P.to)return;
+      const q=Number(i.qty)||1, sv=Math.round((Number(i.amount)/q-c.price)*q*100)/100;if(!(sv>0.009))return;
+      const k=normTxt(cleanNm(i.name));if(!g[k])g[k]={name:cleanNm(i.name),sv:0,place:c.place};g[k].sv=Math.round((g[k].sv+sv)*100)/100;});});
+  const L=Object.values(g).sort((a,b)=>b.sv-a.sv);if(!L.length)return '';
+  const tot=Math.round(L.reduce((a,x)=>a+x.sv,0)*100)/100;
+  return `<h4 style="font-size:13px;margin:18px 0 6px">كان ممكن توفر <span class="n">${fmt(tot)}</span></h4>
+    <div class="hint" style="margin:0 0 8px">حاجات اشتريتها قبل كده أرخص من مكان تاني.</div>
+    <div class="panel">${L.slice(0,6).map(x=>`<div class="arow"><span class="nm"><bdi>${esc(x.name)}</bdi><span style="display:block;font-size:11px;color:var(--muted);margin-top:3px">أرخص في <bdi>${esc(x.place)}</bdi></span></span><span class="vl n">${fmt(x.sv)}</span></div>`).join('')}</div>`;
+}
 /* noTop: الملخص مفتوح تحت كروت نفس الشهر، فأرقامه اللي فوق مش بتتكرر */
 function sumBody(P,noTop){
   const S=periodSummary(P.from,P.to);
@@ -4163,6 +4302,7 @@ function sumBody(P,noTop){
         <span class="nm">${esc(i.name)}<span style="display:block;font-size:11px;color:var(--muted);margin-top:3px">${esc(catOf(i.cat).label)} · ${i.n>1?plural(i.n,'مرة','مرتين','مرات','مرة')+' · ':''}${i.pct}% من التصنيف</span></span>
         <span class="vl n">${fmt(i.amount)}</span></div>`).join('')}</div>`
       :'<div class="hint">مفيش حاجة عالية على تصنيفها في الفترة دي.</div>'}
+    ${cheapSumHtml(P)}
     ${lvSumHtml(P)}`;
 }
 /* أرقام الشهر اللي مختاره في الرئيسية */
@@ -4434,6 +4574,12 @@ function alertsPanel(){
         <span class="s" style="display:block">${r.withOil?(r.act==='clean'?'تنضيف':'تغيير')+' · ':''}الغيار عند <span class="n">${fmt(r.next)}</span> · العداد <span class="n">${fmt(M.cur)}</span>${r.over>0?' · عدّى بـ<span class="n">'+fmt(r.over)+'</span> كم':''}</span></span>
       <div class="side"><button class="chip sm" onclick="app.goVeh&&app.goVeh('${v.id}')">شوف</button></div>
     </div>`);});});
+  if(book==='me'){const n=catDupes().length;if(n)rows.push(`<div class="alert">
+      ${RAIL(4,'')}
+      <span class="g"><span class="t">${n===1?'صنف بتصنيفين':'أصناف بأكتر من تصنيف'}</span>
+        <span class="s" style="display:block">${plural(n,'صنف واحد','صنفين','أصناف','صنف')} — اختار تصنيف واحد لكل صنف</span></span>
+      <div class="side"><button class="chip sm" onclick="app.goCatDup()">راجعها</button></div>
+    </div>`);}
   if(book==='me'){const n=simGroups().length;if(n)rows.push(`<div class="alert">
       ${RAIL(4,'')}
       <span class="g"><span class="t">أسامي أصناف شبه بعض</span>
@@ -5039,6 +5185,7 @@ function txnRow(t,noDate){
       if(qstFor===t.id&&canQst(t))return qstForm(t);
       return eTxn&&eTxn.id===t.id?txnEditForm(t):icq+`<div class="chips" style="margin-top:10px">
         <button class="chip sm" onclick="app.startTxnEdit(event,'${t.id}')">عدّل</button>
+        ${rcImgOf(t)?`<button class="chip sm" onclick="event.stopPropagation();app.imgOpen('${t.id}')">صورة الفاتورة</button>`:''}
         ${canQst(t)?`<button class="chip sm" onclick="app.qOpen(event,'${t.id}')">قسّطها</button>`:''}
         ${(t.book!=='office'&&t.kind==='expense'&&!t.refundDone)?`<button class="chip sm${t.refundSince?' on':''}" onclick="app.toggleRefundWait(event,'${t.id}')">${t.refundSince?'مش مستني مرتجع':'مستني مرتجع'}</button>`:''}
         <span style="margin-inline-start:auto;display:flex;gap:8px">${delBtn('txn'+t.id,`app.delTxn(event,'${t.id}')`,(txnGroup(t).length>1||D.txns.some(x=>x.retOf===t.id||x.itemOf===t.id||x.refFx===t.id||x.refFee===t.id||(t.insBuy&&x.insId===t.insBuy)))?'امسح العملية كلها':'امسح')}</span>
@@ -5332,30 +5479,25 @@ const catRowHtml=()=>pickRow('cat',catRowItems(),draft.cat,'app.setCat')
   +((draft.cat&&draft.catAuto&&!draft.catPicked)?'<div class="hint">اتختار من آخر مرة سجلت حاجة زيها — غيّره لو مش هو.</div>':'')
   +entryLvHtml();
 /* الدرجة من السجل: دوسة على الصنف بتفتح الصنف لوحده أو التصنيف كله */
-let lvItem='', lvCatOpen='';
+let lvItem='';
+/* من السجل: دوسة على الصنف بتفتح «أقلله / أبطّله / ولا حاجة» */
 function lvItemPick(t,i,ik){
-  if(lvItem!==t.id+':'+ik||!lvOn())return '';
+  if(lvItem!==t.id+':'+ik)return '';
   const k=lvKey(i.name), cur=(D.cutItem||{})[k];
   return `<div onclick="event.stopPropagation()" style="border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:4px 0 10px">
-    <div class="hint" style="margin-top:0">«${esc(i.name)}» بس</div>${lvChips(cur&&cur!=='none'?cur:'','((v)=>app.lvSetItem(\''+jsArg(i.name)+'\',v))','')}
-    <div class="hint">${esc(catOf(i.cat).label)} كله</div>${lvChips((D.cutCat||{})[i.cat]||'','((v)=>app.lvSetCat(\''+i.cat+'\',v))','')}
-    ${cur==='none'?'<div class="hint">الصنف ده متعلّم «من غير» حتى لو تصنيفه ليه درجة.</div>':''}
+    <div class="hint" style="margin-top:0">«${esc(i.name)}»</div>${lvChips(cur&&cur!=='none'?cur:'','((v)=>app.lvSetItem(\''+jsArg(i.name)+'\',v))','')}
   </div>`;
 }
-/* «حدد درجة» جنب التصنيف في التسجيل العادي: على التصنيف كله أو على الحاجة دي بس (الملاحظة) */
-let lvEntryOpen=false, lvScope='cat';
+/* في التسجيل العادي: لو كتبت اسم في الملاحظة، تقدر تحط عليه «أقلله» أو «أبطّله» */
+let lvEntryOpen=false;
 function entryLvHtml(){
-  /* الزرار بيظهر بس بعد ما تحط أول درجة من الإعدادات */
-  if(!draft.cat||draft.cat==='lentcat'||!lvOn())return '';
-  const nm=String(draft.note||'').trim(), l=lvOf(draft.cat,nm);
-  const itemSet=nm&&D.cutItem&&D.cutItem[lvKey(nm)];
-  const scope=nm?lvScope:'cat';
+  const nm=String(draft.note||'').trim();
+  if(!draft.cat||draft.cat==='lentcat'||!nm)return '';
+  const l=lvOf(draft.cat,nm), cur=(D.cutItem||{})[lvKey(nm)];
   return `<div class="lvrow" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px">
-      ${l?`<span style="font-size:12px;color:var(--muted)">${lvDot(l)} ${esc(l.label)}${itemSet?'':' · كل '+esc(catOf(draft.cat).label)}</span>`:''}
-      <button class="chip sm${lvEntryOpen?' on':''}" onclick="app.lvEntryToggle()">${l?'غيّر الدرجة':'حدد درجة'}</button></div>
-    ${lvEntryOpen?`<div style="margin-top:8px">
-      ${nm?pickRow('lvscope',[{id:'cat',label:'لـ'+esc(catOf(draft.cat).label)+' كله'},{id:'item',label:'لـ«'+esc(nm)+'» بس'}],scope,'app.lvScope',1):''}
-      ${lvChips(scope==='item'?(itemSet&&itemSet!=='none'?itemSet:''):((D.cutCat||{})[draft.cat]||''),'app.lvEntrySet','')}</div>`:''}
+      ${l?`<span style="font-size:12px;color:var(--muted)">${lvDot(l)} ${esc(l.label)}</span>`:''}
+      <button class="chip sm${lvEntryOpen?' on':''}" onclick="app.lvEntryToggle()">${l?'غيّر':'أقلله أو أبطّله؟'}</button></div>
+    ${lvEntryOpen?`<div style="margin-top:8px">${lvChips(cur&&cur!=='none'?cur:'','app.lvEntrySet','')}</div>`:''}
     ${l?lvLiveLine([l.id],{[l.id]:Number(onlyNum(draft.amount))||0}):''}`;
 }
 const icatRow=()=>pickRow('icat',D.icats.map(c=>({id:c.id,label:esc(c.label)})),draftIcat(),'app.setIcat',1)
@@ -5840,10 +5982,49 @@ function simFor(name,cat){
     if(!best||x.n>best.n)best=x;});
   return best;
 }
+/* سطر التصنيف وسهم السعر تحت الصنف — بيتحدث وانت بتكتب الاسم */
+function itemSubHtml(it,k){return `<span class="ct${it.cat?'':' ph'}"><span class="ctl">${it.cat?esc(catOf(it.cat).label):'التصنيف'}</span>${it.cat&&!it.who&&!it.off?lvDot(lvOf(it.cat,it.name)):''}&nbsp;▾<select aria-label="التصنيف" onchange="app.setItemCat(${k},this.value)">
+            ${it.cat?'':'<option value="" selected disabled hidden>التصنيف</option>'}${D.cats.map(c=>`<option value="${c.id}"${c.id===it.cat?' selected':''}>${esc(c.label)}</option>`).join('')}
+          </select></span>${(function(){const h=itemLast(it.name,it.amount,it.qty);return h&&Math.abs(h.pct)>=1?`<button class="pa2 ${h.pct>0?'up':'down'}" aria-label="${h.pct>0?'السعر زاد':'السعر قل'}" onclick="app.priceFor(${k})">${h.pct>0?'↑ أغلى':'↓ أرخص'}</button>`:'';})()}`;}
+/* التنبيهات تحت الصنف: اسم شبهه، وتصنيف غير آخر مرة، ومكان كان أرخص فيه */
+function itemHints(it,k){return simHint(it,k)+catHint(it,k)+cheapHint(it);}
+function catHint(it,k){
+  if(!it.cat||it.who||it.off||book==='office')return '';
+  const g=itemCatSuggest(it.name);if(!g||g===it.cat)return '';
+  return `<div class="rl simh"><span>اخترت له قبل كده</span><button class="simc" onclick="app.setItemCat(${k},'${g}')">${esc(catOf(g).label)}</button></div>`;
+}
+/* نفس الصنف (ونفس الحجم) كان أرخص في مكان تاني — بسعر الوحدة.
+   مش للرسوم والتوصيل، ولا للحاجة اللي بتتوزن (خضار وفاكهة ولحوم: سعرها على الوزن مش الصنف)،
+   ولو أرخص بأكتر من النص يبقى غالبًا حجم أو وزن تاني */
+const CHEAP_SKIP=['fees','delivery','lentcat','produce','meat'];
+function itemCheaper(name,amount,qty,place,skip,cat){
+  if(cat&&CHEAP_SKIP.indexOf(cat)>-1)return null;
+  const n=normTxt(String(name||'').trim());if(!n||/رسوم|ضريبة|خصم/.test(n))return null;
+  const unit=(Number(amount)||0)/(Number(qty)||1);if(!(unit>0))return null;
+  const pl=normTxt(String(place||'').trim());let best=null;
+  D.txns.forEach(t=>{if(skip&&t.id===skip)return;const tp=normTxt(String(t.place||t.merchant||'').trim());if(!tp||tp===pl)return;
+    (t.items||[]).forEach(i=>{if(normTxt(String(i.name||'').trim())!==n||!(Number(i.amount)>0))return;
+      const u=Math.round(Number(i.amount)/(Number(i.qty)||1)*100)/100;
+      if(i.cat&&CHEAP_SKIP.indexOf(i.cat)>-1)return;
+      if(u<unit-0.005&&u>=unit*0.5&&(!best||u<best.price||(u===best.price&&t.date>best.date)))best={price:u,place:t.place||t.merchant,date:t.date};});});
+  return best;
+}
+function cheapHint(it){
+  if(it.off||book==='office')return '';
+  const c=itemCheaper(it.name,it.amount,it.qty,scan.merchant,null,it.cat);if(!c)return '';
+  return `<div class="rl" style="border:0;padding-top:0;font-size:12px;color:var(--muted)">كان أرخص في <bdi>${esc(c.place)}</bdi>: <span class="n">&nbsp;${fmt(c.price)}&nbsp;</span>${Number(it.qty)>1?' للواحدة':''} · ${dLabel(c.date)}</div>`;
+}
 function simHint(it,k){
   const c=simFor(it.name,it.cat);if(!c)return '';
   return `<div class="rl simh"><span>قصدك</span><button class="simc" onclick="app.simUse(${k},'${jsArg(c.name)}')">${esc(c.name)} · ${plural(c.n,'مرة','مرتين','مرات','مرة')}</button><span>؟</span>
     <button class="simx" aria-label="لأ" onclick="app.simNo('${jsArg(it.name)}')">✕</button></div>`;
+}
+/* أصناف اتسجلت بأكتر من تصنيف (بتاعتك، مش بتاعة حد تاني) */
+function catDupes(){
+  const m={};
+  D.txns.forEach(t=>{if((t.book||'me')!=='me')return;(t.items||[]).forEach(i=>{if(!i.cat||i.who||i.off)return;const n=cleanNm(i.name);if(!n)return;const k=normTxt(n);
+    if(!m[k])m[k]={name:n,cats:{}};m[k].cats[i.cat]=(m[k].cats[i.cat]||0)+1;});});
+  return Object.values(m).filter(x=>Object.keys(x.cats).length>1).sort((a,b)=>a.name<b.name?-1:1);
 }
 function itemCatSuggest(name){
   const n=normTxt(String(name||'').trim());if(!n)return '';
@@ -5864,6 +6045,17 @@ function itemLast(name,amount,qty){
 }
 /* خانة اسم الصنف بتكبر لسطرين لو الاسم طويل */
 function fitNm(el){if(!el||!el.style)return;el.style.height='auto';el.style.height=el.scrollHeight+'px';}
+/* مراجعة الفاتورة: الإجمالي وعدد الأصناف المكتوبين فيها، والنقط */
+function scanCheckHtml(){
+  if(book==='office'&&!scan.readTot)return '';
+  const S=scanSums(), out=[];
+  if(scan.readTot){const d=Math.round((scan.readTot-S.net)*100)/100;
+    if(Math.abs(d)>0.009)out.push(`<span style="color:var(--clay)">إجمالي الفاتورة <span class="n">${fmt(scan.readTot)}</span> والأصناف <span class="n">${fmt(S.net)}</span> — فيه صنف ناقص أو متقري غلط (الفرق <span class="n">${fmt(Math.abs(d))}</span>)</span>`);}
+  if(scan.readCnt){const n=(scan.items||[]).filter(i=>!itemBlank(i)&&!/رسوم|ضريبة/.test(i.name)).reduce((a,i)=>a+(Number(i.qty)||1),0);
+    if(n!==scan.readCnt)out.push(`<span style="color:var(--clay)">الفاتورة كاتبة <span class="n">${scan.readCnt}</span> صنف، واتقرى <span class="n">${n}</span></span>`);}
+  if(scan.points&&book!=='office')out.push(`اتدفع <span class="n">${fmt(scan.points)}</span> نقط — اختار الفاوتشر${scanVchs().length?' (اخترت)':''}`);
+  return out.length?`<div class="hint" style="margin-top:12px;line-height:1.9">${out.join('<br>')}</div>`:'';
+}
 /* أرقام الفاتورة: المجموع قبل الخصم، والخصم، والإجمالي بعده */
 function scanSums(){
   const raw=Math.round((scan.items||[]).reduce((a,i)=>a+(Number(i.amount)||0),0)*100)/100;
@@ -5873,6 +6065,7 @@ function scanSums(){
 /* كل الأرقام اللي بتعتمد على الأصناف والخصم بتتحدث مع بعض من غير ما الشاشة تترسم تاني */
 function scanTotalsLive(){
   const S=scanSums();
+  {const c=document.getElementById('scanchk');if(c)c.innerHTML=scanCheckHtml();}
   setText('rsum',fmt(S.raw));setText('rtot',fmt(S.net));
   const b=document.getElementById('saveRec');if(b){b.textContent='احفظ الفاتورة — '+fmt(S.net)+' جنيه';b.disabled=!scanSaveOk();}
   const cn=document.getElementById('catneed');if(cn)cn.style.display=scanCatMissing()?'':'none';
@@ -5969,15 +6162,13 @@ function vScan0(){
         <div class="rl r1" onfocusin="scanFocusK=${k}">
           <div class="nmb">
             <div class="nml"><span class="qx${Number(it.qty)>1?' on':''}" dir="ltr">×<input aria-label="العدد" type="text" inputmode="numeric" value="${Number(it.qty)||1}" onfocus="this.select()" oninput="app.iset(${k},'qty',numFix(this,0))" onchange="app.qtyDone()"></span><textarea class="nm" rows="1" aria-label="اسم الصنف" placeholder="اسم الصنف" oninput="app.iset(${k},'name',this.value);fitNm(this)" onchange="app.itemNameDone(${k})">${esc(it.name)}</textarea></div>
-            <div class="sub"><span class="ct${it.cat?'':' ph'}"><span class="ctl">${it.cat?esc(catOf(it.cat).label):'التصنيف'}</span>${it.cat&&!it.who&&!it.off?lvDot(lvOf(it.cat,it.name)):''}&nbsp;▾<select aria-label="التصنيف" onchange="app.setItemCat(${k},this.value)">
-            ${it.cat?'':'<option value="" selected disabled hidden>التصنيف</option>'}${D.cats.map(c=>`<option value="${c.id}"${c.id===it.cat?' selected':''}>${esc(c.label)}</option>`).join('')}
-          </select></span>${(function(){const h=itemLast(it.name,it.amount,it.qty);return h&&Math.abs(h.pct)>=1?`<button class="pa2 ${h.pct>0?'up':'down'}" aria-label="${h.pct>0?'السعر زاد':'السعر قل'}" onclick="app.priceFor(${k})">${h.pct>0?'↑ أغلى':'↓ أرخص'}</button>`:'';})()}</div>
+            <div class="sub" id="rsub${k}">${itemSubHtml(it,k)}</div>
           </div>
           <input class="vl" type="text" inputmode="decimal" dir="ltr" placeholder="0" value="${Number(it.amount)?it.amount:''}" onfocus="this.select()" oninput="app.iset(${k},'amount',numFix(this,1))">
           ${needsTxn?'':`<button class="who${it.off?' on off':it.who?' on':''}" onclick="app.pickOwner(${k})">${it.off?esc(bookName()):(it.who?esc(it.who):'ليا')}</button>`}
           <button class="x" onclick="app.delItem(${k})">×</button>
         </div>
-        ${simHint(it,k)}
+        <div id="rsim${k}">${itemHints(it,k)}</div>
         ${priceFor===k?(function(){const h=itemLast(it.name,it.amount,it.qty);return h?`<div class="rl" style="border:0;padding-top:0;font-size:12px;color:#6B6558">
           آخر مرة <span class="n">&nbsp;${fmt(h.price)}&nbsp;</span>${h.place?' في '+esc(h.place):''} · ${dLabel(h.date)} (<span dir="ltr">${h.pct>0?'+':''}${h.pct}%</span>)</div>`:'';})():''}
         ${ownerFor===k?`<div class="rl" style="border:0;padding-top:0;flex-wrap:wrap;gap:6px">
@@ -5994,7 +6185,10 @@ function vScan0(){
       ${book==='office'?'':(function(){const add={};(scan.items||[]).forEach(i=>{if(!i.cat||i.who||i.off)return;const l=lvOf(i.cat,i.name);if(l)add[l.id]=(add[l.id]||0)+(Number(i.amount)||0);});
         return lvLiveLine(Object.keys(add),add);})()}
 
+      <div id="scanchk">${scanCheckHtml()}</div>
       <button class="btn ghost" style="margin-top:22px" onclick="app.addItem()">ضيف صنف ناقص</button>
+      ${(scan.manual||needsTxn&&false)?'':`<button class="btn ghost" ${scan.busy?'disabled':''} onclick="document.getElementById('picker4').click()">${scan.busy?'بقرا الصورة…':'ضيف صورة كمان'}</button>
+      <div class="hint" style="margin-top:10px">للفاتورة الطويلة: صوّر الجزء الناقص، والأصناف الجديدة بس هتتضاف.</div>`}
       ${(function(){/* تعديل فاتورة متسجلة: مفيش ربط بخصم تاني (الفاتورة ليها حركتها خلاص) */
         const mt=!editOp&&scan.match&&D.txns.find(x=>x.id===scan.match);
         if(!mt||book==='office')return '';
@@ -7930,25 +8124,17 @@ function vSettings(){
       <label class="f">فكّرني قبل التجديد بكام يوم؟</label>
       <input class="f" type="text" inputmode="numeric" value="${esc(String(lineAhead()))}" oninput="numFix(this,0)" onchange="app.lineCfg('lineAhead',numFix(this,0))">
       <div class="hint">النسبة بتستخدم بس في التقدير — الرصيد الحقيقي بتكتبه وقت الشحن والتجديد.</div>`)]):''}
-    ${setCard('',[setSec('cutlv','الحاجات اللي عايز أقللها',lvOn()?plural(Object.keys(D.cutCat||{}).filter(k=>lvById(D.cutCat[k])).length+Object.keys(D.cutItem||{}).filter(k=>lvById(D.cutItem[k])).length,'حاجة واحدة','حاجتين','حاجات','حاجة'):'',()=>`
-      <p class="hint" style="margin-top:0">حط درجة على تصنيف كامل أو على صنف لوحده (درجة الصنف تكسب). في الرئيسية هتشوف صرفت كام وكام مرة الشهر ده، وبقالك قد إيه من غيرها، وفي ملخص الشهر قصاد متوسط آخر 3 شهور. تقدر كمان تحددها من السجل بدوسة على الصنف.</p>
-      <h4 style="font-size:13px;margin:16px 0 8px">الدرجات</h4>
-      ${lvList().map(l=>`<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">${lvDot(l)}
-        <input class="f" style="margin:0;flex:1" value="${esc(l.label)}" onchange="app.lvRename('${l.id}',this.value)">
-        ${delBtn('lv'+l.id,`app.lvDel('${l.id}')`,'امسح')}</div>`).join('')}
-      <div class="frow"><input class="f" id="newlv" placeholder="درجة جديدة"><button class="btn" onclick="app.lvAdd()">ضيف</button></div>
-      <h4 style="font-size:13px;margin:18px 0 8px">التصنيفات</h4>
-      ${(function(){/* اللي عليه درجة (أو مفتوح دلوقتي) بصف درجاته، والباقي أسامي تدوس عليها */
-        const on=D.cats.filter(c=>c.id!=='lentcat'&&(lvById((D.cutCat||{})[c.id])||lvCatOpen===c.id));
-        const rest=D.cats.filter(c=>c.id!=='lentcat'&&on.indexOf(c)<0);
-        return on.map(c=>`<div style="margin-bottom:12px"><div style="font-size:12.5px;margin-bottom:6px">${esc(c.label)}</div>
-          ${lvChips((D.cutCat||{})[c.id]||'','((v)=>app.lvSetCat(\''+c.id+'\',v))','')}</div>`).join('')
-          +(rest.length?`<div class="hint" style="margin:${on.length?'14px':'0'} 0 8px">${on.length?'تصنيف تاني':'اختار تصنيف'}</div>
-          <div class="chips">${rest.map(c=>`<button class="chip sm" onclick="app.lvCatOpen('${c.id}')">${esc(c.label)}</button>`).join('')}</div>`:'');})()}
-      ${Object.keys(D.cutItem||{}).length?`<h4 style="font-size:13px;margin:18px 0 8px">أصناف لوحدها</h4>
-        <div class="panel">${Object.keys(D.cutItem).map(k=>{const l=lvById(D.cutItem[k]);return `<div class="arow">
-          <span class="nm"><bdi>${esc(k)}</bdi><span style="display:block;font-size:11px;color:var(--muted);margin-top:3px">${l?lvDot(l)+' '+esc(l.label):'من غير درجة'}</span></span>
-          <button class="chip sm" onclick="app.lvItemDel('${jsArg(k)}')">شيلها</button></div>`;}).join('')}</div>`:''}`)])}
+    ${setCard('',[setSec('cutlv','الحاجات اللي بتقللها',lvOn()?plural(Object.keys(D.cutItem||{}).filter(k=>lvById(D.cutItem[k])).length,'حاجة واحدة','حاجتين','حاجات','حاجة'):'',()=>`
+      <p class="hint" style="margin-top:0">«أقلله» للحاجة اللي عايز تجيبها أقل، و«أبطّله» للحاجة اللي عايز تسيبها خالص. البرنامج بيقترح «أقلله» للأصناف اللي مش صحية وانت بتغيّر. تقدر كمان تغيّر من السجل بدوسة على الصنف.</p>
+      ${lvSugHtml()}
+      ${(function(){const ks=Object.keys(D.cutItem||{}).filter(k=>lvById(D.cutItem[k])).sort((a,b)=>(D.cutItem[a]===D.cutItem[b]?0:D.cutItem[a]==='quit'?-1:1)||(a<b?-1:1));
+        if(!ks.length)return '<div class="empty" style="padding:12px 0">مفيش حاجات لسه.</div>';
+        return ks.map(k=>`<div style="margin-bottom:12px"><div style="font-size:12.5px;margin-bottom:6px"><bdi>${esc(k)}</bdi></div>
+          ${lvChips(D.cutItem[k],'((v)=>app.lvSetItem(\''+jsArg(k)+'\',v))','')}</div>`).join('');})()}`)])}
+    ${(function(){const G=catDupes();if(!G.length)return '';return setCard('',[setSec('catdup','أصناف بأكتر من تصنيف',plural(G.length,'صنف واحد','صنفين','أصناف','صنف'),()=>`
+      <p class="hint" style="margin-top:0">اختار التصنيف الصح لكل صنف، وكل المرات اللي فاتت بتتظبط عليه. التصنيف بس اللي بيتغير، مش الفلوس.</p>
+      ${G.map(g=>`<div style="margin-bottom:14px"><div style="font-size:13px;margin-bottom:6px"><bdi>${esc(g.name)}</bdi></div>
+        <div class="chips">${Object.keys(g.cats).map(c=>`<button class="chip sm" onclick="app.catDupSet('${jsArg(g.name)}','${c}')">${esc(catOf(c).label)} · <span class="n">${g.cats[c]}</span></button>`).join('')}</div></div>`).join('')}`)]);})()}
     ${(function(){const G=simGroups();return setCard('',[setSec('names','أسامي الأصناف',G.length?plural(G.length,'اقتراح واحد','اقتراحين','اقتراحات','اقتراح'):'',()=>`
       <p class="hint" style="margin-top:0">أسامي في فواتيرك شكلها نفس الحاجة. اختار الاسم اللي يفضل أو اكتب اسم جديد، والباقي بيتغيّر في كل الفواتير القديمة، ومقارنة الأسعار والملخص بيحسبوهم حاجة واحدة.</p>
       ${G.length?G.map((g,gi)=>{const sel=grpSel(g), cus=sel==='__new__';return `<div class="simp">
@@ -8274,7 +8460,7 @@ function render(){
   const views={home:vHome,add:vAdd,scan:vScan,wallet:vWallet,log:vLog,settings:vSettings};
   const showWel=isFresh()&&!welSkipped&&tab!=='settings';
   const _y=curY();
-  document.getElementById('view').innerHTML=showWel?vWelcome():views[tab]();
+  document.getElementById('view').innerHTML=(showWel?vWelcome():views[tab]())+imgViewHtml();
   if(Math.abs(curY()-_y)>1)window.scrollTo(0,_y);
   /* رجوع من تعديل عملية (حفظ أو إلغاء): نفس المكان اللي كنت فيه، مش أول الصفحة */
   if(_backY!==null&&!editOp){window.scrollTo(0,_backY||0);_backY=null;}
@@ -8613,6 +8799,9 @@ function opWrap(o,f,k,args){
   if(form==='receipt'&&scan&&Array.isArray(scan.items))scan.items.forEach(i=>{if(i&&typeof i.name==='string')i.name=cleanNm(i.name);});
   const spec=JSON.parse(JSON.stringify(form==='entry'?draft:form==='office'?draftO:scan));
   delete spec.catPicked;delete spec.catAuto;delete spec.ocatPicked;delete spec.ocatAuto;delete spec.feeAuto;
+  /* الصور والكلام المطبوع ونتايج المراجعة مش جزء من العملية */
+  ['imgs','readTot','readCnt','points','busy'].forEach(k=>{delete spec[k];});
+  if(Array.isArray(spec.items))spec.items.forEach(i=>{if(i){delete i.raw;delete i.learned;delete i.unh;delete i.catPick;}});
   const inl=editInline, inlNm=inlineFocusName();
   /* عملية مكتب قديمة: نوع الدخل اللي اتملى من الدخل الموجود مش تغيير */
   if(form==='office'&&editOp&&D.ops&&D.ops[editOp]&&D.ops[editOp].d&&D.ops[editOp].d.toMeIcat===undefined&&spec.toMeIcat){
@@ -9850,6 +10039,22 @@ const app=new Proxy({
       scan.err='مقدرتش أوصل للحافظة. اختار الصورة من فوق.';render();
     }
   },
+  /* «ضيف صورة كمان»: الجزء الناقص من الفاتورة، والأصناف الجديدة بس بتتضاف */
+  async addPhoto(el){
+    const f=el.files&&el.files[0];el.value='';if(!f||scan.stage!=='review')return;
+    scan.err='';scan.busy=true;render();
+    try{
+      const prev=(scan.items||[]).filter(i=>!itemBlank(i)).map(i=>(i.raw||i.name)+' — '+fmt(i.amount));
+      const r=await readReceipt(await shrinkAll(f),prev);
+      const items=scanItemsFrom(r);
+      if(!items.length)scan.err='مالقتش أصناف جديدة في الصورة دي.';
+      else{scan.items=(scan.items||[]).filter(i=>!itemBlank(i)).concat(items);
+        if(Number(r.total)>0)scan.readTot=Number(r.total);if(Number(r.count)>0)scan.readCnt=Number(r.count);
+        if(Number(r.points)>0)scan.points=Number(r.points);}
+      try{(scan.imgs=scan.imgs||[]).push(await shrinkKeep(f));}catch(e){}
+    }catch(e){scan.err=aiErrMsg(e)||'مقدرتش أقرا الصورة: '+String(e.message||e);}
+    scan.busy=false;render();
+  },
   async pickFile(el,forId){
     const f=el.files&&el.files[0];el.value='';
     if(!f)return;
@@ -9858,9 +10063,8 @@ const app=new Proxy({
     if(nt){needsFor=null;tab='scan';window.scrollTo(0,0);}
     scan.err='';sms.err='';scan.stage='working';priceFor=null;render();
     try{
-      const r=await readReceipt(await shrink(f));
-      const items=(r.items||[]).map(i=>{const q=Number(i.qty)||1;
-        return {name:String(i.name||'صنف'),amount:Number(i.amount)||0,cat:catOf(i.cat).id,qty:q>1?q:undefined};});
+      const r=await readReceipt(await shrinkAll(f));
+      const items=scanItemsFrom(r);
       /* الخصم بيتكتب في سطر «خصم» — ولو جه كصنف بالسالب اسمه خصم بينتقل له */
       let dsc=Math.max(0,Number(r.discount)||0);
       for(let k=items.length-1;k>=0;k--){
@@ -9870,6 +10074,9 @@ const app=new Proxy({
       if(nt){scan.date=nt.date;scan.dateWarn=false;}
       else{const sd=scanDateRead(r.date);scan.date=sd.date;scan.dateWarn=!sd.sure;}
       scan.match=nt?'':scanMatch(items,scan.date,dsc);scan.matchYes=undefined;scan.split=undefined;
+      scan.readTot=Number(r.total)>0?Number(r.total):undefined;scan.readCnt=Number(r.count)>0?Number(r.count):undefined;
+      scan.points=Number(r.points)>0?Number(r.points):undefined;
+      scan.imgs=[];try{scan.imgs.push(await shrinkKeep(f));}catch(e){}
       scan.stage='review';
     }catch(e){
       needsTxn=null;
@@ -9883,6 +10090,15 @@ const app=new Proxy({
   /* خلصت كتابة اسم الصنف: لو مالوش تصنيف، ياخد تصنيفه من آخر مرة */
   simUse(k,n){const it=scan.items[k];if(!it)return;it.name=n;if(!it.cat){const g=itemCatSuggest(n);if(g)it.cat=g;}render();},
   simNo(n){simNoSet[cleanNm(n)]=1;render();},
+  goCatDup(){tab='settings';setsOpen={catdup:1};render();window.scrollTo(0,0);},
+  /* كل مرات الصنف ده بالتصنيف ده (والتعلّم من الفواتير كمان) */
+  catDupSet(name,cat){const k=normTxt(cleanNm(name));
+    D.txns.forEach(t=>{if((t.book||'me')!=='me')return;let ch=false;(t.items||[]).forEach(i=>{if(!i.who&&!i.off&&normTxt(cleanNm(i.name))===k&&i.cat!==cat){i.cat=cat;ch=true;}});
+      if(ch&&t.items[0]&&!t.items[0].who)t.cat=t.items[0].cat;});
+    Object.keys(D.scanLearn||{}).forEach(r=>{const m=D.scanLearn[r];if(m&&normTxt(cleanNm(m.n))===k)m.c=cat;});
+    /* والعملية المتسجلة بتاعة الفاتورة (عشان «عدّل» بعد كده مايرجّعش القديم) */
+    Object.values(D.ops||{}).forEach(o=>{if(o&&o.f==='receipt'&&o.d&&Array.isArray(o.d.items))o.d.items.forEach(i=>{if(i&&!i.who&&!i.off&&normTxt(cleanNm(i.name))===k)i.cat=cat;});});
+    if(!catDupes().length)tab='home';save();render();app.toast('اتظبط');},
   /* بيغيّر اسم الصنف في كل الفواتير القديمة (والعمليات عشان التعديل بعدين) */
   nameMerge(from,to,cat){
     const f=cleanNm(from);let c=0;
@@ -9918,28 +10134,23 @@ const app=new Proxy({
   goNames(){app.go('settings');setsOpen={names:true};render();},
   goPlaces(){app.go('settings');setsOpen={places:true};render();},
   lvEntryToggle(){lvEntryOpen=!lvEntryOpen;const cr=document.getElementById('catrow');if(cr)cr.innerHTML=catRowHtml();else render();},
-  lvScope(v){lvScope=v;app.lvEntryToggle();app.lvEntryToggle();},
-  lvEntrySet(v){const nm=String(draft.note||'').trim();
-    if(nm&&lvScope==='item')app.lvSetItem(nm,v,1);else app.lvSetCat(draft.cat,v,1);
+  lvEntrySet(v){const nm=String(draft.note||'').trim();if(nm)app.lvSetItem(nm,v,1);
     lvEntryOpen=false;const cr=document.getElementById('catrow');if(cr)cr.innerHTML=catRowHtml();else render();},
-  /* صنف: «من غير» وتصنيفه ليه درجة = «none» (يكسب التصنيف)، وإلا بتتشال */
+  /* «ولا حاجة» بتفضل متسجلة (none) عشان البرنامج مايقترحهاش تاني */
   lvSetItem(name,v,quiet){const k=lvKey(name);if(!k)return;if(!D.cutItem)D.cutItem={};
-    if(v)D.cutItem[k]=v;else{const it=(function(){let c='';D.txns.some(t=>(t.items||[]).some(i=>{if(lvKey(i.name)===k){c=i.cat;return true;}return false;}));return c;})();
-      if(it&&(D.cutCat||{})[it])D.cutItem[k]='none';else delete D.cutItem[k];}
-    save();if(!quiet)render();},
-  lvSetCat(cat,v,quiet){if(!cat)return;if(!D.cutCat)D.cutCat={};if(v)D.cutCat[cat]=v;else delete D.cutCat[cat];save();if(!quiet)render();},
-  lvCatOpen(id){lvCatOpen=id;render();},
+    D.cutItem[k]=v||'none';save();if(!quiet)render();},
   lvItemFor(id,k){const key=id+':'+k;lvItem=lvItem===key?'':key;render();},
-  lvRename(id,v){const nm=String(v||'').trim();if(!nm)return;D.cutLv=lvList().map(l=>l.id===id?Object.assign({},l,{label:nm}):l);save();},
-  lvAdd(){const el=document.getElementById('newlv');const nm=el?String(el.value||'').trim():'';if(!nm)return;
-    const used=lvList().map(l=>l.color), col=['#E5484D','#E8A03C','#8C7BF0','#4FB6E0','#46C2A8','#EE93B2'].find(c=>used.indexOf(c)<0)||'#9AA8C4';
-    D.cutLv=lvList().concat([{id:uid(),label:nm,color:col}]);save();render();},
-  /* مسح درجة: التصنيفات والأصناف اللي عليها بتبقى من غير درجة (والحركات زي ما هي) */
-  lvDel(id){D.cutLv=lvList().filter(l=>l.id!==id);
-    Object.keys(D.cutCat||{}).forEach(k=>{if(D.cutCat[k]===id)delete D.cutCat[k];});
-    Object.keys(D.cutItem||{}).forEach(k=>{if(D.cutItem[k]===id)delete D.cutItem[k];});
-    confirmKey='';save();render();},
-  lvItemDel(k){if(D.cutItem)delete D.cutItem[k];save();render();},
+  goCut(){tab='settings';setsOpen={cutlv:1};render();window.scrollTo(0,0);},
+  async lvSuggestOld(){
+    if(lvSugBusy||!getKey())return;lvSugBusy=true;render();
+    try{const seen={},names=[];D.txns.forEach(t=>{if((t.book||'me')!=='me')return;(t.items||[]).forEach(i=>{if(i.who||i.off)return;const n=cleanNm(i.name),k=lvKey(n);
+        if(n&&!seen[k]&&(D.cutItem||{})[k]===undefined){seen[k]=1;names.push(n);}});});
+      if(names.length){
+        const r=await aiCall([{type:'text',text:'دي أسامي أصناف أكل وشرب وحاجات تانية اشتريتها. رجّع أسامي الأصناف اللي أكل أو شرب مش صحي (مقلي أو مجهز ومجمد للقلي، حلويات وسناكس، مشروبات محلاة أو غازية، مشروبات طاقة) حرف بحرف زي ما هي.\nرجّع JSON بس: {"unhealthy":["اسم"]}\n\n'+names.slice(0,400).join('\n')}],3000);
+        (r.unhealthy||[]).forEach(n=>{if(names.indexOf(n)>-1)lvSuggest(n);});}
+      D.lvSugDone=true;save();app.toast('اقترحت — راجع القايمة');}
+    catch(e){app.toast(aiErrMsg(e)||'مقدرتش أقترح دلوقتي');}
+    lvSugBusy=false;render();},
   placeGroupPick(k,n){const g=plGrp(k);if(!g)return;plSel[g.key]=n;render();},
   placeGroupCustom(k,v){const g=plGrp(k);if(g)plCustom[g.key]=v;},
   /* بيغيّر اسم المكان في كل الحركات (والعمليات عشان التعديل بعدين): المكان واسم المحل، والملاحظة لو كانت هي اسم المكان */
@@ -9968,7 +10179,12 @@ const app=new Proxy({
     const cl=cleanNm(it.name);if(cl!==it.name){it.name=cl;if(it.cat)render();}
     if(it.cat)return;const g=itemCatSuggest(it.name);if(g){it.cat=g;render();}},
   iset(k,f,v){
-    scan.items[k][f]=f==='amount'?(Number(onlyNum(v))||0):f==='qty'?((Number(onlyNum(v))||1)>1?Number(onlyNum(v)):undefined):v;
+    const it=scan.items[k];
+    it[f]=f==='amount'?(Number(onlyNum(v))||0):f==='qty'?((Number(onlyNum(v))||1)>1?Number(onlyNum(v)):undefined):v;
+    /* وانت بتكتب الاسم: التصنيف من آخر مرة واسم شبهه بيظهروا على طول، من غير ما تسيب الخانة */
+    if(f==='name'&&!it.cat&&!it.catPick){const g=itemCatSuggest(cleanNm(v));if(g)it.cat=g;}
+    const sb=document.getElementById('rsub'+k);if(sb)sb.innerHTML=itemSubHtml(it,k);
+    const sh=document.getElementById('rsim'+k);if(sh)sh.innerHTML=itemHints(it,k);
     scanTotalsLive();
   },
   /* زي «الصق صورة من الحافظة»: بياخد رسالة البنك من الحافظة ويقراها على طول */
@@ -10076,7 +10292,7 @@ const app=new Proxy({
   pickOwner(k){ownerFor=ownerFor===k?null:k;render();},
   /* بعد ما تكتب العدد: السهم وشكل «×» يتحدثوا */
   qtyDone(){render();},
-  setItemCat(k,id){if(scan.items[k])scan.items[k].cat=id;render();},
+  setItemCat(k,id){if(scan.items[k]){scan.items[k].cat=id;scan.items[k].catPick=true;}render();},
   priceFor(k){priceFor=priceFor===k?null:k;render();},
   setOwner(k,v){
     const it=scan.items[k];if(!it)return;
@@ -10106,6 +10322,10 @@ const app=new Proxy({
     if(!scanSaveOk())return;
     scan.items=(scan.items||[]).filter(i=>!itemBlank(i));
     scan.items.forEach(i=>{if(typeof i.name==='string')i.name=cleanNm(i.name);});
+    /* اقتراح «أقلله» من القراءة (للأصناف اللي لسه مالهاش رأي منك)، والتعلّم من الاسم والتصنيف */
+    if(book!=='office')scan.items.forEach(i=>{if(i.unh&&!i.who&&!i.off)lvSuggest(i.name);});
+    const scanImgs=(scan.imgs||[]).slice();
+    scanLearnSave(scan.items);
     const items=scan.items;
     const offItems=items.filter(i=>i.off);
     const whoItems=items.filter(i=>!i.off&&i.who);
@@ -10116,9 +10336,11 @@ const app=new Proxy({
 
     if(book==='office'){
       const oit=normItem(scan.item||scan.merchant||'فاتورة');
-      D.txns.unshift({id:uid(),book:'office',kind:'expense',amount:Math.max(0,rawTotal-sdisc),
+      const oid=uid();
+      D.txns.unshift({id:oid,book:'office',kind:'expense',amount:Math.max(0,rawTotal-sdisc),
         account:scan.account,date:scan.date,item:oit,ocat:scan.ocat,note:oit,
         discount:sdisc||undefined,place:scan.merchant||undefined,items:items});
+      rcImgAdd(oid,scanImgs);
       scanFee(oit);
       sortTxns();save();
       priceFor=null;scan={stage:'idle',items:[],merchant:'',date:today(),account:'',err:'',voucherId:'',voucherAmt:'',
@@ -10149,6 +10371,7 @@ const app=new Proxy({
         t.place=scan.merchant||t.place;
         t.needsDiff=(Math.abs(s-Number(t.amount))>0.005)?s:undefined;
         t.needs=undefined;
+        rcImgAdd(t.id,scanImgs);
         needsTxn=null;
         sortTxns();save();
         priceFor=null;scan={stage:'idle',items:[],merchant:'',date:today(),account:'',err:'',voucherId:'',voucherAmt:'',
@@ -10173,6 +10396,7 @@ const app=new Proxy({
       const vSum=Math.round(vUsed.reduce((a,u)=>a+u.amount,0)*100)/100;
       const vch=vUsed.length===1?vUsed[0]:null;
       const txnId=uid();
+      rcImgAdd(txnId,scanImgs);
       D.txns.unshift({id:txnId,book:'me',kind:'expense',vouchers:vUsed.length>1?vUsed:undefined,
         amount:Math.round((myTotal-vSum)*100)/100,
         cat:(mineItems[0]&&mineItems[0].cat)||'other',
@@ -11747,6 +11971,8 @@ const app=new Proxy({
   toggleGhHelp(){showGhHelp=!showGhHelp;render();},
   ghConnect(){return ghConnect();},
   ghSyncNow(){return ghSync();},
+  imgOpen(id){return imgOpen(id);},
+  imgClose(){imgView=null;render();},
   ghDisconnect(){
     ghToken='';ghGist='';
     /* الأساس بيفضل: لو رجعت وصلت نفس الحساب، تعديلاتك وقت الفصل تتدمج صح */

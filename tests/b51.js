@@ -3,7 +3,7 @@ const {boot,seed,t,done}=require('./harness');
 const tick=()=>new Promise(r=>setImmediate(r));
 function mk(resp,opts){
   const x=boot(seed());x.run("localStorage.setItem(AKEY,'sk-test');globalThis.__req=null;");
-  x.run("shrink="+(opts&&opts.imgFail?"async()=>{throw new Error('img');}":"async()=>'b64'")+";");
+  x.run("shrinkKeep=async()=>'k';shrinkAll="+(opts&&opts.imgFail?"async()=>{throw new Error('img');}":"async()=>['b64']")+";");
   x.run("fetch="+(resp==='net'?"async(u,o)=>{__req=o;throw new TypeError('Failed to fetch');}"
     :resp==='html529'?"async(u,o)=>{__req=o;return {status:529,json:async()=>{throw new Error('x');}};}"
     :"async(u,o)=>{__req=o;return {status:200,json:async()=>("+JSON.stringify(resp)+")};}")+";");
@@ -18,7 +18,7 @@ async function smsWith(resp){const x=mk(resp);x.run("app.readSmsNow('خصم 100 
   let x=await scanWith(good);
   const body=JSON.parse(x.run('__req.body'));
   t('طلب الفاتورة من غير temperature', !('temperature' in body), JSON.stringify(Object.keys(body)));
-  t('حد الرد في الفاتورة 4000', body.max_tokens===4000, body.max_tokens);
+  t('حد الرد في الفاتورة 6000 (عشان raw)', body.max_tokens===6000, body.max_tokens);
   t('الفاتورة اتقرت ودخلت المراجعة', x.run("scan.stage")==='review'&&x.run("scan.items.length")===2&&!x.run("scan.err"), x.run("scan.err"));
   x=await smsWith(ok('{"ops":[]}'));
   const sb=JSON.parse(x.run('__req.body'));

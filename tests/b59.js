@@ -21,7 +21,7 @@ const ex=(id,date,amount,o)=>Object.assign({id,book:'me',kind:'expense',amount,c
   const h=JSON.parse(run("JSON.stringify(itemLast('جيتوس',12,1))"));
   t('تتبع السعر بيجمع الاسمين', h&&h.price===10&&h.date==='2026-09-12');
   t('تتبع السعر بالعكس', JSON.parse(run("JSON.stringify(itemLast('چيتوس',12,1))")).price===10);
-  t('الأسامي اللي بتروح للقراءة من غير تكرار', JSON.parse(run("JSON.stringify(scanKnownNames())")).filter(n=>/يتوس/.test(n)).length===1);
+  t('الأسامي اللي بتروح للقراءة من غير تكرار', JSON.parse(run("JSON.stringify(scanKnownPairs())")).filter(n=>/يتوس/.test(n)).length===1);
 }
 { // الناس: «أحمد» و«احمد» واحد
   const s=seed({owed:[{id:'o1',amount:100,who:'أحمد',date:'2026-09-20',note:'غدا'},{id:'o2',amount:50,who:'احمد',date:'2026-09-21',note:'بنزين'}],

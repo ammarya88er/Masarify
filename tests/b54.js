@@ -3,7 +3,7 @@ const {boot,seed,t,done}=require('./harness');
 const tick=()=>new Promise(r=>setImmediate(r));
 const GK='AIzaSyTEST123';
 function mk(resp,status){
-  const x=boot(seed());x.run("localStorage.setItem(AKEY,'"+GK+"');globalThis.__u=null;globalThis.__o=null;shrink=async()=>'b64';");
+  const x=boot(seed());x.run("localStorage.setItem(AKEY,'"+GK+"');globalThis.__u=null;globalThis.__o=null;shrinkAll=async()=>['b64'];shrinkKeep=async()=>'k';");
   x.run("fetch="+(resp==='net'?"async(u,o)=>{__u=u;__o=o;throw new TypeError('Failed to fetch');}"
     :"async(u,o)=>{__u=u;__o=o;return {status:"+(status||200)+",json:async()=>("+JSON.stringify(resp)+")};}")+";");
   return x;
@@ -18,7 +18,7 @@ async function scan(x){x.run("app.pickFile({files:[{}],value:''})");for(let i=0;
   const u=x.run('__u'), o=x.run('__o'), b=JSON.parse(o.body);
   t('بيروح لجوجل بالموديل والمفتاح في الهيدر', u==='https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent'&&o.headers['x-goog-api-key']===GK&&!o.headers['x-api-key'], u);
   t('الصورة والكلام بشكل جوجل', b.contents[0].parts[0].inline_data.mime_type==='image/jpeg'&&b.contents[0].parts[0].inline_data.data==='b64'&&typeof b.contents[0].parts[1].text==='string');
-  t('رد JSON، تفكير قليل، ومن غير temperature', b.generationConfig.responseMimeType==='application/json'&&b.generationConfig.thinkingConfig.thinkingLevel==='low'&&b.generationConfig.maxOutputTokens===8000&&!('temperature' in b.generationConfig));
+  t('رد JSON، تفكير قليل، ومن غير temperature', b.generationConfig.responseMimeType==='application/json'&&b.generationConfig.thinkingConfig.thinkingLevel==='low'&&b.generationConfig.maxOutputTokens===12000&&!('temperature' in b.generationConfig));
   t('الفاتورة اتقرت والتفكير اتشال', x.run("scan.stage")==='review'&&x.run("scan.items.length")===1&&x.run("scan.items[0].name")==='كوكاكولا كوفي');
   x=mk(ok('{"ops":[{"kind":"expense","amount":120,"account":"card","place":"CARREFOUR","date":"2026-09-25"}]}'));
   x.run("app.readSmsNow('تم خصم 120 جنيه')");for(let i=0;i<10;i++)await tick();
@@ -36,7 +36,7 @@ async function scan(x){x.run("app.pickFile({files:[{}],value:''})");for(let i=0;
   for(const [l,r,st,msg] of cases){x=await scan(mk(r,st));t('Gemini — '+l, x.run("scan.err")===msg, x.run("scan.err"));}
   x=await scan(mk('net'));t('Gemini — النت', x.run("scan.err")==='الطلب ماوصلش. اتأكد من النت وجرب تاني.');
   // مفتاح Anthropic لسه زي ما هو
-  x=boot(seed());x.run("localStorage.setItem(AKEY,'sk-ant-1');globalThis.__u='';shrink=async()=>'b64';fetch=async(u,o)=>{__u=u;return {status:200,json:async()=>({type:'error',error:{type:'billing_error',message:'credit balance too low'}})};};");
+  x=boot(seed());x.run("localStorage.setItem(AKEY,'sk-ant-1');globalThis.__u='';shrinkAll=async()=>['b64'];shrinkKeep=async()=>'k';fetch=async(u,o)=>{__u=u;return {status:200,json:async()=>({type:'error',error:{type:'billing_error',message:'credit balance too low'}})};};");
   await scan(x);
   t('Anthropic لسه شغال ورسالة الرصيد باسم منصته', x.run("__u")==='https://api.anthropic.com/v1/messages'&&x.run("scan.err")==='رصيد المفتاح خلص. اشحنه من منصة أنثروبيك.');
   // الكلام في الإعدادات وشاشة الفاتورة

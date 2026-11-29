@@ -69,7 +69,7 @@ const obank={id:'obank',name:'بنك المكتب',opening:0,openingOffice:8000,
     t('من غير مفتاح', x.run("sms.err")==='محتاج تحط مفتاح قراءة الفواتير من الإعدادات.'&&x.run("__sent")===null);
   }
   const needs={id:'n1',book:'me',kind:'expense',amount:61.4,cat:'other',account:'card',date:'2026-09-24',note:'TALABAT',place:'TALABAT',fromSms:true,needs:true};
-  const read=x=>{x.run("localStorage.setItem(AKEY,'sk');shrink=async()=>'b64';fetch=async()=>({status:200,json:async()=>({stop_reason:'end_turn',content:[{type:'text',text:'{\"merchant\":\"talabat mart\",\"date\":\"25/09/2026\",\"items\":[{\"name\":\"كوكاكولا كوفي\",\"qty\":3,\"amount\":46.5,\"cat\":\"drinks\"},{\"name\":\"رسوم خدمة\",\"qty\":1,\"amount\":14.9,\"cat\":\"fees\"}]}'}]})});");};
+  const read=x=>{x.run("localStorage.setItem(AKEY,'sk');shrinkAll=async()=>['b64'];shrinkKeep=async()=>'k';fetch=async()=>({status:200,json:async()=>({stop_reason:'end_turn',content:[{type:'text',text:'{\"merchant\":\"talabat mart\",\"date\":\"25/09/2026\",\"items\":[{\"name\":\"كوكاكولا كوفي\",\"qty\":3,\"amount\":46.5,\"cat\":\"drinks\"},{\"name\":\"رسوم خدمة\",\"qty\":1,\"amount\":14.9,\"cat\":\"fees\"}]}'}]})});");};
   { // التنبيه: الاختيارات
     const x=boot(seed({txns:[needs]}));
     x.run("app.go('home');alertsOpen=true;app.startNeeds('n1');");let v=x.V();
