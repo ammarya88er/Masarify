@@ -50,7 +50,7 @@ function oexp(run,acc,extra){run("app.setBook('office');app.go('add');app.oKind(
   doc.getElementById('loanin').value='500';run("app.settleLoan();");
   const r=JSON.parse(run("JSON.stringify(officeReport(periodFrom(),today()))")),o=JSON.parse(r0);
   t('التقفيل: الباقي معاك بيقل بس بالمصروف (500)', Math.round((o.result-r.result)*100)/100===500, o.result+' → '+r.result);
-  t('التقفيل: رصيد العهدة زي كاش العهدة الحقيقي', r.result===B('office','ocash')+B('office','cib'));
-  run("app.setBook('office');app.go('wallet');app.setWtab('close');");t('شاشة التقفيل فيها «رجعلك من فلوسك»', V().indexOf('رجعلك من فلوسك')>-1);
+  t('التقفيل: الباقي الفعلي زي كاش العهدة الحقيقي', r.actResult===B('office','ocash')+B('office','cib'));
+  run("app.setBook('office');app.go('wallet');app.setWtab('close');");t('شاشة التقفيل: فلوسك مش في «الرصيد» (لا «من فلوسي» ولا «رجعلك من فلوسك»)', V().indexOf('رجعلك من فلوسك')<0&&V().indexOf('من فلوسي')<0);
 }
 done();

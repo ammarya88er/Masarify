@@ -2314,10 +2314,16 @@ function officeReport(from,to){
   const sign=t=>{const v=Number(t.amount)||0;
     return t.kind==='expense'?-v:(t.kind==='income'||t.kind==='float')?v:t.kind==='settle'?(t.dir==='in'?v:-v):0;};
   const base=D.accounts.reduce((x,a)=>x+(Number(a.openingOffice)||0),0);
-  const opening=base+off.filter(t=>t.date<from).reduce((a,t)=>a+sign(t),0);
-  /* العهدة اللي دخلت، واللي رجعلك من فلوسك (بالسالب) */
-  const floats=off.filter(t=>(t.kind==='float'||(t.kind==='settle'&&t.flBack))&&t.date>=from&&t.date<=to)
+  /* فلوسك اللي حطيتها في العهدة («من فلوسي») أو خدتها منها («رجعلي من فلوسي») مش عهدة:
+     مش بتظهر في «الرصيد» ولا في المرحّل، واللي المكتب لسه عليه ليك بيبان في النتيجة («مطلوب لصالحي») */
+  const meLinks={};D.txns.forEach(t=>{if((t.book||'me')==='me'&&(t.omine||t.ocard)&&t.link)meLinks[t.link]=1;});
+  const own=t=>(t.kind==='float'&&!!t.link&&!!meLinks[t.link])||(t.kind==='settle'&&!!t.flBack);
+  const opening=base+off.filter(t=>t.date<from&&!own(t)).reduce((a,t)=>a+sign(t),0);
+  const actOpening=base+off.filter(t=>t.date<from).reduce((a,t)=>a+sign(t),0);
+  /* العهدة اللي دخلت فعلًا */
+  const floats=off.filter(t=>t.kind==='float'&&!own(t)&&t.date>=from&&t.date<=to)
                   .sort((a,b)=>a.date<b.date?-1:1);
+  const ownIn=off.filter(t=>own(t)&&t.date>=from&&t.date<=to).reduce((a,t)=>a+sign(t),0);
   const exp=off.filter(t=>t.kind==='expense'&&t.date>=from&&t.date<=to);
   const g={};
   exp.forEach(t=>{
@@ -2342,7 +2348,9 @@ function officeReport(from,to){
           items:items.map(i=>({item:i.item,ocat:i.ocat,n:i.n,sum:r2(i.sum),grouped:i.grouped,parts:i.parts,
             ents:i.ents.slice().sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0)})),
           byCat:Object.keys(byCat).reduce((o,k)=>{o[k]=r2(byCat[k]);return o;},{}),
-          spent:r2(spent),result:r2(opening+floatsTotal-spent)};
+          spent:r2(spent),result:r2(opening+floatsTotal-spent),
+          /* اللي فعلًا في حسابات الدفتر (للتقفيل والسداد) */
+          actResult:r2(actOpening+floatsTotal+ownIn-spent)};
 }
 /* أول يوم في الفترة: بعد آخر تقفيل، ولو مفيش تقفيل = يوم أول حركة في الدفتر */
 function periodStart(from){
@@ -2361,7 +2369,8 @@ function txnGroup(t){
 }
 function txnLock(t){
   if(!t)return '';
-  if(t.closeSet||(t.book==='office'&&t.kind==='settle'))return 'set';
+  /* حركات التقفيل بس (closeSet). «رجعلي من فلوسي» بتاعة «سوّها» (flBack) حركة عادية */
+  if(t.closeSet||(t.book==='office'&&t.kind==='settle'&&!t.flBack))return 'set';
   const g=txnGroup(t);
   if(g.some(x=>x.closeSet))return 'set';
   if(D.lastClose&&g.some(x=>x.book==='office'&&x.date<=D.lastClose))return 'period';
@@ -6596,7 +6605,7 @@ function wClose(){
     <button class="btn ghost" onclick="app.printReport()">طبع أو احفظ PDF</button>
 
     <div class="sec"><div class="sec-h"><h3>اقفل الفترة</h3></div>
-      ${pickRow('closemode',[{id:'carry',label:'الباقي ينتقل'},{id:'settle',label:r.result<0?'استلمت الفرق':'سدّدت الباقي'}],closeMode,'app.setCloseMode',1)}
+      ${pickRow('closemode',[{id:'carry',label:'الباقي ينتقل'},{id:'settle',label:r.actResult<0?'استلمت الفرق':'سدّدت الباقي'}],closeMode,'app.setCloseMode',1)}
       ${closeMode==='carry'?'<div class="hint">الباقي هيفضل في حسابات الدفتر ويبقى رصيد مرحّل للفترة الجاية.</div>':closeSettleForm(r)}
       ${closeWhy()?`<div class="note warn" style="margin-top:12px">${closeWhy()}</div>`
         :`<button class="btn" id="closebtn" ${closeOk(r)?'':'disabled'} onclick="app.closePeriod()">اقفل لغاية ${dayLabel(closeTo)}</button>`}
@@ -6648,7 +6657,7 @@ function closeMoves(){
   return out;
 }
 function closeSettleForm(r){
-  const sh=sharedAccs(), S=closeShAcc(), recv=r.result<0;
+  const sh=sharedAccs(), S=closeShAcc(), recv=r.actResult<0;
   if(!sh.length)return '<div class="hint">هتتسجل تسوية بالباقي في كل حساب، وأرصدة الدفتر هترجع صفر.</div>';
   const mv=closeMoves(), needCash=mv.some(m=>{const a=D.accounts.find(x=>x.id===m.acc);return a&&a.scope==='office'&&(!S||a.id!==S.id);});
   const tot=Math.round(mv.reduce((a,m)=>a+m.v,0)*100)/100;
@@ -6676,8 +6685,8 @@ function closeOk(r){
   const S=closeShAcc();
   if(closeMoves().some(m=>m.acc!==S.id&&!m.tgt))return false;
   const tot=closeMoves().reduce((a,m)=>a+m.v,0);
-  if(r.result>=0&&tot>0.005&&closeFee===undefined)return false;
-  if(r.result>=0&&tot>0.005&&closeFee&&!(Number(onlyNum(closeFeeAmt))>0))return false;
+  if(r.actResult>=0&&tot>0.005&&closeFee===undefined)return false;
+  if(r.actResult>=0&&tot>0.005&&closeFee&&!(Number(onlyNum(closeFeeAmt))>0))return false;
   return true;
 }
 const closeOutLine=c=>(c.result<0?'وصلك ':'اتحوّل ')+'<span class="n">'+fmt(Math.abs(c.out))+'</span> '+(c.result<0?'على ':'من ')+esc(accName(c.shared))+(c.fee?' · عمولة <span class="n">'+fmt(c.fee)+'</span>':'');
@@ -9092,11 +9101,11 @@ const app=new Proxy({
     const r=officeReport(from,closeTo);
     if(!closeOk(r))return;
     const settleIds=[], cl={id:uid(),from:from,to:closeTo,opening:r.opening,floats:r.floatsTotal,
-      spent:r.spent,result:r.result,settled:closeMode==='settle',closedAt:today(),settleIds:settleIds};
+      spent:r.spent,result:r.actResult,settled:closeMode==='settle',closedAt:today(),settleIds:settleIds};
     if(closeMode==='settle'){
       /* أرصدة يوم التقفيل، وفي كل الحسابات اللي عليها فلوس للمكتب (حتى الشخصية): كلها بترجع صفر.
          الفلوس بتتحول من الحساب المشترك: اللي في حساب تاني بيدخل حسابك ويطلع من نصيبك فيه */
-      const S=closeShAcc(), L=uid(), nt=r.result<0?'استلمت فرق التقفيل':'سداد التقفيل';
+      const S=closeShAcc(), L=uid(), nt=r.actResult<0?'استلمت فرق التقفيل':'سداد التقفيل';
       const add=o=>{o.id=uid();o.date=closeTo;o.link=L;o.closeSet=true;settleIds.push(o.id);D.txns.unshift(o);};
       let out=0;
       closeMoves().forEach(m=>{
@@ -9107,7 +9116,7 @@ const app=new Proxy({
         add({book:'me',kind:'settle',dir:v>0?'in':'out',amount:A,account:m.tgt,note:nt+' — '+(v>0?'من ':'لـ')+accName(m.acc)});
         add({book:'me',kind:'settle',dir:v>0?'out':'in',amount:A,account:S.id,note:nt+' — '+accName(m.acc)});
       });
-      const fee=(S&&r.result>=0&&out>0.005&&closeFee)?Math.round((Number(onlyNum(closeFeeAmt))||0)*100)/100:0;
+      const fee=(S&&r.actResult>=0&&out>0.005&&closeFee)?Math.round((Number(onlyNum(closeFeeAmt))||0)*100)/100:0;
       if(fee>0)add({book:'me',kind:'expense',amount:fee,cat:'fees',account:S.id,note:'عمولة تحويل — '+nt});
       if(S){cl.shared=S.id;cl.out=Math.round(out*100)/100;if(fee>0)cl.fee=fee;}
       sortTxns();
