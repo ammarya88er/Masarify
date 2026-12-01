@@ -2,7 +2,8 @@
 const {boot,seed,t,done}=require('./harness');
 const OCT6=Date.UTC(2026,9,6,9,0,0);
 const card=(o,extra)=>{const s=seed(extra);Object.assign(s.accounts.find(a=>a.id==='card'),o);return s;};
-const st=run=>JSON.parse(run("JSON.stringify(D.txns.filter(t=>t.stampFee).map(t=>({a:t.amount,d:t.date,p:!!t.pending,n:t.note})))"));
+// الدمغة المتوقعة بقت تنبيه (D.arrPend) لحد ما تدوس «نزل»
+const st=run=>JSON.parse(run("JSON.stringify((D.arrPend||[]).filter(e=>e.fee==='stamp').map(e=>({a:e.amount,d:e.date,p:true,n:e.note})).concat(D.txns.filter(t=>t.stampFee).map(t=>({a:t.amount,d:t.date,p:!!t.pending,n:t.note}))))"));
 const ex=(id,date,amount)=>({id,book:'me',kind:'expense',amount,cat:'other',account:'card',date});
 { // أعلى رصيد في الربع، مش آخره
   const s=card({opening:40000,stampLast:'2026-07'},{txns:[ex('e1','2026-08-10',3000),
@@ -14,9 +15,9 @@ const ex=(id,date,amount)=>({id,book:'me',kind:'expense',amount,cat:'other',acco
   t('مرة واحدة بس', run("D.accounts.find(a=>a.id==='card').stampLast")==='2026-10');
   run("app.go('home');alertsOpen=true;render();");
   t('بتظهر في محتاج تأكيد', /data-g="2"[^>]*><\/span>\s*<span class="g"><span class="t">ضريبة دمغة/.test(V())&&V().indexOf('ضريبة دمغة متوقعة')>-1);
-  const id=run("D.txns.find(t=>t.stampFee).id");
-  run("app.startFix('"+id+"','final');document.getElementById('fixin').value='7.35';app.confirmFix('"+id+"');");
-  t('ظبّط: المبلغ الحقيقي', run("D.txns.find(t=>t.stampFee).amount")===7.35&&!run("D.txns.find(t=>t.stampFee).pending"));
+  const id=run("D.arrPend.find(e=>e.fee==='stamp').id");
+  run("app.startFeeFix('arr|"+id+"');document.getElementById('feein').value='7.35';app.confirmArr('"+id+"');");
+  t('نزلت: المبلغ الحقيقي يوم 1', run("D.txns.find(t=>t.stampFee).amount")===7.35&&!run("D.txns.find(t=>t.stampFee).pending")&&run("D.txns.find(t=>t.stampFee).date")==='2026-10-01'&&!run("D.arrPend.some(e=>e.fee==='stamp')"));
 }
 { // رقم البنك: ١٤٬٧٠٠ → ٧٫٣٥
   const {run}=boot(card({opening:27300,stampLast:'2026-07'}),OCT6);run('render();');

@@ -50,13 +50,13 @@ const vS=()=>seed({monthMode:'',txns:[{id:'s',book:'me',kind:'income',amount:500
   t('ليك 5,839 (الميكروويف كله + 40)', JSON.stringify(sp.rows.find(x=>x.label==='ليك'))==='{"label":"ليك","amt":5839}', JSON.stringify(sp.rows));
   t('إسماعيل 8,701 (الباقي على أصنافه)', JSON.stringify(sp.rows.find(x=>x.label==='إسماعيل'))==='{"label":"إسماعيل","amt":8701}');
   run("app.go('home');sumOpen=true;render();");const v=V();
-  t('السطر تحت الكروت متقسم بالأسامي', v.indexOf('واتغطى بفاوتشرات <span class="n">14,540</span>')>-1&&v.indexOf('<bdi>ليك</bdi> <span class="n">5,839</span> · <bdi>إسماعيل</bdi> <span class="n">8,701</span>')>-1);
-  t('سطور باهتة في آخر «صرفت على إيه»', v.indexOf('<span>اتغطى بفاوتشرات — <bdi>ليك</bdi></span>')>-1&&v.indexOf('<span>اتغطى بفاوتشرات — <bdi>إسماعيل</bdi></span>')>-1);
+  t('السطر تحت الكروت متقسم بالأسامي', v.indexOf('والفاوتشرات غطّت <span class="n">14,540</span>')>-1&&v.indexOf('<bdi>ليك</bdi> <span class="n">5,839</span> · <bdi>إسماعيل</bdi> <span class="n">8,701</span>')>-1);
+  t('سطور باهتة في آخر «صرفت على إيه»', v.indexOf('<span>الفاوتشرات غطّت — <bdi>ليك</bdi></span>')>-1&&v.indexOf('<span>الفاوتشرات غطّت — <bdi>إسماعيل</bdi></span>')>-1);
 }
 { // فاوتشر على حاجتك بس: سطر واحد زي الأول
   const {run,V}=boot(seed({monthMode:'',txns:[{id:'e',book:'me',kind:'expense',amount:60,account:'cash',date:'2026-11-05',cat:'grocery',voucher:{id:'v',amount:40}}]}),day(11,20));
   run("app.go('home');sumOpen=true;render();");const v=V();
-  t('من غير ناس: سطر واحد من غير تقسيم', v.indexOf('واتغطى بفاوتشرات <span class="n">40</span> جنيه — مش داخل في المصروف.</div>')>-1&&v.indexOf('<span>اتغطى بفاوتشرات</span>')>-1&&v.indexOf('<bdi>ليك</bdi>')<0);
+  t('من غير ناس: سطر واحد من غير تقسيم', v.indexOf('والفاوتشرات غطّت <span class="n">40</span> جنيه — مش داخل في المصروف.</div>')>-1&&v.indexOf('<span>الفاوتشرات غطّت</span>')>-1&&v.indexOf('<bdi>ليك</bdi>')<0);
 }
 
 // شاشة الاشتراكات: الكارت فوق خالص والباقات داخلة فيه

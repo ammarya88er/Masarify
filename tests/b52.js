@@ -58,7 +58,7 @@ const obank={id:'obank',name:'بنك المكتب',opening:0,openingOffice:8000,
     x.run("app.go('scan');app.pasteSms();");for(let i=0;i<10;i++)await tick();
     t('بيقرا من الحافظة على طول', String(x.run("__sent")).indexOf('تم خصم 120 جنيه لدى CARREFOUR')>-1&&x.run("D.txns.some(t=>t.fromSms&&t.amount===120)"));
     const v=x.V();
-    t('مفيش خانة ولا رسالة مثال', v.indexOf('smsbox')<0&&v.indexOf('524.40')<0&&v.indexOf('الصق رسالة بنك')>-1);
+    t('مفيش خانة ولا رسالة مثال', v.indexOf('smsbox')<0&&v.indexOf('524.40')<0&&v.indexOf('الصق رسالة البنك')>-1);
     x=mk("{readText:async()=>'  '}");x.run("app.go('scan');app.pasteSms();");for(let i=0;i<5;i++)await tick();
     t('الحافظة فاضية', x.run("sms.err")==='مفيش رسالة في الحافظة. انسخ رسالة البنك الأول.'&&x.run("__sent")===null);
     x=mk("{readText:async()=>{throw new Error('denied');}}");x.run("app.pasteSms();");for(let i=0;i<5;i++)await tick();

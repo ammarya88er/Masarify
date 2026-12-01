@@ -8,7 +8,7 @@ const oe=(id,item,ocat,note,o)=>Object.assign({id,book:'office',kind:'expense',a
   const {run,V}=boot(S,NOW);
   run("app.setBook('office');app.go('add');app.oKind('expense');app.oSet('item','بن');");
   t('بند اتسجل بتصنيف واحد: بيتختار لوحده', run("draftO.ocat")==='c2'&&run("draftO.ocatAuto")===true);
-  run("render();");t('ومكتوب إنه اتختار من آخر مرة', V().indexOf('اتختار من آخر مرة سجلت البند ده')>-1);
+  run("render();");t('ومكتوب إنه اتختار من آخر مرة', V().indexOf('ده التصنيف اللي اخترته آخر مرة سجلت حاجة زيها')>-1);
   run("app.oSet('item','فاتورة');");
   t('بند بأكتر من تصنيف ومن غير ملاحظة: مايختارش', run("draftO.ocat")==='');
   run("app.oSet('onote','شركة ب');");

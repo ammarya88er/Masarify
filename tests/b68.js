@@ -32,7 +32,7 @@ const ex=(id,date,amount,o)=>Object.assign({id,book:'me',kind:'expense',amount,c
 { // التصنيف من آخر مرة
   const {run,V}=boot(seed({txns:[ex('a','2026-09-10',30,{note:'شاي',cat:'drinks'}),ex('b','2026-09-12',80,{place:'كارفور',cat:'grocery'})]}));
   run("app.go('add');app.setKind('expense');app.setAccount('cash');app.dset('note','شاي');");
-  t('نفس الملاحظة: نفس التصنيف ومكتوب إنه من آخر مرة', run("draft.cat")==='drinks'&&run("catRowHtml()").indexOf('اتختار من آخر مرة')>-1);
+  t('نفس الملاحظة: نفس التصنيف ومكتوب إنه من آخر مرة', run("draft.cat")==='drinks'&&run("catRowHtml()").indexOf('ده التصنيف اللي اخترته آخر مرة')>-1);
   run("app.dset('note','حاجة جديدة');");
   t('ملاحظة جديدة: اتشال', run("draft.cat")==='');
   run("app.dset('place','كارفور');");

@@ -41,7 +41,7 @@ const {boot,seed,t,done,r2}=require('./harness');
   S.accounts[2].insLast='2026-08';
   const {run}=boot(S);
   run("app.go('home');");
-  t('سابق: التأمين ٧٤٫٨٤ ومستني تأكيد', run("JSON.stringify(D.txns.filter(x=>x.insFee).map(x=>[x.amount,x.pending]))")==='[[74.84,true]]');
+  t('سابق: التأمين ٧٤٫٨٤ ومستني تنبيه (مش في السجل)', run("JSON.stringify(D.arrPend.filter(x=>x.fee==='ins').map(x=>x.amount))")==='[74.84]'&&!run("D.txns.some(x=>x.insFee)"));
 }
 { // قسط الكارت
   const {run}=boot(seed());

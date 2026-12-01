@@ -17,7 +17,10 @@ if(fs.existsSync(__dirname+'/backup.json')){ // على بياناتك: ولا ر
   t('اشتراك Claude: دفعة 25 أغسطس اتشالت', cl.indexOf('2026-08-25')<0&&cl.indexOf('2026-09-25')>-1, cl);
   const bal=run("JSON.stringify([balances('me'),balances('office')])");
   const ids=new Set(R.txns.map(x=>x.id));let sum=0;R.txns.forEach(x=>sum+=Number(x.amount)||0);
-  t('مفيش حركة اتشالت أو اتغيرت', run("D.txns.length")>=R.txns.length&&R.txns.every(x=>run("D.txns.some(y=>y.id==='"+x.id+"')")));
+  /* التأمين/الدمغة المتوقعين (لسه مانزلوش) بقوا تنبيه بنفس الـ id — مش حركات */
+  const mv=x=>(x.insFee||x.stampFee)&&x.pending, RT=R.txns.filter(x=>!mv(x));
+  t('مفيش حركة اتشالت أو اتغيرت', run("D.txns.length")>=RT.length&&RT.every(x=>run("D.txns.some(y=>y.id==='"+x.id+"')"))
+    &&R.txns.filter(mv).every(x=>run("D.arrPend.some(e=>e.id==='"+x.id+"'&&e.amount==="+x.amount+")")));
   // نفس الأرصدة لو الدفعة كانت لسه موجودة
   const R2=JSON.parse(JSON.stringify(R));(R2.subs.find(s=>/claude/i.test(s.name))||{}).payments=(R2.subs.find(s=>/claude/i.test(s.name))||{payments:[]}).payments.filter(p=>p.d!=='2026-08-25');
   const b2=boot(R2,Date.UTC(2026,10,16,9));

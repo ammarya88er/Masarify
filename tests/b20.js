@@ -19,7 +19,7 @@ t('النهائي اتسجل والتنبيه راح', run("D.txns[0].amount")==
   t('ظبّط على طول من غير محجوز', run("D.txns[0].amount")===1040 && !run("D.txns[0].pending"));
 }
 { // جنيه: ظبّط بس
-  const S2=seed({txns:[{id:'x',book:'me',kind:'expense',amount:50,cat:'fees',account:'card',date:'2026-09-24',pending:true,insFee:true}]});
+  const S2=seed({txns:[{id:'x',book:'me',kind:'expense',amount:50,cat:'fees',account:'card',date:'2026-09-24',pending:true,insInt:true}]});
   const {run,V}=boot(S2);run("app.go('home');alertsOpen=true;render();");
   t('التقديري بالجنيه مالوش محجوز', V().indexOf("'hold')\">محجوز")<0 && V().indexOf("app.startFix('x','final')")>-1);
 }

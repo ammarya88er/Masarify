@@ -2,7 +2,8 @@
 // وترتيب الفاوتشرات بتاريخ الانتهاء، وقسم الفاوتشرات جنب الحسابات
 const {boot,seed,t,done}=require('./harness');
 const SEP=Date.UTC(2026,8,25,12,0,0);
-const ins=run=>JSON.parse(run("JSON.stringify(D.txns.filter(t=>t.insFee).map(t=>({a:t.amount,d:t.date,p:!!t.pending})))"));
+// التأمين المتوقع بقى تنبيه (D.arrPend) لحد ما تدوس «نزل»
+const ins=run=>JSON.parse(run("JSON.stringify((D.arrPend||[]).filter(e=>e.fee==='ins').map(e=>({a:e.amount,d:e.date,p:true})).concat(D.txns.filter(t=>t.insFee).map(t=>({a:t.amount,d:t.date,p:!!t.pending}))))"));
 const cardWith=(o)=>{const s=seed();const c=s.accounts.find(a=>a.id==='card');Object.assign(c,o);return s;};
 { // كارت بادئ وعليه ٢٠٠٠ (متاح ٤٠٬٠٠٠ من ٤٢٬٠٠٠) — كشف ٢٠ أغسطس
   const {run}=boot(Object.assign(cardWith({opening:40000,insLast:'2026-08'}),{_insFix1:1}),SEP);run('render();');
