@@ -696,7 +696,7 @@ let paySubTake=undefined, paySubFrom='', paySubTo='';
 /* الحساب اللي دخلت عليه فلوس المكتب: نفس الحساب لو مشترك (نصيب ينتقل لنصيب)، وإلا من نفس النوع */
 function subTakeTo(s){const f=D.accounts.find(a=>a.id===paySubFrom);if(!f)return '';
   return f.scope==='both'?f.id:kindVal(paySubTo,paySubFrom);}
-/* بالدولار المبلغ لسه مش متأكد: الفلوس بتتاخد بعدين من «سوّها» */
+/* بالدولار المبلغ لسه مش متأكد: الفلوس بتتاخد بعدين من «خدتها» */
 const subTakeOk=s=>subOwner(s)!=='office'||s.cur==='USD'||paySubTake===false||(paySubTake===true&&!!paySubFrom&&!!subTakeTo(s));
 let alertsOpen=false;
 let svEdit=null;
@@ -2346,14 +2346,15 @@ function officeReport(from,to){
   /* فلوسك اللي حطيتها في العهدة («من فلوسي») أو خدتها منها («رجعلي من فلوسي») مش عهدة:
      مش بتظهر في «الرصيد» ولا في المرحّل، واللي المكتب لسه عليه ليك بيبان في النتيجة («مطلوب لصالحي») */
   const meLinks={};D.txns.forEach(t=>{if((t.book||'me')==='me'&&(t.omine||t.ocard)&&t.link)meLinks[t.link]=1;});
-  const own=t=>(t.kind==='float'&&!!t.link&&!!meLinks[t.link])||(t.kind==='settle'&&!!t.flBack);
+  const own=t=>(t.kind==='float'&&!!t.link&&!!meLinks[t.link])||(t.kind==='settle'&&!!t.flBack&&!t.oldCl);
   /* فلوسك اللي المكتب كان عليه ليك وقت تقفيل قديم مابتترحّلش: بتفضل على التقفيل ده،
      والفترة اللي بعده بتبدأ بالفلوس اللي في حسابات الدفتر فعلًا */
   const clOwn=(D.closings||[]).filter(c=>(c.to||'')<from).reduce((a,c)=>a+(Number(c.own)||0),0);
   const opening=base+clOwn+off.filter(t=>t.date<from&&!own(t)).reduce((a,t)=>a+sign(t),0);
   const actOpening=base+off.filter(t=>t.date<from).reduce((a,t)=>a+sign(t),0);
   /* العهدة اللي دخلت فعلًا */
-  const floats=off.filter(t=>t.kind==='float'&&!own(t)&&t.date>=from&&t.date<=to)
+  /* «خدتها» على فلوس تقفيل قديم: طلعت من فلوس الفترة دي فعلًا، فبتظهر سطر «رجعلي فلوسي من التقفيل اللي فات» */
+  const floats=off.filter(t=>(t.kind==='float'&&!own(t)||t.kind==='settle'&&!!t.oldCl)&&t.date>=from&&t.date<=to)
                   .sort((a,b)=>a.date<b.date?-1:1);
   const ownIn=off.filter(t=>own(t)&&t.date>=from&&t.date<=to).reduce((a,t)=>a+sign(t),0);
   const exp=off.filter(t=>t.kind==='expense'&&t.date>=from&&t.date<=to);
@@ -2384,7 +2385,7 @@ function officeReport(from,to){
           /* اللي فعلًا في حسابات الدفتر (للتقفيل والسداد) */
           actResult:r2(actOpening+floatsTotal+ownIn-spent)};
 }
-/* فلوسك اللي فضلت على تقفيل قديم: اتسدد منها كام وإمتى (من «وصلت» أو «سوّها» على التقفيل ده) */
+/* فلوسك اللي فضلت على تقفيل قديم: اتسدد منها كام وإمتى (من «وصل» أو «خدتها» على التقفيل ده) */
 function clOwnPaid(c){
   const L=(D.floatLoans||[]).filter(l=>l.oldCl===c.id&&l.dir==='take');
   return {paid:Math.round(L.reduce((a,l)=>a+(Number(l.amount)||0),0)*100)/100,date:L.map(l=>l.date||'').sort().slice(-1)[0]||''};
@@ -2399,11 +2400,12 @@ function oldOwed(){
 }
 /* «العهدة عليها ليك» من غير اللي فاضل على التقفيلات القديمة (بيظهر لوحده) */
 function loanNow(){
-  const lb=loanBalance(), R=oldOwed().reduce((a,x)=>a+x.rem,0);
-  return Math.round((lb+Math.min(R,Math.max(0,-lb)))*100)/100;
+  return Math.round((loanBalance()+oldOwed().reduce((a,x)=>a+x.rem,0))*100)/100;
 }
-/* «وصلت»: الفلوس بتدخل نفس نوع الحساب اللي فلوسك كانت فيه في الدفتر — البنك على نصيبك فيه، والكاش على الكاش بتاعك */
-function clGotTo(c){const L=myKindList(c.ownAcct||officeCashId());return L[0]||null;}
+/* «وصل»: الحساب على حسب الفلوس وصلت إزاي — التحويل على نصيبك في البنك المشترك (أو بنكك)، والكاش على الكاش بتاعك */
+function clGotTo(how){const L=myOnly().filter(a=>moneyKind(a)===(how==='cash'?'cash':'bank'));
+  return L.find(a=>a.scope==='both')||L[0]||null;}
+const setLbl=f=>f.oldCl?'رجعلي فلوسي من التقفيل اللي فات':'رجعلك من فلوسك';
 /* «اتسوّت يوم …» جنب «مطلوب لصالحي» في التقفيل القديم */
 const repSetLbl=r=>(r&&r.result<0&&r.clOwn&&r.clOwn.done&&r.clOwn.date)?' — اتسوّت يوم '+dayLabel(r.clOwn.date):'';
 /* أول يوم في الفترة: بعد آخر تقفيل، ولو مفيش تقفيل = يوم أول حركة في الدفتر */
@@ -2423,7 +2425,7 @@ function txnGroup(t){
 }
 function txnLock(t){
   if(!t)return '';
-  /* حركات التقفيل بس (closeSet). «رجعلي من فلوسي» بتاعة «سوّها» (flBack) حركة عادية */
+  /* حركات التقفيل بس (closeSet). «رجعلي من فلوسي» بتاعة «خدتها» (flBack) حركة عادية */
   if(t.closeSet||(t.book==='office'&&t.kind==='settle'&&!t.flBack))return 'set';
   const g=txnGroup(t);
   if(g.some(x=>x.closeSet))return 'set';
@@ -2722,7 +2724,7 @@ function autoTrials(){
    وفي دفتر المكتب بند «اشتراك X» متقرّب لأقرب 5 لفوق، كل خصم لوحده (999 ← 1000، وتدبيره 29 ← 30).
    مرتجع على الاشتراك بيقلل اللي على المكتب، والإجمالي بيتقرب تاني (999 + 29 − 12.36 ← 1020، فسطر «مرتجع» بـ−10).
    «خدت الفلوس؟ أيوه» وقت الخصم: بتدخل حسابك على طول وفرق التقريب «باقي تقريب» ليك.
-   «لسه»: المكتب عليه ليك، وفرق التقريب بيتسجل لما تاخدها من «سوّها».
+   «لسه»: المكتب عليه ليك، وفرق التقريب بيتسجل لما تاخدها من «خدتها».
    سطور المكتب بتتبني من حركاتك (الخصم والتدبير والمرتجعات) بأرقام ثابتة، فالبناء من تاني مابيغيّرش حاجة لو مفيش تغيير.
    ========================================================================== */
 const ceil5=x=>{const c=Math.round((Number(x)||0)*100);return c<=0?c/100:Math.ceil(c/500)*5;};
@@ -4024,7 +4026,7 @@ async function reportCanvas(r){
   const rows=[];
   rows.push({t:'h',a:'الرصيد',c:CV.mint});
   rows.push({t:'l',a:openLbl(r),v:r.opening});
-  r.floats.forEach(f=>rows.push({t:'l',a:(f.kind==='settle'?'رجعلك من فلوسك':'عهدة')+(f.note?' — '+f.note:''),s:accName(f.account)+RLM+' · '+dayLabel(f.date),v:f.kind==='settle'?-f.amount:f.amount}));
+  r.floats.forEach(f=>rows.push({t:'l',a:(f.kind==='settle'?setLbl(f):'عهدة')+(f.note?' — '+f.note:''),s:accName(f.account)+RLM+' · '+dayLabel(f.date),v:f.kind==='settle'?-f.amount:f.amount}));
   rows.push({t:'tot',a:'إجمالي الرصيد',v:r.opening+r.floatsTotal});
   rows.push({t:'h',a:'المنصرف',c:CV.clay});
   const G=repShort?[]:groupedItems(r);
@@ -4477,7 +4479,9 @@ function spendCalc(){
   const R=L.filter(g=>(g.recTot||0)>0.004).map(g=>({label:g.who||'من غير اسم',amt:g.recTot}));
   /* «ولو رجعلك اللي ليك»: كمان المرتجعات المحجوزة واللي الدفتر التاني عليه ليك — مالهاش ميعاد مضمون */
   D.txns.filter(t=>t.refWait&&(t.book||'me')==='me'&&Number(t.amount)>0).forEach(t=>R.push({label:'مرتجع محجوز — '+(t.note||accName(t.account)),amt:r2(Number(t.amount))}));
-  if(officeOn()){const o=r2(Math.max(0,-loanBalance())+Math.max(0,ofeeBalance()));if(o>0.004)R.push({label:bookName()+' عليه ليك',amt:o});}
+  /* نفس أسامي التنبيهات: «العهدة عليها ليك»، و«رسوم … ليك» بس لما توصل الحد اللي في الإعدادات */
+  if(officeOn()){const o=r2(Math.max(0,-loanBalance()));if(o>0.004)R.push({label:'العهدة عليها ليك',amt:o});
+    const f=ofeeBalance();if(f>0.004&&f>=Number(D.ofeeLimit||200))R.push({label:'رسوم '+bookName()+' ليك',amt:r2(f)});}
   const rec=r2(R.reduce((x,i)=>x+i.amt,0));
   /* فلوس عليك لناس: كل واحد باسمه زي «اللي ليك» */
   L.filter(g=>(g.debtTot||0)>0.004).forEach(g=>Y.push({label:'فلوس عليك '+(g.who?toName(g.who):'لحد'),amt:g.debtTot}));
@@ -4927,32 +4931,36 @@ ${s.cycle==='trial'
         <button class="chip sm" onclick="app.goAccounts()">شوفه</button></div>
     </div>`);});})();
 
-  /* فلوسك اللي فضلت على تقفيل قديم: مابتترحّلش، وبتستنى «وصلت» (تحويل زميلك) أو «سوّها» (من فلوس الدفتر) */
-  oldOwed().forEach(x=>{const c=x.c, k=c.id, to=clGotTo(c);
+  /* فلوسك اللي فضلت على تقفيل قديم: مابتترحّلش، وبتستنى «وصل» (حد حوّلهالك أو اداهالك) أو «خدتها» (من فلوس الدفتر) */
+  oldOwed().forEach(x=>{const c=x.c, k=c.id, how=flPay.how||'', to=how?clGotTo(how):null;
     rows.push(`<div class="alert">
       ${RAIL(4,'')}
       <span class="g"><span class="t">العهدة عليها ليك</span>
         <span class="s" style="display:block">من التقفيل اللي فات (لغاية ${dayLabel(c.to)})</span></span>
       <div class="side"><span class="vl" style="white-space:nowrap">${money(x.rem,'EGP')}</span>
-      <button class="chip sm${loanFor==='got:'+k?' on':''}" onclick="app.clOpen('got','${k}')">وصلت</button>
-      <button class="chip sm${loanFor==='cl:'+k?' on':''}" onclick="app.clOpen('cl','${k}')">سوّها</button></div>
+      <button class="chip sm${loanFor==='got:'+k?' on':''}" onclick="app.clOpen('got','${k}')">وصل</button>
+      <button class="chip sm${loanFor==='cl:'+k?' on':''}" onclick="app.clOpen('cl','${k}')">خدتها</button></div>
     </div>
     ${loanFor==='got:'+k?`<div class="inline">
-      ${to?`<div class="hint">الـ<span class="n">${fmt(x.rem)}</span> كلها هتدخل على ${esc(to.scope==='both'?'نصيبك في '+to.name:to.name)}، والتقفيل القديم هيتكتب فيه إنها اتسوّت.</div>
-        <label class="f">وصلت إمتى؟</label>
+      <div class="hint">حد حوّلهالك أو اداهالك كاش. حسابات ${esc(bookName())} مش هتتأثر.</div>
+      <label class="f">وصل إزاي؟</label>
+      ${pickRow('clhow',[{id:'bank',label:'تحويل'},{id:'cash',label:'كاش'}],how,'app.clHow',1)}
+      ${how?(to?`<div class="hint">الـ<span class="n">${fmt(x.rem)}</span> كلها هتدخل على ${esc(to.scope==='both'?'نصيبك في '+to.name:to.name)}، والتقفيل القديم هيتكتب فيه إنها اتسوّت.</div>
+        <label class="f">وصل إمتى؟</label>
         ${dateField(flPay.date||today(),'app.clDate')}
         <button class="btn" onclick="app.clGot('${k}')">سجّل</button>`
-        :`<div class="note warn" style="margin-top:0">مفيش عندك حساب من نفس نوع الحساب اللي فلوسك كانت فيه.</div>`}
+        :`<div class="note warn" style="margin-top:0">مفيش عندك حساب ${how==='cash'?'كاش':'بنك'}.</div>`):''}
       <button class="btn ghost" onclick="app.cancelLoan()">إلغاء</button>
     </div>`:''}
     ${loanFor==='cl:'+k?`<div class="inline">
+      <div class="hint">هتطلع من فلوس ${esc(bookName())} وتدخل حسابك، وهتظهر سطر في تقرير الفترة دي.</div>
       <label class="f">خدتها من أنهي حساب في ${esc(bookName())}؟</label>
       ${pickRow('flbfrom',officeAccs().map(a=>({id:a.id,label:esc(offAccLabel(a))})),flPay.bfrom||officeCashId(),'app.flPaySet_bfrom',1)}
       ${(function(){const f=D.accounts.find(a=>a.id===(flPay.bfrom||officeCashId()));
         return (f&&f.scope==='both')?'':`<label class="f">ودخلت على أنهي حساب عندك؟</label>
         ${(function(){const L=myKindList(f?f.id:'');return L.length?pickRow('flbto',L.map(a=>({id:a.id,label:esc(a.name)})),pickIn(L,flPay.bto),'app.flPaySet_bto',1)
           :'<div class="note warn" style="margin-top:0">مفيش عندك حساب من نفس نوع الحساب ده.</div>';})()}`;})()}
-      <div class="hint">الـ<span class="n">${fmt(x.rem)}</span> كلها هتطلع من ${esc(bookName())} وتدخل حسابك، وهتتحسب على التقفيل القديم — مش هتظهر في تقرير الفترة دي.</div>
+      <div class="hint">الـ<span class="n">${fmt(x.rem)}</span> كلها هتتسجل، والتقفيل القديم هيتكتب فيه إنها اتسوّت.</div>
       <button class="btn" onclick="app.clTake('${k}')">سجّل</button>
       <button class="btn ghost" onclick="app.cancelLoan()">إلغاء</button>
     </div>`:''}`);});
@@ -4962,7 +4970,7 @@ ${s.cycle==='trial'
       <span class="g"><span class="t">${loanNow()>0?'عليك للعهدة':'العهدة عليها ليك'}</span>
         <span class="s" style="display:block">${loanNow()>0?'فلوس من كاش العهدة معاك — رجّعها':'حطيت من فلوسك في العهدة'}</span></span>
       <div class="side"><span class="vl" style="white-space:nowrap">${money(Math.abs(loanNow()),'EGP')}</span>
-      <button class="chip sm" onclick="app.goLoans()">${loanFor===true?'إخفاء':'سوّها'}</button></div>
+      <button class="chip sm" onclick="app.goLoans()">${loanFor===true?'إخفاء':loanNow()>0?'رجّعتها':'خدتها'}</button></div>
     </div>
     ${loanFor===true?`<div class="inline">
       <label class="f">${loanNow()>0?'رجّعت كام للعهدة؟':'أخدت كام من العهدة؟'}</label>
@@ -6690,7 +6698,7 @@ function repLines(r){
   <div class="rep">
     <h4 class="bal">الرصيد</h4>
     <div class="l"><span class="n">${fmt(r.opening)}</span><span>${openLbl(r)}</span></div>
-    ${r.floats.map(f=>`<div class="l"><span class="n">${fmt(f.kind==='settle'?-f.amount:f.amount)}</span><span>${f.kind==='settle'?'رجعلك من فلوسك':'عهدة'}<small style="display:block">${esc(f.note||'')}${f.note?' · ':''}${esc(accName(f.account))}${RLM} · ${dayLabel(f.date)}</small></span></div>`).join('')}
+    ${r.floats.map(f=>`<div class="l"><span class="n">${fmt(f.kind==='settle'?-f.amount:f.amount)}</span><span>${f.kind==='settle'?setLbl(f):'عهدة'}<small style="display:block">${esc(f.note||'')}${f.note?' · ':''}${esc(accName(f.account))}${RLM} · ${dayLabel(f.date)}</small></span></div>`).join('')}
     <div class="tot"><span class="n">${fmt(r.opening+r.floatsTotal)}</span><span>إجمالي الرصيد</span></div>
   </div>
 
@@ -6833,7 +6841,7 @@ function printHTML(r){
 
   <h2 class="bal">الرصيد</h2>
   <div class="l"><span>${fmt(r.opening)}</span><span>${openLbl(r)}</span></div>
-  ${r.floats.map(f=>`<div class="l"><span>${fmt(f.kind==='settle'?-f.amount:f.amount)}</span><span>${f.kind==='settle'?'رجعلك من فلوسك':'عهدة'} — ${esc(f.note||accName(f.account))} <small>(${esc(accName(f.account))}${RLM} · ${dayLabel(f.date)})</small></span></div>`).join('')}
+  ${r.floats.map(f=>`<div class="l"><span>${fmt(f.kind==='settle'?-f.amount:f.amount)}</span><span>${f.kind==='settle'?setLbl(f):'عهدة'} — ${esc(f.note||accName(f.account))} <small>(${esc(accName(f.account))}${RLM} · ${dayLabel(f.date)})</small></span></div>`).join('')}
   <div class="tot"><span>${fmt(r.opening+r.floatsTotal)}</span><span>إجمالي الرصيد</span></div>
 
   <h2 class="out">المنصرف</h2>
@@ -7437,13 +7445,13 @@ function wSubs(){
           ${dateField(paySubDate,'app.setPaySubDate')}
           ${(s.cur==='USD'&&isCreditAcc(subAcc(s)))?holdField('psbal',paySubBal,"app.setPaySubBal(app.holdLive('psbal','"+(subAcc(s))+"',0))",subAcc(s),0):''}
           ${subOwner(s)==='office'?(s.cur==='USD'
-            ?`<div class="hint">الاشتراك بتاع ${esc(bookName())}: هيتسجل عليه ليك متقرّب لأقرب 5، وتاخدها من «سوّها» بعد ما المبلغ يتأكد.</div>`
+            ?`<div class="hint">الاشتراك بتاع ${esc(bookName())}: هيتسجل عليه ليك متقرّب لأقرب 5، وتاخدها من «خدتها» بعد ما المبلغ يتأكد.</div>`
             :`<label class="f">خدت الفلوس من ${esc(bookName())}؟</label>
             ${yesNo('pstake'+s.id,paySubTake,'app.setPaySubTake','لأ، لسه','أيوه')}
             ${paySubTake?`<label class="f">من أنهي حساب في ${esc(bookName())}؟ <b>*</b></label>
               ${pickRow('psfrom'+s.id,officeAccs().filter(a=>!isFxAcc(a.id)).map(a=>({id:a.id,label:esc(offAccLabel(a))})),paySubFrom,'app.setPaySubFrom')}
               ${(function(){const f=D.accounts.find(a=>a.id===paySubFrom);return (f&&f.scope!=='both')?kindPick('ودخلت على أنهي حساب عندك؟','ودخلت على',subTakeTo(s),'app.setPaySubTo',paySubFrom):'';})()}`:''}
-            <div class="hint">${paySubTake===false?`هيتسجل على ${esc(bookName())} ليك متقرّب لأقرب 5 لفوق، وتاخدها وقت ما تحب من «سوّها».`
+            <div class="hint">${paySubTake===false?`هيتسجل على ${esc(bookName())} ليك متقرّب لأقرب 5 لفوق، وتاخدها وقت ما تحب من «خدتها».`
               :`${esc(bookName())} هيتسجل عليه ${money(ceil5(subPrice(s)),'EGP')}، والفرق «باقي تقريب» ليك.`}</div>`):''}
           ${subTakeOk(s)?'':'<div class="hint" style="text-align:center;margin:14px 0 -6px">جاوب على كل الأسئلة الأول</div>'}
           <button class="btn" ${subTakeOk(s)?'':'disabled'} onclick="app.confirmPaySub('${s.id}')">أكد دفع ${money(subPrice(s),s.cur)}</button>
@@ -9239,12 +9247,9 @@ const app=new Proxy({
     if(!closeOk(r))return;
     const settleIds=[], cl={id:uid(),from:from,to:closeTo,opening:r.opening,floats:r.floatsTotal,
       spent:r.spent,result:r.actResult,settled:closeMode==='settle',closedAt:today(),settleIds:settleIds};
-    /* فلوسك اللي المكتب لسه عليه ليك: بتفضل على التقفيل ده ومابتترحّلش، وبتستنى «وصلت» */
+    /* فلوسك اللي المكتب لسه عليه ليك: بتفضل على التقفيل ده ومابتترحّلش، وبتستنى «وصل» أو «خدتها» */
     const own=Math.round((r.actResult-r.result)*100)/100;
-    if(own>0.005){cl.own=own;
-      const of=D.txns.filter(t=>t.book==='office'&&t.kind==='float'&&t.link&&t.date<=closeTo&&D.txns.some(m=>(m.book||'me')==='me'&&(m.omine||m.ocard)&&m.link===t.link))
-        .sort((a,b)=>a.date<b.date?1:-1)[0];
-      cl.ownAcct=of?of.account:officeCashId();}
+    if(own>0.005)cl.own=own;
     if(closeMode==='settle'){
       /* أرصدة يوم التقفيل، وفي كل الحسابات اللي عليها فلوس للمكتب (حتى الشخصية): كلها بترجع صفر.
          الفلوس بتتحول من الحساب المشترك: اللي في حساب تاني بيدخل حسابك ويطلع من نصيبك فيه */
@@ -10917,11 +10922,12 @@ const app=new Proxy({
   fuelSeen(vid){const f=fuelPair(vid);if(!f)return;if(!D.fuelSeen)D.fuelSeen={};D.fuelSeen[vid]=f.t.id;save();render();},
   seeDue(id,due){const a=D.accounts.find(x=>x.id===id);if(a){a.dueSeen={due:due,q:Number(D._qmax||0)};save();render();}},
   goLoans(){loanFor=loanFor===true?false:true;flPay={from:'',to:''};render();},
-  clOpen(m,id){const k=m+':'+id;loanFor=loanFor===k?false:k;flPay={from:'',to:'',date:today()};render();},
+  clOpen(m,id){const k=m+':'+id;loanFor=loanFor===k?false:k;flPay={from:'',to:'',date:today(),how:''};render();},
   clDate(v){flPay.date=v;render();},
+  clHow(v){flPay.how=v;render();},
   /* زميلك حوّلك فلوسك اللي فضلت على التقفيل القديم: بتدخل حسابك وتتقفل على التقفيل ده بس */
   clGot(id){
-    const x=oldOwed().find(o=>o.c.id===id);if(!x)return;const to=clGotTo(x.c);if(!to)return;
+    const x=oldOwed().find(o=>o.c.id===id);if(!x)return;const to=clGotTo(flPay.how);if(!flPay.how||!to)return;
     const td=flPay.date||today(), tid=uid();
     D.txns.unshift({id:tid,book:'me',kind:'settle',dir:'in',amount:x.rem,account:to.id,date:td,clBack:id,
       note:'وصلتني فلوسي من تقفيل '+bookName()+' ('+dayLabel(x.c.to)+')'});
@@ -10934,7 +10940,7 @@ const app=new Proxy({
     const to=(f&&f.scope==='both')?from:pickIn(myKindList(from),flPay.bto);
     if(!from||!to){app.toast('اختار حساب من نفس النوع');return;}
     const td=today(), L=uid(), oid=uid();
-    D.txns.unshift({id:oid,book:'office',kind:'settle',dir:'out',amount:x.rem,account:from,date:td,flBack:true,oldCl:id,link:L,note:'رجعلي من فلوسي — تقفيل '+dayLabel(x.c.to)});
+    D.txns.unshift({id:oid,book:'office',kind:'settle',dir:'out',amount:x.rem,account:from,date:td,flBack:true,oldCl:id,link:L,note:'تقفيل '+dayLabel(x.c.to)});
     D.txns.unshift({id:uid(),book:'me',kind:'settle',dir:'in',amount:x.rem,account:to,date:td,flBack:true,oldCl:id,link:L,note:'رجعلي من '+bookName()+' — تقفيل '+dayLabel(x.c.to)});
     D.floatLoans.push({id:uid(),dir:'take',amount:x.rem,date:td,note:'تسوية — تقفيل '+dayLabel(x.c.to),mig:1,acct:from,oldCl:id,srcTxn:oid});
     flPay={from:'',to:''};loanFor=false;sortTxns();save();render();app.toast('اتسجلت');},

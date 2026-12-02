@@ -45,6 +45,9 @@ t('اشتراك حد تاني: كله ليك عنده', run(`D.subs.find(s=>s.id
 // مسح أي سطر وبعده تراجع
 {const all=JSON.parse(run("JSON.stringify(D.txns.filter(x=>x.sof||x.sofP).map(x=>x.id))"));const bad=[];
   all.forEach(id=>{const b=strip(run('JSON.stringify(D)'));const bl=run("JSON.stringify([balances('me'),balances('office'),loanBalance(),loanRnd()])");
+    /* حركة في فترة اتقفلت مابتتمسحش (لازم تتراجع عن التقفيل الأول) — مفيش حاجة تتراجع */
+    if(run(`txnLock(D.txns.find(x=>x.id==='${id}'))?1:0`))return;
+    run('lastUndo=null');
     run(`app.delTxn({stopPropagation(){}},'${id}')`);
     /* بعد المسح: مفيش تسوية من غير سطرها، ولا سطر مكتب من غير حركته */
     const ok=run("(D.floatLoans||[]).every(l=>!l.sof||D.txns.some(x=>x.id===l.srcTxn))&&D.txns.filter(x=>x.sof).every(x=>D.txns.some(y=>y.id===x.sof))");
@@ -52,9 +55,10 @@ t('اشتراك حد تاني: كله ليك عنده', run(`D.subs.find(s=>s.id
     if(run('lastUndo?1:0'))run('app.undoLast()');
     if(strip(run('JSON.stringify(D)'))!==b||run("JSON.stringify([balances('me'),balances('office'),loanBalance(),loanRnd()])")!==bl)bad.push(id);});
   t('مسح أي سطر من الاشتراك وتراجعه بيرجّع كل حاجة', bad.length===0, bad.join(','));}
-// «سوّها» على كله
-{const o=-run("loanBalance()"),pr=run("loanRnd()"),cash0=B('me','cash');
+// «خدتها» على كله
+/* فلوسك اللي فضلت على تقفيل قديم ليها سطرها لوحدها («وصل» / «خدتها») — «خدتها» العادية على الباقي بس */
+{const o=-run("loanNow()"),pr=run("loanRnd()"),cash0=B('me','cash');
   run(`flPay={bfrom:officeCashId(),bto:'cash'};document.getElementById('loanin').value=String(${o});app.settleLoan();`);
-  t('سوّها: المكتب مابقاش عليه حاجة', Math.abs(run("loanBalance()"))<0.01&&Math.abs(run("loanRnd()"))<0.01);
+  t('خدتها: المكتب مابقاش عليه حاجة من الفترة دي', Math.abs(run("loanNow()"))<0.01&&Math.abs(run("loanRnd()"))<0.01);
   t('الكاش زاد باللي خدته بالظبط', r2(B('me','cash')-cash0)===r2(o));}
 done();

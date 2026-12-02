@@ -118,16 +118,20 @@ const offSeed=()=>{const L='L1';const S=seed({txns:[
   let r=JSON.parse(run("JSON.stringify(officeReport(periodFrom(),'2026-11-30'))"));
   t('قبل التقفيل: «مطلوب لصالحي 80»', r.result===-80&&r.actResult===0, JSON.stringify([r.opening,r.result,r.actResult]));
   run("closeTo='2026-11-30';closeMode='carry';app.closePeriod();");
-  t('التقفيل: الـ80 فضلت عليه', run("D.closings[0].own")===80&&run("D.closings[0].ownAcct")==='ocash');
+  t('التقفيل: الـ80 فضلت عليه', run("D.closings[0].own")===80);
   r=JSON.parse(run("JSON.stringify(officeReport(periodFrom(),'2026-12-05'))"));
   t('الفترة الجديدة بتبدأ بالفلوس اللي في حسابات الدفتر فعلًا (صفر، مش −80)', r.opening===0&&r.result===0, JSON.stringify([r.opening,r.result]));
   const old=JSON.parse(run("JSON.stringify(officeReport(D.closings[0].from,D.closings[0].to))"));
   t('التقفيل القديم لسه «مطلوب لصالحي 80»', old.result===-80&&run("repSetLbl(officeReport(D.closings[0].from,D.closings[0].to))")==='');
   run("app.go('home');alertsOpen=true;render();");let a=txt(V());
   t('«العهدة عليها ليك» مكتوب جنبها إنها من التقفيل اللي فات', a.indexOf('العهدة عليها ليك من التقفيل اللي فات (لغاية 30 نوفمبر')>-1, a.slice(a.indexOf('العهدة عليها ليك')-10,a.indexOf('العهدة عليها ليك')+80));
-  t('وجنبها «وصلت»، ومفيش سطر تاني بنفس الـ80', V().indexOf(">وصلت</button>")>-1&&(a.match(/العهدة عليها ليك/g)||[]).length===1);
+  t('وجنبها «وصل» و«خدتها»، ومفيش «سوّها»، ومفيش سطر تاني بنفس الـ80', V().indexOf(">وصل</button>")>-1&&V().indexOf(">خدتها</button>")>-1&&V().indexOf('سوّها')<0&&(a.match(/العهدة عليها ليك/g)||[]).length===1);
   run("app.clOpen('got','"+run("D.closings[0].id")+"');");
-  t('«وصلت»: الحساب بيتختار لوحده من نفس النوع (الكاش بتاعك)', txt(V()).indexOf('هتدخل على كاش')>-1);
+  t('«وصل»: سطر الشرح، و«وصل إزاي؟» تحويل / كاش من غير اختيار', txt(V()).indexOf('حد حوّلهالك أو اداهالك كاش')>-1&&V().indexOf('وصل إزاي؟')>-1&&V().indexOf("app.clGot(")<0);
+  run("app.clHow('bank');");
+  t('تحويل: على نصيبك في CIB', txt(V()).indexOf('هتدخل على نصيبك في حساب CIB')>-1);
+  run("app.clHow('cash');");
+  t('كاش: على الكاش بتاعك', txt(V()).indexOf('هتدخل على كاش')>-1);
   const cash0=B('me','cash');
   run("app.clDate('2026-12-02');app.clGot('"+run("D.closings[0].id")+"');");
   t('المبلغ بيدخل كامل على الكاش', B('me','cash')===r2(cash0+80));
@@ -152,7 +156,11 @@ const offSeed=()=>{const L='L1';const S=seed({txns:[
   t('الـ80 طلعت من كاش الدفتر ودخلت الكاش بتاعك', B('office','ocash')===500-80&&B('me','cash')===r2(cash0+80));
   t('اتحسبت على التقفيل القديم', run('oldOwed().length')===0&&run("repSetLbl(officeReport(D.closings[0].from,D.closings[0].to))").indexOf('اتسوّت')>-1);
   const r=JSON.parse(run("JSON.stringify(officeReport(periodFrom(),'2026-12-03'))"));
-  t('ومش ظاهرة في تقرير الفترة الجديدة', r.opening===0&&r.floatsTotal===500&&r.items.length===0&&r.result===500, JSON.stringify([r.opening,r.floatsTotal,r.result]));
+  t('وظاهرة سطر في تقرير الفترة الجديدة، والرقم بيطابق الحساب', r.opening===0&&r.floatsTotal===420&&r.result===420&&r.actResult===420
+    &&run("printHTML(officeReport(periodFrom(),'2026-12-03'))").indexOf('رجعلي فلوسي من التقفيل اللي فات')>-1, JSON.stringify([r.opening,r.floatsTotal,r.result,r.actResult]));
+  run("closeTo='2026-12-03';app.closePeriod();");
+  const r3=JSON.parse(run("JSON.stringify(officeReport(periodFrom(),'2026-12-10'))"));
+  t('التقفيل اللي بعده: مفيش فلوس ليك، والمرحّل = اللي في الحساب', !run("D.closings[1].own")&&r3.opening===420);
 }
 { // من غير فلوسك: التقفيل زي ما هو
   const S=offSeed();S.txns=S.txns.filter(x=>!x.link);S.floatLoans=[];
@@ -160,6 +168,22 @@ const offSeed=()=>{const L='L1';const S=seed({txns:[
   t('مفيش فلوسك: مفيش own', run("D.closings[0].own")===undefined&&run('oldOwed().length')===0);
 }
 
+{ // كل دفتر ليه فلوس عند التاني: الاتنين بيظهروا
+  const S=offSeed();const {run,V}=boot(S,at(12,3));
+  run("closeTo='2026-11-30';app.closePeriod();");
+  run("D.floatLoans.push({id:'tk',dir:'take',amount:50,date:'2026-12-02',note:'خدت'});render();");
+  t('المكتب عليه ليك 80 من القديم، وعليك 50 من الجديد', run('oldOwed()[0].rem')===80&&run('loanNow()')===50);
+  run("app.go('home');alertsOpen=true;render();");const a=txt(V());
+  t('السطرين ظاهرين، والعادي زراره «رجّعتها»', a.indexOf('عليك للعهدة')>-1&&a.indexOf('من التقفيل اللي فات')>-1&&V().indexOf('>رجّعتها</button>')>-1);
+}
+{ // «تقدر تصرف»: نفس أسامي التنبيهات، والرسوم بعد الحد بس
+  const S=offSeed();S.ofees=[{id:'f',type:'fee',amount:1.63,date:'2026-11-24',note:'x'}];
+  const {run}=boot(S,at(11,30));
+  const L=()=>JSON.parse(run("JSON.stringify(spendCalc().rows?0:0)")),R=()=>run("JSON.stringify(spendCalc())");
+  t('«العهدة عليها ليك 80» من غير الرسوم', R().indexOf('"العهدة عليها ليك"')>-1&&R().indexOf('عليه ليك')<0&&R().indexOf('رسوم')<0, R().slice(0,300));
+  run("D.ofeeLimit=1;");
+  t('الرسوم وصلت الحد: سطر «رسوم المكتب ليك»', R().indexOf('"رسوم المكتب ليك"')>-1);
+}
 // ===== ٥) التأمين والدمغة: تنبيه بس لحد «نزل» =====
 {
   const S=card({opening:40000,insLast:'2026-11',stmtDay:20},{_insFix1:1});
