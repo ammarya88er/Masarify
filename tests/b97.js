@@ -37,6 +37,8 @@ t('الهيدر الصغير بيبدأ من نفس مكان الرئيسية', 
     X.run("app.go('scan');scan={stage:'review',items:[{name:'زيت',amount:300,cat:'grocery'}],merchant:'محل',date:today(),account:'cib',err:'',voucherId:'',voucherAmt:'',oitem:'',ocat:'',disc:'',split:false,people:[{name:'',amount:''}]};render();");
     t('من البنك: سؤال الرسوم ظاهر', X.V().indexOf('فيها عمولات ورسوم؟')>-1);
     X.run("app.scanSplit(false);app.scanYn('hasFee',true);");
+    t('الرسوم اتملت لوحدها (0.1% بأقل 0.5)', X.run("scan.feeAmt")==='0.5');
+    X.run("app.scanVal('feeAmt','');");
     t('الرسوم من غير رقم: الحفظ مقفول', X.run("scanSaveOk()")===false);
     X.run("app.scanVal('feeAmt','5');app['saveReceipt']();");
     t('الرسوم: مصروف «عمولات ورسوم» من البنك', X.run("D.txns.some(x=>x.cat==='fees'&&x.amount===5&&x.account==='cib')"));

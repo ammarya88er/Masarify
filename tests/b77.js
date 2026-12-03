@@ -120,7 +120,7 @@ const ids=s=>JSON.parse(s).txns.map(x=>x.id).sort().join(',');
     const n0=run("D.txns.length");run("app.oSave()");
     t('مصروف مكتب بتاريخ متقفل مااتسجلش', run("D.txns.length")===n0);
     run("app.go('add');render();");
-    t('خانة التاريخ ليها حد أدنى', V().indexOf('min="2026-10-17"')>-1);
+    t('خانة التاريخ ليها حد أدنى (يوم التقفيل نفسه مسموح)', V().indexOf('min="2026-10-16"')>-1);
     // تعديل حركة شخصية عادية بتاريخ قديم: مسموح
     run("app.startTxnEdit("+E+",'m1');");
   }

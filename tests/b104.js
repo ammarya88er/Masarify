@@ -41,7 +41,7 @@ const S=o=>{const s=seed(o);s.accounts.push(WAL);return s;};
   t('إضافة من المحفظة: بيسأل «فيها عمولات ورسوم؟»', V().indexOf('فيها عمولات ورسوم؟')>-1);
   run("app.setAccount('cash');render();");t('من الكاش: مابيسألش', V().indexOf('فيها عمولات ورسوم؟')<0);
   run("app.setAccount('card');render();");t('من الكارت: مابيسألش', V().indexOf('فيها عمولات ورسوم؟')<0);
-  run("app.setAccount('vc');app.setHasFee(true);render();");t('المحفظة: الرسوم مابتتملاش برسوم البنك', run("draft.feeAmt")==='');
+  run("app.setAccount('vc');app.setHasFee(true);render();");t('المحفظة: الرسوم بتتملى برسوم المحفظة (1 جنيه) مش البنك', run("draft.feeAmt")==='1');
   run("app.dset('feeAmt','1');app.saveEntry();");t('الرسوم اتسجلت من المحفظة', run("D.txns.some(x=>x.cat==='fees'&&x.account==='vc'&&x.amount===1)"));
   // دفتر المكتب
   run("app.setBook('office');app.go('add');draftO.kind='expense';draftO.account='vc';draftO.item='ورق';draftO.amount='50';render();");
