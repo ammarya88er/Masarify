@@ -1,0 +1,11 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          { "type": "command", "command": "sh \"$CLAUDE_PROJECT_DIR/tests/fetch-data.sh\"", "timeout": 120 }
+        ]
+      }
+    ]
+  }
+}

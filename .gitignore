@@ -12,3 +12,4 @@ masareef-*.json
 *masareef-*.json
 tests/*masareef*.json
 tests/*.json
+tests/*.tmp
