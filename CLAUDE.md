@@ -10,7 +10,7 @@ The repo is **public**. It stays public (no GitHub Pro). Nothing personal goes i
 ## Start of every session
 - His personal notes live in the **private** repo `ammarya88er/Masarify-notes` (`NOTES.md`): facts about his real money, decisions about specific entries in his data, and open items with real amounts. If that repo isn't in the session, attach it (add-repo tool, with push access) and clone it next to this one. Read `NOTES.md` before anything else. Record new decisions and facts there yourself and push — he never writes anything himself. Never copy anything from it into this public repo.
 - Everything about the app happens here: code, his data, and his questions about his own spending (you have his latest data, so answer them from it).
-- The SessionStart hook runs `tests/fetch-data.sh`, which pulls his latest data from the app's sync gist into `tests/backup.json` (ignored by git). Check it printed «نسخة بياناتك وصلت». If it didn't, say so in one line and continue; he can attach a backup file instead (save it as `tests/backup.json`).
+- The app syncs his data to the private notes repo, file `data/masareef-data.json` (receipt photos under `receipts/`). The SessionStart hook runs `tests/fetch-data.sh`, which pulls the notes repo and copies that file to `tests/backup.json` (ignored by git). Check it printed «نسخة بياناتك وصلت». If the notes repo wasn't attached yet, attach and clone it, then run the script again. If it still fails, say so in one line and continue; he can attach a backup file instead (save it as `tests/backup.json`). Never edit `data/` in the notes repo by hand — only the app writes there.
 - If he pastes a handoff, treat its carried-over review items as still open.
 - Read "Open items" at the end of this file.
 
@@ -46,7 +46,7 @@ The repo is **public**. It stays public (no GitHub Pro). Nothing personal goes i
 - His real data never goes into the repo: `tests/backup.json`, any `masareef-*.json`, any uploaded backup under any name. These patterns are in `.gitignore`; keep them there, delete stray copies, and check `git status` before every push.
 - Test files use made-up values — never his real phone number, ID digits, card digits, voucher codes, people's names, or real amounts/dates from his data.
 - When something about his own data needs remembering (a decision about a specific entry), write it in `NOTES.md` in the private notes repo, never here.
-- The gist link lives only in the environment variable `MASAREEF_GIST`. Never print it in full, write it to a file in the repo, or commit it.
+- Sync tokens (in the app's settings) are never printed, written to a file, or committed. The old gist sync is kept only as a backup copy; the app no longer writes to it once moved.
 
 ## Consistency rules
 - Cross-book rule: when an edit changes something in one book and the other book has a similar thing, apply it there too. If the other book's version isn't an exact match, or applying it could cause a problem, ask first.

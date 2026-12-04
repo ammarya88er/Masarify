@@ -499,6 +499,10 @@ const GKEY='masareef:ghtoken', GIDKEY='masareef:ghgist';
 const GIST_DESC='مزامنة برنامج مصاريفي — لا تمسحه', GIST_FILE='masareef-data.json';
 const ghGetToken=()=>{try{return localStorage.getItem(GKEY)||'';}catch(e){return '';}};
 const ghGetGistId=()=>{try{return localStorage.getItem(GIDKEY)||'';}catch(e){return '';}};
+/* المزامنة على ريبو private (owner/repo) بمفتاح محدود بيه — والطريقة القديمة (gist) لسه شغالة لحد ما تنقلها.
+   GOLDKEY: المفتاح القديم، بيفضل بس لو فيه صور فواتير قديمة لسه في gists ماتنقلتش */
+const GREPOKEY='masareef:ghrepo', GOLDKEY='masareef:ghold', REPO_FILE='data/masareef-data.json', REPO_RC='receipts/';
+const lsGet=k=>{try{return localStorage.getItem(k)||'';}catch(e){return '';}};
 
 const DEF_CATS=[
  {id:'produce',label:'خضار وفاكهة',color:'#4FC08D'},
@@ -671,7 +675,7 @@ const subNew=()=>({name:'',amount:'',cur:'EGP',cycle:'monthly',next:today(),acco
 let subDraft=subNew();
 let vchDraft={code:'',amount:'',expiry:''}, showVch=false, copied='', giveFor=null, vchMsg='';
 let editVch=null, eDraft={code:'',amount:'',expiry:''};
-let ghToken=ghGetToken(), ghGist=ghGetGistId();
+let ghToken=ghGetToken(), ghGist=ghGetGistId(), ghRepo=lsGet(GREPOKEY);
 let ghState={busy:false,msg:''}, showGhHelp=false, showKeyEdit=false;
 let paySubFor=null, paySubDate=today(), dueFor=null, dueAcct='';
 let ownerFor=null;
@@ -3019,11 +3023,12 @@ function yearly(s){
 }
 
 /* ==========================================================================
-   4ب) المزامنة عبر GitHub Gist
+   4ب) المزامنة عبر GitHub: ملف في ريبو private (والطريقة القديمة: gist)
    ========================================================================== */
 async function ghApi(path,opts){
   opts=opts||{};
-  const headers={'Authorization':'token '+ghToken,'Content-Type':'application/json'};
+  const headers={'Authorization':'token '+(opts.tok||ghToken),'Content-Type':'application/json'};
+  if(opts.accept)headers.Accept=opts.accept;
   /* لو النت بطيء مانستناش أكتر من ٢٠ ثانية */
   const ctl=typeof AbortController!=='undefined'?new AbortController():null;
   const to=ctl?setTimeout(()=>ctl.abort(),20000):0;
@@ -3032,6 +3037,7 @@ async function ghApi(path,opts){
       body:opts.body?JSON.stringify(opts.body):undefined,signal:ctl?ctl.signal:undefined});
     if(!r.ok){const err=new Error('gh:'+r.status);err.status=r.status;throw err;}
     if(r.status===204)return null;
+    if(opts.text)return await r.text();
     return await r.json();
   }finally{if(to)clearTimeout(to);}
 }
@@ -3065,11 +3071,48 @@ async function ghGetRemote(id){
   if(!txt)return null;
   return JSON.parse(txt);
 }
+/* --- الريبو: ملف بياناتك data/masareef-data.json، وكل مزامنة commit --- */
+const ghOn=()=>!!(ghToken&&(ghRepo||ghGist));
+const ghSyncId=()=>ghRepo?'repo:'+ghRepo:ghGist;
+const b64enc=s=>{const b=new TextEncoder().encode(String(s));let o='';for(let i=0;i<b.length;i+=0x8000)o+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(o);};
+const b64dec=s=>{const bin=atob(String(s).replace(/\s/g,''));const b=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);return new TextDecoder().decode(b);};
+const repoPath=(p,repo)=>'/repos/'+(repo||ghRepo)+'/contents/'+String(p).split('/').map(encodeURIComponent).join('/');
+let repoSha='';
+async function repoGet(p,tok){
+  let f;try{f=await ghApi(repoPath(p),{tok});}catch(e){if(e.status===404)return null;throw e;}
+  if(Array.isArray(f))return {dir:f};
+  let text=(f.encoding==='base64'&&f.content)?b64dec(f.content):'';
+  /* أكبر من ١ ميجا: GitHub مش بيبعت المحتوى، فبنجيبه خام */
+  if(!text&&f.size>0)text=await ghApi(repoPath(p),{tok,accept:'application/vnd.github.raw+json',text:true});
+  return {sha:f.sha,text};
+}
+async function repoPut(p,text,sha,msg,tok){
+  const r=await ghApi(repoPath(p),{tok,method:'PUT',body:Object.assign({message:msg||'مزامنة',content:b64enc(text)},sha?{sha}:{})});
+  return r&&r.content?r.content.sha:'';
+}
+async function repoDel(p,sha,msg){await ghApi(repoPath(p),{method:'DELETE',body:{message:msg||'مسح',sha}});}
+async function ghGetRemoteAny(){
+  if(ghRepo){const f=await repoGet(REPO_FILE);repoSha=f?f.sha:'';return f&&f.text?JSON.parse(f.text):null;}
+  return ghGetRemote(ghGist);
+}
+async function ghPutAny(str){
+  if(ghRepo){repoSha=await repoPut(REPO_FILE,str,repoSha,'مزامنة '+today());return;}
+  await ghPatch(ghGist,str);
+}
+/* المفتاح الجديد: الريبو الـprivate اللي يقدر يكتب فيه (لو أكتر من واحد: اللي فيه ملف البيانات) */
+async function ghFindRepo(tok){
+  const L=(await ghApi('/user/repos?per_page=100&sort=updated',{tok})||[]).filter(r=>r&&r.private&&r.permissions&&r.permissions.push);
+  if(L.length<=1)return L[0]?L[0].full_name:'';
+  for(const r of L.slice(0,10)){try{await ghApi(repoPath(REPO_FILE,r.full_name),{tok});return r.full_name;}catch(e){}}
+  return '';
+}
 async function ghPatch(id,dataStr){
   await ghApi('/gists/'+id,{method:'PATCH',body:{files:{[GIST_FILE]:{content:dataStr}}}});
 }
 function ghErrMsg(err){
-  if(err&&err.status===401)return 'المفتاح غلط أو مالوش صلاحية gist. راجعه من github.com/settings/tokens.';
+  if(err&&err.status===401)return ghRepo?'مفتاح المزامنة وقف أو اتمسح — اعمل مفتاح جديد وحطه من الإعدادات.':'المفتاح غلط أو مالوش صلاحية gist. راجعه من github.com/settings/tokens.';
+  if(ghRepo&&err&&err.status===404)return 'مش لاقي ريبو البيانات — اتمسح أو المفتاح مالوش صلاحية عليه.';
+  if(ghRepo&&err&&err.status===403&&!/rate/i.test(String(err.message||'')))return 'المفتاح مالوش صلاحية يكتب في ريبو البيانات (Contents: Read and write).';
   if(err&&err.status===403)return 'حصل تجاوز لحد الطلبات، جرب تاني بعد شوية.';
   if(err&&err.status)return 'حصل خطأ من GitHub (كود '+err.status+').';
   return 'مقدرتش أوصل لـ GitHub. اتأكد إن عندك إنترنت.';
@@ -3176,13 +3219,13 @@ function syncFixGroups(m,local,remote){
 }
 /* الأساس متعلّم بالـgist بتاعه: بيفضل لو فصلت ورجعت وصلت نفس الحساب، ومايتاخدش لو gist تاني */
 const ghBase=()=>{try{const s=localStorage.getItem(BASEKEY);if(!s)return null;const o=JSON.parse(s);
-  if(o&&o.__g!==undefined&&o.d!==undefined)return (o.__g===ghGist)?o.d:null;return o;}catch(e){return null;}};
-const ghSetBase=o=>{try{localStorage.setItem(BASEKEY,JSON.stringify({__g:ghGist,d:o}));}catch(e){}};
+  if(o&&o.__g!==undefined&&o.d!==undefined)return (o.__g===ghSyncId())?o.d:null;return o;}catch(e){return null;}};
+const ghSetBase=o=>{try{localStorage.setItem(BASEKEY,JSON.stringify({__g:ghSyncId(),d:o}));}catch(e){}};
 /* التسجيل التلقائي (اشتراكات، تأمين، دمغة، عوائد...) بيستنى لحد ما المزامنة تخلص،
    عشان مايتسجلش نفس الحاجة على جهازين */
 let autoHold=false, ghBusyP=null, ghAgain=false;
 function ghMaybePull(){
-  if(!ghToken||!ghGist)return;
+  if(!ghOn())return;
   const now=Date.now();
   if(now-ghLastPull<60000)return;
   ghLastPull=now;
@@ -3196,7 +3239,7 @@ function holdAuto(){
   autoHoldT=setTimeout(()=>{if(autoHold){autoHold=false;_svDay='';runAuto();bgRender();}},60000);
 }
 function scheduleGhPush(){
-  if(!ghToken||!ghGist)return;
+  if(!ghOn())return;
   clearTimeout(ghPushTimer);
   ghPushTimer=setTimeout(()=>ghSync(),2500);
 }
@@ -3211,7 +3254,7 @@ function imgQset(q){try{localStorage.setItem(IMGQ,JSON.stringify(q));}catch(e){}
 function rcImgOf(t){const R=D.rcImgs||[];return t?R.find(e=>e.t===t.id||(t.op&&e.op&&e.op===t.op))||null:null;}
 function rcImgAdd(txnId,imgs){
   if(!imgs||!imgs.length)return false;
-  if(!ghToken||!ghGist)return false;
+  if(!ghOn())return false;
   if(!D.rcImgs)D.rcImgs=[];
   const e={id:uid(),t:txnId,until:dayShift(today(),RC_DAYS),n:imgs.length};D.rcImgs.push(e);
   const q=imgQ();q[e.id]=imgs;imgQset(q);
@@ -3224,9 +3267,15 @@ async function imgUpload(){
   try{const q=imgQ();let ch=false;
     for(const id of Object.keys(q)){
       const e=(D.rcImgs||[]).find(x=>x.id===id);if(!e){delete q[id];ch=true;continue;}
-      const files={};q[id].forEach((b,k)=>{files['receipt-'+(k+1)+'.txt']={content:b};});
-      const g=await ghApi('/gists',{method:'POST',body:{description:RC_DESC,public:false,files}});
-      e.g=g.id;delete q[id];imgQset(q);save();ch=true;}
+      if(ghRepo){
+        /* الريبو: فولدر لكل فاتورة */
+        for(let k=0;k<q[id].length;k++)await repoPut(REPO_RC+e.id+'/receipt-'+(k+1)+'.txt',q[id][k],'','صورة فاتورة');
+        e.p=REPO_RC+e.id;
+      }else{
+        const files={};q[id].forEach((b,k)=>{files['receipt-'+(k+1)+'.txt']={content:b};});
+        const g=await ghApi('/gists',{method:'POST',body:{description:RC_DESC,public:false,files}});
+        e.g=g.id;}
+      delete q[id];imgQset(q);save();ch=true;}
     if(ch)bgRender();
   }finally{imgBusy=false;}
 }
@@ -3238,9 +3287,13 @@ async function imgSweep(){
     if(t){if(t.op&&e.op!==t.op){e.op=t.op;ch=true;}if(e.gone){delete e.gone;ch=true;}}
     else if(!e.gone){e.gone=td;ch=true;}
     if(!(e.until<td||(e.gone&&-daysTo(e.gone)>=7)))continue;
-    if(e.g){try{await ghApi('/gists/'+e.g,{method:'DELETE'});}catch(err){if(err.status!==404)continue;}}
+    if(e.p){try{const L=await repoGet(e.p);for(const f of ((L&&L.dir)||[]))await repoDel(f.path,f.sha,'مسح صورة فاتورة');}catch(err){if(err.status!==404)continue;}}
+    else if(e.g){const tok=ghRepo?lsGet(GOLDKEY):ghToken;
+      /* صورة قديمة في gist والمفتاح القديم مش موجود: مش هنقدر نمسحها من هنا */
+      if(tok){try{await ghApi('/gists/'+e.g,{method:'DELETE',tok});}catch(err){if(err.status!==404)continue;}}}
     const q=imgQ();if(q[e.id]){delete q[e.id];imgQset(q);}
     D.rcImgs=D.rcImgs.filter(x=>x.id!==e.id);ch=true;}
+  if(ghRepo&&!(D.rcImgs||[]).some(x=>x.g)){try{localStorage.removeItem(GOLDKEY);}catch(e){}}
   if(ch)save();
 }
 let imgView=null;
@@ -3248,9 +3301,14 @@ async function imgOpen(txnId){
   const t=D.txns.find(x=>x.id===txnId), e=rcImgOf(t);if(!e)return;
   const q=imgQ();
   if(q[e.id]){imgView={imgs:q[e.id]};render();return;}
-  if(!e.g){imgView={err:'الصورة لسه ماترفعتش — اتأكد إن فيه نت.'};render();return;}
+  if(!e.g&&!e.p){imgView={err:'الصورة لسه ماترفعتش — اتأكد إن فيه نت.'};render();return;}
   imgView={loading:true};render();
-  try{const g=await ghApi('/gists/'+e.g);
+  if(e.p){try{const L=await repoGet(e.p);const fs=((L&&L.dir)||[]).slice().sort((a,b)=>a.name<b.name?-1:1);
+      const imgs=[];for(const f of fs){const x=await repoGet(f.path);imgs.push(x?x.text:'');}
+      imgView=imgs.length?{imgs}:{err:'الصورة اتمسحت.'};}
+    catch(err){imgView={err:ghErrMsg(err)};}
+    render();return;}
+  try{const g=await ghApi('/gists/'+e.g,{tok:ghRepo?lsGet(GOLDKEY):ghToken});
     const fs=Object.keys(g.files||{}).sort().map(k=>g.files[k]);
     const imgs=[];for(const f of fs){let c=f.content||'';
       if(f.truncated&&f.raw_url){const r=await fetch(f.raw_url,{cache:'no-store'});c=await r.text();}imgs.push(c);}
@@ -3267,7 +3325,9 @@ function imgViewHtml(){
   </div>`;
 }
 function ghSync(opt){
-  if(!ghToken||!ghGist)return Promise.resolve();
+  if(!ghOn())return Promise.resolve();
+  /* وإحنا بننقل المزامنة للريبو: مفيش مزامنة تانية تدخل في النص */
+  if(ghMoving&&!(opt&&opt.move))return Promise.resolve();
   if(ghBusyP){ghAgain=true;return ghBusyP;}
   ghBusyP=ghSyncOnce(opt||{}).finally(()=>{
     ghBusyP=null;
@@ -3282,7 +3342,7 @@ async function ghSyncOnce(opt){
   try{
     for(let tries=0;tries<3;tries++){
       const before=JSON.stringify(D);
-      const remote=await ghGetRemote(ghGist);
+      const remote=await ghGetRemoteAny();
       const local=JSON.parse(before);
       let merged;
       const base=ghBase();
@@ -3303,7 +3363,8 @@ async function ghSyncOnce(opt){
       const mStr=JSON.stringify(Object.assign({},merged,{ghLastSync:''}));
       const rStr=remote?JSON.stringify(Object.assign({},remote,{ghLastSync:''})):'';
       if(mStr!==rStr){
-        await ghPatch(ghGist,JSON.stringify(merged));
+        /* حد تاني (جهاز تاني) رفع وإحنا بندمج: نعيد من الأول بالنسخة الجديدة */
+        try{await ghPutAny(JSON.stringify(merged));}catch(e){if((e.status===409||e.status===422)&&ghRepo&&tries<2)continue;throw e;}
         /* حفظت حاجة وإحنا بنرفع: اللي رفعناه بقى الأساس، وتعديلك الجديد يتدمج فوقه (من غير ما يضيع اللي جه من الجهاز التاني) */
         if(JSON.stringify(D)!==before){const cur=D;D=syncMerge(JSON.parse(before),cur,merged);
           try{normalizeData();sortTxns();}catch(e){}
@@ -3333,18 +3394,72 @@ async function ghConnect(){
   ghState.busy=true;ghState.msg='';render();
   try{
     ghToken=tok;
+    /* مفتاح على ريبو private: بنزامن هناك. مفتاح gist (الطريقة القديمة): زي الأول */
+    const repo=await ghFindRepo(tok).catch(()=>'');
+    if(repo){ghRepo=repo;ghGist='';
+      try{localStorage.setItem(GKEY,ghToken);localStorage.setItem(GREPOKEY,ghRepo);localStorage.removeItem(GIDKEY);}catch(e){}}
+    else{
     let id=await ghFindGist();
     if(!id)id=await ghCreateGist();
     ghGist=id;
-    try{localStorage.setItem(GKEY,ghToken);localStorage.setItem(GIDKEY,ghGist);}catch(e){}
+    try{localStorage.setItem(GKEY,ghToken);localStorage.setItem(GIDKEY,ghGist);}catch(e){}}
     ghState.busy=false;render();
     /* جهاز جديد مافيهوش حركات: ياخد اللي على GitHub زي ما هو ومايرفعش حاجة فوقه */
     holdAuto();
     await ghSync({takeRemote:!(D.txns||[]).length,connect:true});
   }catch(err){
-    ghToken='';ghGist='';
-    try{localStorage.removeItem(GKEY);localStorage.removeItem(GIDKEY);}catch(e){}
+    ghToken='';ghGist='';ghRepo='';
+    try{localStorage.removeItem(GKEY);localStorage.removeItem(GIDKEY);localStorage.removeItem(GREPOKEY);}catch(e){}
     ghState.busy=false;ghState.msg=ghErrMsg(err);render();
+  }
+}
+/* نقل المزامنة من الـgist للريبو: بنزامن على الـgist الأول، وبعدين نكتب نفس البيانات في الريبو،
+   وننقل صور الفواتير ونمسحها من الـgists. الـgist بتاع البيانات بيفضل زي ما هو كنسخة احتياطي */
+let ghMoving=false;
+async function ghMove(){
+  const el=document.getElementById('ghnewtok'), tok=el?el.value.trim():'';
+  if(!tok){ghState.msg='محتاج تلصق المفتاح الجديد الأول.';render();return;}
+  if(!ghGist||!ghToken||ghMoving)return;
+  ghMoving=true;ghState.busy=true;ghState.msg='';render();
+  const oldTok=ghToken, oldGist=ghGist;
+  try{
+    await ghSync({move:true});
+    if(ghState.msg)throw Object.assign(new Error('old'),{oldMsg:ghState.msg});
+    const repo=await ghFindRepo(tok);
+    if(!repo)throw Object.assign(new Error('norepo'),{status:0,norepo:true});
+    /* من هنا بنكتب في الريبو */
+    ghToken=tok;ghRepo=repo;
+    const cur=await repoGet(REPO_FILE);
+    if(!cur)repoSha=await repoPut(REPO_FILE,JSON.stringify(D),'','أول نسخة — اتنقلت من الـgist');
+    ghGist='';
+    try{localStorage.setItem(GKEY,ghToken);localStorage.setItem(GREPOKEY,ghRepo);localStorage.removeItem(GIDKEY);localStorage.setItem(GOLDKEY,oldTok);}catch(e){}
+    if(!cur)ghSetBase(JSON.parse(JSON.stringify(D)));
+    /* صور الفواتير القديمة */
+    let left=0;
+    for(const e of (D.rcImgs||[])){
+      if(!e.g||e.p)continue;
+      try{const g=await ghApi('/gists/'+e.g,{tok:oldTok});
+        const fs=Object.keys(g.files||{}).sort().map(k=>g.files[k]);
+        for(let k=0;k<fs.length;k++){let c=fs[k].content||'';
+          if(fs[k].truncated&&fs[k].raw_url){const r=await fetch(fs[k].raw_url,{cache:'no-store'});c=await r.text();}
+          await repoPut(REPO_RC+e.id+'/receipt-'+(k+1)+'.txt',c,'','صورة فاتورة');}
+        e.p=REPO_RC+e.id;
+        try{await ghApi('/gists/'+e.g,{method:'DELETE',tok:oldTok});}catch(err){}
+        delete e.g;}
+      catch(err){if(err&&err.status===404){e.gone=e.gone||today();delete e.g;}else left++;}
+    }
+    if(!left){try{localStorage.removeItem(GOLDKEY);}catch(e){}}
+    ghMoving=false;
+    save();
+    await ghSync({connect:!!cur});
+    ghState.busy=false;
+    app.toast(left?'المزامنة اتنقلت — فاضل صور فواتير قديمة هتتنقل بعدين':'المزامنة اتنقلت للريبو');render();
+  }catch(err){
+    /* أي غلط قبل ما ننقل: نرجع زي ما كنا */
+    if(!ghRepo||ghGist){ghToken=oldTok;ghGist=oldGist;ghRepo='';}
+    ghMoving=false;ghState.busy=false;
+    ghState.msg=err&&err.oldMsg?'المزامنة القديمة مش شغالة دلوقتي: '+err.oldMsg:err&&err.norepo?'المفتاح ده مالوش صلاحية يكتب في ريبو private. راجع خطوات المفتاح.':ghErrMsg(err);
+    render();
   }
 }
 
@@ -8200,7 +8315,7 @@ function catEditHtml(){
       :`<button class="btn ghost" onclick="app.askDel('${m[0]}${id}')">امسح التصنيف</button>`):''}</div>`;
 }
 function vSettings(){
-  const syncSum=ghGist?(ghState.msg&&!ghState.busy?'المزامنة واقفة':('مربوطة'+(D.ghLastSync?' · آخر مزامنة '+dLabel(localDay(D.ghLastSync)):''))):'مش مربوطة';
+  const syncSum=ghOn()?(ghState.msg&&!ghState.busy?'المزامنة واقفة':('مربوطة'+(D.ghLastSync?' · آخر مزامنة '+dLabel(localDay(D.ghLastSync)):''))):'مش مربوطة';
   return `<div style="padding-top:6px">
     ${setCard('',[setSec('accs','الحسابات',plural(D.accounts.length,'حساب واحد','حسابين','حسابات','حساب'),()=>`
 
@@ -8488,24 +8603,30 @@ function vSettings(){
 
 <label class="f" style="margin-top:0">المزامنة التلقائية</label>
     <p class="hint" style="margin-top:0">بياناتك بتتخزن في ملف خاص بيك على حسابك في GitHub، وبتتزامن أوتوماتيك بين أجهزتك. مفيش حد غيرك يقدر يوصله. المفتاح بيتخزن على الموبايل بس.</p>
-    ${ghGist?`
-      <div class="note ok" style="margin-top:12px">مربوط${D.ghLastSync?' · آخر مزامنة '+dLabel(localDay(D.ghLastSync))+' '+localTime(D.ghLastSync):''}</div>
+    ${ghOn()?`
+      <div class="note ok" style="margin-top:12px">مربوط${ghRepo?' بـ '+esc(ghRepo.split('/')[1]||ghRepo):''}${D.ghLastSync?' · آخر مزامنة '+dLabel(localDay(D.ghLastSync))+' '+localTime(D.ghLastSync):''}</div>
       ${ghState.msg?`<div class="note err">${esc(ghState.msg)}</div>`:''}
+      ${ghGist&&!ghRepo?`
+        <label class="f">انقل المزامنة لريبو private</label>
+        <p class="hint" style="margin-top:0">الصق المفتاح الجديد اللي على الريبو بس. بياناتك وصور الفواتير هتتنقل، والـgist القديم هيفضل نسخة احتياطي.</p>
+        <input class="f" id="ghnewtok" type="password" placeholder="github_pat_...">
+        <button class="btn" ${ghState.busy?'disabled':''} onclick="app.ghMove()">${ghMoving?'بينقل…':'انقل المزامنة'}</button>`:''}
       <button class="btn ghost" ${ghState.busy?'disabled':''} onclick="app.ghSyncNow()">${ghState.busy?'بيزامن…':'زامن دلوقتي'}</button>
       ${confirmKey==='ghdisc'
         ?`<button class="btn danger" onclick="app.ghDisconnect()">أكد الفصل</button><button class="btn ghost" onclick="app.cancelDel()">إلغاء</button>`
         :`<button class="btn danger" onclick="app.askDel('ghdisc')">افصل المزامنة</button>`}
     `:`
       ${ghState.msg?`<div class="note err">${esc(ghState.msg)}</div>`:''}
-      <input class="f" id="ghtokin" type="password" placeholder="ghp_..." style="margin-top:12px">
+      <input class="f" id="ghtokin" type="password" placeholder="github_pat_..." style="margin-top:12px">
       <button class="btn" ${ghState.busy?'disabled':''} onclick="app.ghConnect()">${ghState.busy?'بيربط…':'اربط بـ GitHub'}</button>
       <button class="btn ghost" onclick="app.toggleGhHelp()">${showGhHelp?'إخفاء':'إزاي أجيب المفتاح ده؟'}</button>
       ${showGhHelp?`<ol class="steps">
-        <li>افتح github.com/settings/tokens من سفاري (اعمل حساب مجاني لو مالكش).</li>
-        <li>Generate new token ← Generate new token (classic).</li>
-        <li>اكتب اسم زي «مصاريفي»، وحدد صلاحية gist بس.</li>
-        <li>اضغط Generate token، وانسخه — هيبان مرة واحدة بس.</li>
-        <li>الصقه في الخانة فوق واضغط اربط.</li>
+        <li>اعمل ريبو جديد Private وفاضي على GitHub لبياناتك (اعمل حساب مجاني لو مالكش).</li>
+        <li>افتح github.com/settings/personal-access-tokens/new.</li>
+        <li>Expiration: No expiration. وRepository access: Only select repositories ← الريبو ده بس.</li>
+        <li>Permissions: خلي Contents على Read and write.</li>
+        <li>دوس Generate token وانسخه — هيبان مرة واحدة بس.</li>
+        <li>الصقه في الخانة فوق ودوس اربط.</li>
       </ol>`:''}
     `}
     <label class="f" style="margin-top:22px">النسخة الاحتياطية</label>
@@ -8661,7 +8782,7 @@ function render(){
   if(bb)bb.classList.add('on');
   const lb=document.querySelector('header .lbl');
   if(lb)lb.textContent=book==='me'?'إجمالي اللي معاك':'رصيد العهدة';
-  if(!autoHold&&_svDay!==today()&&ghToken&&ghGist&&Date.now()-ghLastPull>60000)ghMaybePull();
+  if(!autoHold&&_svDay!==today()&&ghOn()&&Date.now()-ghLastPull>60000)ghMaybePull();
   if(!autoHold&&_svDay!==today()){_svDay=today();try{saveAccrueAll();}catch(e){}try{insuranceAll();}catch(e){}try{stampAll();}catch(e){}try{cardInsAll();}catch(e){}}
   const b=balances(book);
   const own=accountsFor(book).filter(a=>!a.credit&&!isStash(a));
@@ -12254,13 +12375,14 @@ const app=new Proxy({
   shutRow(k){if(k)openRow[k]='shut';},
   toggleGhHelp(){showGhHelp=!showGhHelp;render();},
   ghConnect(){return ghConnect();},
+  ghMove(){return ghMove();},
   ghSyncNow(){return ghSync();},
   imgOpen(id){return imgOpen(id);},
   imgClose(){imgView=null;render();},
   ghDisconnect(){
-    ghToken='';ghGist='';
+    ghToken='';ghGist='';ghRepo='';
     /* الأساس بيفضل: لو رجعت وصلت نفس الحساب، تعديلاتك وقت الفصل تتدمج صح */
-    try{localStorage.removeItem(GKEY);localStorage.removeItem(GIDKEY);}catch(e){}
+    try{localStorage.removeItem(GKEY);localStorage.removeItem(GIDKEY);localStorage.removeItem(GREPOKEY);localStorage.removeItem(GOLDKEY);}catch(e){}
     confirmKey='';ghState={busy:false,msg:''};render();
   },
   editKey(){showKeyEdit=true;confirmKey='';render();},
@@ -12311,8 +12433,8 @@ const app=new Proxy({
   },
   wipe(){
     /* المسح للموبايل ده بس: المزامنة بتتفصل الأول عشان GitHub وباقي الأجهزة مايتمسحوش */
-    clearTimeout(ghPushTimer);ghToken='';ghGist='';
-    try{localStorage.removeItem(GKEY);localStorage.removeItem(GIDKEY);localStorage.removeItem(BASEKEY);}catch(e){}
+    clearTimeout(ghPushTimer);ghToken='';ghGist='';ghRepo='';
+    try{localStorage.removeItem(GKEY);localStorage.removeItem(GIDKEY);localStorage.removeItem(GREPOKEY);localStorage.removeItem(GOLDKEY);localStorage.removeItem(BASEKEY);}catch(e){}
     try{localStorage.removeItem(SKEY);}catch(e){}
     D=JSON.parse(JSON.stringify(DEFAULT));
     D.certs=[];D.subs=[];D.installments=[];D.vouchers=[];D.closings=[];
@@ -12338,7 +12460,7 @@ load();
 sortTxns();
 
 if(D._needSort){delete D._needSort;save();}
-if(ghToken&&ghGist){ghLastPull=Date.now();holdAuto();ghSync();}
+if(ghOn()){ghLastPull=Date.now();holdAuto();ghSync();}
 if(document.addEventListener)document.addEventListener('paste',e=>{
   if(tab!=='scan'||scan.stage==='working')return;
   const items=(e.clipboardData&&e.clipboardData.items)||[];

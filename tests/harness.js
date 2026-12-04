@@ -10,7 +10,7 @@ function boot(seed,nowUtc){
   const doc={body:mkEl(),documentElement:mkEl(),getElementById(id){if(!els[id])els[id]=mkEl();return els[id];},querySelector(){return mkEl();},querySelectorAll(){return [];},createElement(){return mkEl();},addEventListener(){},hidden:false};
   const store={};
   const ls={getItem(k){return k in store?store[k]:null;},setItem(k,v){store[k]=String(v);},removeItem(k){delete store[k];}};
-  const G={Date:FakeDate,document:doc,localStorage:ls,navigator:{storage:null},window:{addEventListener(){},scrollTo(){}},alert(){},confirm(){return true;},prompt(){return '';},fetch(){return Promise.reject(new Error('x'));},FileReader:function(){},Image:function(){},setTimeout(){return 0;},clearTimeout(){},setInterval(){return 0;},clearInterval(){},requestAnimationFrame(){return 0;}};
+  const G={Date:FakeDate,document:doc,localStorage:ls,navigator:{storage:null},window:{addEventListener(){},scrollTo(){}},alert(){},confirm(){return true;},prompt(){return '';},fetch(){return Promise.reject(new Error('x'));},FileReader:function(){},TextEncoder,TextDecoder,btoa,atob,Image:function(){},setTimeout(){return 0;},clearTimeout(){},setInterval(){return 0;},clearInterval(){},requestAnimationFrame(){return 0;}};
   if(seed)store['masareef:v3']=JSON.stringify(seed);
   const ctx=vm.createContext(G); G.globalThis=ctx;
   vm.runInContext(src,ctx,{filename:'app.js'});
