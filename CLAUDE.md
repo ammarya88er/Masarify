@@ -8,6 +8,8 @@ A personal expense-tracking web app «مصاريفي»: one `index.html` file (p
 The repo is **public**. It stays public (no GitHub Pro). Nothing personal goes into it — no amounts, dates or details from his real money, in any file (rules, tests, commit messages). See "Privacy".
 
 ## Start of every session
+- His personal notes live in the **private** repo `ammarya88er/Masarify-notes` (`NOTES.md`): facts about his real money, decisions about specific entries in his data, and open items with real amounts. If that repo isn't in the session, attach it (add-repo tool, with push access) and clone it next to this one. Read `NOTES.md` before anything else. Record new decisions and facts there yourself and push — he never writes anything himself. Never copy anything from it into this public repo.
+- Everything about the app happens here: code, his data, and his questions about his own spending (you have his latest data, so answer them from it).
 - The SessionStart hook runs `tests/fetch-data.sh`, which pulls his latest data from the app's sync gist into `tests/backup.json` (ignored by git). Check it printed «نسخة بياناتك وصلت». If it didn't, say so in one line and continue; he can attach a backup file instead (save it as `tests/backup.json`).
 - If he pastes a handoff, treat its carried-over review items as still open.
 - Read "Open items" at the end of this file.
@@ -25,7 +27,7 @@ The repo is **public**. It stays public (no GitHub Pro). Nothing personal goes i
 - When showing how something will look, send a rendered screenshot or describe it in plain steps — never a mockup in a code block (he can't read those).
 - Never number a list with two numbering schemes at once. After batches are done, renumber the remaining ones from 1.
 - When mentioning a specific outside thing (a site, a product), include its link.
-- When these rules need a change, edit this file and tell him what changed. (The chat project on claude.ai has its own instructions; if those need a change, send him the full updated text ready to copy.)
+- When these rules need a change, edit this file (or `NOTES.md` for anything personal) and tell him what changed.
 
 ## Workflow for every batch
 1. He collects edits. Only propose — never apply any edit until he says «نفّذ». His answers, explanations of how something should work, and bug reports are not «نفّذ»: answer, update the proposal, wait. If he says "decide yourself" about the details, decide and say what you decided.
@@ -43,7 +45,7 @@ The repo is **public**. It stays public (no GitHub Pro). Nothing personal goes i
 ## Privacy (public repo)
 - His real data never goes into the repo: `tests/backup.json`, any `masareef-*.json`, any uploaded backup under any name. These patterns are in `.gitignore`; keep them there, delete stray copies, and check `git status` before every push.
 - Test files use made-up values — never his real phone number, ID digits, card digits, voucher codes, people's names, or real amounts/dates from his data.
-- When something about his own data needs remembering (a decision about a specific entry), keep it out of the repo: tell him in the report instead.
+- When something about his own data needs remembering (a decision about a specific entry), write it in `NOTES.md` in the private notes repo, never here.
 - The gist link lives only in the environment variable `MASAREEF_GIST`. Never print it in full, write it to a file in the repo, or commit it.
 
 ## Consistency rules
@@ -126,6 +128,7 @@ The repo is **public**. It stays public (no GitHub Pro). Nothing personal goes i
 - No "months you can live without salary" figure — his saving goal may change.
 
 ## Known patterns in his data — don't raise as errors
+(Specific entries he already explained are in `NOTES.md`.)
 - A card statement can be lower than the app's figure because the last days' charges were posted after the statement — check that first (the statement alert already does).
 - Two identical recharges on the same day can both be real.
 - An office expense paid by card can appear as a card → cash transfer inside a closed period; leave closed periods as they are.
@@ -136,7 +139,7 @@ The repo is **public**. It stays public (no GitHub Pro). Nothing personal goes i
 
 ## Postponed and parked
 - Full check of the dollar part is postponed until he starts using his bank USD account (known so far: dollar purchase only works on the first purchases card; fx gain doesn't recompute after editing an earlier transaction; transfer allowed beyond the dollar balance).
-- Certificate interest amount rule: the monthly interest was a fixed amount for some months, then changed with the number of days in the month (amount × rate ÷ 360 × days). We're waiting for the bank's quarterly statement that ends in December (it arrives in January) to see where the difference came from; then decide the rule. Ask him for only the interest lines from it.
+- Certificate interest amount rule (details in `NOTES.md`): the monthly interest was a fixed amount for some months, then changed with the number of days in the month (amount × rate ÷ 360 × days). We're waiting for the bank's quarterly statement that ends in December (it arrives in January) to see where the difference came from; then decide the rule. Ask him for only the interest lines from it.
 - Splitting the code into several files (joined back into one index.html before push) — worth doing later as its own batch.
 - Parked ideas: monthly summary in Egyptian as a shareable image; item price tracking from receipt items; جمعية (ROSCA) tracker; float settlement report as image/PDF for WhatsApp; WhatsApp reminder message for money people owe him; savings goals.
 - Dropped — don't re-propose: the daily «تقدر تصرف كام في اليوم» number; the nudge when nothing was logged yesterday; a weekly allowance pocket; comparing spending against the same day of a previous month; a «المتكرر» row; a «الباقي كله لأ» button; asking for the level (الدرجة) on every entry; voice entry.
@@ -148,10 +151,4 @@ Batch next — «اقترح» and cut-off receipts (approved, waiting for his «
 
 After that: a full review of every screen in both books with screenshots (agents may split the screens; they only report, Claude fixes).
 
-Waiting for his review (spell out exact steps when reporting):
-- The money the office still owes him from the last closing: «وصل» or «خدتها» when it's settled; then the old closing should show «اتسوّت يوم …».
-- The float he received on the closing day: recorded with that date, and the current period starts on the closing day.
-- Subscriptions and «تقدر تصرف», installments, the float, 20 Nov, the old list.
-- Photograph a real receipt to test reading.
-- Resolve the «أصناف بأكتر من تصنيف» alert.
-- Set the office fee limit and (if needed) the wallet cash-out setting.
+Waiting for his review: see `NOTES.md` (it has the real amounts and dates).
