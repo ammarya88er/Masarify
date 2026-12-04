@@ -135,6 +135,9 @@ const offSeed=()=>{const L='L1';const S=seed({txns:[
   const cash0=B('me','cash');
   run("app.clDate('2026-12-02');app.clGot('"+run("D.closings[0].id")+"');");
   t('المبلغ بيدخل كامل على الكاش', B('me','cash')===r2(cash0+80));
+  /* لما البرنامج يتفتح تاني: «وصل» مايتضاعفش ومفيش حركة «من العهدة» زيادة */
+  {const re=boot(JSON.parse(run('JSON.stringify(D)')),at(12,2));
+   t('بعد ما البرنامج يتفتح تاني: الكاش زي ما هو والحركة 80 بس', re.B('me','cash')===r2(cash0+80)&&re.run("D.txns.filter(x=>x.clBack).map(x=>x.amount).join()")==='80'&&!re.run("D.txns.some(x=>x.flIn&&x.date==='2026-12-02')"));}
   t('الدين اتقفل', Math.abs(run('loanBalance()'))<0.005&&run('oldOwed().length')===0);
   t('حسابات الدفتر ماتغيرتش', B('office','ocash')===0);
   r=JSON.parse(run("JSON.stringify(officeReport(periodFrom(),'2026-12-05'))"));
@@ -183,6 +186,16 @@ const offSeed=()=>{const L='L1';const S=seed({txns:[
   t('«العهدة عليها ليك 80» من غير الرسوم', R().indexOf('"العهدة عليها ليك"')>-1&&R().indexOf('عليه ليك')<0&&R().indexOf('رسوم')<0, R().slice(0,300));
   run("D.ofeeLimit=1;");
   t('الرسوم وصلت الحد: سطر «رسوم المكتب ليك»', R().indexOf('"رسوم المكتب ليك"')>-1);
+}
+{ // تصليح البيانات اللي اتضاعفت قبل كده
+  const S=offSeed();S.closings=[{id:'cl1',from:'2000-01-01',to:'2026-11-30',opening:0,floats:1000,spent:1080,result:0,settled:false,closedAt:'2026-11-30',settleIds:[],own:80,tg:1}];S.lastClose='2026-11-30';
+  S.txns.push({id:'g1',book:'me',kind:'settle',dir:'in',amount:160,account:'cash',date:'2026-12-02',clBack:'cl1',note:'وصلتني فلوسي',link:'flg1'},
+    {id:'flL9',book:'me',kind:'settle',dir:'in',amount:80,account:'cash',date:'2026-12-02',flIn:true,link:'flg1',note:'من العهدة — وصلتني فلوسي'});
+  S.floatLoans.push({id:'L9',dir:'take',amount:80,date:'2026-12-02',note:'وصلت',oldCl:'cl1',srcTxn:'g1'});
+  const S0=offSeed();S0.closings=S.closings;S0.lastClose=S.lastClose;
+  const {run,B}=boot(S,at(12,4)), base=boot(S0,at(12,4)).B('me','cash');
+  t('البيانات اللي اتضاعفت: رجعت 80 والحركة الزيادة اتشالت', run("D.txns.find(x=>x.id==='g1').amount")===80&&!run("D.txns.some(x=>x.id==='flL9')")&&!run("D.txns.find(x=>x.id==='g1').link")&&B('me','cash')===r2(base+80));
+  t('والدين متقفل', run('oldOwed().length')===0);
 }
 // ===== ٥) التأمين والدمغة: تنبيه بس لحد «نزل» =====
 {
@@ -243,8 +256,10 @@ const offSeed=()=>{const L='L1';const S=seed({txns:[
 if(fs.existsSync(__dirname+'/backup.json')){
   const R=JSON.parse(fs.readFileSync(__dirname+'/backup.json','utf8'));
   const {run}=boot(R,at(12,1));run('render();');
-  t('بياناتك: تأمين ديسمبر بقى تنبيه', run("D.arrPend.some(e=>e.id==='auto:in:card:2026-12'&&e.fee==='ins')")&&!run("D.txns.some(t=>t.id==='auto:in:card:2026-12')"));
-  const R2=JSON.parse(JSON.stringify(R));R2.txns=R2.txns.filter(x=>x.id!=='auto:in:card:2026-12');
+  /* التأمين/الدمغة المتوقعين اللي لسه مانزلوش بقوا تنبيه، والأرصدة زي ما هي */
+  const P=R.txns.filter(x=>(x.insFee||x.stampFee)&&x.pending);
+  t('بياناتك: مفيش تأمين أو دمغة «تقديري» في السجل', !run("D.txns.some(t=>(t.insFee||t.stampFee)&&t.pending)")&&P.every(x=>run("D.arrPend.some(e=>e.id==='"+x.id+"')")));
+  const R2=JSON.parse(JSON.stringify(R));R2.txns=R2.txns.filter(x=>!((x.insFee||x.stampFee)&&x.pending));
   const b=boot(R2,at(12,1));b.run('render();');
   t('بياناتك: الأرصدة زي ما هي', run("JSON.stringify([balances('me'),balances('office')])")===b.run("JSON.stringify([balances('me'),balances('office')])"));
   t('بياناتك: «مش فاكر» اتضاف', run("D.cats.map(c=>c.id).join()").indexOf('forgot,other')>-1);

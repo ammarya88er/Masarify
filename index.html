@@ -852,9 +852,19 @@ function normalizeData(){
       t.kind='expense';t.amount=-(Number(t.amount)||0);t.cat=o?refundCat(o):'other';}
     else if(t.fxDiff&&t.kind==='income'){t.kind='expense';t.amount=-(Number(t.amount)||0);}
   });
+  /* تصليح: «وصل» على فلوس تقفيل قديم كان ناقصه علامة mig، فالتحويل القديم اللي تحت عامله كأنه مصروف قديم فيه جزء من العهدة:
+     ضاعف مبلغ «وصلتني فلوسي» وضاف حركة «من العهدة» بنفس المبلغ. بنرجّعهم زي ما كانوا (بس لو الحركة الزيادة موجودة) */
+  (D.floatLoans||[]).forEach(l=>{
+    if(!l.oldCl||l.dir!=='take'||!l.srcTxn)return;
+    const x=(D.txns||[]).find(t=>t.id==='fl'+l.id&&t.flIn);
+    if(x){D.txns=D.txns.filter(t=>t!==x);
+      const t=D.txns.find(y=>y.id===l.srcTxn);
+      if(t){t.amount=Math.round(((Number(t.amount)||0)-(Number(l.amount)||0))*100)/100;if(t.link===x.link&&t.link==='fl'+t.id)delete t.link;}}
+    l.mig=1;
+  });
   /* مصاريف قديمة فيها جزء من العهدة: تظهر بمبلغها الكامل، والرصيد ما يتغيرش */
   (D.floatLoans||[]).forEach(l=>{
-    if(l.dir!=='take'||!l.srcTxn||l.mig)return;
+    if(l.dir!=='take'||!l.srcTxn||l.mig||l.oldCl)return;
     l.mig=1;
     const t=(D.txns||[]).find(x=>x.id===l.srcTxn);if(!t)return;
     const v=Number(l.amount)||0;if(!(v>0))return;
@@ -10997,7 +11007,7 @@ const app=new Proxy({
     const td=flPay.date||today(), tid=uid();
     D.txns.unshift({id:tid,book:'me',kind:'settle',dir:'in',amount:x.rem,account:to.id,date:td,clBack:id,
       note:'وصلتني فلوسي من تقفيل '+bookName()+' ('+dayLabel(x.c.to)+')'});
-    D.floatLoans.push({id:uid(),dir:'take',amount:x.rem,date:td,note:'وصلت — تقفيل '+dayLabel(x.c.to),oldCl:id,srcTxn:tid});
+    D.floatLoans.push({id:uid(),dir:'take',amount:x.rem,date:td,note:'وصلت — تقفيل '+dayLabel(x.c.to),mig:1,oldCl:id,srcTxn:tid});
     flPay={from:'',to:''};loanFor=false;_undoLbl='وصلت فلوسك من التقفيل القديم';sortTxns();save();render();app.toast('اتسجلت');},
   /* خدتها من فلوس الدفتر بدل التحويل: برضه بتتحسب على التقفيل القديم */
   clTake(id){
