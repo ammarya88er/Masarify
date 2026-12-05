@@ -511,9 +511,12 @@ function lsMigrate(ls){
        المزامنة بييجي معاها من نفس الناحية (لو اتخلطوا المزامنة تفتكر إن حاجات اتمسحت). واللي اتسجل
        في الناحية التانية ولسه ماتزامنش بيتضاف، عشان مايضيعش */
     if(og('v3')!==null&&ng('v3')!==null){
-      const o=P(og('v3'))||{},n=P(ng('v3'))||{},oldWins=(o._sv||0)>(n._sv||0);
-      const win=oldWins?o:n,lose=oldWins?n:o,loseB=P(oldWins?ng('ghbase'):og('ghbase'));
-      const lb=loseB&&loseB.d!==undefined?loseB.d:loseB;
+      const o=P(og('v3'))||{},n=P(ng('v3'))||{},ob=og('ghbase'),nb=ng('ghbase');
+      /* الأحدث يكسب، إلا لو مالوش أساس والتاني له: من غير أساس المزامنة بتاخد نسخة كاملة وتسيب التانية */
+      const oldWins=(ob!==null)===(nb!==null)?(o._sv||0)>(n._sv||0):ob!==null;
+      const win=oldWins?o:n,lose=oldWins?n:o;
+      /* اللي كان معروف قبل كده: أساس الناحية اللي خسرت، ولو مالهاش فأساس اللي كسبت */
+      const bs=P(oldWins?(nb!==null?nb:ob):(ob!==null?ob:nb)), lb=bs&&bs.d!==undefined?bs.d:bs;
       let added=false;
       Object.keys(lose).forEach(c=>{const L=lose[c];
         if(Array.isArray(L)&&L.length&&L.every(x=>x&&typeof x==='object'&&x.id!==undefined)){
@@ -524,7 +527,7 @@ function lsMigrate(ls){
         else if(c==='ops'&&L&&typeof L==='object'){if(!win.ops)win.ops={};
           Object.keys(L).forEach(id=>{if(!(id in win.ops)&&!(lb&&lb.ops&&id in lb.ops)){win.ops[id]=L[id];added=true;}});}});
       want[KP_NEW+'v3']=added?JSON.stringify(win):(oldWins?og('v3'):ng('v3'));
-      if(oldWins)want[KP_NEW+'ghbase']=og('ghbase');
+      if(oldWins&&ob!==null)want[KP_NEW+'ghbase']=ob;
     }
     /* صور فواتير مستنية تترفع في الناحيتين: الاتنين */
     if(og('imgq')!==null&&ng('imgq')!==null)want[KP_NEW+'imgq']=JSON.stringify(Object.assign({},P(og('imgq'))||{},P(ng('imgq'))||{}));
@@ -3127,7 +3130,11 @@ const ghSyncId=()=>ghRepo?'repo:'+ghRepo:ghGist;
 const b64enc=s=>{const b=new TextEncoder().encode(String(s));let o='';for(let i=0;i<b.length;i+=0x8000)o+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(o);};
 const b64dec=s=>{const bin=atob(String(s).replace(/\s/g,''));const b=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);return new TextDecoder().decode(b);};
 const repoPath=(p,repo)=>'/repos/'+(repo||ghRepo)+'/contents/'+String(p).split('/').map(encodeURIComponent).join('/');
-let repoSha='', repoOldSha='';
+let repoSha='', repoOldSha='', repoOldIds=null;
+/* الـids اللي في نسخة من الملف: بنفتكرها لو مسح الاسم القديم فشل، عشان نعرف بعد كده إيه اللي اتضاف فيه بس */
+function idsOf(text){const out={};let d=null;try{d=JSON.parse(text);}catch(e){return out;}
+  Object.keys(d||{}).forEach(c=>{const L=d[c];if(Array.isArray(L)&&L.every(x=>x&&typeof x==='object'&&x.id!==undefined))out[c]=L.map(x=>x.id);});
+  if(d&&d.ops&&typeof d.ops==='object')out.ops=Object.keys(d.ops);return out;}
 async function repoGet(p,tok){
   let f;try{f=await ghApi(repoPath(p),{tok});}catch(e){if(e.status===404)return null;throw e;}
   if(Array.isArray(f))return {dir:f};
@@ -3143,17 +3150,22 @@ async function repoPut(p,text,sha,msg,tok){
 async function repoDel(p,sha,msg){await ghApi(repoPath(p),{method:'DELETE',body:{message:msg||'مسح',sha}});}
 async function ghGetRemoteAny(){
   if(ghRepo){let f=await repoGet(REPO_FILE);repoSha=f?f.sha:'';repoOldSha='';
-    if(!f){f=await repoGet(REPO_FILE_OLD);repoOldSha=f&&f.sha?f.sha:'';}
+    if(!f){f=await repoGet(REPO_FILE_OLD);repoOldSha=f&&f.sha?f.sha:'';repoOldIds=f&&f.text?idsOf(f.text):null;}
     /* مسح الاسم القديم فشل قبل كده: نجيب آخر نسخة منه ونمسحه. ولو جهاز لسه على البرنامج القديم كتب فيه
        بعد كده (الـsha اتغير)، اللي اتسجل فيه ومش موجود في الجديد بيتضاف الأول (من غير ما يمسح حاجة) */
     else if(lsGet(KP+'oldfile')){const o=await repoGet(REPO_FILE_OLD);
-      if(!o){try{localStorage.removeItem(KP+'oldfile');}catch(e){}}
-      else{repoOldSha=o.sha;let a=null,b=null;
-        if(o.sha!==lsGet(KP+'oldfile'))try{a=JSON.parse(f.text);b=JSON.parse(o.text);}catch(e){}
-        if(a&&b){Object.keys(b).forEach(c=>{const L=b[c];if(!Array.isArray(L)||!L.length||!L.every(x=>x&&typeof x==='object'&&x.id!==undefined))return;
-          const W=Array.isArray(a[c])?a[c]:(a[c]===undefined?(a[c]=[]):null);if(!W)return;
-          const have={};W.forEach(x=>{if(x&&x.id!==undefined)have[x.id]=1;});L.forEach(x=>{if(!have[x.id])W.push(x);});});
-          if(b.ops&&typeof b.ops==='object'){if(!a.ops)a.ops={};Object.keys(b.ops).forEach(k=>{if(!(k in a.ops))a.ops[k]=b.ops[k];});}
+      let mark=null;try{mark=JSON.parse(lsGet(KP+'oldfile'));}catch(e){}
+      if(!o||!mark){try{localStorage.removeItem(KP+'oldfile');}catch(e){}}
+      if(o){repoOldSha=o.sha;repoOldIds=idsOf(o.text);let a=null,b=null;
+        /* بناخد بس اللي اتضاف فيه بعد ما حاولنا نمسحه (مش موجود في نسخته وقتها): كده حاجة مسحتها مابترجعش */
+        if(mark&&o.sha!==mark.sha)try{a=JSON.parse(f.text);b=JSON.parse(o.text);}catch(e){}
+        if(a&&b){const was=mark.ids||{};
+          Object.keys(b).forEach(c=>{const L=b[c];if(c==='ops'||!Array.isArray(L)||!L.length||!L.every(x=>x&&typeof x==='object'&&x.id!==undefined))return;
+            const W=Array.isArray(a[c])?a[c]:(a[c]===undefined?(a[c]=[]):null);if(!W)return;
+            const have={},wc={};W.forEach(x=>{if(x&&x.id!==undefined)have[x.id]=1;});(was[c]||[]).forEach(id=>wc[id]=1);
+            L.forEach(x=>{if(!have[x.id]&&!wc[x.id])W.push(x);});});
+          if(b.ops&&typeof b.ops==='object'){if(!a.ops)a.ops={};const wo={};(was.ops||[]).forEach(id=>wo[id]=1);
+            Object.keys(b.ops).forEach(k=>{if(!(k in a.ops)&&!wo[k])a.ops[k]=b.ops[k];});}
           return a;}}}
     return f&&f.text?JSON.parse(f.text):null;}
   return ghGetRemote(ghGist);
@@ -3163,7 +3175,7 @@ async function ghPutAny(str){
     /* الجديد اتكتب: دلوقتي بس نمسح الاسم القديم */
     if(repoOldSha){const o=repoOldSha;repoOldSha='';
       try{await repoDel(REPO_FILE_OLD,o,'اسم ملف البيانات اتغير لـmasarify-data.json');try{localStorage.removeItem(KP+'oldfile');}catch(e){}}
-      catch(e){try{localStorage.setItem(KP+'oldfile',o);}catch(x){}}}
+      catch(e){try{localStorage.setItem(KP+'oldfile',JSON.stringify({sha:o,ids:repoOldIds||{}}));}catch(x){}}}
     return;}
   await ghPatch(ghGist,str);
 }

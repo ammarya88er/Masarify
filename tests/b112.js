@@ -145,6 +145,31 @@ const OLDF='data/masareef-data.json',NEWF='data/masarify-data.json';
   x.run("GH.files['"+OLDF+"']={sha:'o2',text:"+JSON.stringify(JSON.stringify(W))+"};fetch=__f0;ghSync();");await tick();
   t('جهاز قديم كتب في القديم: اللي سجله وصل، والقديم اتمسح', x.run("D.txns.map(t=>t.id).sort().join(',')")==='a1,w1'&&x.run("!GH.files['"+OLDF+"']")===true&&JSON.parse(x.run("GH.files['"+NEWF+"'].text")).txns.length===2);}
 
+// --- الاسمين: الأحدث مالوش أساس مزامنة والتاني له → اللي له أساس يكسب، والأساس مايتشالش
+{const T=id=>({id,book:'me',kind:'expense',amount:1,cat:'food',account:'cash',date:'2026-12-01'});
+  const nb=JSON.stringify({__g:'repo:me/notes',d:seed({txns:[T('a1'),T('n1')]})});
+  boot.raw={'masarify:v3':JSON.stringify(seed({txns:[T('a1'),T('n1')],_sv:3})),'masarify:ghbase':nb,
+    'masareef:v3':JSON.stringify(seed({txns:[T('a1'),T('o1')],_sv:9}))};
+  const x=boot(null,NOW);
+  t('الأحدث من غير أساس: الأساس فضل، واللي اتسجل في القديم اتضاف', x.store['masarify:ghbase']===nb&&x.run("D.txns.map(t=>t.id).sort().join(',')")==='a1,n1,o1');}
+{const T=id=>({id,book:'me',kind:'expense',amount:1,cat:'food',account:'cash',date:'2026-12-01'});
+  /* مسحت X في الجديد، وتاب قديم لسه فيه X حفظ من غير نت (من غير أساس) */
+  boot.raw={'masarify:v3':JSON.stringify(seed({txns:[T('a1')],_sv:9})),'masarify:ghbase':JSON.stringify({__g:'repo:me/notes',d:seed({txns:[T('a1'),T('x1')]})}),
+    'masareef:v3':JSON.stringify(seed({txns:[T('a1'),T('x1')],_sv:3}))};
+  const x=boot(null,NOW);
+  t('حاجة مسحتها مابترجعش من التاب القديم', x.run("D.txns.map(t=>t.id).sort().join(',')")==='a1');}
+// --- مسح القديم فشل، مسحت حاجة، وجهاز قديم كتب في القديم: اللي مسحته مابيرجعش، واللي سجله الجهاز القديم بيوصل
+{const T=id=>({id,book:'me',kind:'expense',amount:1,cat:'food',account:'cash',date:'2026-12-01'});
+  const S=seed({txns:[T('a1'),T('x1')],_sv:5});
+  boot.raw={'masareef:v3':JSON.stringify(S),'masareef:ghtoken':'TOK','masareef:ghrepo':'me/notes','masareef:ghbase':JSON.stringify({__g:'repo:me/notes',d:S})};
+  const x=boot(null,NOW);x.run(FAKE);
+  x.run("GH.files['"+OLDF+"']={sha:'o1',text:"+JSON.stringify(JSON.stringify(S))+"};globalThis.__f0=fetch;fetch=async(u,o)=>(o&&o.method==='DELETE')?{ok:false,status:500,json:async()=>({}),text:async()=>''}:__f0(u,o);ghSync();");await tick();
+  x.run("D.txns=D.txns.filter(t=>t.id!=='x1');save();ghSync();");await tick();
+  t('مسحت X: الجديد من غيرها', JSON.parse(x.run("GH.files['"+NEWF+"'].text")).txns.map(t=>t.id).join(',')==='a1');
+  const W=seed({txns:[T('a1'),T('x1'),T('w1')]});
+  x.run("GH.files['"+OLDF+"']={sha:'o9',text:"+JSON.stringify(JSON.stringify(W))+"};fetch=__f0;ghSync();");await tick();
+  t('جهاز قديم: w1 وصلت وX مارجعتش، والقديم اتمسح', x.run("D.txns.map(t=>t.id).sort().join(',')")==='a1,w1'&&x.run("!GH.files['"+OLDF+"']")===true&&!x.store['masarify:oldfile']);}
+
 // --- الأسامي في الكود
 const plain=html.replace(/\/\*[\s\S]*?\*\//g,'');
 const left=(plain.match(/masareef[^'"\s]*/g)||[]);
