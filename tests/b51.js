@@ -18,7 +18,7 @@ async function smsWith(resp){const x=mk(resp);x.run("app.readSmsNow('خصم 100 
   let x=await scanWith(good);
   const body=JSON.parse(x.run('__req.body'));
   t('طلب الفاتورة من غير temperature', !('temperature' in body), JSON.stringify(Object.keys(body)));
-  t('حد الرد في الفاتورة 6000 (عشان raw)', body.max_tokens===6000, body.max_tokens);
+  t('حد الرد في الفاتورة 12000 (عشان raw والفواتير الطويلة)', body.max_tokens===12000, body.max_tokens);
   t('الفاتورة اتقرت ودخلت المراجعة', x.run("scan.stage")==='review'&&x.run("scan.items.length")===2&&!x.run("scan.err"), x.run("scan.err"));
   x=await smsWith(ok('{"ops":[]}'));
   const sb=JSON.parse(x.run('__req.body'));
@@ -31,7 +31,7 @@ async function smsWith(resp){const x=mk(resp);x.run("app.readSmsNow('خصم 100 
     ['زحمة',err('overloaded_error','Overloaded'),'الخدمة زحمة دلوقتي. جرب كمان دقيقة.'],
     ['زحمة من غير JSON','html529','الخدمة زحمة دلوقتي. جرب كمان دقيقة.'],
     ['النت','net','الطلب ماوصلش. اتأكد من النت وجرب تاني.'],
-    ['الرد اتقطع',{stop_reason:'max_tokens',content:[{type:'text',text:'{"items":[{"na'}]},'الرد اتقطع عشان طويل. قسّمه على مرتين.'],
+    ['الرد اتقطع ومفيش ولا صنف كامل',{stop_reason:'max_tokens',content:[{type:'text',text:'{"items":[{"na'}]},'مالقتش أصناف في الصورة. جرب صورة أوضح وواقفة، أو سجّل المبلغ يدوي من تبويب الإضافة.','الرد اتقطع عشان طويل. قسّم الرسايل على مرتين.'],
     ['رد مش مفهوم',ok('مش قادر'),'الرد رجع بشكل مش مفهوم. جرب تاني.'],
     ['مفيش أصناف',ok('{"items":[]}'),'مالقتش أصناف في الصورة. جرب صورة أوضح وواقفة، أو سجّل المبلغ يدوي من تبويب الإضافة.',null],
   ];

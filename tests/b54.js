@@ -18,7 +18,7 @@ async function scan(x){x.run("app.pickFile({files:[{}],value:''})");for(let i=0;
   const u=x.run('__u'), o=x.run('__o'), b=JSON.parse(o.body);
   t('بيروح لجوجل بالموديل والمفتاح في الهيدر', u==='https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent'&&o.headers['x-goog-api-key']===GK&&!o.headers['x-api-key'], u);
   t('الصورة والكلام بشكل جوجل', b.contents[0].parts[0].inline_data.mime_type==='image/jpeg'&&b.contents[0].parts[0].inline_data.data==='b64'&&typeof b.contents[0].parts[1].text==='string');
-  t('رد JSON، تفكير قليل، ومن غير temperature', b.generationConfig.responseMimeType==='application/json'&&b.generationConfig.thinkingConfig.thinkingLevel==='low'&&b.generationConfig.maxOutputTokens===12000&&!('temperature' in b.generationConfig));
+  t('رد JSON، تفكير قليل، ومن غير temperature', b.generationConfig.responseMimeType==='application/json'&&b.generationConfig.thinkingConfig.thinkingLevel==='low'&&b.generationConfig.maxOutputTokens===24000&&!('temperature' in b.generationConfig));
   t('الفاتورة اتقرت والتفكير اتشال', x.run("scan.stage")==='review'&&x.run("scan.items.length")===1&&x.run("scan.items[0].name")==='كوكاكولا كوفي');
   x=mk(ok('{"ops":[{"kind":"expense","amount":120,"account":"card","place":"CARREFOUR","date":"2026-09-25"}]}'));
   x.run("app.readSmsNow('تم خصم 120 جنيه')");for(let i=0;i<10;i++)await tick();
@@ -30,7 +30,7 @@ async function scan(x){x.run("app.pickFile({files:[{}],value:''})");for(let i=0;
     ['الرصيد',gerr(402,'FAILED_PRECONDITION','Depleted Prepay credits'),402,'رصيد المفتاح خلص. اشحنه من Google AI Studio.'],
     ['زحمة',gerr(503,'UNAVAILABLE','The model is overloaded.'),503,'الخدمة زحمة دلوقتي. جرب كمان دقيقة.'],
     ['غلط تاني بيظهر زي ما هو',gerr(400,'FAILED_PRECONDITION','User location is not supported'),400,'مقدرتش أقرا الفاتورة: User location is not supported'],
-    ['الرد اتقطع',{candidates:[{finishReason:'MAX_TOKENS',content:{parts:[{text:'{"items":['}]}}]},200,'الرد اتقطع عشان طويل. قسّمه على مرتين.'],
+    ['الرد اتقطع ومفيش ولا صنف كامل',{candidates:[{finishReason:'MAX_TOKENS',content:{parts:[{text:'{"items":['}]}}]},200,'مالقتش أصناف في الصورة. جرب صورة أوضح وواقفة، أو سجّل المبلغ يدوي من تبويب الإضافة.'],
     ['مفيش رد',{promptFeedback:{blockReason:'OTHER'}},200,'الرد رجع بشكل مش مفهوم. جرب تاني.'],
   ];
   for(const [l,r,st,msg] of cases){x=await scan(mk(r,st));t('Gemini — '+l, x.run("scan.err")===msg, x.run("scan.err"));}

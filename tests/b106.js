@@ -84,7 +84,7 @@ const read=async(x,j)=>{x.run(reply(j)+"app.go('scan');app.pickFile({files:[{}],
   t('«أبطّله»: بقالك كام يوم من غيره وأطول مدة', v.indexOf('شيبسي')>-1&&v.indexOf('بقالك 57 يوم من غيره')>-1,v.slice(v.indexOf('شيبسي'),v.indexOf('شيبسي')+80));
   x.run("app.lvSetItem('ريد بول','')");t('«ولا حاجة»: مابيتقترحش تاني', x.run("D.cutItem[lvKey('ريد بول')]")==='none'&&(x.run("lvSuggest('ريد بول')"),x.run("D.cutItem[lvKey('ريد بول')]"))==='none');
   x.run("app.goCut();");t('الإعدادات: القايمة بـ«أقلله / أبطّله / ولا حاجة»', x.V().indexOf('الحاجات اللي بتقللها')>-1&&x.V().indexOf('>ولا حاجة<')>-1);
-  x.run(reply({unhealthy:['شيبسي']})+"D.cutItem={};app.lvSuggestOld()");for(let i=0;i<10;i++)await tick();
+  x.run("fetch=async(u,o)=>{const tx=JSON.parse(o.body).messages[0].content[0].text, m=/(\\d+)\\. شيبسي/.exec(tx);return {status:200,json:async()=>({stop_reason:'end_turn',content:[{type:'text',text:JSON.stringify({unhealthy:m?[Number(m[1])]:[]})}]})};};D.cutItem={};app.lvSuggestOld()");for(let i=0;i<10;i++)await tick();
   t('«اقترح» من الأصناف القديمة', x.run("D.cutItem[lvKey('شيبسي')]")==='less'&&x.run("D.lvSugDone")===true);}
 done();
 })();
