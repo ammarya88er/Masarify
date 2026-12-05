@@ -47,7 +47,7 @@ const rec="scan={stage:'review',items:[{name:'شاي',amount:400,cat:'grocery'},
   run("const e="+el+";app.vchSet('ophone',e.value,e);globalThis.__e=e;");
   t('موبايل صاحب الفاوتشر: الخانة بقت إنجليزي', run("__e.value")==='0123456789'&&run("vchDraft.ophone")==='0123456789');
   run("const e2="+el+";app.vchSet('ocard',e2.value,e2);globalThis.__e2=e2;");t('أرقام البطاقة كمان', run("__e2.value")==='0123456789');
-  const h=require('fs').readFileSync(process.env.MASAREEF_HTML||__dirname+'/../index.html','utf8');
+  const h=require('fs').readFileSync(process.env.MASARIFY_HTML||__dirname+'/../index.html','utf8');
   t('إعدادات الفاوتشرات: الخانتين بيتحولوا وانت بتكتب', (h.match(/value="\$\{esc\(D\.(cardDigits|phone)\|\|''\)\}" oninput="this\.value=onlyDigits\(this\.value\)"/g)||[]).length===2);
 }
 done();

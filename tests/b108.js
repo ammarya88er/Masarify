@@ -46,7 +46,7 @@ const MSG=(l4,amt,mn,due,mon)=>'كشف حساب شهر '+mon+' لبطاقتك ا
   t('كارت مش عندك: بيقولك', run('sms.err')==='مفيش عندك كارت آخر أرقامه 5555.');
 }
 { // اسم الزرار واحد في كل البرنامج
-  const src=fs.readFileSync(process.env.MASAREEF_HTML||path.join(__dirname,'../index.html'),'utf8');
+  const src=fs.readFileSync(process.env.MASARIFY_HTML||path.join(__dirname,'../index.html'),'utf8');
   t('«الصق رسالة بنك» مابقتش موجودة', src.indexOf('الصق رسالة بنك')<0&&(src.match(/>الصق رسالة البنك</g)||[]).length>=2&&src.indexOf("'الصق رسالة البنك'")>-1);
 }
 { // فرق الكشف: البرنامج حاسب أكتر، والفرق = آخر حركات قبل الكشف
@@ -237,7 +237,7 @@ const offSeed=()=>{const L='L1';const S=seed({txns:[
 
 // ===== ٦) الكلمات =====
 {
-  const src=fs.readFileSync(process.env.MASAREEF_HTML||path.join(__dirname,'../index.html'),'utf8');
+  const src=fs.readFileSync(process.env.MASARIFY_HTML||path.join(__dirname,'../index.html'),'utf8');
   /* الكلام اللي بيظهر بس (من غير الملاحظات اللي جوه الكود) */
   const vis=src.replace(/\/\*[\s\S]*?\*\//g,'');
   const bad=['اتختار','اتزامنت','اتقيد','اتغطى','اتوحّدوا','اتخبى','اتقسطت','اترقّى','اتأكدت فايدة','اتجابت'].filter(w=>vis.indexOf(w)>-1);
@@ -249,7 +249,7 @@ const offSeed=()=>{const L='L1';const S=seed({txns:[
 // ===== ٧) .gitignore =====
 {
   const g=fs.readFileSync(path.join(__dirname,'../.gitignore'),'utf8').split('\n');
-  t('.gitignore: نسخ البيانات بأساميها', ['tests/backup.json','masareef-*.json','*masareef-*.json','tests/*masareef*.json','tests/*.json'].every(p=>g.indexOf(p)>-1));
+  t('.gitignore: نسخ البيانات بأساميها', ['tests/backup.json','masareef-*.json','*masareef-*.json','tests/*masareef*.json','masarify-*.json','*masarify-*.json','tests/*masarify*.json','tests/*.json'].every(p=>g.indexOf(p)>-1));
 }
 
 // ===== على بياناتك =====

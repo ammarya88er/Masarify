@@ -1,5 +1,5 @@
 /* مصاريفي — يخلي البرنامج يفتح ويشتغل من غير إنترنت */
-const CACHE = 'masareef-v2';
+const CACHE = 'masarify-v3';
 const SHELL = ['./', './index.html'];
 
 self.addEventListener('install', e => {

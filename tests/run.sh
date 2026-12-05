@@ -3,7 +3,7 @@
 # الاستخدام: sh run.sh path/to/index.html
 H="${1:-$(dirname "$0")/../index.html}"
 case "$H" in /*) ;; *) H="$PWD/$H";; esac
-export MASAREEF_HTML="$H"
+export MASARIFY_HTML="$H"
 cd "$(dirname "$0")"
 python3 -c "
 import sys;s=open(sys.argv[1],encoding='utf-8').read()

@@ -28,7 +28,7 @@ const ex=(id,cat,d)=>({id,book:'me',kind:'expense',amount:10,cat,account:'cash',
   const b=boot(S(),NOW);b.run("app.go('home');");t('بعد أسبوع: اختفى، وزرار «ملخص الشهر» موجود', b.V().indexOf('ملخص الشهر اللي فات جاهز')<0&&b.V().indexOf('ملخص الشهر')>-1);
 }
 { // الهيدر الصغير
-  const fs=require('fs');const h=fs.readFileSync(process.env.MASAREEF_HTML||__dirname+'/../index.html','utf8');
+  const fs=require('fs');const h=fs.readFileSync(process.env.MASARIFY_HTML||__dirname+'/../index.html','utf8');
   t('قاعدة الهيدر الصغير موجودة', h.indexOf('body.mini header{')>-1&&h.indexOf("classList.toggle('mini',tab!=='home'&&tab!=='settings'")>-1);
 }
 done();

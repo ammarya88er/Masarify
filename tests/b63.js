@@ -39,7 +39,7 @@ const edit=(run,id,js)=>run(`app.startTxnEdit({stopPropagation(){}},'${id}');${j
   edit(run,'e1',"app.setOwed(true);draft.owedPeople=[{name:'هاجر',amount:'100'}];app.saveEntry();");
   run("collectOwed([{src:'owed',ref:D.owed[0]}],40,'cash','هاجر');save();");
   edit(run,'e1',"draft.owedPeople=[{name:'هاجر',amount:'30'}];app.saveEntry();");
-  const saved=JSON.parse(run("localStorage.getItem('masareef:v3')"));
+  const saved=JSON.parse(run("localStorage.getItem('masarify:v3')"));
   t('المحفوظ مااتغيرش', saved.owed[0].gotAmount===40&&saved.txns.some(x=>x.id==='e1'));
   t('الخانات فضلت زي ما كتبتها', run("draft.owedPeople[0].amount")==='30'&&run("editOp?1:0")===1);
   // تغيير اسمها بس مسموح

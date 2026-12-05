@@ -41,7 +41,7 @@ async function smsWith(resp){const x=mk(resp);x.run("app.readSmsNow('خصم 100 
   }
   x=await scanWith(good,{imgFail:true});
   t('الصورة ماتفتحتش', x.run("scan.err")==='الصورة ماتفتحتش. خد لها سكرين شوت وارفعها.'&&x.run("__req")===null, x.run("scan.err"));
-  const src=require('fs').readFileSync(process.env.MASAREEF_HTML||__dirname+'/../index.html','utf8');
+  const src=require('fs').readFileSync(process.env.MASARIFY_HTML||__dirname+'/../index.html','utf8');
   t('مفيش temperature في أي طلب', !/temperature\s*:/.test(src));
   t('طلب واحد للموديل في البرنامج كله', (src.match(/api\.anthropic\.com\/v1\/messages/g)||[]).length===1);
   t('الجملة القديمة للرصيد اتشالت', src.indexOf('الحساب مفيهوش رصيد كفاية')<0&&src.indexOf("'رصيد المفتاح خلص.'")<0);

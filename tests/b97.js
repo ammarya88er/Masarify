@@ -2,7 +2,7 @@
 const {boot,seed,t,done}=require('./harness');
 const fs=require('fs');
 const NOW=Date.UTC(2026,10,17,9);
-const html=fs.readFileSync(process.env.MASAREEF_HTML||__dirname+'/../index.html','utf8');
+const html=fs.readFileSync(process.env.MASARIFY_HTML||__dirname+'/../index.html','utf8');
 t('الهيدر الصغير بيبدأ من نفس مكان الرئيسية', html.indexOf('body.mini header{padding-top:calc(36px + env(safe-area-inset-top));align-items:flex-start;}')>-1);
 { // تقليب الدفترين
   const {run}=boot(seed(),NOW);

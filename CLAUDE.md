@@ -10,7 +10,7 @@ The repo is **public**. It stays public (no GitHub Pro). Nothing personal goes i
 ## Start of every session
 - His personal notes live in the **private** repo `ammarya88er/Masarify-notes` (`NOTES.md`): facts about his real money, decisions about specific entries in his data, and open items with real amounts. If that repo isn't in the session, attach it (add-repo tool, with push access) and clone it next to this one. Read `NOTES.md` before anything else. Record new decisions and facts there yourself and push — he never writes anything himself. Never copy anything from it into this public repo.
 - Everything about the app happens here: code, his data, and his questions about his own spending (you have his latest data, so answer them from it).
-- The app syncs his data to the private notes repo, file `data/masareef-data.json` (receipt photos under `receipts/`). The SessionStart hook runs `tests/fetch-data.sh`, which pulls the notes repo and copies that file to `tests/backup.json` (ignored by git). Check it printed «نسخة بياناتك وصلت». If the notes repo wasn't attached yet, attach and clone it, then run the script again. If it still fails, say so in one line and continue; he can attach a backup file instead (save it as `tests/backup.json`). Never edit `data/` in the notes repo by hand — only the app writes there.
+- The app syncs his data to the private notes repo, file `data/masarify-data.json` (receipt photos under `receipts/`; before the rename it was `masareef-data.json` — the app renames it on its first sync, and the fetch script reads either). The SessionStart hook runs `tests/fetch-data.sh`, which pulls the notes repo and copies that file to `tests/backup.json` (ignored by git). Check it printed «نسخة بياناتك وصلت». If the notes repo wasn't attached yet, attach and clone it, then run the script again. If it still fails, say so in one line and continue; he can attach a backup file instead (save it as `tests/backup.json`). Never edit `data/` in the notes repo by hand — only the app writes there.
 - If he pastes a handoff, treat its carried-over review items as still open.
 - Read "Open items" at the end of this file.
 
@@ -32,7 +32,7 @@ The repo is **public**. It stays public (no GitHub Pro). Nothing personal goes i
 ## Workflow for every batch
 1. He collects edits. Only propose — never apply any edit until he says «نفّذ». His answers, explanations of how something should work, and bug reports are not «نفّذ»: answer, update the proposal, wait. If he says "decide yourself" about the details, decide and say what you decided.
 2. Choose the best execution order yourself (not necessarily his order), split into smaller batches when needed, and order them to use the least usage. Small approved fixes can go into whichever batch fits. Don't forget feature additions he asked for earlier.
-3. Implement, then verify every edit was actually applied, and check all screens in both books. Any change to look or layout is checked at phone width (390px) with a screenshot before delivery. Chrome is at `$CHROME_PATH`; use `playwright-core` from npm (no browser download needed). Seed the page through `localStorage` key `masareef:v3`.
+3. Implement, then verify every edit was actually applied, and check all screens in both books. Any change to look or layout is checked at phone width (390px) with a screenshot before delivery. Chrome is at `$CHROME_PATH`; use `playwright-core` from npm (no browser download needed). Seed the page through `localStorage` key `masarify:v3` (storage keys were `masareef:*` before; the app moves them on first open).
    - Any change to how data is stored must still load older backups correctly; test it on his real data so an update never loses anything.
 4. Remove any old code that is no longer used.
 5. Run `sh tests/run.sh index.html` — every line must print «كله تمام». Every new feature gets its own test in a new file `tests/bNNN.js` (next number). Before any push, the full suite plus the invariants check on his real data (`inv.js`, `sweep.js`: many random add/edit/delete/undo operations — balances right, nothing orphaned, no money appearing or disappearing) must pass.
@@ -43,7 +43,7 @@ The repo is **public**. It stays public (no GitHub Pro). Nothing personal goes i
 10. Don't ask him again about something already decided (see "Data notes" and the rules below).
 
 ## Privacy (public repo)
-- His real data never goes into the repo: `tests/backup.json`, any `masareef-*.json`, any uploaded backup under any name. These patterns are in `.gitignore`; keep them there, delete stray copies, and check `git status` before every push.
+- His real data never goes into the repo: `tests/backup.json`, any `masarify-*.json` or `masareef-*.json`, any uploaded backup under any name. These patterns are in `.gitignore`; keep them there, delete stray copies, and check `git status` before every push.
 - Test files use made-up values — never his real phone number, ID digits, card digits, voucher codes, people's names, or real amounts/dates from his data.
 - When something about his own data needs remembering (a decision about a specific entry), write it in `NOTES.md` in the private notes repo, never here.
 - Sync tokens (in the app's settings) are never printed, written to a file, or committed. The old gist sync is kept only as a backup copy; the app no longer writes to it once moved.
@@ -145,8 +145,28 @@ The repo is **public**. It stays public (no GitHub Pro). Nothing personal goes i
 - Parked ideas: monthly summary in Egyptian as a shareable image; item price tracking from receipt items; جمعية (ROSCA) tracker; float settlement report as image/PDF for WhatsApp; WhatsApp reminder message for money people owe him; savings goals.
 - Dropped — don't re-propose: the daily «تقدر تصرف كام في اليوم» number; the nudge when nothing was logged yesterday; a weekly allowance pocket; comparing spending against the same day of a previous month; a «المتكرر» row; a «الباقي كله لأ» button; asking for the level (الدرجة) on every entry; voice entry.
 
+## Income split, assets and liabilities (approved; next batches)
+Ideas from «الأب الغني والأب الفقير», personal book only. Every new choice starts with nothing selected.
+- **Split:** each income of a split type divides into three parts — assets / liabilities / expenses. The assets part rounds **up** to the pound; the other two share the rest so the total stays exact. The parts are not accounts: one real balance, the split lives in the app only.
+  - Which income categories split is a setting per category (his current choice is in `NOTES.md`).
+  - Recording a split-type income asks «تقسيم عادي» or «كله للادخار» (unselected).
+  - Certificate interest goes wholly to assets.
+  - Not income, never split: loans he receives; money people pay him back (goes back to the expenses part); refunds (back to the part they came from); money back from the office book.
+  - A gameya (جمعية): each monthly payment is a liability; when he receives it, it isn't split — he picks «كلها للادخار» or «هصرفها على حاجة» (expenses part of the current period).
+  - The period runs from salary to salary; what's left in a part carries over. The split starts with the first new income after release; money he has now isn't split.
+- **Liabilities part** (things he pays every month): installments and loans, subscriptions (any account, with their arrangement fee), package recharges, card installment / insurance / stamp tax / interest, gameya payments, and the vehicle (fuel and maintenance). **Expenses part:** everything else; money he lends someone is taken from expenses and returns to it.
+- **Card:** a purchase deducts from no part on the purchase day; the screen shows «على الكارت لسه ماسددتهوش». A card payment is split by what it covered, oldest charges first: purchases → expenses; installment, insurance, stamp, interest, subscriptions, recharges, vehicle → liabilities.
+- **«لسه ماتحولش»:** the assets part still sitting in his accounts. A transfer to an investment or savings account, or buying a certificate, lowers it by itself. Reminder to transfer has «أجّلها للمرتب» (comes back after the salary, added to the new assets part); for certificate interest it shows only after the month's last certificate interest posts. If what he transfers differs from the due amount by less than a setting (default 10), the reminder closes and the difference is settled with the expenses part.
+- **A part runs out:** a message at the moment of recording plus an alert in «محتاج انتباهك» until the period ends. Never blocks.
+- **New screen** replaces and develops «تقدر تصرف لحد المرتب», keeping all its extras (العهدة عليها ليك، رسوم المكتب، held refunds، upcoming subscriptions). It shows: assets list (certificates, investment accounts, manual assets such as a rented flat) with total and monthly income, each opening its existing screen; liabilities list with total and monthly outflow; what's left in each part this period; a month-by-month chart of assets vs liabilities.
+- **Savings account with a manual balance** (which account: `NOTES.md`): stops computing its return by itself; returns already recorded stay. He types the balance from the provider's app; profit = new balance − previous balance − deposits in between. Reminder to update every 7 days (setting). Deposits start earning about 2 days after deposit, so a small profit right after a deposit is normal.
+
 ## Open items (keep this list current and commit it)
-Later (he asked to do it after the move to Claude Code; proposal ready, needs his «نفّذ»): unify every internal name to `masarify` — sync file `masarify-data.json` (the app must rename the existing `masareef-data.json` in the notes repo itself, and the data fetch script follows), downloaded backup `masarify-<date>.json` and report image, the 13 `masareef:*` storage keys on the phone (copy → verify identical → only then delete the old ones; on any failure keep using the old keys; test on his real data), the service-worker cache name, tests, these rules and `.gitignore` (keep the old `masareef` patterns too). The on-screen name «مصاريفي», the link and Masarify-notes stay.
+Next, in this order (all approved with «نفّذ»):
+1. Two design mockups (home and add screens) sent as screenshots before any design code; he picks.
+2. Redesign plus a workflow review (slow, confusing or repeated steps) and the app's contradictions — one stage; a list where he approves each change on its own. Keep every feature and all data.
+3. The income split (section above).
+4. The assets / liabilities screen and the manual-balance savings account.
 
 After that: a full review of every screen in both books with screenshots (agents may split the screens; they only report, Claude fixes).
 

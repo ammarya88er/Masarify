@@ -68,7 +68,7 @@ const ids=s=>JSON.parse(s).txns.map(x=>x.id).sort().join(',');
     const {run}=boot(seed(),NOW);
     t('التصنيفات اتضافت أول مرة', run("D.cats.some(c=>c.id==='fuel')")===true&&run("D._cats2")===1);
     run("D.cats=D.cats.filter(c=>c.id!=='fuel'&&c.id!=='donation');D.cats.find(c=>c.id==='transport').label='مواصلات وبنزين';save();");
-    const r=boot(JSON.parse(run("localStorage.getItem('masareef:v3')")),NOW);
+    const r=boot(JSON.parse(run("localStorage.getItem('masarify:v3')")),NOW);
     t('التصنيف الممسوح مارجعش', r.run("D.cats.some(c=>c.id==='fuel'||c.id==='donation')")===false);
     t('الاسم اللي اخترته فضل', r.run("D.cats.find(c=>c.id==='transport').label")==='مواصلات وبنزين');
     const old=seed();delete old.cats;
@@ -185,14 +185,14 @@ const ids=s=>JSON.parse(s).txns.map(x=>x.id).sort().join(',');
     const {run}=boot(S,NOW);
     run("book='me';draft=newDraft();draft.kind='transfer';draft.swap=true;draft.amount='200';draft.account='cash';draft.date='2026-10-14';");
     const n0=run("D.txns.length");run("app.saveEntry()");
-    const stored=JSON.parse(run("localStorage.getItem('masareef:v3')")).txns.length;
+    const stored=JSON.parse(run("localStorage.getItem('masarify:v3')")).txns.length;
     t('المرفوضة مااتحفظتش لا في الذاكرة ولا في التخزين', run("D.txns.length")===n0&&stored===n0, stored);
   }
   { // مراجعة: تراجع دفعة اتربطت برسالة بعد ما البرنامج اتفتح تاني
     const sub={id:'s1',name:'نت',amount:300,cur:'EGP',cycle:'monthly',next:'2026-10-17',account:'cib',cat:'subs',payments:[],dues:[]};
     const a=boot(seed({subs:[sub],txns:[ex('sms',300,{account:'cib',date:'2026-10-17',fromSms:true,needs:true,note:'خصم'})]}),NOW);
     a.run("app.subCharged('s1');");
-    const b=boot(JSON.parse(a.run("localStorage.getItem('masareef:v3')")),NOW);
+    const b=boot(JSON.parse(a.run("localStorage.getItem('masarify:v3')")),NOW);
     b.run("app.undoSubPay('s1');");
     t('بعد ما اتفتح تاني: الرسالة رجعت زي ما كانت', b.run("D.txns[0].cat")==='other'&&b.run("D.txns[0].note")==='خصم'&&b.run("D.txns[0].needs")===true);
   }

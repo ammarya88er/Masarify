@@ -17,7 +17,7 @@ run("app.go('home');sumOpen=true;render();");
 t('سطر «اتغطى بفاوتشرات» تحت الكروت', V().indexOf('والفاوتشرات غطّت <span class="n">14,500</span>')>-1);
 t('سطور باهتة في آخر «صرفت على إيه» (ليك وإسماعيل)', V().indexOf('<span>الفاوتشرات غطّت — <bdi>ليك</bdi></span>')>-1&&V().indexOf('<span>الفاوتشرات غطّت — <bdi>إسماعيل</bdi></span>')>-1);
 t('الملخص المفتوح تحت الكروت مايكررش الأرقام', V().indexOf('<span>صرفت زيادة</span>')<0&&V().indexOf('<span>صرفت</span>')<0);
-t('أرقام الكروت بتصغر لو طويلة', require('fs').readFileSync(process.env.MASAREEF_HTML||__dirname+'/../index.html','utf8').indexOf("querySelectorAll('.stat b').forEach")>-1);
+t('أرقام الكروت بتصغر لو طويلة', require('fs').readFileSync(process.env.MASARIFY_HTML||__dirname+'/../index.html','utf8').indexOf("querySelectorAll('.stat b').forEach")>-1);
 // مصروف بفاوتشر واحد من «إضافة»: الصنف باللي اتدفع
 const b=boot(seed({monthMode:'',txns:[{id:'e',book:'me',kind:'expense',amount:60,account:'cash',date:'2026-11-05',cat:'grocery',voucher:{id:'v',amount:40}}]}),NOW);
 t('فاوتشر في «إضافة»: الصنف بـ60 بس', b.run("JSON.stringify(monthStats().byCat)")==='[["grocery",60]]');

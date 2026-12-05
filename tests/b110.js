@@ -1,4 +1,4 @@
-// المزامنة على ريبو private بدل الـgist: الربط بمفتاح على الريبو، القراية والكتابة في data/masareef-data.json،
+// المزامنة على ريبو private بدل الـgist: الربط بمفتاح على الريبو، القراية والكتابة في data/masarify-data.json،
 // نقل المزامنة من الـgist (البيانات + صور الفواتير)، والأخطاء
 const {boot,seed,t,done}=require('./harness');
 const tick=async(n)=>{for(let i=0;i<(n||30);i++)await new Promise(r=>setImmediate(r));};
@@ -30,33 +30,33 @@ fetch=async(url,o)=>{o=o||{};const m=o.method||'GET',auth=(o.headers&&o.headers.
   return R(404,{});};`;
 const TX=[{id:'a1',book:'me',kind:'expense',amount:100,cat:'food',account:'cash',date:'2026-12-01'}];
 const mk=(o)=>{const x=boot(seed(Object.assign({txns:TX.slice()},o||{})),NOW);x.run(FAKE);return x;};
-const repoData=x=>{const f=x.run("GH.files['data/masareef-data.json']&&GH.files['data/masareef-data.json'].text");return f?JSON.parse(f):null;};
+const repoData=x=>{const f=x.run("GH.files['data/masarify-data.json']&&GH.files['data/masarify-data.json'].text");return f?JSON.parse(f):null;};
 (async()=>{
 // --- ربط جهاز بمفتاح على الريبو (ريبو فاضي)
 {const x=mk();x.run("document.getElementById('ghtokin').value='NEW';app.ghConnect();");await tick();
   t('اتربط بالريبو مش gist', x.run("ghRepo")==='me/notes'&&x.run("ghGist")===''&&x.run("localStorage.getItem(GREPOKEY)")==='me/notes');
   const d=repoData(x);
-  t('البيانات اتكتبت في data/masareef-data.json', d&&d.txns.length===1&&d.txns[0].id==='a1');
+  t('البيانات اتكتبت في data/masarify-data.json', d&&d.txns.length===1&&d.txns[0].id==='a1');
   t('مفيش gist اتعمل', x.run("Object.keys(GH.gists).length")===0&&x.run("GH.calls.join('|')").indexOf('/gists')<0);
   // تعديل ومزامنة: الملف بيتحدث بالـsha
   x.run("D.txns.push({id:'a2',book:'me',kind:'expense',amount:50,cat:'food',account:'cash',date:'2026-12-02'});save();ghSync();");await tick();
   t('التعديل اترفع للريبو', repoData(x).txns.length===2);
   // جهاز تاني غيّر الملف: بيتدمج
   {const d2=repoData(x);d2.txns.push({id:'b1',book:'me',kind:'expense',amount:20,cat:'food',account:'cash',date:'2026-12-03'});
-   x.run("GH.files['data/masareef-data.json']={sha:'other',text:"+JSON.stringify(JSON.stringify(d2))+"}");}
+   x.run("GH.files['data/masarify-data.json']={sha:'other',text:"+JSON.stringify(JSON.stringify(d2))+"}");}
   x.run("D.txns.push({id:'a3',book:'me',kind:'expense',amount:30,cat:'food',account:'cash',date:'2026-12-03'});save();ghSync();");await tick();
   const ids=repoData(x).txns.map(t=>t.id).sort().join(',');
   t('تعديل من جهاز تاني + تعديلك: الاتنين موجودين', ids==='a1,a2,a3,b1'&&x.run("D.txns.map(t=>t.id).sort().join(',')")===ids,ids);
   t('الإعدادات: «مربوط بـ notes»', x.run("app.go('settings');setsOpen.data=true;render();document.getElementById('view').innerHTML").indexOf('مربوط بـ notes')>-1);
 }
 // --- جهاز تاني فاضي يتربط: ياخد اللي على الريبو زي ما هو
-{const x=mk({txns:[]});x.run("GH.files['data/masareef-data.json']={sha:'s0',text:"+JSON.stringify(JSON.stringify(seed({txns:TX})))+"}");
+{const x=mk({txns:[]});x.run("GH.files['data/masarify-data.json']={sha:'s0',text:"+JSON.stringify(JSON.stringify(seed({txns:TX})))+"}");
   x.run("document.getElementById('ghtokin').value='NEW';app.ghConnect();");await tick();
   t('جهاز فاضي: خد البيانات من الريبو', x.run("D.txns.length")===1);}
 // --- ملف أكبر من ١ ميجا: بيتجاب خام
-{const x=mk({txns:[]});x.run("GH.files['data/masareef-data.json']={sha:'s0',big:true,text:"+JSON.stringify(JSON.stringify(seed({txns:TX})))+"}");
+{const x=mk({txns:[]});x.run("GH.files['data/masarify-data.json']={sha:'s0',big:true,text:"+JSON.stringify(JSON.stringify(seed({txns:TX})))+"}");
   x.run("document.getElementById('ghtokin').value='NEW';app.ghConnect();");await tick();
-  t('ملف كبير: اتقرى كامل', x.run("D.txns.length")===1&&x.run("GH.calls.join('|')").indexOf('GET /repos/me/notes/contents/data/masareef-data.json NEW')>-1);}
+  t('ملف كبير: اتقرى كامل', x.run("D.txns.length")===1&&x.run("GH.calls.join('|')").indexOf('GET /repos/me/notes/contents/data/masarify-data.json NEW')>-1);}
 // --- مفتاح وقف (401)
 {const x=mk();x.run("document.getElementById('ghtokin').value='NEW';app.ghConnect();");await tick();
   x.run("GH.fail=(m,p)=>p.indexOf('/contents/')>-1?401:0;ghSync();");await tick();

@@ -21,7 +21,7 @@ const sub=o=>Object.assign({id:'s1',name:'نت',amount:300,cur:'EGP',cycle:'mont
 { // «لسه»: يفضل مستني حتى بعد اليوم
   const {run,V}=boot(seed({subs:[sub()],_pendSince:'2026-10-01'}),OCT13);
   run("render();app.subHold('s1');");
-  const saved=run("localStorage.getItem('masareef:v3')");
+  const saved=run("localStorage.getItem('masarify:v3')");
   const r=boot(JSON.parse(saved),OCT14);r.run("render();runAuto&&runAuto();app.go('home');alertsOpen=true;render();");
   t('بعد «لسه» مااتسجلش لوحده', r.run("D.txns.length")===0);
   t('ولسه فيه «اتخصم» من غير «لسه» تاني', r.V().indexOf("app.subCharged('s1')")>-1&&r.V().indexOf("app.subHold('s1')")<0);

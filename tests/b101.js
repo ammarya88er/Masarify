@@ -50,7 +50,7 @@ const sal={id:'sal',book:'me',kind:'income',amount:8000,account:'cib',date:'2026
   t('تعديل دخل: «بيعة» مش ظاهرة', run("!!editOp")&&V().indexOf('>بيعة</button>')<0);
 }
 { // خانات الأرقام
-  const src=require('fs').readFileSync(process.env.MASAREEF_HTML||__dirname+'/../index.html','utf8');
+  const src=require('fs').readFileSync(process.env.MASARIFY_HTML||__dirname+'/../index.html','utf8');
   const bad=(src.match(/<input[^>]*inputmode="(?:decimal|numeric)"[^>]*onchange="[^"]*numFix[^>]*>/g)||[]).filter(x=>x.indexOf('oninput=')<0);
   t('مفيش خانة أرقام بتتحول بس لما تسيبها', bad.length===0, bad.join('\n'));
   const {run}=boot(seed({}),NOW);

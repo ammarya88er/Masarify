@@ -3,7 +3,7 @@ const {boot,seed,t,done}=require('./harness');
 const fs=require('fs'), tick=()=>new Promise(r=>setImmediate(r));
 const MSG='تم استبدال 200000 نقطة BONUS بقسيمة رقم 9000000000004 بقيمة 1000 جم صالحة حتى 28/12/2026. لمعرفة التجار، قم بزيارة  bonus.cibeg.com .تطبق الشروط والأحكام \nCIB BONUS';
 const vch=(o)=>Object.assign({id:'v'+Math.random().toString(36).slice(2,6),code:'111',amount:100,expiry:'2026-12-01',card:'123456',used:false,usedOn:'',added:'2026-09-01'},o);
-const src=fs.readFileSync(process.env.MASAREEF_HTML||__dirname+'/../index.html','utf8');
+const src=fs.readFileSync(process.env.MASARIFY_HTML||__dirname+'/../index.html','utf8');
 
 { // مفيش بيانات شخصية جوه البرنامج
   /* بياناتك الحقيقية (لو النسخة الاحتياطية موجودة جنب الاختبارات) مش مكتوبة جوه البرنامج */

@@ -48,6 +48,6 @@ const cardWith=(o)=>{const s=seed();const c=s.accounts.find(a=>a.id==='card');Ob
   const i=h.indexOf('>الحسابات<'), j=h.indexOf('>الفاوتشرات<'), k=h.indexOf('دفتر ');
   t('الفاوتشرات تحت الحسابات على طول', i>-1&&j>i&&j<k&&h.slice(i,j).indexOf('setcard')<0&&(h.slice(i,j).match(/class="srow"/g)||[]).length<=1, [i,j,k].join());
 }
-const src=require('fs').readFileSync(process.env.MASAREEF_HTML||__dirname+'/../index.html','utf8');
+const src=require('fs').readFileSync(process.env.MASARIFY_HTML||__dirname+'/../index.html','utf8');
 t('الحسبة القديمة اتشالت', src.indexOf('cardDebtAt')<0);
 done();

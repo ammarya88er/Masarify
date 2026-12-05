@@ -9,9 +9,11 @@ function boot(seed,nowUtc){
   const els={};
   const doc={body:mkEl(),documentElement:mkEl(),getElementById(id){if(!els[id])els[id]=mkEl();return els[id];},querySelector(){return mkEl();},querySelectorAll(){return [];},createElement(){return mkEl();},addEventListener(){},hidden:false};
   const store={};
-  const ls={getItem(k){return k in store?store[k]:null;},setItem(k,v){store[k]=String(v);},removeItem(k){delete store[k];}};
+  const ls={getItem(k){return k in store?store[k]:null;},setItem(k,v){store[k]=String(v);},removeItem(k){delete store[k];},get length(){return Object.keys(store).length;},key(i){const k=Object.keys(store);return i<k.length?k[i]:null;}};
   const G={Date:FakeDate,document:doc,localStorage:ls,navigator:{storage:null},window:{addEventListener(){},scrollTo(){}},alert(){},confirm(){return true;},prompt(){return '';},fetch(){return Promise.reject(new Error('x'));},FileReader:function(){},TextEncoder,TextDecoder,btoa,atob,Image:function(){},setTimeout(){return 0;},clearTimeout(){},setInterval(){return 0;},clearInterval(){},requestAnimationFrame(){return 0;}};
-  if(seed)store['masareef:v3']=JSON.stringify(seed);
+  if(seed)store['masarify:v3']=JSON.stringify(seed);
+  if(boot.raw){Object.assign(store,boot.raw);boot.raw=null;}
+  if(boot.lsHook){boot.lsHook(ls,store);boot.lsHook=null;}
   const ctx=vm.createContext(G); G.globalThis=ctx;
   vm.runInContext(src,ctx,{filename:'app.js'});
   /* الاختبارات القديمة كانت معتمدة إن أسئلة «أيوه ولا لأ» بتبدأ «لأ» والدخل «مرتب»:
@@ -25,7 +27,7 @@ function boot(seed,nowUtc){
     if(typeof scan!=='undefined'&&scan&&scan.matchYes===undefined&&scan.match)scan.matchYes=false;
     if(typeof render==='function')render();}`,ctx);
   const run=c=>vm.runInContext(String(c).replace(/app\.(saveEntry|oSave|saveReceipt)\(\)/g,'(__yn(),app.$1())'),ctx);
-  return {run,els,doc,V:()=>els['view'].innerHTML,B:(bk,id)=>Math.round(run("balances('"+bk+"')."+id)*100)/100};
+  return {store,run,els,doc,V:()=>els['view'].innerHTML,B:(bk,id)=>Math.round(run("balances('"+bk+"')."+id)*100)/100};
 }
 function seed(o){
   return Object.assign({_sv:1,rate:50,p92:15.25,p95:17,officeOn:true,vehOn:true,ofeeLimit:200,monthMode:'cal',

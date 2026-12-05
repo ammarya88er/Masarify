@@ -14,7 +14,7 @@ function oexp(run,acc,extra){run("app.setBook('office');app.go('add');app.oKind(
   t('٦٤ بيتحدثوا لما المبلغ يتغير', x.indexOf('الفرق يدخل')<0&&x.indexOf('10')>-1&&x.indexOf('من فلوسك')>-1);
   oexp(run,'card',"app.oCardFrom('cib');app.oSet('paid','510');");v=V();
   t('٦٣ مع الكارت سطر شرح واحد للفرق', (v.match(/والفرق/g)||[]).length===1&&v.indexOf('الفرق يدخل على أنهي حساب')<0);
-  t('٦٥ المبلغ في النص', /\.money input\{[^}]*padding:26px 60px;/.test(require('fs').readFileSync(process.env.MASAREEF_HTML||__dirname+'/../index.html','utf8')));
+  t('٦٥ المبلغ في النص', /\.money input\{[^}]*padding:26px 60px;/.test(require('fs').readFileSync(process.env.MASARIFY_HTML||__dirname+'/../index.html','utf8')));
 }
 { // الكارت وخدت أقل من المصروف
   const {run,B}=boot(seed());const a=snap(run,B);

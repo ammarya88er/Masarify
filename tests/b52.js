@@ -129,7 +129,7 @@ const obank={id:'obank',name:'بنك المكتب',opening:0,openingOffice:8000,
     x.run("app.scanAccount('cib');app.saveReceipt();");
     t('من غير حساب: الحساب اتسجل على الخصم', x.run("D.txns[0].account")==='cib'&&!x.run("D.txns[0].needs"));
   }
-  const src=require('fs').readFileSync(process.env.MASAREEF_HTML||__dirname+'/../index.html','utf8');
+  const src=require('fs').readFileSync(process.env.MASARIFY_HTML||__dirname+'/../index.html','utf8');
   t('الكود القديم اتشال', !/ndGoBill|ndItem|ndKeep|ndSum|toggleSms|smsSet|smsbox|items0=>0/.test(src));
   done();
 })();

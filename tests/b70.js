@@ -95,7 +95,7 @@ const ex=(id,amt,date,item,note,o)=>Object.assign({id:id,book:'office',kind:'exp
 { // التعديل بعد كام يوم من غير تغيير: التاريخ مايتغيرش
   const r=boot(seed(),Date.UTC(2026,8,25,12));
   r.run("app.go('add');app.setKind('expense');app.setAccount('cash');app.setCat('other');app.dset('amount','40');app.dset('note','شاي');app.saveEntry();");
-  const s=JSON.parse(r.run("localStorage.getItem('masareef:v3')"));
+  const s=JSON.parse(r.run("localStorage.getItem('masarify:v3')"));
   const {run}=boot(s,Date.UTC(2026,8,28,12));
   run("app.startTxnEdit({stopPropagation(){}},D.txns[0].id);app.saveEntry();");
   t('لسه بتاريخ يومه', run("D.txns[0].date")==='2026-09-25');

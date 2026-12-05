@@ -4,10 +4,14 @@ tests/backup*.json
 tests/*backup*
 *.backup.json
 masareef-backup*.json
+masarify-backup*.json
 # بيتعمل لوحده من index.html وقت تشغيل الاختبارات
 tests/s0.js
 node_modules/
-# نسخ البيانات اللي بتنزل من البرنامج (masareef-<التاريخ>.json) في أي فولدر، وأي نسخة منها في tests
+# نسخ البيانات اللي بتنزل من البرنامج (masarify-<التاريخ>.json، وقبل كده masareef-) في أي فولدر، وأي نسخة منها في tests
+masarify-*.json
+*masarify-*.json
+tests/*masarify*.json
 masareef-*.json
 *masareef-*.json
 tests/*masareef*.json

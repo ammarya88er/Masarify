@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="مصاريفي">
 <meta name="theme-color" content="#101318">
 <link rel="manifest" href="manifest.json">
-<script>try{var p=localStorage.getItem('masareef:theme')||'auto';var l=p==='light'||(p==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches);document.documentElement.setAttribute('data-theme',l?'light':'dark');}catch(e){}</script>
+<script>try{var p=localStorage.getItem('masarify:theme')||localStorage.getItem('masareef:theme')||'auto';var l=p==='light'||(p==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches);document.documentElement.setAttribute('data-theme',l?'light':'dark');}catch(e){}</script>
 <link rel="apple-touch-icon" href="data:image/png;base64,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">
 <link rel="icon" href="data:image/png;base64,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">
 <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
@@ -494,14 +494,42 @@ body.hasundo #app{padding-bottom:calc(150px + (env(safe-area-inset-bottom) * 0.3
 /* ==========================================================================
    1) ثوابت
    ========================================================================== */
-const SKEY='masareef:v3', AKEY='masareef:apikey', BKEY='masareef:book';
-const GKEY='masareef:ghtoken', GIDKEY='masareef:ghgist';
+/* أسامي التخزين جوه الموبايل اتغيرت من masareef: لـmasarify:. أول ما البرنامج يفتح بننسخ كل مفتاح قديم
+   للاسم الجديد، ونتأكد إن كل نسخة زي الأصل بالظبط، وبعدين بس نمسح القديم. لو أي حاجة فشلت بنشيل
+   النسخ الجديدة ونفضل شغالين على الأسامي القديمة، ونجرب تاني المرة الجاية */
+const KP_OLD='masareef:', KP_NEW='masarify:';
+function lsMigrate(ls){
+  try{
+    const old=[];
+    for(let i=0;i<ls.length;i++){const k=ls.key(i);if(k&&k.indexOf(KP_OLD)===0)old.push(k);}
+    if(!old.length)return KP_NEW;
+    const nk=k=>KP_NEW+k.slice(KP_OLD.length);
+    /* الاسمين موجودين (نسخة قديمة من البرنامج كتبت تاني): الجديد هو الأساس، إلا البيانات لو القديمة أحدث */
+    const sv=v=>{try{return (JSON.parse(v)||{})._sv||0;}catch(e){return 0;}};
+    const take=old.filter(k=>{const n=ls.getItem(nk(k));return n===null||(k===KP_OLD+'v3'&&sv(ls.getItem(k))>sv(n));});
+    const prev={};take.forEach(k=>prev[k]=ls.getItem(nk(k)));
+    try{
+      take.forEach(k=>ls.setItem(nk(k),ls.getItem(k)));
+      if(!take.every(k=>ls.getItem(nk(k))===ls.getItem(k)))throw new Error('copy');
+    }catch(e){
+      take.forEach(k=>{try{if(prev[k]===null)ls.removeItem(nk(k));else ls.setItem(nk(k),prev[k]);}catch(x){}});
+      return KP_OLD;
+    }
+    old.forEach(k=>{try{ls.removeItem(k);}catch(x){}});
+    return KP_NEW;
+  }catch(e){return KP_OLD;}
+}
+const KP=(()=>{try{return lsMigrate(localStorage);}catch(e){return KP_NEW;}})();
+const SKEY=KP+'v3', AKEY=KP+'apikey', BKEY=KP+'book';
+const GKEY=KP+'ghtoken', GIDKEY=KP+'ghgist';
+/* الـgist القديم: نسخة احتياطي بس واسم ملفه بيفضل زي ما هو عشان يتقري */
 const GIST_DESC='مزامنة برنامج مصاريفي — لا تمسحه', GIST_FILE='masareef-data.json';
 const ghGetToken=()=>{try{return localStorage.getItem(GKEY)||'';}catch(e){return '';}};
 const ghGetGistId=()=>{try{return localStorage.getItem(GIDKEY)||'';}catch(e){return '';}};
 /* المزامنة على ريبو private (owner/repo) بمفتاح محدود بيه — والطريقة القديمة (gist) لسه شغالة لحد ما تنقلها.
    GOLDKEY: المفتاح القديم، بيفضل بس لو فيه صور فواتير قديمة لسه في gists ماتنقلتش */
-const GREPOKEY='masareef:ghrepo', GOLDKEY='masareef:ghold', REPO_FILE='data/masareef-data.json', REPO_RC='receipts/';
+/* ملف البيانات اسمه اتغير: لو الريبو لسه فيه القديم بس، بنقراه، ونكتب الجديد، وبعدين بنمسح القديم */
+const GREPOKEY=KP+'ghrepo', GOLDKEY=KP+'ghold', REPO_FILE='data/masarify-data.json', REPO_FILE_OLD='data/masareef-data.json', REPO_RC='receipts/';
 const lsGet=k=>{try{return localStorage.getItem(k)||'';}catch(e){return '';}};
 
 const DEF_CATS=[
@@ -706,7 +734,7 @@ function subTakeTo(s){const f=D.accounts.find(a=>a.id===paySubFrom);if(!f)return
 const subTakeOk=s=>subOwner(s)!=='office'||s.cur==='USD'||paySubTake===false||(paySubTake===true&&!!paySubFrom&&!!subTakeTo(s));
 let alertsOpen=false;
 let svEdit=null;
-const ASEEN='masareef:alertsSeen:';
+const ASEEN=KP+'alertsSeen:';
 let welSkipped=false;
 let wel={accs:[],salary:'',salaryDate:today(),salaryAcc:0,office:false,monthMode:'salary',veh:false,vehKind:'سكوتر',vehName:'',fx:false,fxCurs:[]};
 
@@ -3072,13 +3100,13 @@ async function ghGetRemote(id){
   if(!txt)return null;
   return JSON.parse(txt);
 }
-/* --- الريبو: ملف بياناتك data/masareef-data.json، وكل مزامنة commit --- */
+/* --- الريبو: ملف بياناتك data/masarify-data.json، وكل مزامنة commit --- */
 const ghOn=()=>!!(ghToken&&(ghRepo||ghGist));
 const ghSyncId=()=>ghRepo?'repo:'+ghRepo:ghGist;
 const b64enc=s=>{const b=new TextEncoder().encode(String(s));let o='';for(let i=0;i<b.length;i+=0x8000)o+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(o);};
 const b64dec=s=>{const bin=atob(String(s).replace(/\s/g,''));const b=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);return new TextDecoder().decode(b);};
 const repoPath=(p,repo)=>'/repos/'+(repo||ghRepo)+'/contents/'+String(p).split('/').map(encodeURIComponent).join('/');
-let repoSha='';
+let repoSha='', repoOldSha='';
 async function repoGet(p,tok){
   let f;try{f=await ghApi(repoPath(p),{tok});}catch(e){if(e.status===404)return null;throw e;}
   if(Array.isArray(f))return {dir:f};
@@ -3093,18 +3121,23 @@ async function repoPut(p,text,sha,msg,tok){
 }
 async function repoDel(p,sha,msg){await ghApi(repoPath(p),{method:'DELETE',body:{message:msg||'مسح',sha}});}
 async function ghGetRemoteAny(){
-  if(ghRepo){const f=await repoGet(REPO_FILE);repoSha=f?f.sha:'';return f&&f.text?JSON.parse(f.text):null;}
+  if(ghRepo){let f=await repoGet(REPO_FILE);repoSha=f?f.sha:'';repoOldSha='';
+    if(!f){f=await repoGet(REPO_FILE_OLD);repoOldSha=f&&f.sha?f.sha:'';}
+    return f&&f.text?JSON.parse(f.text):null;}
   return ghGetRemote(ghGist);
 }
 async function ghPutAny(str){
-  if(ghRepo){repoSha=await repoPut(REPO_FILE,str,repoSha,'مزامنة '+today());return;}
+  if(ghRepo){repoSha=await repoPut(REPO_FILE,str,repoSha,'مزامنة '+today());
+    /* الجديد اتكتب: دلوقتي بس نمسح الاسم القديم */
+    if(repoOldSha){const o=repoOldSha;repoOldSha='';try{await repoDel(REPO_FILE_OLD,o,'اسم ملف البيانات اتغير لـmasarify-data.json');}catch(e){}}
+    return;}
   await ghPatch(ghGist,str);
 }
 /* المفتاح الجديد: الريبو الـprivate اللي يقدر يكتب فيه (لو أكتر من واحد: اللي فيه ملف البيانات) */
 async function ghFindRepo(tok){
   const L=(await ghApi('/user/repos?per_page=100&sort=updated',{tok})||[]).filter(r=>r&&r.private&&r.permissions&&r.permissions.push);
   if(L.length<=1)return L[0]?L[0].full_name:'';
-  for(const r of L.slice(0,10)){try{await ghApi(repoPath(REPO_FILE,r.full_name),{tok});return r.full_name;}catch(e){}}
+  for(const r of L.slice(0,10))for(const p of [REPO_FILE,REPO_FILE_OLD]){try{await ghApi(repoPath(p,r.full_name),{tok});return r.full_name;}catch(e){}}
   return '';
 }
 async function ghPatch(id,dataStr){
@@ -3124,7 +3157,7 @@ let ghLastPull=0;
    نسختك ونسخة GitHub بالأساس: اللي اتغير في ناحية بس بيتاخد منها، واللي اتغير
    في الناحيتين بتكسب فيه النسخة اللي اتحفظت أحدث. الحركات وكل القوايم بتتدمج
    عنصر عنصر بالـid، فمفيش حاجة بتضيع لو الجهازين سجلوا حاجات في نفس الوقت. */
-const BASEKEY='masareef:ghbase';
+const BASEKEY=KP+'ghbase';
 const SYNC_SKIP={ghLastSync:1,_sv:1};
 const jeq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const isIdList=a=>Array.isArray(a)&&a.length>0&&a.every(x=>x&&typeof x==='object'&&!Array.isArray(x)&&x.id!==undefined);
@@ -3249,7 +3282,7 @@ function scheduleGhPush(){
    ومش جوه نسخة البيانات عشان المزامنة تفضل سريعة). D.rcImgs فيه رقم الـgist بس، وبعد 3 شهور بتتمسح لوحدها.
    الصورة بتستنى هنا (IMGQ) لحد ما تترفع بس.
    -------------------------------------------------------------------------- */
-const IMGQ='masareef:imgq', RC_DAYS=91, RC_DESC='مصاريفي — صورة فاتورة';
+const IMGQ=KP+'imgq', RC_DAYS=91, RC_DESC='مصاريفي — صورة فاتورة';
 function imgQ(){try{return JSON.parse(localStorage.getItem(IMGQ)||'{}')||{};}catch(e){return {};}}
 function imgQset(q){try{localStorage.setItem(IMGQ,JSON.stringify(q));}catch(e){}}
 function rcImgOf(t){const R=D.rcImgs||[];return t?R.find(e=>e.t===t.id||(t.op&&e.op&&e.op===t.op))||null:null;}
@@ -3363,7 +3396,8 @@ async function ghSyncOnce(opt){
       if(JSON.stringify(D)!==before)continue;
       const mStr=JSON.stringify(Object.assign({},merged,{ghLastSync:''}));
       const rStr=remote?JSON.stringify(Object.assign({},remote,{ghLastSync:''})):'';
-      if(mStr!==rStr){
+      /* أو الملف لسه باسمه القديم: نكتبه بالاسم الجديد حتى لو مفيش تغيير */
+      if(mStr!==rStr||repoOldSha){
         /* حد تاني (جهاز تاني) رفع وإحنا بندمج: نعيد من الأول بالنسخة الجديدة */
         try{await ghPutAny(JSON.stringify(merged));}catch(e){if((e.status===409||e.status===422)&&ghRepo&&tries<2)continue;throw e;}
         /* حفظت حاجة وإحنا بنرفع: اللي رفعناه بقى الأساس، وتعديلك الجديد يتدمج فوقه (من غير ما يضيع اللي جه من الجهاز التاني) */
@@ -4310,7 +4344,7 @@ async function reportCanvas(r){
 let installEvt=null;
 if(typeof window!=='undefined'&&window.addEventListener)window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;bgRender();});
 function installHtml(){
-  let off=false;try{const d=localStorage.getItem('masareef:noinstall');off=!!d&&d>=dayShift(today(),-30);}catch(e){}
+  let off=false;try{const d=localStorage.getItem(KP+'noinstall');off=!!d&&d>=dayShift(today(),-30);}catch(e){}
   if(!installEvt||off)return '';
   return `<div class="alert" style="margin-top:18px">
     <span class="rail" style="background:var(--accent)"></span>
@@ -4321,7 +4355,7 @@ function installHtml(){
     </div>`;
 }
 /* الشكل: فاتح / غامق / زي الموبايل — متخزن على الجهاز بس، مش بيتزامن */
-const TKEY='masareef:theme';
+const TKEY=KP+'theme';
 function themePref(){try{return localStorage.getItem(TKEY)||'auto';}catch(e){return 'auto';}}
 function applyTheme(){
   const p=themePref();
@@ -11190,7 +11224,7 @@ const app=new Proxy({
   toggleIncs(){incsOpen=!incsOpen;render();},
   setTheme(v){try{localStorage.setItem(TKEY,v);}catch(e){}applyTheme();render();},
   async doInstall(){if(!installEvt)return;const e=installEvt;installEvt=null;try{e.prompt();await e.userChoice;}catch(x){}render();},
-  noInstall(){try{localStorage.setItem('masareef:noinstall',today());}catch(e){}render();},
+  noInstall(){try{localStorage.setItem(KP+'noinstall',today());}catch(e){}render();},
   sumHide(k){D.sumSeen=k;sumNew=false;save();render();},
   sumToggle(){sumOpen=!sumOpen;render();},
   spendToggle(){spendOpen=!spendOpen;render();},
@@ -11218,7 +11252,7 @@ const app=new Proxy({
     const a=D.accounts.find(x=>x.id===acc);if(!a)return;
     stmtPut(acc,key,amt,mn>0?mn:0,stmtDue(key,a));stmtFor=null;_undoLbl='سجلت كشف '+a.name;save();render();app.toast('اتسجل');},
   sumNewToggle(){sumNew=!sumNew;render();},
-  async shareReport(from,to){shareCanvas(await reportCanvas(officeReport(from||periodFrom(),to||closeTo)),'masareef-report.png','تقرير عهدة '+bookName());},
+  async shareReport(from,to){shareCanvas(await reportCanvas(officeReport(from||periodFrom(),to||closeTo)),'masarify-report.png','تقرير عهدة '+bookName());},
   welAdd(kind){
     const map={cash:['كاش','كاش'],bank:['حساب بنكي','حساب بنكي'],
       wallet:['محفظة موبايل','محفظة موبايل'],prepaid:['كارت مسبق الدفع','كارت ميزة'],credit:['كارت ائتماني','كارت ائتماني']};
@@ -12611,7 +12645,7 @@ const app=new Proxy({
   },
   async exportData(){
     const txt=JSON.stringify(D,null,2);
-    const name='masareef-'+today()+'.json';
+    const name='masarify-'+today()+'.json';
     /* تاريخ النسخة بيتسجل بس لما الحفظ يتم فعلًا (لو لغيت، التذكير يفضل) */
     const done=()=>{D.lastBackup=today();save();};
     try{

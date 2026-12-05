@@ -29,7 +29,7 @@ const cnt=run=>run("D.txns.filter(t=>t.note==='شهادة 4 — عائد').lengt
   const {run,els}=boot(s,OCT8);
   run("app.go('wallet');app.setWtab('certs');app.certPayOpen('c4');");
   els['cerd']={value:'2026-10-07'};els['cera']={value:'167.92'};run("app.confirmCertEarly('c4');");
-  const saved=run("localStorage.getItem('masareef:v3')");
+  const saved=run("localStorage.getItem('masarify:v3')");
   const r2=boot(JSON.parse(saved),Date.UTC(2026,9,10,9,0,0));r2.run("render();runAuto();render();");
   t('بعد ما ييجي ميعاده: مرة واحدة', cnt(r2.run)===1);
   const r3=boot(JSON.parse(saved),Date.UTC(2026,10,10,9,0,0));r3.run("render();runAuto();");
@@ -50,7 +50,7 @@ const cnt=run=>run("D.txns.filter(t=>t.note==='شهادة 4 — عائد').lengt
 }
 { // عنوان الحركة مساحته مكفية لنقط الياء
   const {run}=boot(seed());
-  t('سطر العنوان ١٫٨', /\.tx \.t\{[^}]*line-height:1\.8/.test(run("1")===1?require('fs').readFileSync(process.env.MASAREEF_HTML||__dirname+'/../index.html','utf8'):''));
+  t('سطر العنوان ١٫٨', /\.tx \.t\{[^}]*line-height:1\.8/.test(run("1")===1?require('fs').readFileSync(process.env.MASARIFY_HTML||__dirname+'/../index.html','utf8'):''));
 }
 { // مسح آخر عائد: بيرجع مستني، وعائد اتمسح قبل التحديث بيرجع مستني كمان
   const {run}=boot(seed({certs:[cert({covered:'2026-10',payments:[{d:'2026-09-10',t:'x'},{d:'2026-10-10',t:'y'}]})],
