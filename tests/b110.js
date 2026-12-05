@@ -102,4 +102,12 @@ const old=()=>{const x=mk();x.run("GH.gists.gd={d:GIST_DESC,f:{}};GH.gists.gi={d
 {const x=mk();x.run("document.getElementById('ghtokin').value='NEW';app.ghConnect();");await tick();
   x.run("app.ghDisconnect&&app.ghDisconnect()");
   t('الفصل: مفيش ريبو ولا مفتاح', x.run("ghOn()")===false&&x.run("localStorage.getItem(GREPOKEY)")===null);}
+// --- النقل من الـgist والريبو فيه ملف البيانات باسمه القديم (masareef-data.json): بيتقري ويتنقل للجديد
+{const x=old();await tick();
+  const R=JSON.parse(x.run("GH.gists.gd.f[GIST_FILE].content"));R.txns.push({id:'p1',book:'me',kind:'expense',amount:7,cat:'food',account:'cash',date:'2026-12-02'});
+  x.run("GH.files['data/masareef-data.json']={sha:'o1',text:"+JSON.stringify(JSON.stringify(R))+"};");
+  x.run("document.getElementById('ghnewtok').value='NEW';app.ghMove();");await tick(60);
+  x.run("ghSync();");await tick(60);
+  t('نقل + اسم قديم: ماعملش نسخة جديدة من الموبايل لوحده', x.run("D.txns.map(t=>t.id).sort().join(',')")==='a1,p1'&&repoData(x).txns.length===2,x.run("D.txns.map(t=>t.id).join(',')"));
+  t('نقل + اسم قديم: القديم اتمسح', x.run("!GH.files['data/masareef-data.json']")===true);}
 done();})();

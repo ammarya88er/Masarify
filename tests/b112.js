@@ -110,6 +110,41 @@ const OLDF='data/masareef-data.json',NEWF='data/masarify-data.json';
   x.run("GH.files['"+OLDF+"']={sha:'o1',text:"+JSON.stringify(JSON.stringify(S))+"};const f0=fetch;fetch=async(u,o)=>(o&&o.method==='DELETE')?{ok:false,status:500,json:async()=>({}),text:async()=>''}:f0(u,o);ghSync();");await tick();
   t('مسح القديم فشل: الجديد اتكتب والمزامنة ماوقفتش', !!x.run("GH.files['"+NEWF+"']")&&x.run("ghState.msg")==='');}
 
+// --- الاسمين موجودين ومعاهم أساس المزامنة: مفيش حاجة تضيع (البيانات والأساس من نفس الناحية)
+{const T=id=>({id,book:'me',kind:'expense',amount:1,cat:'food',account:'cash',date:'2026-12-01'});
+  const N=seed({txns:[T('a1'),T('n1')],_sv:3}),O=seed({txns:[T('a1'),T('o1')],_sv:9});
+  const base=d=>JSON.stringify({__g:'repo:me/notes',d});
+  boot.raw={'masarify:v3':JSON.stringify(N),'masarify:ghbase':base(seed({txns:[T('a1'),T('n1')]})),'masarify:ghtoken':'TOK','masarify:ghrepo':'me/notes',
+    'masareef:v3':JSON.stringify(O),'masareef:ghbase':base(seed({txns:[T('a1')]}))};
+  const x=boot(null,NOW);x.run(FAKE);
+  x.run("GH.files['"+NEWF+"']={sha:'f1',text:"+JSON.stringify(JSON.stringify(seed({txns:[T('a1'),T('n1')],_sv:3})))+"};ghSync();");await tick();
+  const ids=x.run("D.txns.map(t=>t.id).sort().join(',')");
+  t('الاسمين (القديم أحدث): كله موجود عندك وفي الريبو', ids==='a1,n1,o1'&&JSON.parse(x.run("GH.files['"+NEWF+"'].text")).txns.map(t=>t.id).sort().join(',')===ids,ids);}
+{const T=id=>({id,book:'me',kind:'expense',amount:1,cat:'food',account:'cash',date:'2026-12-01'});
+  const N=seed({txns:[T('a1'),T('n1')],_sv:9}),O=seed({txns:[T('a1'),T('o1')],_sv:3});
+  boot.raw={'masarify:v3':JSON.stringify(N),'masareef:v3':JSON.stringify(O),'masareef:ghbase':JSON.stringify({__g:'repo:me/notes',d:seed({txns:[T('a1')]})}),
+    'masarify:imgq':'{"r1":["A"]}','masareef:imgq':'{"r2":["B"]}'};
+  const x=boot(null,NOW);
+  t('الاسمين (الجديد أحدث): اللي اتسجل في القديم ولسه ماتزامنش اتضاف', x.run("D.txns.map(t=>t.id).sort().join(',')")==='a1,n1,o1');
+  t('الاسمين: صور الفواتير المستنية من الناحيتين', JSON.stringify(Object.keys(JSON.parse(x.store['masarify:imgq'])).sort())==='["r1","r2"]'&&oldKeys(x.store).length===0);}
+
+// --- مسح الاسم القديم فشل: المزامنة الجاية بتحاول تاني
+{const S=seed({txns:TX,_sv:5});
+  boot.raw={'masareef:v3':JSON.stringify(S),'masareef:ghtoken':'TOK','masareef:ghrepo':'me/notes','masareef:ghbase':JSON.stringify({__g:'repo:me/notes',d:S})};
+  const x=boot(null,NOW);x.run(FAKE);
+  x.run("GH.files['"+OLDF+"']={sha:'o1',text:"+JSON.stringify(JSON.stringify(S))+"};globalThis.__f0=fetch;fetch=async(u,o)=>(o&&o.method==='DELETE')?{ok:false,status:500,json:async()=>({}),text:async()=>''}:__f0(u,o);ghSync();");await tick();
+  t('مسح فشل: اتعلّم إنه لسه موجود', !!x.store['masarify:oldfile']&&!!x.run("GH.files['"+OLDF+"']"));
+  x.run("fetch=__f0;ghSync();");await tick();
+  t('المرة الجاية: اتمسح والعلامة اتشالت', x.run("!GH.files['"+OLDF+"']")===true&&!x.store['masarify:oldfile']);}
+{const S=seed({txns:TX,_sv:5});
+  boot.raw={'masareef:v3':JSON.stringify(S),'masareef:ghtoken':'TOK','masareef:ghrepo':'me/notes','masareef:ghbase':JSON.stringify({__g:'repo:me/notes',d:S})};
+  const x=boot(null,NOW);x.run(FAKE);
+  x.run("GH.files['"+OLDF+"']={sha:'o1',text:"+JSON.stringify(JSON.stringify(S))+"};globalThis.__f0=fetch;fetch=async(u,o)=>(o&&o.method==='DELETE')?{ok:false,status:500,json:async()=>({}),text:async()=>''}:__f0(u,o);ghSync();");await tick();
+  /* جهاز لسه على البرنامج القديم كتب في الاسم القديم */
+  const W=seed({txns:TX.concat([{id:'w1',book:'me',kind:'expense',amount:3,cat:'food',account:'cash',date:'2026-12-03'}])});
+  x.run("GH.files['"+OLDF+"']={sha:'o2',text:"+JSON.stringify(JSON.stringify(W))+"};fetch=__f0;ghSync();");await tick();
+  t('جهاز قديم كتب في القديم: اللي سجله وصل، والقديم اتمسح', x.run("D.txns.map(t=>t.id).sort().join(',')")==='a1,w1'&&x.run("!GH.files['"+OLDF+"']")===true&&JSON.parse(x.run("GH.files['"+NEWF+"'].text")).txns.length===2);}
+
 // --- الأسامي في الكود
 const plain=html.replace(/\/\*[\s\S]*?\*\//g,'');
 const left=(plain.match(/masareef[^'"\s]*/g)||[]);

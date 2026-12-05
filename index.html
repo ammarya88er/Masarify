@@ -503,16 +503,37 @@ function lsMigrate(ls){
     const old=[];
     for(let i=0;i<ls.length;i++){const k=ls.key(i);if(k&&k.indexOf(KP_OLD)===0)old.push(k);}
     if(!old.length)return KP_NEW;
-    const nk=k=>KP_NEW+k.slice(KP_OLD.length);
-    /* الاسمين موجودين (نسخة قديمة من البرنامج كتبت تاني): الجديد هو الأساس، إلا البيانات لو القديمة أحدث */
-    const sv=v=>{try{return (JSON.parse(v)||{})._sv||0;}catch(e){return 0;}};
-    const take=old.filter(k=>{const n=ls.getItem(nk(k));return n===null||(k===KP_OLD+'v3'&&sv(ls.getItem(k))>sv(n));});
-    const prev={};take.forEach(k=>prev[k]=ls.getItem(nk(k)));
+    const nk=k=>KP_NEW+k.slice(KP_OLD.length), og=k=>ls.getItem(KP_OLD+k), ng=k=>ls.getItem(KP_NEW+k);
+    const P=v=>{try{return JSON.parse(v);}catch(e){return null;}};
+    const want={};   /* الاسم الجديد ← القيمة اللي لازم يبقى عليها (null = يتشال) */
+    old.forEach(k=>{if(ls.getItem(nk(k))===null)want[nk(k)]=ls.getItem(k);});
+    /* الاسمين موجودين (نسخة قديمة من البرنامج فضلت مفتوحة وكتبت تاني): البيانات الأحدث تكسب، وأساس
+       المزامنة بييجي معاها من نفس الناحية (لو اتخلطوا المزامنة تفتكر إن حاجات اتمسحت). واللي اتسجل
+       في الناحية التانية ولسه ماتزامنش بيتضاف، عشان مايضيعش */
+    if(og('v3')!==null&&ng('v3')!==null){
+      const o=P(og('v3'))||{},n=P(ng('v3'))||{},oldWins=(o._sv||0)>(n._sv||0);
+      const win=oldWins?o:n,lose=oldWins?n:o,loseB=P(oldWins?ng('ghbase'):og('ghbase'));
+      const lb=loseB&&loseB.d!==undefined?loseB.d:loseB;
+      let added=false;
+      Object.keys(lose).forEach(c=>{const L=lose[c];
+        if(Array.isArray(L)&&L.length&&L.every(x=>x&&typeof x==='object'&&x.id!==undefined)){
+          const W=Array.isArray(win[c])?win[c]:(win[c]===undefined?(win[c]=[]):null);if(!W)return;
+          const have={};W.forEach(x=>{if(x&&x.id!==undefined)have[x.id]=1;});
+          const was={};((lb&&Array.isArray(lb[c]))?lb[c]:[]).forEach(x=>{if(x&&x.id!==undefined)was[x.id]=1;});
+          L.forEach(x=>{if(!have[x.id]&&!was[x.id]){W.push(x);added=true;}});}
+        else if(c==='ops'&&L&&typeof L==='object'){if(!win.ops)win.ops={};
+          Object.keys(L).forEach(id=>{if(!(id in win.ops)&&!(lb&&lb.ops&&id in lb.ops)){win.ops[id]=L[id];added=true;}});}});
+      want[KP_NEW+'v3']=added?JSON.stringify(win):(oldWins?og('v3'):ng('v3'));
+      if(oldWins)want[KP_NEW+'ghbase']=og('ghbase');
+    }
+    /* صور فواتير مستنية تترفع في الناحيتين: الاتنين */
+    if(og('imgq')!==null&&ng('imgq')!==null)want[KP_NEW+'imgq']=JSON.stringify(Object.assign({},P(og('imgq'))||{},P(ng('imgq'))||{}));
+    const keys=Object.keys(want),prev={};keys.forEach(k=>prev[k]=ls.getItem(k));
     try{
-      take.forEach(k=>ls.setItem(nk(k),ls.getItem(k)));
-      if(!take.every(k=>ls.getItem(nk(k))===ls.getItem(k)))throw new Error('copy');
+      keys.forEach(k=>{if(want[k]===null)ls.removeItem(k);else ls.setItem(k,want[k]);});
+      if(!keys.every(k=>ls.getItem(k)===want[k]))throw new Error('copy');
     }catch(e){
-      take.forEach(k=>{try{if(prev[k]===null)ls.removeItem(nk(k));else ls.setItem(nk(k),prev[k]);}catch(x){}});
+      keys.forEach(k=>{try{if(prev[k]===null)ls.removeItem(k);else ls.setItem(k,prev[k]);}catch(x){}});
       return KP_OLD;
     }
     old.forEach(k=>{try{ls.removeItem(k);}catch(x){}});
@@ -3123,13 +3144,26 @@ async function repoDel(p,sha,msg){await ghApi(repoPath(p),{method:'DELETE',body:
 async function ghGetRemoteAny(){
   if(ghRepo){let f=await repoGet(REPO_FILE);repoSha=f?f.sha:'';repoOldSha='';
     if(!f){f=await repoGet(REPO_FILE_OLD);repoOldSha=f&&f.sha?f.sha:'';}
+    /* مسح الاسم القديم فشل قبل كده: نجيب آخر نسخة منه ونمسحه. ولو جهاز لسه على البرنامج القديم كتب فيه
+       بعد كده (الـsha اتغير)، اللي اتسجل فيه ومش موجود في الجديد بيتضاف الأول (من غير ما يمسح حاجة) */
+    else if(lsGet(KP+'oldfile')){const o=await repoGet(REPO_FILE_OLD);
+      if(!o){try{localStorage.removeItem(KP+'oldfile');}catch(e){}}
+      else{repoOldSha=o.sha;let a=null,b=null;
+        if(o.sha!==lsGet(KP+'oldfile'))try{a=JSON.parse(f.text);b=JSON.parse(o.text);}catch(e){}
+        if(a&&b){Object.keys(b).forEach(c=>{const L=b[c];if(!Array.isArray(L)||!L.length||!L.every(x=>x&&typeof x==='object'&&x.id!==undefined))return;
+          const W=Array.isArray(a[c])?a[c]:(a[c]===undefined?(a[c]=[]):null);if(!W)return;
+          const have={};W.forEach(x=>{if(x&&x.id!==undefined)have[x.id]=1;});L.forEach(x=>{if(!have[x.id])W.push(x);});});
+          if(b.ops&&typeof b.ops==='object'){if(!a.ops)a.ops={};Object.keys(b.ops).forEach(k=>{if(!(k in a.ops))a.ops[k]=b.ops[k];});}
+          return a;}}}
     return f&&f.text?JSON.parse(f.text):null;}
   return ghGetRemote(ghGist);
 }
 async function ghPutAny(str){
   if(ghRepo){repoSha=await repoPut(REPO_FILE,str,repoSha,'مزامنة '+today());
     /* الجديد اتكتب: دلوقتي بس نمسح الاسم القديم */
-    if(repoOldSha){const o=repoOldSha;repoOldSha='';try{await repoDel(REPO_FILE_OLD,o,'اسم ملف البيانات اتغير لـmasarify-data.json');}catch(e){}}
+    if(repoOldSha){const o=repoOldSha;repoOldSha='';
+      try{await repoDel(REPO_FILE_OLD,o,'اسم ملف البيانات اتغير لـmasarify-data.json');try{localStorage.removeItem(KP+'oldfile');}catch(e){}}
+      catch(e){try{localStorage.setItem(KP+'oldfile',o);}catch(x){}}}
     return;}
   await ghPatch(ghGist,str);
 }
@@ -3464,7 +3498,8 @@ async function ghMove(){
     if(!repo)throw Object.assign(new Error('norepo'),{status:0,norepo:true});
     /* من هنا بنكتب في الريبو */
     ghToken=tok;ghRepo=repo;
-    const cur=await repoGet(REPO_FILE);
+    /* لو الريبو فيه الملف باسمه القديم بس: ده اللي يتقري، والمزامنة الجاية تنقله للاسم الجديد */
+    const cur=await repoGet(REPO_FILE)||await repoGet(REPO_FILE_OLD);
     if(!cur)repoSha=await repoPut(REPO_FILE,JSON.stringify(D),'','أول نسخة — اتنقلت من الـgist');
     ghGist='';
     try{localStorage.setItem(GKEY,ghToken);localStorage.setItem(GREPOKEY,ghRepo);localStorage.removeItem(GIDKEY);localStorage.setItem(GOLDKEY,oldTok);}catch(e){}
