@@ -1049,7 +1049,7 @@ function normalizeData(){
     D._needSort=1;
   }
 }
-function save(){
+function save(){_pIx=null;
   D._sv=Date.now();_nmIdx=null;
   try{localStorage.setItem(SKEY,JSON.stringify(D));}
   catch(e){alert('مقدرتش أحفظ. لو الصفحة مفتوحة في تصفح خاص، اقفلها وافتحها عادي.');}
@@ -2404,7 +2404,7 @@ function officeReport(from,to){
     const gn=groupNameFor(raw);
     const key=(t.ocat||'')+'|'+(gn||raw);
     if(!g[key])g[key]={item:gn||raw,ocat:t.ocat||'',n:0,sum:0,grouped:!!gn,parts:{},ents:[]};
-    g[key].n++;g[key].sum+=Number(t.amount)||0;
+    if(!t.partOf)g[key].n++;g[key].sum+=Number(t.amount)||0;
     if(gn)g[key].parts[raw]=Math.round(((g[key].parts[raw]||0)+(Number(t.amount)||0))*100)/100;
     /* ملاحظة كل مصروف تحت بنده: اسمه جوه المجموعة + ملاحظته لو مختلفة عن اسم البند */
     const nt=String(t.note||'').trim(), lb=[];
@@ -2537,11 +2537,12 @@ const shareOut=t=>{let x=0;
    ونصيب الناس في المقسوم بيروحوا «فلوس عند الناس». العناصر الأولى بنفس ترتيب الأصناف. */
 const breakdown=t=>{
   if(t._of)return breakdown(t._of).map(p=>({cat:p.cat,amount:p.amount*t._k}));
-  const g=grossOf(t), its=txItems(t);let parts;
-  if(!its)parts=[{cat:t.cat||'other',amount:g}];
-  else{const raw=its.reduce((a,i)=>a+(Number(i.amount)||0),0);
+  {const pw=partWhole(t);if(pw)return breakdown(pw.w).map(p=>({cat:p.cat,amount:p.amount*pw.k}));}
+  const g=grossOf(t);let parts;
+  if(!(t.items&&t.items.length))parts=[{cat:t.cat||'other',amount:g}];
+  else{const raw=t.items.reduce((a,i)=>a+(Number(i.amount)||0),0);
     const r=raw>0?(g/raw):1;
-    parts=its.map(i=>({cat:i.who?'lentcat':i.cat,amount:(Number(i.amount)||0)*r,who:!!i.who}));}
+    parts=t.items.map(i=>({cat:i.who?'lentcat':i.cat,amount:(Number(i.amount)||0)*r,who:!!i.who}));}
   if(t.kind!=='expense'||!(g>0))return parts.map(p=>({cat:p.cat,amount:p.amount}));
   parts=vchCover(parts,vchUsed(t)).map(p=>({cat:p.cat,amount:p.amount}));
   const mine=parts.reduce((a,p)=>a+(p.cat==='lentcat'?0:p.amount),0);
@@ -4369,10 +4370,11 @@ function monthRange(){
 /* أصناف المصروف اللي ليك (من غير نصيب الناس)، بنفس توزيع breakdown */
 function itemParts(t){
   if(t._of)return itemParts(t._of).map(p=>Object.assign({},p,{amount:p.amount*t._k}));
-  const g=grossOf(t), its=txItems(t);let parts;
-  if(!its)parts=[{cat:t.cat||'other',name:String(t.note||t.merchant||t.place||'').trim(),n:1,amount:g}];
-  else{const raw=its.reduce((a,i)=>a+(Number(i.amount)||0),0), r=raw>0?g/raw:1;
-    parts=its.map(i=>({cat:i.cat||'other',name:String(i.name||'').trim(),n:Math.max(1,Number(i.qty)||1),amount:(Number(i.amount)||0)*r,who:!!i.who}));}
+  {const pw=partWhole(t);if(pw)return itemParts(pw.w).map(p=>Object.assign({},p,{amount:p.amount*pw.k}));}
+  const g=grossOf(t);let parts;
+  if(!(t.items&&t.items.length))parts=[{cat:t.cat||'other',name:String(t.note||t.merchant||t.place||'').trim(),n:1,amount:g}];
+  else{const raw=t.items.reduce((a,i)=>a+(Number(i.amount)||0),0), r=raw>0?g/raw:1;
+    parts=t.items.map(i=>({cat:i.cat||'other',name:String(i.name||'').trim(),n:Math.max(1,Number(i.qty)||1),amount:(Number(i.amount)||0)*r,who:!!i.who}));}
   if(g>0)vchCover(parts,vchUsed(t));
   parts=parts.filter(p=>!p.who);parts.forEach(p=>{delete p.who;});
   const mine=parts.reduce((a,p)=>a+p.amount,0), sh=Math.min(shareOut(t),mine);
@@ -4405,7 +4407,7 @@ function lvStats(from,to){
     const d=sDate(t), inP=d>=from&&d<=to, seen={};
     itemParts(t).forEach(p=>{const l=lvOf(p.cat,p.name);if(!l||!r[l.id]||!(p.amount>0.004))return;
       if(t.date>r[l.id].last)r[l.id].last=t.date;
-      if(!inP)return;r[l.id].amount+=p.amount;if(!seen[l.id]){r[l.id].n++;seen[l.id]=1;}});});
+      if(!inP)return;r[l.id].amount+=p.amount;if(!seen[l.id]&&!t.partOf){r[l.id].n++;seen[l.id]=1;}});});
   Object.values(r).forEach(x=>{x.amount=r2s(x.amount);});
   return r;
 }
@@ -5768,7 +5770,7 @@ function vAddOffice0(){
   </div>`;
 }
 /* الرسوم بتطلع من الحساب اللي الفلوس طلعت منه (لو كلها من فلوسك: حسابك) */
-const oFeeAcc=()=>(oMineAll()&&draftO.mineFrom)?draftO.mineFrom:draftO.account;
+const oFeeAcc=()=>(oMineAll()&&draftO.mineFrom)?draftO.mineFrom:partFeeAcc('office',draftO.account);
 /* نوع الدخل للمبلغ اللي جالك من المكتب: اللي اخترته، وإلا اسم البند لو اتسجل قبل كده، وإلا آخر مرة */
 function oToMeIcat(){
   if(draftO.toMeIcat)return draftO.toMeIcat;
@@ -5782,7 +5784,8 @@ function oToMeIcat(){
 }
 /* «فيه جزء من فلوسك؟» ← كلها ولا جزء (التسجيلات القديمة اللي فيها مبلغ = جزء) */
 /* الرسوم في دفتر المكتب على المبلغ اللي اتدفع فعلًا */
-const oFeeBase=()=>{const p=Number(onlyNum(draftO.paid))||0;return p>0?p:(Number(onlyNum(draftO.amount))||0);};
+const oFeeBase=()=>{if(partUsed('office'))return partFeeBase('office',draftO.account,Number(onlyNum(draftO.amount))||0);
+  const p=Number(onlyNum(draftO.paid))||0;return p>0?p:(Number(onlyNum(draftO.amount))||0);};
 const oPaidShort=()=>{const a=Number(onlyNum(draftO.amount))||0,p=Number(onlyNum(draftO.paid))||0;return p>0&&p<a-0.005;};
 const oMineSel=()=>draftO.mineAll===true?'all':(draftO.mineAll===false||(draftO.mineAll===undefined&&(String(draftO.mineAmt||'').trim()||oPaidShort())))?'part':'';
 const oMineAll=()=>draftO.kind==='expense'&&!isCreditAcc(draftO.account)&&!!draftO.mine&&draftO.mineAll===true;
@@ -6073,17 +6076,24 @@ function vAdd(){
 const partD=f=>f==='entry'?draft:f==='office'?draftO:scan;
 const partBk=f=>f==='entry'?'me':f==='office'?'office':(book==='office'?'office':'me');
 const partMain=f=>partD(f).account;
-function partList(bk,main){
-  return (bk==='office'?officeAccs():accountsFor('me').filter(a=>!a.credit&&!isStash(a))).filter(a=>a.id!==main&&!isFxAcc(a.id));}
+function partList(bk,main,sel){
+  const L=(bk==='office'?officeAccs():accountsFor('me').filter(a=>!a.credit&&!isStash(a))).filter(a=>a.id!==main&&!isFxAcc(a.id));
+  /* تعديل عملية قديمة: الحساب اللي كانت عليه يفضل حتى لو اتقفل بعد كده */
+  const od=editOp&&D.ops&&D.ops[editOp]&&D.ops[editOp].d;
+  if(sel&&od&&od.partAcc===sel&&!L.some(a=>a.id===sel)){const c=D.accounts.find(a=>a.id===sel);if(c)L.push(c);}
+  return L;}
 /* المبلغ اللي بيتقسم على الحسابين (بعد الخصم، ومن غير أصناف الدفتر التاني في الفاتورة) */
 function partTotal(f){
   const r2=x=>Math.round(x*100)/100;
-  if(f==='entry')return entryNet();
+  const vOf=ids=>(ids||[]).reduce((a,id)=>a+(Number(((D.vouchers||[]).find(v=>v.id===id)||{}).amount)||0),0);
+  if(f==='entry')return Math.max(0,r2(entryNet()-(draft.kind==='expense'&&draft.cur!=='USD'?vOf(dVchs()):0)));
   if(f==='office')return Number(onlyNum(draftO.amount))||0;
   const S=scanSums();if(book==='office')return S.net;
   const off=r2((scan.items||[]).filter(i=>i.off).reduce((a,i)=>a+(Number(i.amount)||0),0));
   const offDisc=S.raw>0?r2(S.disc*off/S.raw):0;
-  return Math.max(0,r2(S.raw-off-(S.disc-offDisc)));
+  /* الفاوتشر بيغطي الفاتورة كلها (ونصيب العهدة كمان)، فاللي فاضل عليك = نصيبك − اللي زاد من الفاوتشر */
+  const mine=Math.max(0,r2(S.raw-off-(S.disc-offDisc))), offNet=Math.max(0,r2(off-offDisc));
+  return Math.max(0,r2(Math.min(mine,mine+offNet-vOf(scanVchs()))));
 }
 const partAmt=f=>{const d=partD(f);return d.partOn?Math.round((Number(onlyNum(d.partAmt))||0)*100)/100:0;};
 /* الزرار بيظهر بس لو فيه حساب تاني يتدفع منه */
@@ -6100,7 +6110,7 @@ const partUsed=f=>partAsk(f)&&!!partD(f).partOn;
 function partOk(f){
   if(!partUsed(f))return true;
   const d=partD(f), v=partAmt(f);
-  return !!(d.partAcc&&partList(partBk(f),partMain(f)).some(a=>a.id===d.partAcc)&&v>0&&v<partTotal(f)-0.005);
+  return !!(d.partAcc&&partList(partBk(f),partMain(f),d.partAcc).some(a=>a.id===d.partAcc)&&v>0&&v<partTotal(f)-0.005);
 }
 function partHint(f){
   const d=partD(f), v=partAmt(f), T=partTotal(f);
@@ -6110,7 +6120,7 @@ function partHint(f){
 }
 function partHtml(f){
   if(!partAsk(f))return '';
-  const d=partD(f), L=partList(partBk(f),partMain(f));
+  const d=partD(f), L=partList(partBk(f),partMain(f),d.partAcc);
   /* حدود متقطعة ومسافة فوق: عشان مايتلخبطش مع الحسابات اللي فوقه */
   return `<div class="chips" style="margin-top:16px"><button class="chip sm${d.partOn?' on':''}" style="border-style:dashed" onclick="app.partOn('${f}')">${d.partOn?'':'+ '}جزء من حساب تاني</button></div>
     ${d.partOn?`<label class="f">الجزء التاني من أنهي حساب؟ <b>*</b></label>
@@ -6119,6 +6129,17 @@ function partHtml(f){
       <input class="f" type="text" inputmode="decimal" value="${esc(d.partAmt||'')}" oninput="app.partSetAmt('${f}',numFix(this,1))">
       <div class="hint" id="parthint-${f}">${partHint(f)}</div>`:''}`;
 }
+/* الرسوم: من الحساب اللي فيه رسوم (بنك أو محفظة) — الأصلي الأول، وإلا الجزء التاني — وعلى المبلغ اللي طلع منه بس */
+function partFeeAcc(f,main){
+  if(feeAcc(main))return main;
+  const d=partD(f);return (partUsed(f)&&feeAcc(d.partAcc))?d.partAcc:main;
+}
+function partFeeBase(f,main,whole){
+  const v=partUsed(f)?partAmt(f):0;
+  return partFeeAcc(f,main)===main?Math.max(0,Math.round((whole-v)*100)/100):v;
+}
+const feeAccE=()=>partFeeAcc('entry',draft.account), feeBaseE=()=>partFeeBase('entry',draft.account,draftNet());
+const feeAccS=()=>partFeeAcc('scan',scan.account), feeBaseS=()=>partFeeBase('scan',scan.account,scanSums().net);
 /* السطر اللي بيتخصم من الحساب التاني (بنفس بيانات الحركة الأصلية من غير أصناف) */
 function partTxn(f,main,v){
   const p={id:uid(),book:main.book,kind:'expense',amount:v,account:partD(f).partAcc,date:main.date,note:main.note,partOf:main.id};
@@ -6127,12 +6148,24 @@ function partTxn(f,main,v){
   return p;
 }
 /* الأجزاء التانية لحركة اتدفعت من أكتر من حساب */
-const partKids=t=>t&&t.op?D.txns.filter(x=>x.partOf===t.id):[];
-/* أصناف الحركة: الجزء التاني بياخد أصناف الحركة الأصلية (بنسبة مبلغه) */
-function txItems(t){
-  if(t.items&&t.items.length)return t.items;
-  if(t.partOf){const m=D.txns.find(x=>x.id===t.partOf);if(m&&m.items&&m.items.length)return m.items;}
-  return null;
+const partKids=t=>t?(partIx()[t.id]||[]):[];
+/* الدفع من حسابين: التقسيم على التصنيفات بيتحسب على العملية كلها مرة واحدة (بالأصناف والفاوتشر ونصيب الناس)،
+   وكل سطر بياخد منه بنسبة مبلغه. بيرجّع null لو الحركة مش متقسمة */
+let _pIx=null,_pIxA=null,_pIxN=-1;
+function partIx(){
+  if(_pIx&&_pIxA===D.txns&&_pIxN===D.txns.length)return _pIx;
+  _pIx={};D.txns.forEach(x=>{if(x.partOf)(_pIx[x.partOf]=_pIx[x.partOf]||[]).push(x);});
+  _pIxA=D.txns;_pIxN=D.txns.length;return _pIx;
+}
+function partWhole(t){
+  if(!t||t._whole||t.book==='office')return null;
+  const I=partIx();
+  const m=t.partOf?D.txns.find(x=>x.id===t.partOf):t;
+  const kids=m?(I[m.id]||[]):[];
+  if(!m||!kids.length)return null;
+  const tot=(Number(m.amount)||0)+kids.reduce((a,x)=>a+(Number(x.amount)||0),0);
+  if(!(tot>0))return null;
+  return {w:Object.assign({},m,{amount:tot,_whole:1}),k:(Number(t.amount)||0)/tot};
 }
 function vAdd0(){
   const k=draft.kind, fxA=isFxAcc(draft.account);
@@ -6246,7 +6279,7 @@ function vAdd0(){
         <input class="f" type="text" inputmode="decimal" value="${esc(draft.discAmt)}" oninput="app.dset('discAmt',numFix(this,1))">
         <div class="hint">اكتب المبلغ قبل الخصم تحت، واللي هيتسجل <span class="n" id="dischint">${fmt(Math.max(0,(Number(onlyNum(draft.amount))||0)-(Number(onlyNum(draft.discAmt))||0)))}</span> جنيه.</div>`:''}
 
-      ${(fxA||draft.account==='__other__'||!feeAcc(draft.account))?'':`<label class="f">فيها عمولات ورسوم؟</label>
+      ${(fxA||draft.account==='__other__'||!feeAcc(feeAccE()))?'':`<label class="f">فيها عمولات ورسوم؟</label>
       ${yesNo('hasFee',draft.hasFee,'app.setHasFee')}
       ${draft.hasFee?`<label class="f">قيمة الرسوم</label>
         <input class="f" id="feeamt" type="text" inputmode="decimal" value="${esc(draft.feeAmt)}" oninput="app.dset('feeAmt',numFix(this,1))">
@@ -6493,7 +6526,7 @@ function itemLast(name,amount,qty){
 function fitNm(el){if(!el||!el.style)return;el.style.height='auto';el.style.height=el.scrollHeight+'px';}
 /* مراجعة الفاتورة: الإجمالي وعدد الأصناف المكتوبين فيها، والنقط */
 function scanCheckHtml(){
-  if(book==='office'&&!scan.readTot)return '';
+  if(book==='office'&&!scan.readTot&&!scan.cut)return '';
   const S=scanSums(), out=[];
   if(scan.readTot){const d=Math.round((scan.readTot-S.net)*100)/100, pv=partUsed('scan')?partAmt('scan'):0;
     /* الجزء اللي اتدفع من حساب تاني ممكن مايكونش في الفاتورة المطبوعة (زي فرق صنف بديل اتدفع للمندوب) */
@@ -6513,7 +6546,7 @@ function scanSums(){
 /* كل الأرقام اللي بتعتمد على الأصناف والخصم بتتحدث مع بعض من غير ما الشاشة تترسم تاني */
 function scanTotalsLive(){
   const S=scanSums();
-  if(scan.hasFee&&scan.feeAuto){scan.feeAmt=feeStr(autoFee(scan.account,S.net));const fe=document.getElementById('sfeeamt');if(fe)fe.value=scan.feeAmt;}
+  if(scan.hasFee&&scan.feeAuto){scan.feeAmt=feeStr(autoFee(feeAccS(),feeBaseS()));const fe=document.getElementById('sfeeamt');if(fe)fe.value=scan.feeAmt;}
   {const c=document.getElementById('scanchk');if(c)c.innerHTML=scanCheckHtml();}
   setText('rsum',fmt(S.raw));setText('rtot',fmt(S.net));
   const b=document.getElementById('saveRec');if(b){b.textContent='احفظ الفاتورة — '+fmt(S.net)+' جنيه';b.disabled=!scanSaveOk();}
@@ -6565,7 +6598,7 @@ const scanCatMissing=()=>(scan.items||[]).some(i=>!itemBlank(i)&&!i.cat);
 function scanSaveOk0(){
   const its=scan.items||[];
   if(scanSplitOver())return false;
-  if(!needsTxn&&scan.hasFee&&feeAcc(scan.account)&&!(Number(onlyNum(scan.feeAmt))>0))return false;
+  if(!needsTxn&&scan.hasFee&&feeAcc(feeAccS())&&!(Number(onlyNum(scan.feeAmt))>0))return false;
   if(scanWho().some(w=>w.owe>w.share+0.005))return false;
   return !!(scan.account&&its.some(i=>!itemBlank(i))&&!scanCatMissing()
     &&(book!=='office'||((scan.item||scan.merchant||'').trim()&&scan.ocat))
@@ -6573,8 +6606,8 @@ function scanSaveOk0(){
 }
 /* رسوم الفاتورة: مصروف «عمولات ورسوم» عليك، ولو الفاتورة للمكتب بتتحسب زي رسوم المكتب في «إضافة» */
 function scanFee(lbl){
-  const fv=(scan.hasFee&&feeAcc(scan.account))?Math.round((Number(onlyNum(scan.feeAmt))||0)*100)/100:0;if(!(fv>0))return;
-  const ft={id:uid(),book:'me',kind:'expense',amount:fv,cat:'fees',account:scan.account,date:scan.date,
+  const fv=(scan.hasFee&&feeAcc(feeAccS()))?Math.round((Number(onlyNum(scan.feeAmt))||0)*100)/100:0;if(!(fv>0))return;
+  const ft={id:uid(),book:'me',kind:'expense',amount:fv,cat:'fees',account:feeAccS(),date:scan.date,
     note:book==='office'?'رسوم '+bookName()+' — '+lbl:'رسوم'+(lbl?' — '+lbl:''),place:book==='office'?undefined:(scan.merchant||undefined)};
   D.txns.unshift(ft);
   if(book==='office'){if(!D.ofees)D.ofees=[];D.ofees.push({id:uid(),type:'fee',amount:fv,date:scan.date,note:lbl,srcTxn:ft.id});}
@@ -6674,7 +6707,7 @@ function vScan0(){
         ${scan.fromFloat?`<label class="f">كام منها من العهدة؟</label>
           <input class="f" type="text" inputmode="decimal" value="${esc(scan.floatAmt||'')}" oninput="app.scanVal('floatAmt',numFix(this,1))">
           <div class="hint">الباقي هيتخصم من حسابك، واللي من العهدة هيتسجل إنه عليك للعهدة.</div>`:''}`:''}
-        ${feeAcc(scan.account)?`<label class="f">فيها عمولات ورسوم؟</label>
+        ${feeAcc(feeAccS())?`<label class="f">فيها عمولات ورسوم؟</label>
         ${yesNo('sfee',scan.hasFee,"((v)=>app.scanYn('hasFee',v))")}
         ${scan.hasFee?`<label class="f">قيمة الرسوم</label>
           <input class="f" id="sfeeamt" type="text" inputmode="decimal" value="${esc(scan.feeAmt||'')}" oninput="app.scanVal('feeAmt',numFix(this,1))">
@@ -9133,7 +9166,7 @@ function inlineScroll(id,k){
 const inlineFocusName=()=>editInline&&scanFocusK!==null?String(((scan.items||[])[scanFocusK]||{}).name||'').trim():'';
 function inlineDone(opId,was,nm){
   editInline=null;scanFocusK=null;
-  const t=D.txns.find(x=>x.op===opId&&(x.book||'me')===book)||D.txns.find(x=>x.id===was);
+  const t=D.txns.find(x=>x.op===opId&&(x.book||'me')===book&&!x.partOf)||D.txns.find(x=>x.op===opId&&(x.book||'me')===book)||D.txns.find(x=>x.id===was);
   let k=null;
   if(t&&t.items&&nm){const i=t.items.findIndex(x=>String(x.name||'').trim()===nm);if(i>-1)k=i;}
   if(t)openTxn=t.id;
@@ -9484,7 +9517,7 @@ const app=new Proxy({
       const card=isCreditAcc(draftO.account), later=card&&draftO.cardFrom==='later';
       const offAcc=card?(later?officeCashId():draftO.cardFrom):draftO.account;
       /* جزء من حساب تاني في العهدة: بند لوحده بنفس الاسم، والباقي بيمشي زي ما هو */
-      const partV=partUsed('office')?Math.min(partAmt('office'),amt):0;
+      const partV=partUsed('office')?Math.min(partAmt('office'),amt):0, amtAll=amt;
       if(partV>0)amt=Math.round((amt-partV)*100)/100;
       const paidOut=(later||oMineAll()||partV>0)?0:(Number(onlyNum(draftO.paid))||0);
       const extra=paidOut>amt+0.005?Math.round((paidOut-amt)*100)/100:0;
@@ -9530,14 +9563,14 @@ const app=new Proxy({
       }
       if(!card&&draftO.toMe&&draftO.to){
         const link=uid();
-        const last=D.txns.find(t=>t.book==='office'&&t.kind==='expense'&&t.item===it&&t.date===draftO.date);
+        const last=oexp;
         if(last)last.link=link;
-        D.txns.unshift({id:uid(),link:link,book:'me',kind:'income',amount:amt,account:draftO.to,
+        D.txns.unshift({id:uid(),link:link,book:'me',kind:'income',amount:amtAll,account:draftO.to,
           date:draftO.date,note:it,fromOffice:true,icat:(oToMeIcat()&&oToMeIcat()!=='other_in')?oToMeIcat():undefined});
       }
       const ofv=(draftO.hasFee&&feeAcc(oFeeAcc()))?(Number(onlyNum(draftO.feeAmt))||0):0;
       if(ofv>0){
-        const ft={id:uid(),book:'me',kind:'expense',amount:ofv,cat:'fees',account:(oMineAll()&&draftO.mineFrom)?draftO.mineFrom:draftO.account,
+        const ft={id:uid(),book:'me',kind:'expense',amount:ofv,cat:'fees',account:oFeeAcc(),
           date:draftO.date,note:'رسوم '+bookName()+' — '+it};
         D.txns.unshift(ft);
         if(!D.ofees)D.ofees=[];
@@ -10013,9 +10046,14 @@ const app=new Proxy({
   partOn(f){const d=partD(f);d.partOn=!d.partOn;
     if(d.partOn){if(!d.partAcc){const L=partList(partBk(f),partMain(f)), c=L.find(a=>moneyKind(a)==='cash');d.partAcc=(c||L[0]||{}).id||'';}}
     else{d.partOn=false;d.partAcc='';d.partAmt='';}
-    render();},
-  partAcc(f,id){partD(f).partAcc=id;render();},
-  partSetAmt(f,v){partD(f).partAmt=v;const h=document.getElementById('parthint-'+f);if(h)h.innerHTML=partHint(f);
+    app._partFee(f);render();},
+  partAcc(f,id){partD(f).partAcc=id;app._partFee(f);render();},
+  /* الرسوم اللي اتملت لوحدها بتمشي مع الجزء التاني */
+  _partFee(f){
+    if(f==='entry'&&draft.hasFee&&draft.feeAuto){draft.feeAmt=feeStr(autoFee(feeAccE(),feeBaseE()));const e=document.getElementById('feeamt');if(e)e.value=draft.feeAmt;}
+    if(f==='scan'&&scan.hasFee&&scan.feeAuto){scan.feeAmt=feeStr(autoFee(feeAccS(),feeBaseS()));const e=document.getElementById('sfeeamt');if(e)e.value=scan.feeAmt;}
+    if(f==='office'&&draftO.hasFee&&draftO.feeAuto){draftO.feeAmt=feeStr(autoFee(oFeeAcc(),oFeeBase()));const e=document.getElementById('ofeeamt');if(e)e.value=draftO.feeAmt;}},
+  partSetAmt(f,v){partD(f).partAmt=v;app._partFee(f);const h=document.getElementById('parthint-'+f);if(h)h.innerHTML=partHint(f);
     setDisabled(f==='entry'?'entrysave':f==='office'?'osave':'saveRec',f==='entry'?entryOk():f==='office'?oOk():scanSaveOk());},
   dset(k,v){
     draft[k]=v;
@@ -10035,7 +10073,7 @@ const app=new Proxy({
     /* رسوم التحويل اللي اتملت لوحدها بتمشي مع المبلغ لحد ما تغيّرها بنفسك */
     if(k==='feeAmt')draft.feeAuto=false;
     if(k==='svFeeAmt')draft.svFeeAuto=false;
-    if((k==='amount'||k==='discAmt')&&draft.feeAuto&&draft.hasFee){draft.feeAmt=feeStr(autoFee(draft.account,draftNet()));const fe=document.getElementById('feeamt');if(fe)fe.value=draft.feeAmt;}
+    if((k==='amount'||k==='discAmt')&&draft.feeAuto&&draft.hasFee){draft.feeAmt=feeStr(autoFee(feeAccE(),feeBaseE()));const fe=document.getElementById('feeamt');if(fe)fe.value=draft.feeAmt;}
     if(k==='amount'&&draft.svFeeAuto&&draft.svFee){draft.svFeeAmt=svFeeCalc();const fe=document.getElementById('svfeeamt');if(fe)fe.value=draft.svFeeAmt;}
     /* سطر الدرجة جنب التصنيف بيتحدّث مع المبلغ والملاحظة */
     if(draft.kind==='expense'&&draft.cat&&(k==='amount'||(k==='note'&&draft.catPicked))){const cr=document.getElementById('catrow');if(cr)cr.innerHTML=catRowHtml();}
@@ -10107,7 +10145,7 @@ const app=new Proxy({
   setFromFloat(v){draft.fromFloat=v;if(!v)draft.floatAmt='';render();},
   /* «أيوه» على الرسوم: الخانة بتتملى بحسبة الحساب، وبتمشي مع المبلغ لحد ما تغيّرها بنفسك */
   setHasFee(v){draft.hasFee=v;if(!v){draft.feeAmt='';draft.feeAuto=false;}
-    else if(!draft.feeAmt){draft.feeAuto=true;draft.feeAmt=feeStr(autoFee(draft.account,draftNet()));}
+    else if(!draft.feeAmt){draft.feeAuto=true;draft.feeAmt=feeStr(autoFee(feeAccE(),feeBaseE()));}
     render();},
   xfeeSet(k,v){const n=Number(onlyNum(v));if(!(n>=0))return;D.xferFee=Object.assign(xfeeCfg(),{[k]:n});save();},
   setHasDisc(v){draft.hasDisc=v;if(!v)draft.discAmt='';render();},
@@ -10403,10 +10441,10 @@ const app=new Proxy({
       const pv=(draft.kind==='expense'&&!usd&&!payer&&!isFxAcc(draft.account)&&partUsed('entry'))?Math.min(partAmt('entry'),Number(m.amount)||0):0;
       if(pv>0){m.amount=Math.round((m.amount-pv)*100)/100;partTxn('entry',m,pv);}
       if(fromFloat>(Number(m.amount)||0))fromFloat=Math.max(0,Number(m.amount)||0);}
-    if(draft.kind==='expense'&&draft.hasFee&&feeAcc(draft.account)){
+    if(draft.kind==='expense'&&draft.hasFee&&feeAcc(feeAccE())){
       const fv=Number(onlyNum(draft.feeAmt))||0;
       if(fv>0)D.txns.unshift({id:uid(),book:'me',kind:'expense',amount:fv,cat:'fees',
-        account:draft.account,date:draft.date,
+        account:feeAccE(),date:draft.date,
         note:'رسوم'+(draft.place?' — '+String(draft.place).trim():(draft.note?' — '+draft.note:'')),
         place:String(draft.place||'').trim()||undefined});
     }
@@ -10659,7 +10697,7 @@ const app=new Proxy({
         lvSugBusy={i:c+1,n:N};render();
         const part=names.slice(c*LV_SUG_CHUNK,(c+1)*LV_SUG_CHUNK);
         const r=await aiCall([{type:'text',text:'دي أسامي أصناف أكل وشرب وحاجات تانية اشتريتها، كل واحد برقمه. رجّع أرقام الأصناف اللي أكل أو شرب مش صحي (مقلي أو مجهز ومجمد للقلي، حلويات وسناكس، مشروبات محلاة أو غازية، مشروبات طاقة).\nرجّع JSON بس: {"unhealthy":[1,2]}\n\n'
-          +part.map((n,i)=>(i+1)+'. '+n).join('\n')}],400,LV_SUG_MS);
+          +part.map((n,i)=>(i+1)+'. '+n).join('\n')}],1000,LV_SUG_MS);
         (Array.isArray(r.unhealthy)?r.unhealthy:[]).forEach(x=>{const n=part[Number(x)-1];if(n)lvSuggest(n);});
         if(!D.lvSugSeen)D.lvSugSeen={};
         part.forEach(n=>{D.lvSugSeen[lvKey(n)]=1;});
@@ -10833,7 +10871,7 @@ const app=new Proxy({
   scanPersonDel(i){if(scan.people)scan.people.splice(i,1);if(!scan.people.length)scan.people.push({name:'',amount:''});render();},
   scanDisc(v){scan.disc=v;scanTotalsLive();},
 
-  scanAccount(id){scan.account=id;if(scan.partAcc===id)scan.partAcc='';if(scan.hasFee&&scan.feeAuto)scan.feeAmt=feeStr(autoFee(id,scanSums().net));render();},
+  scanAccount(id){scan.account=id;if(scan.partAcc===id)scan.partAcc='';if(scan.hasFee&&scan.feeAuto)scan.feeAmt=feeStr(autoFee(feeAccS(),feeBaseS()));render();},
   scanMatchSet(v){
     if(editOp)return;
     const t=D.txns.find(x=>x.id===scan.match);if(!t)return;
@@ -10964,7 +11002,7 @@ const app=new Proxy({
     render();window.scrollTo(0,0);app.toast('اتحفظت');
   },
   scanYn(k,v){scan[k]=v;if(k==='fromFloat'&&!v)scan.floatAmt='';if(k==='hasFee'&&!v){scan.feeAmt='';scan.feeAuto=false;}
-    if(k==='hasFee'&&v&&!scan.feeAmt){scan.feeAuto=true;scan.feeAmt=feeStr(autoFee(scan.account,scanSums().net));}
+    if(k==='hasFee'&&v&&!scan.feeAmt){scan.feeAuto=true;scan.feeAmt=feeStr(autoFee(feeAccS(),feeBaseS()));}
     render();},
   scanVal(k,v){scan[k]=v;if(k==='feeAmt')scan.feeAuto=false;setDisabled('saveRec',scanSaveOk());},
   cancelScan(){needsTxn=null;priceFor=null;scan={stage:'idle',items:[],merchant:'',date:today(),account:'',err:'',voucherId:'',voucherAmt:''};render();},

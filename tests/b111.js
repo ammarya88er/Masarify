@@ -52,7 +52,7 @@ const scanX=(replies)=>{const x=boot(seed(),NOW);
   t('وهو شغال: «بيقترح… 1 من 3»', x.V().indexOf('بيقترح… <span class="n">1</span> من <span class="n">3</span>')>-1);
   await ticks();
   const q1=x.run("__reqs[0].messages[0].content[0].text");
-  t('أول دفعة 40 صنف متمرقمين والرد أرقام', (q1.match(/^\d+\. صنف/gm)||[]).length===40&&q1.indexOf('{"unhealthy":[1,2]}')>-1&&x.run("__reqs[0].max_tokens")===400);
+  t('أول دفعة 40 صنف متمرقمين والرد أرقام', (q1.match(/^\d+\. صنف/gm)||[]).length===40&&q1.indexOf('{"unhealthy":[1,2]}')>-1&&x.run("__reqs[0].max_tokens")===1000);
   t('الدفعة التانية وقفت: رسالة بتقولك تعمل إيه', x.run("__toast")==='النت بطيء أو الرد اتقطع — دوس اقترح تاني يكمّل',x.run("__toast"));
   t('اللي خلص اتحفظ (أول 40)', x.run("Object.keys(D.lvSugSeen).length")===40&&x.run("D.cutItem[lvKey('صنف 10')]")==='less'&&x.run("D.cutItem[lvKey('صنف 11')]")===undefined&&!x.run("D.lvSugDone"));
   x.run("__fail=0;__reqs=[];app.lvSuggestOld()");await ticks();
@@ -134,6 +134,36 @@ const sumBd=(x,op)=>JSON.parse(x.run("JSON.stringify((()=>{const c={};D.txns.fil
 {const x=boot(seed(),NOW);const run=x.run;
   run("app.setBook('office');app.go('scan');scan={stage:'review',items:[{name:'ورق',amount:300,cat:'other'}],merchant:'مكتبة',date:today(),account:'ocash',err:'',voucherId:'',voucherAmt:'',item:'أدوات',ocat:'c1',disc:'',split:false,people:[{name:'',amount:''}]};app.partOn('scan');app.partSetAmt('scan','100');app.saveReceipt();");
   t('فاتورة العهدة: 200 كاش و100 بنك بنفس البند', run("D.txns.find(t=>t.book==='office'&&t.items).amount")===200&&run("D.txns.find(t=>t.partOf).account")==='cib'&&run("D.txns.find(t=>t.partOf).item")==='أدوات');}
+// ---------- اللي لقاه المراجع: نصيب الناس، الفاوتشر، المبلغ لي جالك من العهدة، الرسوم، وعدد المرات
+{const x=boot(seed(),NOW);const run=x.run;
+  run("app.go('add');app.setKind('expense');app.setAccount('card');draft.cat='food';draft.amount='300';draft.owed=true;draft.owedKind='share';draft.owedPeople=[{name:'سمير',amount:'150'}];app.partOn('entry');app.partSetAmt('entry','200');app.saveEntry();");
+  const op=run("D.txns.find(t=>t.partOf).op");
+  t('متقسمة مع حد + من حسابين: أكل 150 وفلوس عند الناس 150', JSON.stringify(sumBd(x,op))==='{"food":150,"lentcat":150}',JSON.stringify(sumBd(x,op)));}
+{const V=(id,amt)=>({id,code:'C'+id,amount:amt,expiry:'2027-02-16',used:false,usedOn:'',added:'2026-11-01'});
+  const x=boot(seed({vouchers:[V('v1',100)]}),NOW);const run=x.run;
+  run("app.go('scan');scan={stage:'review',items:[{name:'شاي',amount:100,cat:'grocery'},{name:'جاكت',amount:100,cat:'other',who:'كريم'}],merchant:'محل',date:today(),account:'card',err:'',voucherId:'',voucherAmt:'',oitem:'',ocat:'',disc:'',split:false,people:[{name:'',amount:''}]};render();app.scanVch('v1');app.partOn('scan');");
+  t('الفاوتشر بيتشال قبل التقسيم: الباقي 100', run("partTotal('scan')")===100);
+  run("app.partSetAmt('scan','50');app.saveReceipt();");
+  const op=run("D.txns.find(t=>t.partOf).op");
+  t('الفاوتشر غطى حاجتك الأول: أكل 0 وفلوس عند الناس 100', JSON.stringify(sumBd(x,op))==='{"grocery":0,"lentcat":100}',JSON.stringify(sumBd(x,op)));}
+{const x=boot(seed(),NOW);const run=x.run;
+  run("app.go('add');app.setKind('expense');app.setAccount('card');draft.cat='food';draft.amount='300';draft.voucherId='v1';");
+  t('من غير فاوتشر: المبلغ كله', run("partTotal('entry')")===300);}
+{const x=boot(seed(),NOW);const run=x.run;
+  run("app.setBook('office');app.go('add');draftO=newDraftO();draftO.kind='expense';draftO.item='كرسي';draftO.ocat='c1';draftO.amount='500';app.oAccount('ocash');app.oToMe(true);draftO.to='cash';app.partOn('office');app.partSetAmt('office','200');app.oSave();");
+  const inc=JSON.parse(run("JSON.stringify(D.txns.find(t=>t.fromOffice&&t.kind==='income'))")), main=JSON.parse(run("JSON.stringify(D.txns.find(t=>t.book==='office'&&t.kind==='expense'&&!t.partOf))"));
+  t('«أخدته» من حسابين: الدخل 500 والربط على البند الأصلي', inc.amount===500&&main.link===inc.link&&main.amount===300);
+  t('التقرير: البند مرة واحدة بـ500', run("JSON.stringify(officeReport(periodFrom(),today()))").indexOf('"n":1,"sum":500')>-1,run("JSON.stringify(officeReport(periodFrom(),today()))").match(/"item":"كرسي"[^}]*/));}
+{const x=boot(seed(),NOW);const run=x.run;
+  run("app.go('add');app.setKind('expense');app.setAccount('cash');draft.cat='food';draft.amount='1000';render();");
+  t('كاش لوحده: مفيش سؤال رسوم', x.V().indexOf('فيها عمولات ورسوم؟')<0);
+  run("app.partOn('entry');app.partAcc('entry','cib');app.partSetAmt('entry','100');render();");
+  t('الجزء من البنك: سؤال الرسوم ظهر', x.V().indexOf('فيها عمولات ورسوم؟')>-1);
+  run("app.setHasFee(true);");t('الرسوم على الـ100 بس (0.5)', run("draft.feeAmt")==='0.5',run("draft.feeAmt"));
+  run("app.saveEntry();");t('الرسوم اتخصمت من البنك', run("D.txns.find(t=>t.cat==='fees').account")==='cib');}
+{const x=boot(seed(),NOW);const run=x.run;
+  run("app.go('add');app.setKind('expense');app.setAccount('cib');draft.cat='food';draft.amount='1000';app.setHasFee(true);app.partOn('entry');app.partSetAmt('entry','900');");
+  t('البنك 100 والكاش 900: الرسوم على الـ100 (0.5)', run("draft.feeAmt")==='0.5',run("draft.feeAmt"));}
 // الدولار والحساب «حد دفعهالي»: الزرار مش موجود
 {const x=boot(seed(),NOW);x.run("app.go('add');app.setKind('expense');app.setAccount('card');app.setCur('USD');render();");
   t('بالدولار: مفيش جزء من حساب تاني', x.V().indexOf("app.partOn('entry')")<0);}
