@@ -5,7 +5,7 @@ const NOW=Date.UTC(2026,10,17,9);
 const S=()=>{const s=seed();s.accounts.push({id:'vw',name:'محفظة',opening:3000,scope:'me',atype:'wallet'});return s;};
 const {run,V,els}=boot(S(),NOW);
 const B=(bk,x)=>Math.round(run("balances('"+bk+"')['"+x+"']||0")*100)/100;
-const total0=run("document.getElementById('total').textContent"), sp0=run("spendCalc().liquid");
+const total0=run("fmt(bookTotal('me'))"), sp0=run("spendCalc().liquid");
 run("app.go('wallet');app.setWtab('inv');");
 t('تبويب «الاستثمار» في المحفظة', V().indexOf("app.setWtab('inv')")>-1&&V().indexOf("app.invGo('','new')")>-1);
 run("app.invGo('','new');app.invSet('name','ثاندر');app.invSave();");
@@ -17,7 +17,7 @@ go('in');run("app.invPick('acc','cib');app.invSet('amt','10000');app.invSave();"
 go('in');run("app.invPick('acc','vw');app.invSet('amt','2000');app.invSave();");
 t('التحويل من البنك والمحفظة', B('me',id)===12000&&B('me','cib')===0&&B('me','vw')===1000);
 run("app.go('home');");
-t('برّه الإجمالي و«تقدر تصرف» والرئيسية', run("spendCalc().liquid")===sp0-12000&&run("accountsShow('me').some(a=>a.id==='"+id+"')")===false&&run("document.getElementById('total').textContent")!==total0);
+t('برّه الإجمالي و«تقدر تصرف» والرئيسية', run("spendCalc().liquid")===sp0-12000&&run("accountsShow('me').some(a=>a.id==='"+id+"')")===false&&run("fmt(bookTotal('me'))")!==total0);
 run("app.go('add');app.setKind('transfer');app.shutRow('acct');app.setAccount('cib');");
 t('ممكن تحوّل له من «إضافة» كمان', run("xferToIds('cib').indexOf('"+id+"')")>-1);
 run("app.setKind('expense');");t('مايتصرفش منه', run("payChips('','x','','me','acct',false).indexOf('ثاندر')")<0);

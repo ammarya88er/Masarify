@@ -11,8 +11,8 @@ const sub=o=>Object.assign({id:'a',name:'خدمة',amount:100,cur:'EGP',cycle:'m
   const c=JSON.parse(run("JSON.stringify(spendCalc())"));
   t('«بعد كل اللي عليك» فيه الاشتراك واللي على الكارت', Math.abs(c.y-(c.x-100-200))<0.01, c.y);
   t('«ولو رجعلك» عليه', Math.abs(c.z-(c.y+50))<0.01);
+  run("spendOpen=true;render();");
   t('مفيش «بعد اشتراكات الكارت»', V().indexOf('بعد اشتراكات الكارت')<0&&V().indexOf('بعد كل اللي عليك')>-1);
-  run("app.spendToggle();");
   t('التفاصيل: عنوان واحد ومتظبط بمسافة', (V().match(/<span>باقي اللي عليك<\/span>/g)||[]).length===1&&V().indexOf('اللي عليك لكارت المشتريات')>-1);
   t('اللي ليك: كل واحد باسمه بلون تاني', /<span>اللي ليك<\/span>/.test(V())&&/<bdi>علي<\/bdi><\/span><span class="vl n" style="color:var\(--mint\)">50</.test(V()));
 }

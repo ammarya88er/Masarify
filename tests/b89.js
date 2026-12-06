@@ -29,6 +29,6 @@ const ex=(id,cat,d)=>({id,book:'me',kind:'expense',amount:10,cat,account:'cash',
 }
 { // الهيدر الصغير
   const fs=require('fs');const h=fs.readFileSync(process.env.MASARIFY_HTML||__dirname+'/../index.html','utf8');
-  t('قاعدة الهيدر الصغير موجودة', h.indexOf('body.mini header{')>-1&&h.indexOf("classList.toggle('mini',tab!=='home'&&tab!=='settings'")>-1);
+  t('الهيدر واحد في كل الشاشات: الدفترين والإعدادات بس (من غير الرقم الكبير)', h.indexOf('body.mini')<0&&h.indexOf('id="total"')<0&&/<header>\s*<div class="bookseg" id="bookseg">/.test(h));
 }
 done();

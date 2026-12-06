@@ -45,6 +45,6 @@ async function scan(x){x.run("app.pickFile({files:[{}],value:''})");for(let i=0;
   x.run("localStorage.setItem(AKEY,'"+GK+"');render();");
   t('الإعدادات: بتقول نوع المفتاح المتسجل', x.V().indexOf('مفتاح Gemini متسجل')>-1);
   x=boot(seed());x.run("app.go('scan');");v=x.V();
-  t('شاشة الفاتورة من غير مفتاح: بتذكر الاتنين', v.indexOf('Anthropic أو Gemini')>-1);
+  t('فورم المصروف من غير مفتاح: بيقول إن القراية محتاجة مفتاح', v.indexOf('محتاجة مفتاح')>-1&&v.indexOf('فين أحط المفتاح؟')>-1);
   done();
 })();

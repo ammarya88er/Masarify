@@ -3,7 +3,7 @@ const {boot,seed,t,done}=require('./harness');
 const fs=require('fs');
 const NOW=Date.UTC(2026,10,17,9);
 const html=fs.readFileSync(process.env.MASARIFY_HTML||__dirname+'/../index.html','utf8');
-t('الهيدر الصغير بيبدأ من نفس مكان الرئيسية', html.indexOf('body.mini header{padding-top:calc(36px + env(safe-area-inset-top));align-items:flex-start;}')>-1);
+t('الهيدر: الدفترين يمين والإعدادات شمال', /<header>\s*<div class="bookseg" id="bookseg">[\s\S]*?<\/div>\s*<button class="gear"/.test(html));
 { // تقليب الدفترين
   const {run}=boot(seed(),NOW);
   run("app.go('log');app.setBook('office');");t('السجل: بيفضل في السجل', run("tab")==='log'&&run("book")==='office');

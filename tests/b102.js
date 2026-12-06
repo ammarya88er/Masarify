@@ -7,7 +7,7 @@ const S=()=>seed({txns:[{id:'x1',book:'me',kind:'expense',amount:150,cat:'eatout
   {id:'x2',book:'me',kind:'settle',dir:'in',amount:100,account:'cash',date:'2026-11-20',flIn:true,link:'L1'}],
   floatLoans:[{id:'f1',dir:'take',amount:100,date:'2026-11-20',srcTxn:'x1',acct:'ocash',mig:1}]});
 const {run,V,B,els}=boot(S(),NOW);
-const total=()=>els['total'].textContent;
+const total=()=>run("fmt(bookTotal(book))");
 run("app.setBook('office');app.go('home');");
 t('كاش العهدة: الرقم الكبير اللي في الإيد (2,900)', V().indexOf('>2,900</span>')>-1);
 t('وتحته: ناقص 100 — معاك انت', V().indexOf('ناقص <span class="n">100</span> — معاك انت')>-1);
