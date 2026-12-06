@@ -24,6 +24,7 @@ The repo is **public**. It stays public (no GitHub Pro). Nothing personal goes i
 - When he only asks a question, answer it. Don't change files or do work he didn't ask for.
 - Never wrap up or close the conversation on him; he decides when to stop.
 - Tell him without being asked when the session has gotten long enough (e.g. after compacting) to start a new one, and when the model or effort level should change for the task (he switches them manually).
+- Whenever you suggest a new session, also give him, without being asked, the paste-ready opening message for it (Egyptian Arabic, short: where things stand, what was agreed but not in this file, open reviews, the next step, a suggested session name). Make sure everything is pushed first and permanent decisions are already in this file or `NOTES.md`.
 - When showing how something will look, send a rendered screenshot or describe it in plain steps — never a mockup in a code block (he can't read those).
 - Never number a list with two numbering schemes at once. After batches are done, renumber the remaining ones from 1.
 - When mentioning a specific outside thing (a site, a product), include its link.
