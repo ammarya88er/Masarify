@@ -38,7 +38,9 @@ const add=(run,o)=>run(`D.txns.unshift(${JSON.stringify(o)});stampQ();`);
   add(run,tx({id:'s4',kind:'income',icat:'certint',amount:100,account:'cib'}));
   p=P(run);t('عائد الشهادات: أصول', p.a===934);
   add(run,tx({id:'s5',kind:'income',salary:true,amount:900,account:'cib',spl:'n',date:'2026-09-20'}));
-  p=P(run);t('دخل تاريخه قبل البداية مالوش دعوة', p.a===934);
+  p=P(run);t('دخل اتسجل بعد البداية بتاريخ قبلها: بيتقسم', p.a===1234);
+  run("D.txns.find(x=>x.id==='s5')._q=0;");
+  p=P(run);t('دخل كان متسجل قبل البداية مالوش دعوة', p.a===934);
   add(run,tx({id:'s6',kind:'income',salary:true,amount:600,account:'cib',fromOffice:true,spl:'n'}));
   p=P(run);t('فلوس من الدفتر التاني مابتتقسمش', p.a===934);
 }

@@ -15,7 +15,7 @@ const {boot,seed,t,done}=require('./harness');
   t('القسط اتخصم من الكاش ومش محسوب صرف', B('me','cash')===c0-1000&&run("monthStats().spent")===spent0);
   run("app.gamStart('"+g+"','pay');app.gamDo();");
   t('قسطين', run("gamPaidKs(D.gams[0]).sort().join()")==='1,2'&&run("gamDue(D.gams[0])")===false);
-  run("app.gamStart('"+g+"','get');gamAct.account='cib';app.gamDo();");
+  run("app.gamStart('"+g+"','get');gamAct.account='cib';app.gamUse('spend');app.gamDo();");
   const e0=run("monthStats().earned");
   t('القبض دخل CIB ومش محسوب دخل', run("gamGot(D.gams[0]).amount")===10000&&e0===run("0+monthStats().earned"));
   run("app.go('wallet');app.setWtab('gam');");v=V();
