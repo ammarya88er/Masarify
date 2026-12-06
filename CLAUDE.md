@@ -75,7 +75,8 @@ Each line: what went wrong → why → what to do every time. When a new mistake
 
 ## UI conventions
 - Yes/no rows: «لأ» comes first. Yes/no questions in entry forms (fee? discount?) start with nothing selected — he must choose each one before saving.
-- Choice rows collapse to the picked option after the first tap, with a «غيّر» chip.
+- Choice rows collapse to the picked option after the first tap: the option in bold with a «غيّر» chip on the other side.
+- Entry forms (both books and receipts) are cards, one question per card, the amount last in the dark card. Optional extras sit under one mandatory «فيها حاجة تانية؟ لأ / أيوه» (dashed chips, each opens its own fields; «لأ» clears them); the fee question and the vouchers stay in their own cards. Dates: «النهارده / إمبارح / يوم تاني» (the calendar opens from «يوم تاني», which then shows the picked day).
 - Past-event dates get «النهارده / إمبارح» buttons; future dates stay calendar-only.
 - Add buttons say «ضيف», not «زوّد».
 - Button text must not make a button bigger than the app's existing buttons — keep labels short.
@@ -190,7 +191,8 @@ Next, in this order (all approved with «نفّذ»):
 1. Design direction picked: mockup 1 — big top card with the three parts, one central «+» button, roomier spacing; works in both light and dark. The mockups were layout directions, not a UX study, so stage 2 starts with one: count taps for his most common tasks in the current app (from his data: expenses are about three quarters of what he records, many come from receipts), then refine mockup 1 around that and show screenshots before code.
 2. Redesign plus a workflow review (slow, confusing or repeated steps) and the app's contradictions — one stage; a list where he approves each change on its own. Keep every feature and all data.
    - Mockups: `design/b-*` in the notes repo (several rounds of his comments applied). They show the final look after stages 3–4; in stage 2 the big card's three boxes are «تقدر تصرف / على الكارت / ليك عند الناس» (`b-hero-now`), with no savings card and no «الأصول» tab yet.
-   - Progress (he said «نفّذ» for all 13; split into 5 batches): batch 1 done (items 12, 5, 6, 7, 13, 3 wording); batch 2 done (item 11 palette/font/icons, the header, the bottom bar with «+», the snap buttons on top of the expense form — rest of item 1 — and the big home card in both books). Left: batch 3 = rest of home in both books (items 8, 10); batch 4 = add form in cards with «فيها حاجة تانية؟» and receipt review (items 2, 9, rest of 3); batch 5 = the log (item 4) and linking old fee lines.
+   - Progress (he said «نفّذ» for all 13; split into 5 batches): batch 1 done (items 12, 5, 6, 7, 13, 3 wording); batch 2 done (item 11 palette/font/icons, the header, the bottom bar with «+», the snap buttons on top of the expense form — rest of item 1 — and the big home card in both books); batch 3 done (rest of home in both books, items 8, 10); batch 4 done (add form in cards with «فيها حاجة تانية؟» in both books and receipts, receipt review — items 2, 9, rest of 3). Left: batch 5 = the log (item 4) and linking old fee lines; with it: the log search header shows «حركة واحدة · مصروف 0» when the search finds only «عائد» lines (fix it), and day 24 in the old tests becomes a made-up day.
+   - Proposed, waiting for his «نفّذ»: a petrol color for the office book. Don't apply it before he says «نفّذ».
    - The stage-2 list:
      1. One central «+» replaces the «إضافة» and «فاتورة» tabs; «صوّر فاتورة / الصق صورة / الصق رسالة البنك» sit at the top of the expense form. Bottom bar: الرئيسية، المحفظة، +، السجل («الأصول» joins in stage 4).
      2. One mandatory «فيها حاجة تانية؟» — personal form: discount, «فلوس ليا عند حد», part from office cash, part from another account, note; receipt: split with people, part from another account; office form: «المبلغ ده جالي أنا؟» and «فيه جزء من فلوسك؟». The fee question and the voucher chips stay visible on their own.

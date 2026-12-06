@@ -3,10 +3,10 @@ const pos=(v,s)=>v.indexOf(s);
 { // ٥٣ التاريخ قبل المبلغ في الدفترين
   const {run,V}=boot(seed());
   run("app.setBook('me');app.go('add');draft.kind='expense';render();");let v=V();
-  t('٥٣ دفتري: التاريخ بعد الملاحظة وقبل المبلغ', pos(v,'ملاحظة (اختياري)')<pos(v,'app.setDate')&&pos(v,'app.setDate')<pos(v,'class="money"'));
+  t('٥٣ دفتري: التاريخ بعد «فيها حاجة تانية؟» وقبل المبلغ', pos(v,'فيها حاجة تانية؟')>-1&&pos(v,'فيها حاجة تانية؟')<pos(v,'app.setDate')&&pos(v,'app.setDate')<pos(v,'class="money'));
   t('٥٣ دفتري: التاريخ بعد التصنيف مش قبله', pos(v,"pickRow")<0 && pos(v,'app.setCat')<pos(v,'app.setDate'));
   run("app.setBook('office');app.go('add');draftO.kind='expense';render();");v=V();
-  t('٥٣ الشغل: التاريخ قبل المبلغ', pos(v,'app.oDate')<pos(v,'class="money"') && pos(v,'app.oDate')>pos(v,'فيه جزء من فلوسك'));
+  t('٥٣ الشغل: التاريخ قبل المبلغ', pos(v,'app.oDate')<pos(v,'class="money') && pos(v,'app.oDate')>pos(v,'فيها حاجة تانية؟'));
 }
 { // ٥٤ ترتيب التبديل
   const {run,V}=boot(seed());

@@ -26,8 +26,8 @@ t('الهيدر: الدفترين يمين والإعدادات شمال', /<hea
   const S=seed({txns:[{id:'f0',book:'office',kind:'float',amount:1000,account:'ocash',date:'2026-11-01'}]});
   const {run,V,B}=boot(S,NOW);
   const rec=(acc)=>run("app.go('scan');scan={stage:'review',items:[{name:'زيت',amount:300,cat:'grocery'}],merchant:'محل',date:today(),account:'"+acc+"',err:'',voucherId:'',voucherAmt:'',oitem:'',ocat:'',disc:'',split:false,people:[{name:'',amount:''}]};render();");
-  rec('cash');
-  t('من الكاش: سؤال العهدة ظاهر، والرسوم لأ (مش حساب بنك)', V().indexOf('فيه جزء من كاش العهدة؟')>-1&&V().indexOf('فيها عمولات ورسوم؟')<0&&run("scanSaveOk()")===false);
+  rec('cash');run("app.scanExtra(true);");
+  t('من الكاش: «جزء من العهدة» ظاهر، والرسوم لأ (مش حساب بنك)', V().indexOf("app.scanXtra('float')")>-1&&V().indexOf('فيها عمولات ورسوم؟')<0&&run("scanSaveOk()")===false);
   run("app.scanSplit(false);app.scanYn('fromFloat',true);app.scanVal('floatAmt','100');");
   const c0=B('me','cash');run("app['saveReceipt']();");
   const m=JSON.parse(run("JSON.stringify(D.txns.find(x=>x.items&&x.book==='me'))"));
@@ -36,7 +36,7 @@ t('الهيدر: الدفترين يمين والإعدادات شمال', /<hea
     const X=boot(S,NOW);
     X.run("app.go('scan');scan={stage:'review',items:[{name:'زيت',amount:300,cat:'grocery'}],merchant:'محل',date:today(),account:'cib',err:'',voucherId:'',voucherAmt:'',oitem:'',ocat:'',disc:'',split:false,people:[{name:'',amount:''}]};render();");
     t('من البنك: سؤال الرسوم ظاهر', X.V().indexOf('فيها عمولات ورسوم؟')>-1);
-    X.run("app.scanSplit(false);app.scanYn('hasFee',true);");
+    X.run("app.scanExtra(false);app.scanYn('hasFee',true);");
     t('الرسوم اتملت لوحدها (0.1% بأقل 0.5)', X.run("scan.feeAmt")==='0.5');
     X.run("app.scanVal('feeAmt','');");
     t('الرسوم من غير رقم: الحفظ مقفول', X.run("scanSaveOk()")===false);
@@ -54,7 +54,7 @@ t('الهيدر: الدفترين يمين والإعدادات شمال', /<hea
   // فاتورة المكتب: الرسوم عليك وتتحسب في رسوم المكتب
   const {run:r2}=boot(seed(),NOW);
   r2("app.setBook('office');app.go('scan');scan={stage:'review',items:[{name:'ورق',amount:50,cat:'other'}],merchant:'مكتبة',date:today(),account:'cib',err:'',voucherId:'',voucherAmt:'',item:'ورق',ocat:'c1',disc:'',split:false,people:[{name:'',amount:''}]};render();");
-  r2("app.scanYn('hasFee',true);app.scanVal('feeAmt','3');app['saveReceipt']();");
+  r2("app.scanExtra(false);app.scanYn('hasFee',true);app.scanVal('feeAmt','3');app['saveReceipt']();");
   t('فاتورة المكتب: الرسوم في «رسوم المكتب»', r2("D.ofees.some(f=>f.amount===3)")&&r2("D.txns.some(x=>x.cat==='fees'&&x.amount===3&&x.book==='me')"));
 }
 { // «فلوس عليك» بالأسامي

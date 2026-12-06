@@ -8,7 +8,7 @@ const ex=(id,date,amount,o)=>Object.assign({id,book:'me',kind:'expense',amount,c
   t('الحفظ مقفول ومكتوب «جاوب على كل الأسئلة»', run("entryOk()")===false&&V().indexOf('جاوب على كل الأسئلة الأول')>-1&&/id="entrysave" disabled/.test(V()));
   run("app['saveEntry']();");
   t('مااتحفظش', run("D.txns.length")===0);
-  run("app.setHasDisc(false);app.setHasFee(false);app.setOwedPick('no');app.setFromFloat(false);");
+  run("app.setHasDisc(false);app.setHasFee(false);app.setExtra(false);app.setFromFloat(false);");
   t('بعد ما جاوبت: الحفظ اتفتح', run("entryOk()")===true&&!/id="entrysave" disabled/.test(V()));
   run("app['saveEntry']();");
   t('اتحفظ، والشاشة رجعت من غير إجابات', run("D.txns.length")===1&&run("draft.hasFee===undefined"));
@@ -65,7 +65,7 @@ const ex=(id,date,amount,o)=>Object.assign({id,book:'me',kind:'expense',amount,c
 }
 { // عملية جديدة بتتفتح بإجاباتها، والسؤال اللي ماتسألش يفضل من غير إجابة
   const {run}=boot(seed());
-  run("app.go('add');app.setKind('expense');app.setAccount('cash');app.setCat('other');app.dset('amount','40');app.setHasDisc(false);app.setHasFee(false);app.setOwedPick('no');app.setFromFloat(false);app['saveEntry']();");
+  run("app.go('add');app.setKind('expense');app.setAccount('cash');app.setCat('other');app.dset('amount','40');app.setHasDisc(false);app.setHasFee(false);app.setExtra(false);app.setFromFloat(false);app['saveEntry']();");
   const id=run("D.txns[0].id");
   run("app.go('log');app.startTxnEdit({stopPropagation(){}},'"+id+"');");
   t('الإجابات رجعت زي ما هي', run("draft.hasFee")===false&&run("draft.hasDisc")===false&&run("entryOk()")===true);

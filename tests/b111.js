@@ -65,8 +65,8 @@ const scanX=(replies)=>{const x=boot(seed(),NOW);
 // ---------- جزء من حساب تاني: مصروف عادي (فلوسي)
 const sumBd=(x,op)=>JSON.parse(x.run("JSON.stringify((()=>{const c={};D.txns.filter(t=>t.op==='"+op+"').forEach(t=>breakdown(t).forEach(p=>{c[p.cat]=Math.round(((c[p.cat]||0)+p.amount)*100)/100;}));return c;})())"));
 {const x=boot(seed(),NOW);const run=x.run;
-  run("app.go('add');app.setKind('expense');app.setAccount('card');draft.cat='food';draft.note='أوردر';draft.amount='300';render();");
-  t('الزرار ظاهر تحت الحساب', x.V().indexOf("app.partOn('entry')")>-1&&x.V().indexOf('جزء من حساب تاني')>-1);
+  run("app.go('add');app.setKind('expense');app.setAccount('card');draft.cat='food';draft.note='أوردر';draft.amount='300';app.setExtra(true);");
+  t('الزرار ظاهر في «فيها حاجة تانية؟»', x.V().indexOf("app.xtra('part')")>-1&&x.V().indexOf('جزء من حساب تاني')>-1);
   run("app.partOn('entry')");
   t('الكاش متختار لوحده، والكارت مش في القايمة', run("draft.partAcc")==='cash'&&x.V().indexOf("app.partAcc('entry','card')")<0);
   run("app.partSetAmt('entry','300');render();");t('الجزء = المبلغ كله: الحفظ مقفول ورسالة', run("partOk('entry')")===false&&x.V().indexOf('لازم يبقى أقل من المبلغ كله')>-1);
@@ -118,8 +118,8 @@ const sumBd=(x,op)=>JSON.parse(x.run("JSON.stringify((()=>{const c={};D.txns.fil
 
 // ---------- العهدة: مصروف من حسابين في العهدة، ومن الكارت + كاش العهدة
 {const x=boot(seed(),NOW);const run=x.run;
-  run("app.setBook('office');app.go('add');draftO=newDraftO();draftO.kind='expense';draftO.item='أوردر';draftO.ocat='c1';draftO.amount='500';app.oAccount('ocash');render();");
-  t('العهدة: الزرار ظاهر', x.V().indexOf("app.partOn('office')")>-1);
+  run("app.setBook('office');app.go('add');draftO=newDraftO();draftO.kind='expense';draftO.item='أوردر';draftO.ocat='c1';draftO.amount='500';app.oAccount('ocash');app.oSetExtra(true);");
+  t('العهدة: الزرار ظاهر', x.V().indexOf("app.oXtra('part')")>-1);
   run("app.partOn('office');");t('العهدة: القايمة حسابات العهدة بس', run("partList('office','ocash').map(a=>a.id).join()")==='cib');
   t('العهدة: «اللي خرج من العهدة» اتخبى', x.V().indexOf('اللي خرج من العهدة')<0);
   run("app.partSetAmt('office','200');app.oSave();");

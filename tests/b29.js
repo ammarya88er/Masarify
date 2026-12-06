@@ -38,7 +38,7 @@ function oexp(run,acc,extra){run("app.setBook('office');app.go('add');app.oKind(
 { // ٥. فيه جزء من فلوسك
   const {run,B,V}=boot(seed());const a=snap(run,B);
   oexp(run,'ocash',"app.oMine(true);app.oSet('mineAmt','200');");
-  t('جزء من فلوسك: الحفظ مقفول لحد ما تختار الحساب', /id="osave" disabled/.test(V()));
+  t('جزء من فلوسك: حساب واحد بس من نفس النوع بيتختار لوحده', run("draftO.mineFrom")==='cash'&&V().indexOf('هتطلع من')>-1);
   run("app.oMineFrom('cash');app.oSave();");const b=snap(run,B);
   t('جزء من فلوسك: كاشك −200، والعهدة عليها ليك 200، وكاش العهدة −300', b.cash===a.cash-200&&b.loan===-200&&b.ocash===a.ocash-300&&b.spent===a.spent);
 }

@@ -35,7 +35,7 @@ const read=async(x,j)=>{x.run(reply(j)+"app.go('scan');app.pickFile({files:[{}],
   // ضيف صورة كمان: الأصناف الجديدة بس
   x.run(reply({items:[{raw:'CHIPS',name:'شيبسي',qty:1,amount:25,cat:'snacks'}],total:75})+"app.addPhoto({files:[{}],value:''})");for(let i=0;i<12;i++)await tick();
   t('«ضيف صورة كمان»: الصنف الجديد اتضاف للي قبله', x.run("scan.items.length")===2&&x.run("scan.items[1].name")==='شيبسي'&&x.run("scan.imgs.length")===2);
-  t('الزرار ظاهر في المراجعة', x.V().indexOf('ضيف صورة كمان')>-1);
+  t('الزرار ظاهر في المراجعة', x.V().indexOf('صوّر الباقي')>-1);
 }
 // --- تعديل من غير تغيير لفاتورة قديمة: ولا حاجة اتغيرت (ومفيش scanLearn فاضي)
 {const x=mk();x.run("app.go('scan');scan={stage:'review',items:[{name:'عصير',amount:10,cat:'drinks'}],merchant:'م',date:'2026-11-20',account:'cash',err:''};app.saveReceipt();");

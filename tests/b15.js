@@ -5,7 +5,7 @@ const {boot,seed,t,done,r2}=require('./harness');
   const {run,V,B,doc,els}=boot(seed());
   run("app.go('add');draft.kind='expense';app.shutRow('acct');app.setAccount('card');app.setCat('subs');app.setCur('USD');");
   const h=V();
-  const iB=h.indexOf('رصيد الكارت بعد السحب'), iM=h.indexOf('class="money"');
+  const iB=h.indexOf('رصيد الكارت بعد السحب'), iM=h.indexOf('class="money');
   t('٥٢ خانة الرصيد قبل المبلغ على طول', iB>0 && iM>iB && h.slice(iB,iM).indexOf('<label class="f">')<0, iB+' '+iM);
   t('٤٦ الخانة القديمة اتشالت', h.indexOf('المبلغ المحجوز بالمصري')<0);
   t('٤٦ التلميح قبل الكتابة', h.indexOf('اكتب الرصيد المتاح')>0);
