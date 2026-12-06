@@ -1,7 +1,7 @@
 const {boot,seed,t,done}=require('./harness');
 { // ١ كلام الخانات والتسميات
-  const {run,V}=boot(seed({txns:[{id:'a',book:'me',kind:'expense',amount:100,cat:'food',account:'cash',date:'2026-09-24'},
-    {id:'b',book:'me',kind:'income',amount:500,account:'cash',date:'2026-09-24'},
+  const {run,V}=boot(seed({txns:[{id:'a',book:'me',kind:'expense',amount:100,cat:'food',account:'cash',date:'2026-09-23'},
+    {id:'b',book:'me',kind:'income',amount:500,account:'cash',date:'2026-09-23'},
     {id:'c',book:'me',kind:'transfer',amount:50,account:'cash',to:'cib',date:'2026-09-23'}]}));
   run("app.go('settings');setsOpen={cats:1};setSub='icats';render();");
   t('خانة النوع: «نوع جديد» من غير أمثلة', V().indexOf('placeholder="نوع جديد"')>-1&&V().indexOf('«تيب»')<0);

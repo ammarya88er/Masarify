@@ -103,7 +103,7 @@ const sal={id:'s',book:'me',kind:'income',amount:10000,account:'cib',date:'2026-
 }
 { // مراجعة: سددت أكتر من الكشف (دفعت حاجات بعده): مفيش سالب ولا تنبيه
   const S=seed({txns:[Object.assign({},sal,{date:'2026-10-25'}),ex('c',1000,{account:'card',date:'2026-10-10'}),ex('d',500,{account:'card',date:'2026-10-23'}),
-    {id:'p',book:'me',kind:'transfer',amount:1500,account:'cib',to:'card',date:'2026-10-24'}]});
+    {id:'p',book:'me',kind:'transfer',amount:1500,account:'cib',to:'card',date:'2026-10-23'}]});
   S.accounts.find(a=>a.id==='card').stmtDay=21;
   const {run,V}=boot(S,NOW);
   const c=JSON.parse(run("JSON.stringify(spendCalc())"));

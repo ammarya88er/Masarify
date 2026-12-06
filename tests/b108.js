@@ -89,7 +89,7 @@ const MSG=(l4,amt,mn,due,mon)=>'كشف حساب شهر '+mon+' لبطاقتك ا
 // ===== ٣) «اشحن رصيد» بعد المرتب =====
 {
   const ln=(id,name,next,o)=>Object.assign({id,name,price:100,period:28,next,since:'2026-11-01',log:[{t:'set',bal:0,d:'2026-11-01'}]},o||{});
-  const sal={id:'sl',book:'me',kind:'income',amount:5000,account:'cib',date:'2026-11-24',salary:true,note:'مرتب'};
+  const sal={id:'sl',book:'me',kind:'income',amount:5000,account:'cib',date:'2026-11-23',salary:true,note:'مرتب'};
   const S=seed({lines:[ln('a','فليكس','2026-12-10'),ln('b','النت','2026-12-27'),ln('c','موبايل','2026-12-12')],
     txns:[sal,{id:'ch',book:'me',kind:'expense',amount:150,cat:'bills',account:'cash',date:'2026-11-25',line:'c',note:'رصيد — موبايل'}]});
   S.lines[2].log.push({t:'charge',bal:105,d:'2026-11-25',tx:'ch'});S.lines[2].log[1].bal=0;
@@ -180,7 +180,7 @@ const offSeed=()=>{const L='L1';const S=seed({txns:[
   t('السطرين ظاهرين، والعادي زراره «رجّعتها»', a.indexOf('عليك للعهدة')>-1&&a.indexOf('من التقفيل اللي فات')>-1&&V().indexOf('>رجّعتها</button>')>-1);
 }
 { // «تقدر تصرف»: نفس أسامي التنبيهات، والرسوم بعد الحد بس
-  const S=offSeed();S.ofees=[{id:'f',type:'fee',amount:1.63,date:'2026-11-24',note:'x'}];
+  const S=offSeed();S.ofees=[{id:'f',type:'fee',amount:1.63,date:'2026-11-23',note:'x'}];
   const {run}=boot(S,at(11,30));
   const L=()=>JSON.parse(run("JSON.stringify(spendCalc().rows?0:0)")),R=()=>run("JSON.stringify(spendCalc())");
   t('«العهدة عليها ليك 80» من غير الرسوم', R().indexOf('"العهدة عليها ليك"')>-1&&R().indexOf('عليه ليك')<0&&R().indexOf('رسوم')<0, R().slice(0,300));

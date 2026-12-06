@@ -83,8 +83,8 @@ const addUsd=s=>{s.accounts.push({id:'usd',name:'دولار',opening:0,scope:'me
   const id=run("D.txns.find(x=>x.book==='office'&&x.kind==='expense').id");
   run("app.go('log');app.toggleTxn('"+id+"');app.startTxnEdit({stopPropagation(){}},'"+id+"');");
   t('التعديل بيفتح شاشة المكتب بنفس الخانات', run("editOp?draftO.paid+'|'+draftO.amount:''")==='800|1000');
-  run("app.oSet('date','2026-09-24');app.oSave();");
-  t('تعديل التاريخ مابوظش الأرصدة', run("JSON.stringify([balances('me'),balances('office'),loanBalance()])")===b0&&run("D.txns.filter(x=>x.link).every(x=>x.date==='2026-09-24')"));
+  run("app.oSet('date','2026-09-23');app.oSave();");
+  t('تعديل التاريخ مابوظش الأرصدة', run("JSON.stringify([balances('me'),balances('office'),loanBalance()])")===b0&&run("D.txns.filter(x=>x.link).every(x=>x.date==='2026-09-23')"));
   run("app.go('log');app.startTxnEdit({stopPropagation(){}},'"+id+"');app.oSet('amount','1200');app.oSave();");
   t('تعديل المبلغ بيتعمل في كل الحركات والعهدة', run("D.txns.find(x=>x.book==='office'&&x.kind==='expense').amount")===1200&&run('loanBalance()')!==JSON.parse(b0)[2]);
 }

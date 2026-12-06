@@ -68,7 +68,7 @@ const obank={id:'obank',name:'بنك المكتب',opening:0,openingOffice:8000,
     x=mk("{readText:async()=>'x'}");x.run("localStorage.removeItem(AKEY);app.pasteSms();");for(let i=0;i<5;i++)await tick();
     t('من غير مفتاح', x.run("sms.err")==='محتاج تحط مفتاح قراءة الفواتير من الإعدادات.'&&x.run("__sent")===null);
   }
-  const needs={id:'n1',book:'me',kind:'expense',amount:61.4,cat:'other',account:'card',date:'2026-09-24',note:'TALABAT',place:'TALABAT',fromSms:true,needs:true};
+  const needs={id:'n1',book:'me',kind:'expense',amount:61.4,cat:'other',account:'card',date:'2026-09-23',note:'TALABAT',place:'TALABAT',fromSms:true,needs:true};
   const read=x=>{x.run("localStorage.setItem(AKEY,'sk');shrinkAll=async()=>['b64'];shrinkKeep=async()=>'k';fetch=async()=>({status:200,json:async()=>({stop_reason:'end_turn',content:[{type:'text',text:'{\"merchant\":\"talabat mart\",\"date\":\"25/09/2026\",\"items\":[{\"name\":\"كوكاكولا كوفي\",\"qty\":3,\"amount\":46.5,\"cat\":\"drinks\"},{\"name\":\"رسوم خدمة\",\"qty\":1,\"amount\":14.9,\"cat\":\"fees\"}]}'}]})});");};
   { // التنبيه: الاختيارات
     const x=boot(seed({txns:[needs]}));
@@ -80,7 +80,7 @@ const obank={id:'obank',name:'بنك المكتب',opening:0,openingOffice:8000,
   { // ارفع الفاتورة من التنبيه
     const x=boot(seed({txns:[needs]}));read(x);
     x.run("app.pickFile({files:[{}],value:''},'n1');");for(let i=0;i<10;i++)await tick();
-    t('بتفتح المراجعة متربوطة بالخصم', x.run("tab")==='scan'&&x.run("scan.stage")==='review'&&x.run("needsTxn")==='n1'&&x.run("scan.account")==='card'&&x.run("scan.date")==='2026-09-24');
+    t('بتفتح المراجعة متربوطة بالخصم', x.run("tab")==='scan'&&x.run("scan.stage")==='review'&&x.run("needsTxn")==='n1'&&x.run("scan.account")==='card'&&x.run("scan.date")==='2026-09-23');
     const v=x.V();
     t('المراجعة بتقول هتتسجل على أنهي خصم، ومن غير سؤال الحساب', v.indexOf('هتتسجل على خصم')>-1&&v.indexOf('دفعت من إيه')<0&&v.indexOf('قسّم المبلغ')<0);
     const n0=x.run("D.txns.length");x.run("app.saveReceipt();");
@@ -89,7 +89,7 @@ const obank={id:'obank',name:'بنك المكتب',opening:0,openingOffice:8000,
   { // اكتب فاتورة بإيدك من التنبيه
     const x=boot(seed({txns:[needs]}));
     x.run("app.go('home');app.startNeeds('n1');app.ndMode('manual');");
-    t('بتفتح شاشة اكتب فاتورة بإيدك متربوطة', x.run("tab")==='scan'&&x.run("scan.manual")===true&&x.run("needsTxn")==='n1'&&x.run("scan.account")==='card'&&x.run("scan.date")==='2026-09-24');
+    t('بتفتح شاشة اكتب فاتورة بإيدك متربوطة', x.run("tab")==='scan'&&x.run("scan.manual")===true&&x.run("needsTxn")==='n1'&&x.run("scan.account")==='card'&&x.run("scan.date")==='2026-09-23');
     x.run("app.iset(0,'name','كوكاكولا');app.setItemCat(0,D.cats[0].id);app.iset(0,'amount','61.4');app.saveReceipt();");
     t('اتسجلت على الخصم', x.run("D.txns.length")===1&&!x.run("D.txns[0].needs")&&x.run("D.txns[0].items[0].name")==='كوكاكولا');
     x.run("app.go('home');app.startNeeds('n1');app.ndMode('manual');app.cancelScan();");

@@ -85,7 +85,7 @@ const ids=s=>JSON.parse(s).txns.map(x=>x.id).sort().join(',');
   { // رسايل البنك
     const {run}=boot(seed());
     run("localStorage.setItem(AKEY,'k');");
-    run("readSms=async()=>({ops:[{kind:'expense',amount:'1,250.00',cur:'EGP',account:'cib',place:'Carrefour',date:'2026-09-24'},{kind:'transfer',amount:300,account:'cib',to:'',date:'2026-09-24'}]})");
+    run("readSms=async()=>({ops:[{kind:'expense',amount:'1,250.00',cur:'EGP',account:'cib',place:'Carrefour',date:'2026-09-23'},{kind:'transfer',amount:300,account:'cib',to:'',date:'2026-09-23'}]})");
     await run("app.readSmsNow('x')");
     t('المبلغ بالفاصلة اتقرا', run("D.txns.some(x=>x.amount===1250&&x.place==='Carrefour')"));
     t('تحويل لحساب مش معروف بيتعلّم للمراجعة', run("D.txns.find(x=>x.kind==='transfer').needs")===true);
@@ -130,7 +130,7 @@ const ids=s=>JSON.parse(s).txns.map(x=>x.id).sort().join(',');
     t('ربط جهاز فيه بيانات: إعدادات GitHub تفضل وحركته تتضاف', N.run("D.officeOn")===true&&N.run("D.txns.map(x=>x.id).sort().join()")==='mine,r1');
     t('التأمين بـ id ثابت', /^auto:/.test(boot(seed({accounts:[{id:'card',name:'كارت',opening:40000,limit:42000,credit:true,atype:'credit',stmtDay:20,graceDay:15,insure:true,insureRate:0.9,scope:'me',insLast:'2026-08'}]}),Date.UTC(2026,8,25,12,0,0)).run("render();(D.txns.find(x=>x.insFee)||{id:'auto:none'}).id")));
     const {run}=boot(seed());run("localStorage.setItem(AKEY,'k');");
-    run("readSms=async()=>({ops:[{kind:'expense',amount:500,cur:'EGP',account:'cib',place:'',date:'2026-09-24'},{kind:'expense',amount:500,cur:'EGP',account:'cib',place:'',date:'2026-09-24'}]})");
+    run("readSms=async()=>({ops:[{kind:'expense',amount:500,cur:'EGP',account:'cib',place:'',date:'2026-09-23'},{kind:'expense',amount:500,cur:'EGP',account:'cib',place:'',date:'2026-09-23'}]})");
     await run("app.readSmsNow('x')");
     t('سحبين بنفس المبلغ في نفس الرسالة يتسجلوا الاتنين', run("D.txns.filter(x=>x.amount===500).length")===2);
     t('مرتب بقروش مايتغيرش لفرق فلوس', run("icatSuggest('','',8437.5)")==='');

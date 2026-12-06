@@ -35,7 +35,7 @@ const {boot,seed,t,done,r2}=require('./harness');
   t('القسط اتحرك مرة واحدة بعد ميعاد ١٥ أكتوبر', b.run("D.installments[0].paid")===1 && b.run("D.accounts[2].insAdv")==='2026-09', b.run("D.installments[0].paid")+' '+b.run("D.accounts[2].insAdv"));
 }
 { // ٦٠ وقف الكارت
-  const S=seed({txns:[{id:'p',book:'me',kind:'expense',amount:500,cat:'grocery',account:'card',date:'2026-09-24'}]});
+  const S=seed({txns:[{id:'p',book:'me',kind:'expense',amount:500,cat:'grocery',account:'card',date:'2026-09-23'}]});
   const {run,V}=boot(S);
   run("app.stopCard('card');");
   t('٦٠ مايتوقفش وعليه فلوس', !run("D.accounts.find(a=>a.id==='card').closed"));

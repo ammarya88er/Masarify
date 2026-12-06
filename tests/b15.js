@@ -30,7 +30,7 @@ const {boot,seed,t,done,r2}=require('./harness');
 }
 /* ظبّط: سجّل المحجوز لحركة اتسجلت بالتقدير */
 {
-  const {run,V,B,doc}=boot(seed({txns:[{id:'u',book:'me',kind:'expense',amount:500,cat:'subs',account:'card',date:'2026-09-24',usd:10,rate:50,pending:true,note:'Claude'}]}));
+  const {run,V,B,doc}=boot(seed({txns:[{id:'u',book:'me',kind:'expense',amount:500,cat:'subs',account:'card',date:'2026-09-23',usd:10,rate:50,pending:true,note:'Claude'}]}));
   run("app.go('home');alertsOpen=true;app.startFix('u','hold');");
   t('٤٦ زرار محجوز بيفتح خانة الرصيد', V().indexOf('id="fixbal"')>0 && V().indexOf('app.fixHold(')>0);
   doc.getElementById('fixbal').value='41480';

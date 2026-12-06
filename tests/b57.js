@@ -28,7 +28,7 @@ const tick=()=>new Promise(r=>setImmediate(r));
     t('اتسجلت بعد الخصم', run("D.txns[0].amount")===110&&run("D.txns[0].discount")===10);
   }
   { // متربوطة بخصم رسالة بنك: الخصم بيتحسب
-    const {run}=boot(seed({txns:[{id:'n1',book:'me',kind:'expense',amount:90,cat:'other',account:'card',date:'2026-09-24',fromSms:true,needs:true}]}));
+    const {run}=boot(seed({txns:[{id:'n1',book:'me',kind:'expense',amount:90,cat:'other',account:'card',date:'2026-09-23',fromSms:true,needs:true}]}));
     run("app.go('home');app.startNeeds('n1');app.ndMode('manual');app.iset(0,'name','عصير');app.setItemCat(0,D.cats[0].id);app.iset(0,'amount','100');app.scanDisc('10');app.saveReceipt();");
     t('على الخصم: الفاتورة بعد الخصم = المخصوم', !run("D.txns[0].needsDiff")&&run("D.txns[0].discount")===10&&!run("D.txns[0].needs"));
   }

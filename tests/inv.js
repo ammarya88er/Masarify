@@ -19,6 +19,7 @@ const orphans=run=>JSON.parse(run(`(function(){const ids={};D.txns.forEach(t=>id
   (D.owed||[]).forEach(o=>{if(o.srcTxn&&!o.got&&!ids[o.srcTxn])n++;});
   (D.subs||[]).forEach(s=>(s.payments||[]).forEach(p=>{if(p.t&&!ids[p.t])n++;}));
   (D.certs||[]).forEach(c=>(c.payments||[]).forEach(p=>{if(p.t&&!ids[p.t])n++;}));
+  D.txns.forEach(t=>{if(t.feeOf&&!ids[t.feeOf])n++;});
   const L={};D.txns.forEach(t=>{if(t.link)L[t.link]=(L[t.link]||0)+1;});Object.keys(L).forEach(k=>{if(L[k]<2)n++;});
   return n;})()`));
 const bal=run=>run("JSON.stringify([balances('me'),balances('office')])");

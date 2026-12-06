@@ -78,7 +78,7 @@ const sumBd=(x,op)=>JSON.parse(x.run("JSON.stringify((()=>{const c={};D.txns.fil
   t('رصيد الكاش قل 80 بس', x.B('me','cash')===r2(c0-80));
   t('الصرف 300 في التصنيف', JSON.stringify(sumBd(x,m.op))==='{"food":300}');
   run("app.go('log');openTxn='"+m.id+"';render();");
-  t('السجل: «و80 من كاش» على الحركة و«باقي الدفع» على الجزء', x.V().indexOf('و<span class="n">80</span> من <bdi>كاش</bdi>')>-1&&x.V().indexOf('باقي الدفع')>-1&&x.V().indexOf('امسح العملية كلها')>-1);
+  t('السجل: صف واحد «الكارت 220 + كاش 80» بـ300، و«باقي الدفع» جواه لما يتفتح', x.V().indexOf('+ <bdi>كاش</bdi> <span class="n">80</span>')>-1&&x.V().indexOf('>−300<')>-1&&x.V().indexOf('باقي الدفع')>-1&&x.V().indexOf('امسح العملية كلها')>-1);
   const pre=run("JSON.stringify(dCmp(JSON.stringify(D)))");
   run("app.startTxnEdit("+E+",'"+m.id+"');");
   t('التعديل بيفتح بالجزء التاني', run("draft.partOn")===true&&run("draft.partAcc")==='cash'&&run("draft.partAmt")==='80');

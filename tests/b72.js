@@ -27,7 +27,7 @@ const S=()=>seed({monthMode:'salary',txns:[sal('s1','2026-08-25'),
     tx('m3','2026-09-04',100,{cat:'stimulants',note:'قهوة'}),
     tx('f1','2026-09-02',300,{cat:'fuel',note:'بنزين'}),tx('f2','2026-09-09',300,{cat:'fuel',note:'بنزين'}),tx('f3','2026-09-16',300,{cat:'fuel',note:'بنزين'})]});
   const {run}=boot(s,Date.UTC(2026,8,26,9));
-  const h=JSON.parse(run("JSON.stringify(periodSummary('2026-08-25','2026-09-24').high.map(i=>i.name))"));
+  const h=JSON.parse(run("JSON.stringify(periodSummary('2026-08-25','2026-09-23').high.map(i=>i.name))"));
   t('مونستر (مرتين، 54%) فيها، والبنزين لأ', h.indexOf('مونستر')>-1&&h.indexOf('بنزين')<0, h.join());
 }
 { // قبل المرتب التاني: مفيش ملخص
