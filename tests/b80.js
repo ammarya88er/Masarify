@@ -1,5 +1,7 @@
 // الدفعة ٤ (١): تقدر تصرف لحد المرتب، كشف الكارت، التدبير الراجع، التقرير المختصر
 const {boot,seed,t,done}=require('./harness');
+/* الكارت الكبير زي ما هو قبل ما تقسيم الدخل يبدأ */
+require('./harness').boot.noSplit=1;
 const NOW=Date.UTC(2026,9,26,9);
 const ex=(id,amount,o)=>Object.assign({id,book:'me',kind:'expense',amount,cat:'eatout',account:'cash',date:'2026-10-20'},o||{});
 const sal={id:'s',book:'me',kind:'income',amount:10000,account:'cib',date:'2026-10-25',salary:true};

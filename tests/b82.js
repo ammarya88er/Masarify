@@ -1,5 +1,7 @@
 // الدفعة ٤ (٢): اشتراك بتاع حد تاني أو المكتب، وتوحيد أسامي الأماكن، و«تقدر تصرف» بشكله الجديد
 const {boot,seed,t,done,r2}=require('./harness');
+/* الكارت الكبير زي ما هو قبل ما تقسيم الدخل يبدأ */
+require('./harness').boot.noSplit=1;
 const NOW=Date.UTC(2026,9,26,9);
 const sub=o=>Object.assign({id:'s1',name:'خدمة',amount:999,cur:'EGP',cycle:'monthly',next:'2026-10-26',account:'card',cat:'subs',arr:true,payments:[],dues:[]},o||{});
 const owe=run=>-run("loanBalance()");

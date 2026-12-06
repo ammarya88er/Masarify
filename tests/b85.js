@@ -1,5 +1,7 @@
 // «تقدر تصرف» سطر واحد، الاشتراكات المتوقفة تحت ورجوع التجديد، الأقساط والشهادات اللي خلصت، السكوتر، تذكير التبرع
 const {boot,seed,t,done}=require('./harness');
+/* الكارت الكبير زي ما هو قبل ما تقسيم الدخل يبدأ */
+require('./harness').boot.noSplit=1;
 const NOW=Date.UTC(2026,9,27,9);
 const sal={id:'s',book:'me',kind:'income',amount:10000,account:'cib',date:'2026-10-25',salary:true};
 const sub=o=>Object.assign({id:'a',name:'خدمة',amount:100,cur:'EGP',cycle:'monthly',next:'2026-11-05',account:'card',cat:'subs',arr:false,payments:[],dues:[]},o||{});

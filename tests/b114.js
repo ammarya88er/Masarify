@@ -2,6 +2,8 @@
 // الشريط اللي تحت بـ«+» في النص، الكارت الكبير في الرئيسية (فلوسي والمكتب)، وزراير الفاتورة فوق فورم المصروف
 const fs=require('fs');
 const {boot,seed,t,done}=require('./harness');
+/* الكارت الكبير زي ما هو قبل ما تقسيم الدخل يبدأ */
+require('./harness').boot.noSplit=1;
 const NOW=Date.UTC(2026,11,6,9);
 const html=fs.readFileSync(process.env.MASARIFY_HTML||__dirname+'/../index.html','utf8');
 const strip=v=>v.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');

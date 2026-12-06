@@ -16,6 +16,8 @@ function boot(seed,nowUtc){
   if(boot.lsHook){boot.lsHook(ls,store);boot.lsHook=null;}
   const ctx=vm.createContext(G); G.globalThis=ctx;
   vm.runInContext(src,ctx,{filename:'app.js'});
+  /* اختبارات الكارت الكبير قبل ما التقسيم يبدأ (boot.noSplit) */
+  if(boot.noSplit)vm.runInContext('D.psplit=null;',ctx);
   /* الاختبارات القديمة كانت معتمدة إن أسئلة «أيوه ولا لأ» بتبدأ «لأ» والدخل «مرتب»:
      قبل الحفظ بنجاوب اللي ماتجاوبش بنفس القيم دي (الاختبارات الجديدة بتنادي app['saveEntry']() عشان تتخطى ده) */
   vm.runInContext(`globalThis.__yn=function(){
