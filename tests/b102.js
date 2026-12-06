@@ -8,10 +8,11 @@ const S=()=>seed({txns:[{id:'x1',book:'me',kind:'expense',amount:150,cat:'eatout
   floatLoans:[{id:'f1',dir:'take',amount:100,date:'2026-11-20',srcTxn:'x1',acct:'ocash',mig:1}]});
 const {run,V,B,els}=boot(S(),NOW);
 const total=()=>run("fmt(bookTotal(book))");
-run("app.setBook('office');app.go('home');");
+/* حسابات العهدة بتفاصيلها في المحفظة (الرئيسية فيها الكارت الكبير بس) */
+run("app.setBook('office');app.go('wallet');app.setWtab('accounts');");
 t('كاش العهدة: الرقم الكبير اللي في الإيد (2,900)', V().indexOf('>2,900</span>')>-1);
 t('وتحته: ناقص 100 — معاك انت', V().indexOf('ناقص <span class="n">100</span> — معاك انت')>-1);
-t('«عليك للعهدة» ظاهر في دفتر المكتب', V().indexOf('عليك للعهدة')>-1);
+run("app.go('home');alertsOpen=true;render();");t('«عليك للعهدة» ظاهر في دفتر المكتب', V().indexOf('عليك للعهدة')>-1);
 run("app.setBook('me');app.go('home');alertsOpen=true;render();");t('و«عليك للعهدة» في فلوسي', V().indexOf('عليك للعهدة')>-1);
 run("app.setBook('office');app.go('home');");const T0=total();
 // اديت عهدة لحد (من الكاش: مفيش سؤال رسوم)
@@ -24,7 +25,9 @@ run("app.hdGiveSave();");
 const h=JSON.parse(run("JSON.stringify(D.holders[0])"));
 t('اتسجل حساب «مع كريم» جوه الدفتر بس', h.who==='كريم'&&run("D.accounts.some(a=>a.id==='"+h.id+"')")===false&&run("holderBal('"+h.id+"')")===500);
 t('إجمالي العهدة ماتغيرش', total()===T0, total()+' '+T0);
+run("app.go('wallet');app.setWtab('accounts');");
 t('الكاش: 2,400 في الإيد وتحته «مع كريم»', V().indexOf('>2,400</span>')>-1&&V().indexOf('ناقص <span class="n">500</span> — مع <bdi>كريم</bdi>')>-1);
+run("app.go('home');alertsOpen=true;render();");
 t('تنبيه «عهدة مع كريم» بزرار «صفّي»', V().indexOf('عهدة مع <bdi>كريم</bdi>')>-1&&V().indexOf(">صفّي</button>")>-1);
 t('مش ظاهر في اختيارات الحسابات', run("officeAccs().some(a=>a.id==='"+h.id+"')")===false);
 // صفّي: صرف 300 ورجّع 150 والباقي 50 معاه

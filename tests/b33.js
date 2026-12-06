@@ -36,7 +36,7 @@ const {boot,seed,t,done}=require('./harness');
   t('الصفر: «العهدة خلصت بالظبط» من غير رقم', v.indexOf('العهدة خلصت بالظبط')>-1&&v.indexOf('باقي معاك')<0);
   const ph=run("printHTML(officeReport(periodFrom(),today()))");
   t('الطباعة: نفس التاريخ وحالة الصفر', ph.indexOf('5 سبتمبر 2026 ←')>-1&&ph.indexOf('العهدة خلصت بالظبط')>-1);
-  run("app.setBook('office');app.go('home');");t('الرئيسية في المكتب: «من 5 سبتمبر»', V().indexOf('من 5 سبتمبر 2026')>-1);
+  run("app.setBook('office');app.go('home');");t('الرئيسية في المكتب: «الفترة من 5 سبتمبر»', V().indexOf('الفترة من 5 سبتمبر')>-1);
 }
 { const {run,V}=boot(seed({txns:[{id:'f',book:'office',kind:'float',amount:500,account:'ocash',date:'2026-09-05'},{id:'e',book:'office',kind:'expense',amount:200,account:'ocash',date:'2026-09-06',item:'ورق',ocat:'c1'}]}));
   run("D.accounts.forEach(a=>a.openingOffice=0);app.setBook('office');app.goClose();");const v=V();

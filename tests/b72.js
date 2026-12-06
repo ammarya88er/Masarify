@@ -42,7 +42,7 @@ const S=()=>seed({monthMode:'salary',txns:[sal('s1','2026-08-25'),
   t('«افتحه» بيوري ملخص الشهر اللي خلص', v.indexOf('الشهر من 25 أغسطس لـ 24 سبتمبر')>-1);
   t('فيه صرفت ودخلك وفاضل', v.indexOf('>صرفت<')>-1&&v.indexOf('>دخلك<')>-1&&v.indexOf('>فاضل<')>-1);
   t('كل التصنيفات ظاهرة', ['سناكس وحلويات','فواتير','مواصلات','خضار وفاكهة'].every(x=>v.indexOf(x)>-1));
-  const h0=v.indexOf('ممكن تقلل من'), hi=v.slice(h0,v.indexOf('<div class="sec"',h0));
+  const h0=v.indexOf('ممكن تقلل من'), hi=v.slice(h0,v.indexOf('<div class="hs2"',h0));
   t('الشيبسي (3 مرات شرا) في «ممكن تقلل من»', hi.indexOf('شيبسي')>-1&&hi.indexOf('3 مرات')>-1, hi.slice(0,600));
   t('البسبوسة (مرة واحدة) مش فيها حتى لو أكتر من ربع التصنيف', hi.indexOf('بسبوسة')<0);
   t('الفواتير مش فيها حتى لو اتكررت', hi.indexOf('رصيد')<0&&hi.indexOf('>نت<')<0);
@@ -51,7 +51,7 @@ const S=()=>seed({monthMode:'salary',txns:[sal('s1','2026-08-25'),
   t('مفيش زرار صورة', v.indexOf('كصورة')<0);
   run("app.sumHide(lastDonePeriod().key);");
   t('✕ بيشيله ومايرجعش', V().indexOf('ملخص الشهر اللي فات جاهز')<0);
-  run("app.sumToggle();");
+  run("app.go('month');");
   t('«ملخص الشهر» في حركة الشهر بيفتح ملخص الفترة المختارة', V().indexOf('ممكن تقلل من')>-1);
 }
 done();

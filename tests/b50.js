@@ -64,8 +64,8 @@ const msgOf=run=>decodeURIComponent(run("_u").split('text=')[1]);
   const {run,V,B}=boot(seed({owed:[{id:'o1',amount:400,who:'أحمد',date:'2026-09-20',note:'أكل',got:false,cat:'food'}],
     txns:[{id:'l1',book:'me',kind:'settle',dir:'in',debt:true,from:'أحمد',amount:100,account:'cash',date:'2026-09-22',note:'سلفة'}]}));
   run("window.open=(u)=>{globalThis._u=u;};app.go('home');alertsOpen=true;owedOpen=true;debtOpen=true;render();");let v=V();
-  t('سطر واحد بالصافي ٣٠٠ تحت «فلوس ليك»', v.indexOf('<bdi>أحمد</bdi> عليه')>-1&&v.indexOf('فلوس عليك')<0&&v.indexOf('<span class="n">300</span> جنيه')>-1);
-  t('التفاصيل: ٤٠٠ و−١٠٠', v.indexOf('<bdi>أكل · 20 سبتمبر</bdi> · <span class="n">400')>-1&&v.indexOf('<bdi>سلفة · 22 سبتمبر</bdi> · <span class="n">−100')>-1);
+  t('سطر واحد بالصافي ٣٠٠ تحت «فلوس ليك»', v.indexOf('<bdi>أحمد</bdi> عليه')>-1&&v.indexOf('فلوس عليك')<0&&v.indexOf('<span class="n" style="color:var(--mint)">300</span>')>-1);
+  t('التفاصيل: ٤٠٠ و−١٠٠ (الأقدم فوق)', v.indexOf('<bdi>أكل · 20 سبتمبر</bdi></span><span class="n">400')>-1&&v.indexOf('<bdi>سلفة · 22 سبتمبر</bdi></span><span class="n">−100')>v.indexOf('<bdi>أكل · 20 سبتمبر</bdi>'));
   run("app.remindOwed('g_أحمد');");const m=msgOf(run);
   t('الرسالة بالصافي والسطرين', m.indexOf('أحمد، عليك 300 جنيه:')>-1&&m.indexOf('• أكل · 20 سبتمبر · 400')>-1&&m.indexOf('• سلفة · 22 سبتمبر · −100')>-1, m);
   const c0=B('me','cib');
@@ -79,7 +79,7 @@ const msgOf=run=>decodeURIComponent(run("_u").split('text=')[1]);
   const {run,V,B}=boot(seed({owed:[{id:'o1',amount:100,who:'منى',date:'2026-09-20',note:'تاكسي',got:false,cat:'transport'}],
     txns:[{id:'l1',book:'me',kind:'settle',dir:'in',debt:true,from:'منى',amount:500,account:'cash',date:'2026-09-22',note:'سلفة'}]}));
   run("app.go('home');alertsOpen=true;owedOpen=true;debtOpen=true;render();");let v=V();
-  t('تحت «فلوس عليك» بالصافي ٤٠٠', v.indexOf('فلوس عليك <bdi>لمنى</bdi>')>-1&&v.indexOf('</bdi> عليه')<0&&v.indexOf('<bdi>تاكسي · 20 سبتمبر</bdi> · <span class="n">−100')>-1);
+  t('تحت «فلوس عليك» بالصافي ٤٠٠', v.indexOf('فلوس عليك <bdi>لمنى</bdi>')>-1&&v.indexOf('</bdi> عليه')<0&&v.indexOf('<bdi>تاكسي · 20 سبتمبر</bdi></span><span class="n">−100')>-1);
   const c0=B('me','cash');
   run("app.startDebtPay('d_منى');");t('المقترح ٤٠٠', run('debtAmt')==='400');
   run("app.setDebtAcct('cash');app.confirmDebtPay('d_منى');");
@@ -88,7 +88,7 @@ const msgOf=run=>decodeURIComponent(run("_u").split('text=')[1]);
 { // ٥ مفيش سلف: التنبيه زي الأول
   const {run,V}=boot(seed({owed:[{id:'o1',amount:50,who:'',date:'2026-09-21',note:'شاي',got:false}]}));
   run("app.go('home');alertsOpen=true;owedOpen=true;render();");const v=V();
-  t('من غير اسم: «فلوس ليك» والسطر', v.indexOf('<bdi>شاي · 21 سبتمبر</bdi> · <span class="n">50')>-1&&v.indexOf('فلوس عليك')<0);
+  t('من غير اسم: «فلوس ليك» والسطر', v.indexOf('<bdi>شاي · 21 سبتمبر</bdi></span><span class="n">50')>-1&&v.indexOf('فلوس عليك')<0);
   run("app.startOwedGet('g___none__');app.setOwedAcct('cash');app.setOwedGot('0');app.confirmOwedGet('g___none__');");
   t('صفر = ماوصلكش حاجة: مفيش تحصيل', run("D.owed[0].got")===false&&run("D.txns.length")===0);
   run("app.setOwedGot('');app.confirmOwedGet('g___none__');");

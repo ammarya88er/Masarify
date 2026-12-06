@@ -7,7 +7,7 @@ const {boot,seed,t,done}=require('./harness');
   t('خانة النوع: «نوع جديد» من غير أمثلة', V().indexOf('placeholder="نوع جديد"')>-1&&V().indexOf('«تيب»')<0);
   run("setSub='mine';render();");t('خانة التصنيف: «تصنيف جديد»', V().indexOf('placeholder="تصنيف جديد"')>-1&&V().indexOf('اسم تصنيف جديد')<0);
   run("app.go('home');");const h=V();
-  t('الرئيسية: المصروف / الدخل / الفرق', h.indexOf('<span>المصروف</span>')>-1&&h.indexOf('<span>الدخل</span>')>-1&&h.indexOf('<span>صرفت</span>')<0);
+  t('الرئيسية: صرفت / دخلك (زي ملخص الشهر)', h.indexOf('<div>صرفت<b')>-1&&h.indexOf('<div>دخلك<b')>-1&&h.indexOf('<span>المصروف</span>')<0);
   run("app.go('log');");let v=V();
   t('السجل: «مصروف» و«دخل»', v.indexOf('مصروف <span class="n">100')>-1&&v.indexOf('دخل <span class="n">500')>-1&&v.indexOf('صرفت <span')<0);
   run("app.setF('dir','tr');");v=V();t('السجل: «تحويل» مفرد', v.indexOf('تحويل <span class="n">50')>-1&&v.indexOf('محوّل')<0, v.slice(v.indexOf('dayh'),v.indexOf('dayh')+140));

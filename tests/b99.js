@@ -13,10 +13,10 @@ const m=JSON.parse(run("(()=>{const m=monthStats();return JSON.stringify({spent:
 t('المصروف من غير الفاوتشرات (297 − 297 + 100)', Math.round(m.spent*100)/100===100, m.spent);
 t('الميكروويف اتغطى كله: مش في «أجهزة»', !m.cats.devices, JSON.stringify(m.cats));
 t('«فلوس عند الناس» صفر (رجّعلك اللي عليه)', !m.cats.lentcat||Math.abs(m.cats.lentcat)<0.01, JSON.stringify(m.cats));
-run("app.go('home');sumOpen=true;render();");
+run("app.go('month');");
 t('سطر «اتغطى بفاوتشرات» تحت الكروت', V().indexOf('والفاوتشرات غطّت <span class="n">14,500</span>')>-1);
 t('سطور باهتة في آخر «صرفت على إيه» (ليك وإسماعيل)', V().indexOf('<span>الفاوتشرات غطّت — <bdi>ليك</bdi></span>')>-1&&V().indexOf('<span>الفاوتشرات غطّت — <bdi>إسماعيل</bdi></span>')>-1);
-t('الملخص المفتوح تحت الكروت مايكررش الأرقام', V().indexOf('<span>صرفت زيادة</span>')<0&&V().indexOf('<span>صرفت</span>')<0);
+t('شاشة الشهر: أرقام الشهر مرة واحدة', (V().match(/<span>صرفت<\/span>/g)||[]).length===1);
 t('أرقام الكروت بتصغر لو طويلة', require('fs').readFileSync(process.env.MASARIFY_HTML||__dirname+'/../index.html','utf8').indexOf("querySelectorAll('.stat b').forEach")>-1);
 // مصروف بفاوتشر واحد من «إضافة»: الصنف باللي اتدفع
 const b=boot(seed({monthMode:'',txns:[{id:'e',book:'me',kind:'expense',amount:60,account:'cash',date:'2026-11-05',cat:'grocery',voucher:{id:'v',amount:40}}]}),NOW);

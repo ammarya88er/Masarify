@@ -6,9 +6,9 @@ t('صفحة الإعدادات مخبية الجزء اللي فوق', run("docu
 t('اسم المجموعة بيظهر بس لو فيها أكتر من جزء', v.indexOf('class="sgrp">الشهر والأسعار')>-1 && v.indexOf('class="sgrp">بياناتك')>-1 && (v.match(/class="sgrp"/g)||[]).length===2);
 t('الترتيب: الحسابات، الدفتر، التصنيفات، الشهر والأسعار، بياناتك، المسح', ord.every((x,i)=>x>-1&&(i===0||x>ord[i-1])), ord.join());
 t('الملخصات ظاهرة في العناوين', v.indexOf('5 حسابات')>-1&&v.indexOf('24 مصروف · 5 دخل · 2 المكتب')>-1&&v.indexOf('شغّال')>-1&&v.indexOf('من أول الشهر')>-1&&v.indexOf('دولار الكارت 50 · بنزين 15.25 و17')>-1&&v.indexOf('مش مربوطة')>-1&&v.indexOf('من غير مفتاح فواتير')>-1);
-t('مفيش ولا جزء مفتوح', (v.match(/▲/g)||[]).length===0);
+t('مفيش ولا جزء مفتوح', (v.match(/M6 14.5 12 8.5l6 6/g)||[]).length===0);
 run("app.toggleSet('accs');");run("app.toggleSet('prices');");v=V();
-t('جزء واحد بس مفتوح', (v.match(/▲/g)||[]).length===1 && v.indexOf('id="ratein"')>-1);
+t('جزء واحد بس مفتوح', (v.match(/M6 14.5 12 8.5l6 6/g)||[]).length===1 && v.indexOf('id="ratein"')>-1);
 doc.getElementById('ratein').value='53';doc.getElementById('p92in').value='23';doc.getElementById('p95in').value='25';run("app.savePrices();");
 t('الأسعار اتحفظت والجزء اتقفل', run("D.rate")===53&&run("D.p92")===23&&run("D.p95")===25&&(V().match(/▲/g)||[]).length===0);
 run("app.toggleSet('accs');");v=V();

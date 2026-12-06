@@ -73,7 +73,7 @@ const E='({stopPropagation(){}})';
 { // ٧ فلوس المكتب في حساب شخصي: ظاهرة في الدفترين
   const {run,V}=boot(seed({txns:[{id:'x',book:'office',kind:'transfer',amount:300,account:'ocash',to:'cash',date:'2026-10-10'}]}),NOW);
   run("app.setBook('office');app.go('home');");
-  t('الكاش الشخصي ظاهر في المكتب بفلوس المكتب اللي فيه', /كاش[\s\S]{0,400}نصيبك/.test(V())&&run("accountsShow('office').some(a=>a.id==='cash')"));
+  t('الكاش الشخصي ظاهر في المكتب بفلوس المكتب اللي فيه', /نصيبه في كاش<\/bdi><\/div><div class="pv">300</.test(V())&&run("accountsShow('office').some(a=>a.id==='cash')"));
   run("app.setBook('me');app.go('home');");
   t('وفي فلوسي مكتوب جنبه نصيب المكتب', /نصيب المكتب <span class="n">300<\/span>/.test(V()));
 }

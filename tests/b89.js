@@ -25,7 +25,7 @@ const ex=(id,cat,d)=>({id,book:'me',kind:'expense',amount:10,cat,account:'cash',
   const sal=d=>({id:'s'+d,book:'me',kind:'income',amount:1000,account:'cib',date:d,salary:true});
   const S=()=>seed({monthMode:'',txns:[sal('2026-09-25'),sal('2026-10-25'),ex('c','eatout','2026-10-01')]});
   const a=boot(S(),Date.UTC(2026,9,28,9));a.run("app.go('home');");t('أول أسبوع: ظاهر', a.V().indexOf('ملخص الشهر اللي فات جاهز')>-1);
-  const b=boot(S(),NOW);b.run("app.go('home');");t('بعد أسبوع: اختفى، وزرار «ملخص الشهر» موجود', b.V().indexOf('ملخص الشهر اللي فات جاهز')<0&&b.V().indexOf('ملخص الشهر')>-1);
+  const b=boot(S(),NOW);b.run("app.go('home');");t('بعد أسبوع: اختفى، وزرار «ملخص الشهر» موجود', b.V().indexOf('ملخص الشهر اللي فات جاهز')<0&&b.V().indexOf("app.go('month')")>-1);
 }
 { // الهيدر الصغير
   const fs=require('fs');const h=fs.readFileSync(process.env.MASARIFY_HTML||__dirname+'/../index.html','utf8');
