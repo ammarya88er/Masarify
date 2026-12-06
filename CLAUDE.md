@@ -66,6 +66,10 @@ The repo is **public**. It stays public (no GitHub Pro). Nothing personal goes i
 - "Today" comes from the device's local time, not a fixed country.
 - Never frame spending as a daily or weekly allowance.
 - Don't add questions to entry forms unless really needed — he counts them as clutter.
+- Placeholders never suggest a specific example (a shop name, a person, an account) — only a plain generic hint or nothing.
+- Buttons in the same list or row have the same size. A button may change size only when its state changes (e.g. picked vs not picked).
+- Header bar: the book tabs («فلوسي / المكتب») on the right, settings on the left.
+- Any collapsible section keeps its collapse toggle in a redesign (e.g. «محتاج انتباهك»).
 - Finished or stopped things (stopped subscriptions, finished installments, redeemed certificates, used vouchers) go to the bottom of their list, faded.
 - Category rows show the most used categories with «كل التصنيفات» for the rest, in every screen.
 
@@ -97,6 +101,7 @@ The repo is **public**. It stays public (no GitHub Pro). Nothing personal goes i
 - Vouchers come from bank points or as gifts, so they are not spending: spending counts only money that left his accounts. Vouchers cover his own items first, then other people's; a person owes only what's left of their items after vouchers. Voucher-covered amounts are shown separately. Vouchers from someone else aren't paid back; voucher value he spends on friends' items isn't repaid.
 - A payment from two accounts («جزء من حساب تاني», e.g. a delivery order paid by card with the difference in cash to the driver) is one operation: the main line keeps the items and is reduced by the part; the part is its own line (`partOf`) on the other account, shown as «باقي الدفع». Spending and item categories count the whole amount once. In the office book it's two lines with the same item name. Credit cards are never offered as the second account.
 - Investment accounts: their own balance, funds with a daily-accrued rate, shares one by one, a monthly review alert; gains and losses are separate from income; kept outside «تقدر تصرف», the header total and the home screen.
+- «تقدر تصرف» never counts certificate interest: he moves it to the investment account (ثاندر), so it isn't money to spend. The investment account starts earning on a deposit about 2 days after it.
 - «تقدر تصرف» shows what the office owes him as «العهدة عليها ليك», and office fees as «رسوم … ليك» only once they reach the fee limit in settings.
 
 ## Second book (office float)
@@ -156,7 +161,7 @@ Ideas from «الأب الغني والأب الفقير», personal book only. 
   - The period runs from salary to salary; what's left in a part carries over. The split starts with the first new income after release; money he has now isn't split.
 - **Liabilities part** (things he pays every month): installments and loans, subscriptions (any account, with their arrangement fee), package recharges, card installment / insurance / stamp tax / interest, gameya payments, and the vehicle (fuel and maintenance). **Expenses part:** everything else; money he lends someone is taken from expenses and returns to it.
 - **Card:** a purchase deducts from no part on the purchase day; the screen shows «على الكارت لسه ماسددتهوش». A card payment is split by what it covered, oldest charges first: purchases → expenses; installment, insurance, stamp, interest, subscriptions, recharges, vehicle → liabilities.
-- **«لسه ماتحولش»:** the assets part still sitting in his accounts. A transfer to an investment or savings account, or buying a certificate, lowers it by itself. Reminder to transfer has «أجّلها للمرتب» (comes back after the salary, added to the new assets part); for certificate interest it shows only after the month's last certificate interest posts. If what he transfers differs from the due amount by less than a setting (default 10), the reminder closes and the difference is settled with the expenses part.
+- **«لسه ماتحولش»:** the assets part still sitting in his accounts. A transfer to an investment or savings account, or buying a certificate, lowers it by itself. The reminder for the salary's assets part has no postpone. Only the certificate-interest reminder has «أجّلها للمرتب» (comes back after the salary, added to the new assets part), and it shows only after the month's last certificate interest posts. If what he transfers differs from the due amount by less than a setting (default 10), the reminder closes and the difference is settled with the expenses part.
 - **A part runs out:** a message at the moment of recording plus an alert in «محتاج انتباهك» until the period ends. Never blocks.
 - **New screen** replaces and develops «تقدر تصرف لحد المرتب», keeping all its extras (العهدة عليها ليك، رسوم المكتب، held refunds، upcoming subscriptions). It shows: assets list (certificates, investment accounts, manual assets such as a rented flat) with total and monthly income, each opening its existing screen; liabilities list with total and monthly outflow; what's left in each part this period; a month-by-month chart of assets vs liabilities.
 - **Savings account with a manual balance** (which account: `NOTES.md`): stops computing its return by itself; returns already recorded stay. He types the balance from the provider's app; profit = new balance − previous balance − deposits in between. Reminder to update every 7 days (setting). Deposits start earning about 2 days after deposit, so a small profit right after a deposit is normal.
