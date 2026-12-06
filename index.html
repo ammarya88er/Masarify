@@ -918,18 +918,24 @@ function normalizeData(){
       flIn:true,link:L,note:'من العهدة — '+(t.note||t.place||'')});
   });
   (D.txns||[]).forEach(t=>{if(t.saveInt&&t.kind==='income')t.kind='yield';});
-  /* «عائد» بقت «عائد» زي باقي البرنامج */
+  /* الكلمة القديمة في سطور عائد الوعاء بقت «عائد» زي باقي البرنامج */
   {const old='عا'+'يد ';(D.txns||[]).forEach(t=>{if(t.saveInt&&typeof t.note==='string'&&t.note.indexOf(old)===0)t.note='عائد '+t.note.slice(old.length);});}
   /* سطور «فرق المراجعة» القديمة: فرق الصندوق بيندمج في آخر سطر عائد ليه قبله، وفرق رصيد حساب الاستثمار بيتسمى باسمه */
   (D.txns||[]).filter(t=>t.kind==='yield'&&!t.saveInt&&typeof t.note==='string'&&t.note.indexOf('فرق المراجعة — ')===0).forEach(t=>{
     const a=(D.accounts||[]).find(x=>x.id===t.account);
-    if(a&&a.atype==='invest'){t.note=(Number(t.amount)||0)>0?'توزيعات أو فوايد':'تصحيح الرصيد';return;}
+    if(a&&a.atype==='invest'){t.note=(Number(t.amount)||0)>0?'توزيعات أو فوايد':'تظبيط رصيد';return;}
     if(!a||a.atype!=='save')return;
+    /* لو الفرق ده اتدمج قبل كده (السطر رجع من المزامنة): لو السطر لسه بالرقم المدموج، القديم بيتشال بس؛
+       لو رجع لرقمه قبل الدمج، بيتدمج تاني؛ ولو اتغير بأي شكل تاني، القديم بيفضل زي ما هو عشان مفيش فلوس تضيع */
+    const H=D.txns.find(x=>x.account===a.id&&(x.revFix||[]).some(e=>e&&e.id===t.id));
+    if(H){const e=H.revFix.find(e=>e&&e.id===t.id), am=Number(H.amount)||0;
+      if(Math.abs(am-e.to)<0.005){D.txns=D.txns.filter(x=>x!==t);return;}
+      if(Math.abs(am-e.from)>=0.005||H.id==='rf'+t.id)return;
+      H.revFix=H.revFix.filter(x=>x!==e);if(!H.revFix.length)delete H.revFix;}
     const val=()=>Math.round(((balances('me')[a.id]||0)+saveAccrued(a))*100)/100, v0=val();
     D.txns=D.txns.filter(x=>x!==t);
-    const L=revFixInto(a,Number(t.amount)||0,t.date,t.id);
     /* قيمة الصندوق النهارده تفضل زي ما هي بالظبط */
-    for(let k=0;L&&k<3;k++){const e=Math.round((v0-val())*100)/100;if(Math.abs(e)<0.01)break;L.amount=Math.round((L.amount+e)*100)/100;}
+    revFixSettle(revFixInto(a,Number(t.amount)||0,t.date,t.id),v0,val);
   });
   (D.accounts||[]).forEach(a=>{if(a.atype==='save'&&a.saveStart&&!a.saveRates)a.saveRates=[{from:a.saveStart,rate:Number(a.saveRate)||0}];});
   if(D.p92===undefined)D.p92=0;
@@ -1937,11 +1943,17 @@ function saveAccrueAll(){
 function revFixInto(a,g,date,rid){
   const T=D.txns.filter(t=>t.kind==='yield'&&t.saveInt&&t.account===a.id&&t.date<=date)
     .sort((x,y)=>x.date<y.date?1:x.date>y.date?-1:0)[0];
-  if(T){if((T.revFix||[]).indexOf(rid)>-1)return null;
-    T.amount=Math.round(((Number(T.amount)||0)+g)*100)/100;T.revFix=(T.revFix||[]).concat([rid]);return T;}
-  const N={id:rid,book:'me',kind:'yield',amount:Math.round(g*100)/100,account:a.id,date:date,saveInt:true,revFix:[rid],
+  if(T){const from=Number(T.amount)||0;T.amount=Math.round((from+g)*100)/100;
+    const e={id:rid,from:from,to:T.amount};T.revFix=(T.revFix||[]).concat([e]);return {L:T,e:e};}
+  const N={id:'rf'+rid,book:'me',kind:'yield',amount:Math.round(g*100)/100,account:a.id,date:date,saveInt:true,
     note:'عائد '+a.name+' — لحد المراجعة'};
-  D.txns.unshift(N);return N;
+  const e={id:rid,from:0,to:N.amount};N.revFix=[e];
+  D.txns.unshift(N);return {L:N,e:e};
+}
+/* بعد ما الفرق اتضاف: نكمّل لحد ما val() تبقى want بالظبط، ونحفظ الرقم الأخير */
+function revFixSettle(r,want,val){
+  for(let k=0;k<3;k++){const d=Math.round((want-val())*100)/100;if(Math.abs(d)<0.01)break;r.L.amount=Math.round((r.L.amount+d)*100)/100;}
+  r.e.to=r.L.amount;
 }
 let _svDay='';
 let _toastT=0;
@@ -5686,7 +5698,7 @@ function txnRow(t,noDate){
       /* ملاحظات بند المكتب: في الدفترين، من نفس الحركة */
       const o=t.book==='office'?t:(t.link?D.txns.find(x=>x.link===t.link&&x.book==='office'&&x.kind==='expense'):null);
       return (o&&o.item&&o.note&&o.note!==o.item)?`<span class="s" style="display:block">${esc(o.note)}</span>`:'';})()}
-      <span class="s" style="display:block">${noDate?'':dLabel(t.date)+' · '}${t.paidBy?'دفعها <bdi>'+esc(t.paidBy)+'</bdi>':'<bdi>'+esc(accName(t.account))+'</bdi>'}${(t.book||'me')==='me'&&t.kind==='income'&&!t.repay&&(t.note||t.merchant)&&(t.note||t.merchant)!==icatOf(t).label?' · '+esc(icatOf(t).label):''}${t.kind==='income'&&t.from?' · من <bdi>'+esc(t.from)+'</bdi>':''}${t.debt?' · عليك <bdi>'+esc(toName(t.from))+'</bdi>':''}${t.debtPay?' · سداد <bdi>'+esc(toName(t.from))+'</bdi>':''}${t.to?' ← <bdi>'+esc(accName(t.to))+'</bdi>':''}${(t.place&&String(title).indexOf(t.place)<0)?' · <bdi>'+esc(t.place)+'</bdi>':''}${t.book==='office'&&t.ocat?' · '+esc(ocatOf(t.ocat).label):''}${t.fromOffice?' · من العهدة':''}${t.items&&t.items.length?' · '+nItems(t.items.length):''}${t.usd?' · <span class="n">$'+fmt(t.usd)+'</span>'+(t.pending?(t.hold?' (محجوز)':' (تقديري)'):''):''}${(t.arrFee&&t.pending)?' · تقديري':''}${t.refundSince?' · مستني مرتجع':''}${t.refundDone?' · اترد':''}${t.fxDiff?' · فرق':''}${t.revFix?' · اتظبط بالمراجعة':(t.kind==='yield'&&String(title).indexOf('عائد')<0?' · عائد':'')}${t.insFee?' · تأمين':''}${t.stampFee?' · دمغة':''}${t.flIn?' · من العهدة':''}${t.flOut?' · سداد للعهدة':''}${t.swap?' · تبديل':''}${t.partOf?' · باقي الدفع':''}${partKids(t).map(x=>' · و<span class="n">'+fmt(x.amount)+'</span> من <bdi>'+esc(accName(x.account))+'</bdi>').join('')}${t.gam?' · جمعية':''}${(t.kind==='transfer'&&t.toAmt!==undefined)?' · وصل '+fmt(t.toAmt)+' '+esc(fxName(accCur(t.to))):''}${t.fxGain?' · فرق <span class="n" dir="ltr">'+(t.fxGain>0?'+':'−')+fmt(Math.abs(t.fxGain))+'</span>':''}${t.certBuy?' · شراء شهادة':''}${t.certBack?' · صرف شهادة':''}${t.insInt?' · فايدة قسط':''}${((t.insFee||t.insInt||t.stampFee)&&t.pending)?' (تقديري)':''}${t.lent?' · فلوس ليك':''}${t.discount?' · خصم '+fmt(t.discount):''}${t.real?' · الفعلي '+fmt(t.real):''}${t.liters?' · '+fmt(t.liters)+' لتر'+(t.fuelType?' '+toEn(t.fuelType):'')+(t.litersEst?' (تقريبي)':''):''}${t.odo?' · عداد '+fmt(t.odo):''}${txVchs(t).length?' · '+(txVchs(t).length>1?txVchs(t).length+' فاوتشر ':'فاوتشر ')+fmt(vchUsed(t)):''}</span></span>
+      <span class="s" style="display:block">${noDate?'':dLabel(t.date)+' · '}${t.paidBy?'دفعها <bdi>'+esc(t.paidBy)+'</bdi>':'<bdi>'+esc(accName(t.account))+'</bdi>'}${(t.book||'me')==='me'&&t.kind==='income'&&!t.repay&&(t.note||t.merchant)&&(t.note||t.merchant)!==icatOf(t).label?' · '+esc(icatOf(t).label):''}${t.kind==='income'&&t.from?' · من <bdi>'+esc(t.from)+'</bdi>':''}${t.debt?' · عليك <bdi>'+esc(toName(t.from))+'</bdi>':''}${t.debtPay?' · سداد <bdi>'+esc(toName(t.from))+'</bdi>':''}${t.to?' ← <bdi>'+esc(accName(t.to))+'</bdi>':''}${(t.place&&String(title).indexOf(t.place)<0)?' · <bdi>'+esc(t.place)+'</bdi>':''}${t.book==='office'&&t.ocat?' · '+esc(ocatOf(t.ocat).label):''}${t.fromOffice?' · من العهدة':''}${t.items&&t.items.length?' · '+nItems(t.items.length):''}${t.usd?' · <span class="n">$'+fmt(t.usd)+'</span>'+(t.pending?(t.hold?' (محجوز)':' (تقديري)'):''):''}${(t.arrFee&&t.pending)?' · تقديري':''}${t.refundSince?' · مستني مرتجع':''}${t.refundDone?' · اترد':''}${t.fxDiff?' · فرق':''}${(t.revFix&&String(title).indexOf('المراجعة')<0)?' · اتظبط بالمراجعة':(t.kind==='yield'&&String(title).indexOf('عائد')<0?' · عائد':'')}${t.insFee?' · تأمين':''}${t.stampFee?' · دمغة':''}${t.flIn?' · من العهدة':''}${t.flOut?' · سداد للعهدة':''}${t.swap?' · تبديل':''}${t.partOf?' · باقي الدفع':''}${partKids(t).map(x=>' · و<span class="n">'+fmt(x.amount)+'</span> من <bdi>'+esc(accName(x.account))+'</bdi>').join('')}${t.gam?' · جمعية':''}${(t.kind==='transfer'&&t.toAmt!==undefined)?' · وصل '+fmt(t.toAmt)+' '+esc(fxName(accCur(t.to))):''}${t.fxGain?' · فرق <span class="n" dir="ltr">'+(t.fxGain>0?'+':'−')+fmt(Math.abs(t.fxGain))+'</span>':''}${t.certBuy?' · شراء شهادة':''}${t.certBack?' · صرف شهادة':''}${t.insInt?' · فايدة قسط':''}${((t.insFee||t.insInt||t.stampFee)&&t.pending)?' (تقديري)':''}${t.lent?' · فلوس ليك':''}${t.discount?' · خصم '+fmt(t.discount):''}${t.real?' · الفعلي '+fmt(t.real):''}${t.liters?' · '+fmt(t.liters)+' لتر'+(t.fuelType?' '+toEn(t.fuelType):'')+(t.litersEst?' (تقريبي)':''):''}${t.odo?' · عداد '+fmt(t.odo):''}${txVchs(t).length?' · '+(txVchs(t).length>1?txVchs(t).length+' فاوتشر ':'فاوتشر ')+fmt(vchUsed(t)):''}</span></span>
     <span class="a" style="color:${color}">${t.refWait?'<small style="font-size:11px;color:var(--muted)">محجوز</small> ':''}${isFxAcc(t.account)?'<small style="font-size:11px">'+esc(fxName(accCur(t.account)))+'</small> ':''}${sg.txt}</span>
   </div>
   ${openTxn===t.id?`<div class="detail">
@@ -8285,7 +8297,7 @@ function wCerts(){
       <input class="f" type="date" value="${certDraft.end||''}" onchange="app.certSet('end',this.value)">
       <label class="f">العائد بيدخل على إيه؟ <b>*</b></label>
       ${pickRow('certret',certRetAccs().map(a=>({id:a.id,label:esc(a.name)})),certDraft.account,'app.certAccount')}
-      ${isSave(D.accounts.find(a=>a.id===certDraft.account))?'<div class="hint">العائد اللي بينزل في وعاء بيتسجل على الوعاء نفسه، ومش بيدخل في «دخلك».</div>':''}
+      ${isSave(D.accounts.find(a=>a.id===certDraft.account))?'<div class="hint">العائد اللي بينزل في وعاء بيتسجل على الوعاء نفسه.</div>':''}
       <div class="hint">أول عائد بعد شهر من التاريخ ده، وبيتكرر كل شهر في نفس اليوم.</div>
       ${certDraft.ded===undefined?'<div class="hint" style="text-align:center;margin:14px 0 -6px">جاوب على كل الأسئلة الأول</div>':''}
       <button class="btn" id="certsave" ${ok?'':'disabled'} onclick="app.addCert()">احفظ</button>
@@ -8394,7 +8406,8 @@ function logList(){
   const list=D.txns.filter(t=>(t.book||'me')===book)
    .filter(t=>{
      if(!fDir)return true;
-     if(t.kind==='yield')return false;
+     /* العائد: المكسب تحت «داخل» والخسارة تحت «خارج» */
+     if(t.kind==='yield')return fDir==='tr'?false:fDir==='in'?(Number(t.amount)||0)>0:(Number(t.amount)||0)<0;
      const tr=isXferLike(t);
      if(fDir==='tr')return tr;
      if(tr)return false;
@@ -8456,15 +8469,17 @@ function logList(){
       return `<div class="hint" style="margin:-6px 0 12px">${plural(ents.length,'سطر واحد','سطرين','سطور','سطر')} · ${s2<-0.004?'راجع':'مصروف'} <span class="n">${fmt(Math.abs(s2))}</span></div>`+logDaysItems(ents);}
   }}
   /* المجاميع زي الرئيسية بالظبط: المصروف بالفاوتشر اللي اتدفع بيه، والدخل الحقيقي بس
-     (السلفة واللي حد دفعه عنك والفلوس اللي رجعتلك ظاهرين بس مش داخلين في رقم الدخل) */
+     (السلفة واللي حد دفعه عنك والفلوس اللي رجعتلك وعائد أصولك ظاهرين بس مش داخلين في رقم الدخل) */
   const meTot=book==='me'&&!fxL;
-  let notInc=0, otherM=0;
+  let notInc=0, otherM=0, assetInc=0;
   sdBuild();
   const sum0=list.reduce((a,t)=>{
     const v=fxL?(t.account===fAcct?Number(t.amount)||0:inAmt(t)):egpOf(t);
     if(fDir==='in'){
+      /* عائد أصولك (الشهادات والاستثمار) ظاهر بس برّه رقم الدخل، زي «دخلك» في الرئيسية */
+      if(meTot&&(t.kind==='yield'||(t.kind==='income'&&t.icat==='certint'))){assetInc+=Number(t.amount)||0;return a;}
       if(!txnIn(t))return a;
-      if(meTot){if(t.kind==='income'&&!t.repay)return a+v+(Number(t.fxGain)||0);notInc+=v;return a;}
+      if(meTot){if(monthInc(t))return a+v+(Number(t.fxGain)||0);notInc+=v;return a;}
       return a+v;}
     if(fDir==='tr')return a+v;
     if(t.kind!=='expense')return a;
@@ -8478,7 +8493,7 @@ function logList(){
   const sum=sum0+fxg;
   const vch=(meTot&&!fAcct&&fDir!=='in'&&fDir!=='tr')?list.reduce((a,t)=>a+(t.kind==='expense'?vchUsed(t):0),0):0;
   return list.length
-    ?`<div class="hint" style="margin:-6px 0 12px">${nTx(list.length)} · ${(sumLabel==='مصروف'&&sum<-0.004)?'راجع':sumLabel} <span class="n">${fmt(Math.abs(Math.round(sum*100)/100))}</span>${fxL?' '+esc(fxName(accCur(fAcct))):''}${vch>0.005?' · وفاوتشرات <span class="n">'+fmt(Math.round(vch*100)/100)+'</span>':''}${notInc>0.005?' · وفيه <span class="n">'+fmt(Math.round(notInc*100)/100)+'</span> مش دخل (سلف أو حد دفع عنك)':''}${fxg?' · منه <span class="n">'+fmt(Math.round(fxg*100)/100)+'</span> فرق عملة':''}${otherM>0.005?' · ووصلك <span class="n">'+fmt(Math.round(otherM*100)/100)+'</span> تحصيل لصرفة في شهر تاني':''}</div>`+logDays(list)
+    ?`<div class="hint" style="margin:-6px 0 12px">${nTx(list.length)} · ${(sumLabel==='مصروف'&&sum<-0.004)?'راجع':sumLabel} <span class="n">${fmt(Math.abs(Math.round(sum*100)/100))}</span>${fxL?' '+esc(fxName(accCur(fAcct))):''}${vch>0.005?' · وفاوتشرات <span class="n">'+fmt(Math.round(vch*100)/100)+'</span>':''}${notInc>0.005?' · وفيه <span class="n">'+fmt(Math.round(notInc*100)/100)+'</span> مش دخل (سلف أو حد دفع عنك)':''}${Math.abs(assetInc)>0.004?' · وعائد أصولك <span class="n">'+(assetInc<0?'−':'')+fmt(Math.abs(Math.round(assetInc*100)/100))+'</span> (برّه الدخل)':''}${fxg?' · منه <span class="n">'+fmt(Math.round(fxg*100)/100)+'</span> فرق عملة':''}${otherM>0.005?' · ووصلك <span class="n">'+fmt(Math.round(otherM*100)/100)+'</span> تحصيل لصرفة في شهر تاني':''}</div>`+logDays(list)
     :'<div class="empty">مفيش نتايج.</div>';
 }
 
@@ -8572,11 +8587,14 @@ function logDays(list0){
     const fxL=fAcct&&isFxAcc(fAcct), val=t=>fxL?(t.account===fAcct?Number(t.amount)||0:inAmt(t)):egpOf(t);
     const meT=book==='me'&&!fxL;
     const out=r2(g.l.reduce((a,t)=>a+((t.kind==='expense'&&!(meT&&fMonth&&monthOf(sDate(t))!==fMonth))?((meT&&!fAcct)?mySpend(t):val(t)):0),0));
-    const inn=r2(g.l.reduce((a,t)=>a+(txnIn(t)&&(!meT||(t.kind==='income'&&!t.repay))?val(t)+(meT?Number(t.fxGain)||0:0):0),0));
+    const inn=r2(g.l.reduce((a,t)=>a+(txnIn(t)&&(!meT||monthInc(t))?val(t)+(meT?Number(t.fxGain)||0:0):0),0));
+    /* عائد أصولك ليه رقم لوحده جنب الدخل */
+    const ast=meT?r2(g.l.reduce((a,t)=>a+((t.kind==='yield'||(t.kind==='income'&&t.icat==='certint'))?Number(t.amount)||0:0),0)):0;
     const trs=r2(g.l.reduce((a,t)=>a+(isXferLike(t)?val(t):0),0));
     const parts=fDir==='tr'?[trs?'تحويل <span class="n">'+fmt(trs)+'</span>':'']
       :[fDir!=='in'&&out>0?'<span style="color:var(--clay)">مصروف <span class="n">'+fmt(out)+'</span></span>':fDir!=='in'&&out<0?'<span style="color:var(--mint)">راجع <span class="n">'+fmt(-out)+'</span></span>':'',
-        fDir!=='out'&&inn?'<span style="color:var(--mint)">دخل <span class="n">'+fmt(inn)+'</span></span>':''];
+        fDir!=='out'&&inn?'<span style="color:var(--mint)">دخل <span class="n">'+fmt(inn)+'</span></span>':'',
+        fDir!=='tr'&&ast?'<span style="color:'+(ast<0?'var(--clay)':'var(--mint)')+'">عائد <span class="n">'+(ast<0?'−':'')+fmt(Math.abs(ast))+'</span></span>':''];
     return `<div class="dayh"><b>${dLabel(g.d)}</b><span>${parts.filter(Boolean).join(' · ')}</span></div>`
       +g.l.map(t=>txnRow(t,1)+logItemHits(t)).join('');
   }).join('')+logMoreBtn(C.more);
@@ -10352,13 +10370,13 @@ const app=new Proxy({
       if(f.fee&&n(f.feeAmt)>0)T({kind:'expense',amount:n(f.feeAmt),cat:'fees',account:a.id,link:L,note:'عمولة '+(f.k==='buy'?'شرا':'بيع')+' — '+nm});}
     if(f.k==='rev'){const P=invParts(a);
       P.funds.forEach(z=>{const id=z.a.id;
-        if(f['v_'+id]!==undefined){const g=r2i(n(f['v_'+id])-z.v);if(Math.abs(g)>=0.01){const L=revFixInto(z.a,g,today(),uid());
+        if(f['v_'+id]!==undefined){const g=r2i(n(f['v_'+id])-z.v);if(Math.abs(g)>=0.01){
           /* السطر لو قبل النهارده بيغيّر عائد الأيام اللي بعده شوية: نكمّل لحد ما القيمة تبقى اللي كتبتها بالظبط */
-          for(let k=0;L&&k<3;k++){const e=r2i(n(f['v_'+id])-r2i((balances('me')[id]||0)+saveAccrued(z.a)));if(Math.abs(e)<0.01)break;L.amount=r2i(L.amount+e);}}}
+          revFixSettle(revFixInto(z.a,g,today(),uid()),n(f['v_'+id]),()=>r2i((balances('me')[id]||0)+saveAccrued(z.a)));}}
         if(f['r_'+id]!==undefined){const r=Number(onlyNum(f['r_'+id]))||0;if(r!==saveRateOn(z.a,today())){
           z.a.saveRates=(z.a.saveRates||[]).filter(x=>x.from!==today()).concat([{from:today(),rate:r}]);z.a.saveRate=r;}}});
       P.stocks.forEach(z=>{const v=f['p_'+z.a.id];if(v!==undefined&&Number(onlyNum(v))>0){z.a.price=Number(onlyNum(v));z.a.priceAt=today();}});
-      if(f.cash!==undefined){const g=r2i(n(f.cash)-P.cash);if(Math.abs(g)>=0.01)T({kind:'yield',amount:g,account:a.id,date:today(),note:g>0?'توزيعات أو فوايد':'تصحيح الرصيد'});}
+      if(f.cash!==undefined){const g=r2i(n(f.cash)-P.cash);if(Math.abs(g)>=0.01)T({kind:'yield',amount:g,account:a.id,date:today(),note:g>0?'توزيعات أو فوايد':'تظبيط رصيد'});}
       a.revLast=today();}
     if(f.k==='cfg'){const nm=String(f.name||'').trim();if(nm)a.name=nm;const e=Math.round(Number(onlyNum(f.every))||0);if(e>0)a.revEvery=e;}
     invF=null;sortTxns();save();render();app.toast('اتسجل');},

@@ -23,7 +23,7 @@ const mk=(tx)=>boot(seed({accounts:seed().accounts.concat([inv,fund]),txns:base(
   t('السطر: «عائد» و«اتظبط بالمراجعة» من غير «عايد»', row.indexOf('عائد صندوق — نوفمبر')>-1&&row.indexOf('اتظبط بالمراجعة')>-1&&row.indexOf('عايد')<0,row);
   x.run("app.undoLast();");t('التراجع بيرجّع السطر زي ما كان', x.run("D.txns.find(t=>t.id==='auto:sv:fd:2026-11-30').amount")===160&&x.run("JSON.stringify(balances('me'))")===B0);
 }
-{// رصيد حساب الاستثمار نفسه: «توزيعات أو فوايد» أو «تصحيح الرصيد»
+{// رصيد حساب الاستثمار نفسه: «توزيعات أو فوايد» أو «تظبيط رصيد»
   const x=mk();x.run("app.go('wallet');app.setWtab('inv');app.invGo('iv','rev');app.invSet('cash','15');app.invSave();");
   t('فلوس زيادة في الرصيد: «توزيعات أو فوايد»', x.run("D.txns.some(t=>t.kind==='yield'&&t.account==='iv'&&t.amount===15&&t.note==='توزيعات أو فوايد')"));
 }
@@ -72,5 +72,28 @@ const mk=(tx)=>boot(seed({accounts:seed().accounts.concat([inv,fund]),txns:base(
     t('بياناتك: قيمة الاستثمار النهارده زي ما هي بالظبط', V(x)===V(ref),V(x)+' '+V(ref));
     t('بياناتك: باقي الأرصدة زي ما هي', x.run("JSON.stringify(Object.entries(balances('me')).filter(e=>!isStash(D.accounts.find(a=>a.id===e[0]))))")===ref.run("JSON.stringify(Object.entries(balances('me')).filter(e=>!isStash(D.accounts.find(a=>a.id===e[0]))))"));
   }
+}
+// --- المزامنة: جهاز اتوصل من غير أساس والنسخة اللي على GitHub قديمة
+{const old=[{id:'rv1',book:'me',kind:'yield',amount:-27,account:'fd',date:'2026-12-05',note:'فرق المراجعة — صندوق'}];
+  const x=mk(old);const nov=x.run("D.txns.find(t=>t.id==='auto:sv:fd:2026-11-30').amount");
+  const vNew=x.run("invParts(D.accounts.find(a=>a.id==='iv')).funds[0].v");
+  // الناتج: مبلغ نوفمبر رجع القديم (160) بس revFix فضل، والسطر القديم رجع
+  const st=JSON.parse(x.run("JSON.stringify(D)"));st.txns.find(t=>t.id==='auto:sv:fd:2026-11-30').amount=160;st.txns.push(old[0]);
+  const y=boot(st,NOW);
+  t('المزامنة رجّعت الرقم القديم: الفرق بيتدمج تاني ومش بيضيع', Math.abs(y.run("D.txns.find(t=>t.id==='auto:sv:fd:2026-11-30').amount")-nov)<0.02&&!y.run("D.txns.some(t=>t.id==='rv1')")
+    &&Math.abs(y.run("invParts(D.accounts.find(a=>a.id==='iv')).funds[0].v")-vNew)<0.02);
+  // السطر اتعدل بإيدك بعد الدمج والقديم رجع: القديم بيفضل (مفيش فلوس بتضيع)
+  const st2=JSON.parse(x.run("JSON.stringify(D)"));st2.txns.find(t=>t.id==='auto:sv:fd:2026-11-30').amount=150;st2.txns.push(old[0]);
+  const z=boot(st2,NOW);
+  t('رقم مش معروف: السطر القديم بيفضل زي ما هو', z.run("D.txns.some(t=>t.id==='rv1')")&&z.run("D.txns.find(t=>t.id==='auto:sv:fd:2026-11-30').amount")===150);
+}
+// --- السجل: العائد تحت «داخل» برقم لوحده، وعائد الشهادات برّه «دخل»
+{const tx=[{id:'s',book:'me',kind:'income',amount:9000,account:'cib',date:'2026-12-01',salary:true,icat:'salary'},
+    {id:'c',book:'me',kind:'income',amount:800,account:'cib',date:'2026-12-01',icat:'certint',note:'شهادة — عائد'}];
+  const x=mk(tx);x.run("app.go('log');fDir='in';fMonth='';render();");const v=strip(x.V());
+  t('«داخل»: دخل 9,000 من غير عائد الشهادات', /دخل 9,000(?!\.)/.test(v)&&v.indexOf('دخل 9,800')<0,v.slice(0,400));
+  t('«داخل»: سطور العائد ظاهرة ورقمها لوحده', v.indexOf('عائد صندوق — نوفمبر')>-1&&/وعائد أصولك 1,130/.test(v),v.slice(0,500));
+  t('رأس اليوم: «عائد» جنب «دخل»', /دخل 9,000 · عائد 800/.test(v));
+  x.run("fDir='out';render();");t('«خارج»: العائد الموجب مش ظاهر', strip(x.V()).indexOf('عائد صندوق — نوفمبر')<0);
 }
 done();
