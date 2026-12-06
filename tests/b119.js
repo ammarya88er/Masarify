@@ -48,11 +48,24 @@ const OLD=()=>seed({accounts:seed().accounts.concat([{id:'wal',name:'محفظة'
   t('المسح شال السلفة ورسومها', !run("D.txns.some(t=>t.id==='m1'||t.id==='f1')"));
   run("app.undoLast()");t('التراجع رجّع كل حاجة زي ما كانت', run("JSON.stringify(dCmp(JSON.stringify(D)))")===pre);
   // تعديل الحركة الأصلية من غير تغيير: ولا رقم اتغير والربط فضل
-  run("app.startTxnEdit({stopPropagation(){}},'m1');");run("app.saveEntry();");
-  t('تعديل من غير تغيير: الأرقام زي ما هي والرسوم لسه مربوطة', run("JSON.stringify([balances('me'),balances('office')])")===b0&&run("D.txns.find(t=>t.id==='f1').feeOf")==='m1');
+  run("app.startTxnEdit({stopPropagation(){}},'m1');");
+  t('التعديل بيفتح بـ«فيها رسوم؟ أيوه» ومبلغها', run("draft.hasFee")===true&&run("draft.feeAmt")==='0.5');
+  run("app.saveEntry();");
+  t('تعديل من غير تغيير: الأرقام زي ما هي والرسوم بقت جوه العملية', run("JSON.stringify([balances('me'),balances('office')])")===b0&&run("(function(){const f=D.txns.find(t=>t.id==='f1'),m=D.txns.find(t=>t.id==='m1');return !!f.op&&f.op===m.op&&!f.feeOf;})()"));
+  run("app.startTxnEdit({stopPropagation(){}},'m1');app.dset('amount','400');app.saveEntry();");
+  t('غيّرت المبلغ: رسوم واحدة بس (مش اتنين)', run("D.txns.filter(t=>t.op===D.txns.find(x=>x.id==='m1').op&&t.cat==='fees').length")===1&&run("balances('me').cib")===JSON.parse(b0)[0].cib-100);
+  run("app.startTxnEdit({stopPropagation(){}},'m1');app.dset('date','2026-09-15');app.saveEntry();");
+  t('غيّرت التاريخ: الرسوم اتنقلت معاه', run("D.txns.filter(t=>t.op===D.txns.find(x=>x.id==='m1').op).every(t=>t.date==='2026-09-15')"));
+  // السحب من المكنة: التحويل بيفتح بعمولته
+  run("app.startTxnEdit({stopPropagation(){}},'m3');");
+  t('تعديل السحب: «فيه عمولة سحب؟ أيوه» بـ5', run("draft.svFee")===true&&run("draft.svFeeAmt")==='5');
+  run("app.saveEntry();");t('من غير تغيير: الرصيد زي ما هو', run("JSON.stringify([balances('me'),balances('office')])")===JSON.stringify([JSON.parse(b0)[0],JSON.parse(b0)[1]]).replace(/"cib":[^,}]*/,'"cib":'+run("balances('me').cib"))&&run("D.txns.filter(t=>t.op===D.txns.find(x=>x.id==='m3').op).length")===2);
+  // مصروف المكتب (التعديل الصغير): الرسوم بتمشي مع التاريخ
+  run("openTxn='m7';app.startTxnEdit({stopPropagation(){}},'m7');eTxn.date='2026-09-09';app.saveTxnEdit('m7');");
+  t('تاريخ مصروف المكتب اتغير: رسومك اتنقلت معاه ولسه مربوطة', run("D.txns.find(t=>t.id==='f7').date")==='2026-09-09'&&run("D.txns.find(t=>t.id==='f7').feeOf")==='m7');
   // الربط بيحصل مرة واحدة بس
-  run("D.txns.find(t=>t.id==='f1').feeOf=undefined;delete D.txns.find(t=>t.id==='f1').feeOf;normalizeData();");
-  t('الترحيل مابيتعادش بعد أول مرة', !run("D.txns.find(t=>t.id==='f1').feeOf"));
+  run("delete D.txns.find(t=>t.id==='f8').feeOf;normalizeData();");
+  t('الترحيل مابيتعادش بعد أول مرة', !run("D.txns.find(t=>t.id==='f8').feeOf"));
 }
 // المزامنة: نسخة قديمة من غير الربط بترجع — الربط بيفضل، ومفيش فلوس اتغيرت
 {const x=boot(OLD(),NOW),run=x.run;
@@ -101,5 +114,15 @@ const OLD=()=>seed({accounts:seed().accounts.concat([{id:'wal',name:'محفظة'
   // الرئيسية: آخر حاجات بنفس الصفوف
   run("app.search('');app.go('home');render();");const vh=txt(x);
   t('الرئيسية: آخر حاجات صف واحد للدفع من حسابين', vh.indexOf('كارت المشتريات 100 + كاش 20')>-1&&vh.indexOf('باقي الدفع')<0);
+}
+// الرئيسية: «عدّل» على صف فيه رسوم بيفتح مكانه حتى لو سطوره بعد أول 6 سطور
+{const L=[];for(let i=0;i<4;i++)L.push(TX({id:'h'+i,amount:10+i,cat:'food',account:'cash',date:'2026-09-2'+(4-i),note:'أكل '+i,op:'oh'+i,_q:20+i}),TX({id:'hf'+i,amount:0.5,cat:'fees',account:'cash',date:'2026-09-2'+(4-i),note:'رسوم',op:'oh'+i,_q:30+i}));
+  L.push(TX({id:'hx',kind:'transfer',amount:600,account:'cib',to:'cash',date:'2026-09-19',op:'ohx',_q:40}),TX({id:'hxf',amount:5,cat:'fees',account:'cib',date:'2026-09-19',note:'عمولة سحب',op:'ohx',_q:41}));
+  const ops={};for(let i=0;i<4;i++)ops['oh'+i]={f:'entry',b:'me',d:{kind:'expense',amount:String(10+i),cat:'food',account:'cash',note:'أكل '+i,date:'2026-09-2'+(4-i)}};
+  ops.ohx={f:'entry',b:'me',d:{kind:'transfer',amount:'600',account:'cib',to:'cash',date:'2026-09-19',svFee:true,svFeeAmt:'5'}};
+  const x=boot(seed({txns:L,ops:ops}),NOW),run=x.run;run("app.go('home');render();");
+  t('الرئيسية: الصف الخامس هو السحب بعمولته', txt(x).indexOf('منها عمولة 5')>-1);
+  run("openTxn='hx';app.startTxnEdit({stopPropagation(){}},'hx');");
+  t('«عدّل» عليه بيفتح مكانه في الرئيسية', run("tab")==='home'&&run("editInline")==='hx', run("tab")+' '+run("editInline"));
 }
 done();

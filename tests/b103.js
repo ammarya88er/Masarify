@@ -2,7 +2,7 @@
 // والأقساط الجاية، وتعديل الخطة، والأقساط في المصروف (كل قسط في شهره تحت تصنيف الحاجة)
 const {boot,seed,t,done}=require('./harness');
 const E='{stopPropagation(){}}';
-const NOW=Date.UTC(2026,10,24,9); // 24 نوفمبر، المرتب لسه
+const NOW=Date.UTC(2026,10,23,9); // 23 نوفمبر، المرتب لسه
 const SAL={id:'s1',book:'me',kind:'income',amount:9000,account:'cib',date:'2026-11-25',salary:true};
 const OLDSAL={id:'s0',book:'me',kind:'income',amount:9000,account:'cib',date:'2026-10-25',salary:true};
 const ins=o=>Object.assign({id:'i1',name:'موبايل',monthly:5200,months:3,paid:0,total:15610,day:26,account:'cib',src:'office',from:'أحمد',
@@ -24,9 +24,9 @@ const alertOf=(run,V)=>{run("app.go('home');alertsOpen=true;render();");const v=
   const a=alertOf(run,V);
   t('«يوم معين»: بيستحق في يومه حتى لو المرتب لسه، والتنبيه بيكتب التاريخ', run("insDue(D.installments[0])")===true&&a.indexOf('20 نوفمبر')>-1&&a.indexOf('مع المرتب')<0,a);
   t('وداخل في «تقدر تصرف»', run("JSON.stringify(spendCalc())").indexOf('موبايل — قسط')>-1);
-  run("D.installments[0].day=27;render();");
+  run("D.installments[0].day=26;render();");
   const b=alertOf(run,V);
-  t('قبلها بـ3 أيام: التنبيه ظاهر بالتاريخ (لسه مااستحقش)', run("insDue(D.installments[0])")===false&&b.indexOf('27 نوفمبر')>-1,b);
+  t('قبلها بـ3 أيام: التنبيه ظاهر بالتاريخ (لسه مااستحقش)', run("insDue(D.installments[0])")===false&&b.indexOf('26 نوفمبر')>-1,b);
   run("D.installments[0].day=5;D.installments[0].covered='2026-11';render();");
   t('لسه بدري: مفيش تنبيه', alertOf(run,V)==='');
 }

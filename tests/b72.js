@@ -13,7 +13,7 @@ const {boot,seed,t,done}=require('./harness');
 }
 const tx=(id,date,amt,o)=>Object.assign({id:id,book:'me',kind:'expense',amount:amt,cat:'other',account:'cash',date:date},o||{});
 const sal=(id,date)=>({id:id,book:'me',kind:'income',amount:10000,account:'cash',date:date,salary:true,note:'مرتب'});
-const S=()=>seed({monthMode:'salary',txns:[sal('s1','2026-08-25'),
+const S=()=>seed({monthMode:'salary',txns:[sal('s1','2026-08-20'),
   tx('a','2026-09-01',100,{cat:'snacks',items:[{name:'شيبسي',amount:30,cat:'snacks',qty:3},{name:'بسبوسة',amount:70,cat:'snacks'}]}),
   tx('b','2026-09-05',40,{cat:'snacks',items:[{name:'شيبسي',amount:10,cat:'snacks'},{name:'كيكة',amount:30,cat:'snacks'}]}),
   tx('b2','2026-09-05',20,{cat:'snacks',items:[{name:'شيبسي',amount:20,cat:'snacks'}]}),
@@ -21,25 +21,25 @@ const S=()=>seed({monthMode:'salary',txns:[sal('s1','2026-08-25'),
   tx('e','2026-09-10',500,{cat:'transport',note:'أوبر'}),
   tx('f','2026-09-12',200,{cat:'produce',items:[{name:'موز',amount:100,cat:'produce'},{name:'خيار',amount:100,cat:'produce',who:'علي'}]})]});
 { // حاجة اتشرت مرتين وأكتر من ربع تصنيفها: فيها؛ والبنزين لأ
-  const s=seed({monthMode:'salary',txns:[sal('s1','2026-08-25'),sal('s2','2026-09-25'),
+  const s=seed({monthMode:'salary',txns:[sal('s1','2026-08-20'),sal('s2','2026-09-20'),
     tx('m1','2026-09-01',60,{cat:'stimulants',items:[{name:'مونستر',amount:60,cat:'stimulants'}]}),
     tx('m2','2026-09-03',60,{cat:'stimulants',items:[{name:'مونستر',amount:60,cat:'stimulants'}]}),
     tx('m3','2026-09-04',100,{cat:'stimulants',note:'قهوة'}),
     tx('f1','2026-09-02',300,{cat:'fuel',note:'بنزين'}),tx('f2','2026-09-09',300,{cat:'fuel',note:'بنزين'}),tx('f3','2026-09-16',300,{cat:'fuel',note:'بنزين'})]});
   const {run}=boot(s,Date.UTC(2026,8,26,9));
-  const h=JSON.parse(run("JSON.stringify(periodSummary('2026-08-25','2026-09-23').high.map(i=>i.name))"));
+  const h=JSON.parse(run("JSON.stringify(periodSummary('2026-08-20','2026-09-19').high.map(i=>i.name))"));
   t('مونستر (مرتين، 54%) فيها، والبنزين لأ', h.indexOf('مونستر')>-1&&h.indexOf('بنزين')<0, h.join());
 }
 { // قبل المرتب التاني: مفيش ملخص
-  const {run,V}=boot(S(),Date.UTC(2026,8,20,9));run("app.go('home');");
+  const {run,V}=boot(S(),Date.UTC(2026,8,15,9));run("app.go('home');");
   t('مفيش شهر خلص لسه', V().indexOf('ملخص الشهر من')<0);
 }
-{ const s=S();s.txns.push(sal('s2','2026-09-25'));
+{ const s=S();s.txns.push(sal('s2','2026-09-20'));
   const {run,V}=boot(s,Date.UTC(2026,8,26,9));run("app.go('home');");
   t('في الرئيسية سطر صغير بس، والملخص مقفول', V().indexOf('ملخص الشهر اللي فات جاهز')>-1&&V().indexOf('ممكن تقلل من')<0);
   run("app.sumNewToggle();");
   const v=V();
-  t('«افتحه» بيوري ملخص الشهر اللي خلص', v.indexOf('الشهر من 25 أغسطس لـ 24 سبتمبر')>-1);
+  t('«افتحه» بيوري ملخص الشهر اللي خلص', v.indexOf('الشهر من 20 أغسطس لـ 19 سبتمبر')>-1);
   t('فيه صرفت ودخلك وفاضل', v.indexOf('>صرفت<')>-1&&v.indexOf('>دخلك<')>-1&&v.indexOf('>فاضل<')>-1);
   t('كل التصنيفات ظاهرة', ['سناكس وحلويات','فواتير','مواصلات','خضار وفاكهة'].every(x=>v.indexOf(x)>-1));
   const h0=v.indexOf('ممكن تقلل من'), hi=v.slice(h0,v.indexOf('<div class="hs2"',h0));

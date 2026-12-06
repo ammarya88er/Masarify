@@ -5099,9 +5099,10 @@ function homeAcctRow(a,b){
   return `<div class="hacc"><div class="hr"><span>${esc(a.name)}${sub?`<span class="sub">${sub}</span>`:''}</span><span class="v" style="${v<0?'color:var(--clay)':''}">${fmt(v)}</span></div></div>`;
 }
 /* آخر حاجات: كارت واحد فيه آخر 5 حركات، ولينك للسجل */
+/* صف واحد لكل عملية زي السجل */
+const recentRows=bk=>opRows(D.txns.filter(t=>(t.book||'me')===bk).slice(0,40)).slice(0,5);
 function recentHtml(bk){
-  /* صف واحد لكل عملية زي السجل */
-  const l=opRows(D.txns.filter(t=>(t.book||'me')===bk).slice(0,40)).slice(0,5);
+  const l=recentRows(bk);
   return secHead('آخر حاجات','',l.length?`<button class="hlk" onclick="app.go('log')">السجل${chev('left')}</button>`:'')
     +(l.length?`<div class="txgrp">${l.map(r=>opRowHtml(r,1)).join('')}</div>`
       :`<div class="empty">${bk==='me'?'لسه مفيش حركات.<br>ابدأ بصورة فاتورة أو إضافة يدوي.':'لسه مفيش حركات في الدفتر ده.'}</div>`);
@@ -8587,10 +8588,10 @@ const txnIn=t=>!isXferLike(t)&&(t.kind==='income'||t.kind==='float'||(t.kind==='
 /* ---------- السجل: صف واحد لكل عملية ----------
    رسوم قديمة (قبل سؤال الرسوم) اتسجلت سطر لوحدها بعد الحركة بتاعتها على طول: بتتربط بيها (feeOf)
    لو نفس اليوم ونفس الحساب، والحركة دي من اللي بيتسأل فيها عن الرسوم دلوقتي (مصروف من بنك أو محفظة،
-   أو تحويل بعمولة زي السحب من مكنة أو من البنك للمحفظة). اللي قبلها دخل أو كارت أو يوم تاني بتفضل لوحدها. */
+   أو سحب من مكنة أو من المحفظة، أو من البنك للمحفظة). اللي قبلها دخل أو كارت أو يوم تاني بتفضل لوحدها. */
 function feeXferOk(t){
   if(t.kind!=='transfer')return false;
-  if(atmFrom(t.account,t.to)||walletOut(t.account,t.to)||saveAcc(t.to)||saveAcc(t.account))return true;
+  if(atmFrom(t.account,t.to)||walletOut(t.account,t.to))return true;
   const b=(D.accounts||[]).find(x=>x.id===t.to);
   return isBankAcc(t.account)&&!isFxAcc(t.account)&&!!b&&b.atype==='wallet';
 }
@@ -9491,6 +9492,8 @@ function legacyOk(t){
   if((D.subs||[]).some(s=>(s.dues||[]).some(d=>d.srcTxn===t.id)))return false;
   return true;
 }
+/* سطر رسوم قديم واحد مربوط بالحركة (من غير عملية): لو أكتر من واحد مابنلمسهمش */
+function feeKidOf(t){const L=D.txns.filter(x=>x.feeOf===t.id&&!x.op&&x.account===t.account&&feeAcc(x.account));return L.length===1?L[0]:null;}
 function legacyOp(t){
   const d=draftDef(), vch=vchUsed(t), disc=Number(t.discount)||0;
   Object.assign(d,{kind:t.kind,amount:n2(Number(t.amount)+vch+disc),cat:t.cat||'',account:t.account||'',to:t.to||'',
@@ -9505,6 +9508,11 @@ function legacyOp(t){
   }
   if((D.arrPend||[]).some(e=>e.src===t.id))d.arr=true;
   const id=uid();
+  /* رسوم قديمة مربوطة بالحركة دي: بتدخل في العملية كإجابة «فيها رسوم؟» بمبلغها، فالتعديل بيحركها معاها */
+  const fk=feeKidOf(t);
+  if(fk&&t.kind==='expense'){d.hasFee=true;d.feeAmt=n2(fk.amount);}
+  else if(fk&&t.kind==='transfer'){d.svFee=true;d.svFeeAmt=n2(fk.amount);}
+  if(fk&&(t.kind==='expense'||t.kind==='transfer')){fk.op=id;delete fk.feeOf;}
   t.op=id;ow.forEach(o=>o.op=id);(D.arrPend||[]).forEach(e=>{if(e.src===t.id)e.op=id;});
   if(!D.ops)D.ops={};
   D.ops[id]={f:'entry',b:'me',d:opPrune(d,draftDef())};
@@ -9547,6 +9555,7 @@ function legacyReceiptOp(t){
     disc:Number(t.discount)?n2(t.discount):'',split:share.length>0,
     people:share.length?share.map(o=>({name:o.who||'',amount:n2(owedFull(o))})):[{name:'',amount:''}]};
   const id=uid();
+  const fk=feeKidOf(t);if(fk){d.hasFee=true;d.feeAmt=n2(fk.amount);fk.op=id;delete fk.feeOf;}
   t.op=id;(D.owed||[]).forEach(o=>{if(o.srcTxn===t.id)o.op=id;});
   if(!D.ops)D.ops={};
   /* نفس ترتيب خانات الشاشة، عشان الحفظ من غير تغيير يتعرف إنه من غير تغيير */
@@ -10206,7 +10215,7 @@ const app=new Proxy({
     const t=D.txns.find(x=>x.id===id);if(!t)return;
     if(txnLock(t)){app.toast('اتراجع عن التقفيل الأول');return;}
     /* في السجل والرئيسية: التعديل بيفتح مكان الحركة، لو العملية من نفس الدفتر */
-    const inl=(tab==='log'||(tab==='home'&&D.txns.filter(x=>(x.book||'me')==='me').slice(0,6).some(x=>x.id===id)&&book==='me'))?id:false;
+    const inl=(tab==='log'||(tab==='home'&&book==='me'&&recentRows('me').some(r=>r.ids.indexOf(id)>-1)))?id:false;
     const go=oid=>{const op=D.ops&&D.ops[oid];_inlNext=(inl&&op&&(op.b||'me')===book)?inl:false;openTxn=id;openOp(oid);};
     if(t.op&&D.ops&&D.ops[t.op]){go(t.op);return;}
     if(legacyOk(t)){go(legacyOp(t));return;}
@@ -10389,6 +10398,8 @@ const app=new Proxy({
         if(amtCh||dCh){const P0=Number(ins.principal)||0;ins.principal=Math.abs(Number(t.amount)||0);ins.buyDate=t.date;insReplan(ins,P0);}}}
     (D.subs||[]).forEach(x=>(x.payments||[]).forEach(p=>{if(p.t===t.id){if(amtCh)p.paid=Number(t.amount)||0;if(dCh)p.d=t.date;}}));
     (D.certs||[]).forEach(c=>(c.payments||[]).forEach(p=>{if(p.t===t.id&&dCh)p.d=t.date;}));
+    /* رسوم قديمة مربوطة: بتمشي مع التاريخ؛ ولو الحساب اتغير بتفضل على حسابها (الفلوس طلعت منه) ومابقتش مربوطة */
+    D.txns.forEach(x=>{if(x.feeOf!==t.id||x.op)return;if(old.account!==t.account){delete x.feeOf;return;}if(dCh)x.date=t.date;});
     if(t.link)linkSync(t,old,same);
     /* حركة من حركات اشتراك المكتب اتعدلت: سطور المكتب بتتبني من جديد */
     if(t.sofP||t.sof)subOffAll();
