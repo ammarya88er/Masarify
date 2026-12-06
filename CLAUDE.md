@@ -59,6 +59,8 @@ Each line: what went wrong → why → what to do every time. When a new mistake
 12. Reused a CSS class name that already existed (`.rt`) for a new element → didn't grep the stylesheet first. Before adding any class, id or function name, grep the whole file for it.
 13. Moved a control (the month pills) to another screen and left its shared state stuck on an old period → moved the UI without its state. When moving a control, check where its state is read and reset it on leaving.
 14. Rewrote rows from a mockup and dropped conditions the old rows handled (a card with no limit lost «سدد», cut rows showed during inline edit) → rebuilt from the picture, not from the old code. Before rewriting a piece of UI, list every condition and branch in the old code and keep each one.
+15. A new summary line computed its own number (the fee line under the amount ignored «جزء من حساب تاني» and vouchers) → wrote a fresh formula instead of reusing the one the save uses. Build any shown total from the same functions the save uses, and test it with a part from another account and a voucher.
+16. Kept screen-only answers out of the saved operation, but a failed save restored the form from that stripped copy («فيها حاجة تانية؟» came back unanswered) → didn't follow every later use of the copy. When removing fields from a copy, check every place that copy is used afterwards.
 
 ## Privacy (public repo)
 - His real data never goes into the repo: `tests/backup.json`, any `masarify-*.json` or `masareef-*.json`, any uploaded backup under any name. These patterns are in `.gitignore`; keep them there, delete stray copies, and check `git status` before every push.

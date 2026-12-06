@@ -59,7 +59,7 @@ const exp=(run,acc)=>run("app.go('add');app.setKind('expense');app.setAccount('"
   exp(run,'cib');run("app.setHasFee(true);");let v=x.V();
   t('كل سؤال في كارت', (v.match(/class="fcard"/g)||[]).length>=6);
   t('الرسوم في كارت لوحدها، قبل «فيها حاجة تانية؟»', v.indexOf('فيها عمولات ورسوم؟')>-1&&v.indexOf('فيها عمولات ورسوم؟')<v.indexOf('فيها حاجة تانية؟'));
-  t('المبلغ: «المبلغ» فوقه، وتحته اللي هيتخصم بالرسوم', /class="money amtc"[^>]*data-l="المبلغ"/.test(v)&&/id="amtfeehint">هيتخصم من الحساب <span class="n">100\.50<\/span> بالرسوم/.test(v));
+  t('المبلغ: «المبلغ» فوقه، وتحته اللي هيتخصم بالرسوم', /class="money amtc"[^>]*data-l="المبلغ"/.test(v)&&/id="amtfeehint">هيتخصم من حساب CIB <span class="n">100\.50<\/span> بالرسوم/.test(v));
   run("app.dset('amount','200');");t('بيتحدّث مع المبلغ', /<span class="n">200\.50<\/span>/.test(x.els['amtfeehint'].innerHTML));
   t('المبلغ آخر حاجة قبل الحفظ (والفاوتشرات بينهم)', v.indexOf('class="money amtc"')>v.indexOf('app.setDate')&&v.indexOf('id="entrysave"')>v.indexOf('class="money amtc"'));
 }
@@ -119,5 +119,28 @@ const rec=(run,o)=>run("app.go('scan');scan=Object.assign({stage:'review',items:
 {const x=boot(seed({bookName:'الشغل'}),NOW);
   t('«نصيب العهدة» اتشالت من الكلام اللي بيظهر', html.split('\n').filter(l=>l.indexOf('نصيب العهدة')>-1&&!/^\s*\/\*/.test(l)).length===0);
   t('التبديل: «نصيب» + اسم الدفتر', x.run("swapHint('put','cib')").indexOf('نصيب '+x.run("bookName()"))>-1);
+}
+// --- مراجعة الدفعة: سطر الرسوم بيحسب الجزء من حساب تاني، والمكتب ليه نفس السطر
+{const x=boot(seed(),NOW);const run=x.run;
+  run("app.go('add');app.setKind('expense');app.setAccount('cib');app.setCat('other');app.dset('amount','3000');app.setHasFee(true);app.dset('feeAmt','2');app.setExtra(true);app.xtra('part');app.partAcc('entry','cash');app.partSetAmt('entry','1000');");
+  t('جزء من الكاش: اللي هيتخصم من البنك 2,002 مش 3,002', /هيتخصم من حساب CIB <span class="n">2,002<\/span> بالرسوم/.test(x.els['amtfeehint'].innerHTML));
+}
+{const x=boot(seed(),NOW);const run=x.run;
+  run("app.setBook('office');app.go('add');app.oKind('expense');app.oAccount('cib');app.oSet('item','ورق');app.oCat('c1');app.oHasFee(true);app.oSet('amount','1000');app.oSet('feeAmt','1');render();");
+  t('المكتب: سطر الرسوم تحت المبلغ', /id="oamtfeehint">هيتخصم من حساب CIB <span class="n">1,001<\/span> بالرسوم/.test(x.V()));
+}
+// --- الحفظ في فترة متقفلة بيرجعك للفورم بإجاباتك
+{const x=boot(seed({lastClose:'2026-11-30'}),NOW);const run=x.run;
+  run("app.setBook('office');app.go('add');app.oKind('expense');app.oAccount('ocash');app.oSet('item','ورق');app.oCat('c1');app.oSet('amount','50');app.oSetExtra(false);app.oSave();");
+  const id=run("D.txns.find(z=>z.item==='ورق').id");
+  run("app.go('log');app.startTxnEdit({stopPropagation(){}},'"+id+"');draftO.date='2026-11-20';app.oSave();");
+  t('فترة متقفلة: «فيها حاجة تانية؟» لسه متجاوبة', run("draftO.extra")===false&&run("oOk()")===true);
+}
+// --- السنة بتظهر في الفاتورة لو مش السنة دي، والكلام الموحّد
+{const x=boot(seed(),NOW);const run=x.run;
+  rec(run,"{date:'2025-11-20'}");const v=x.V();
+  t('فاتورة من سنة فاتت: السنة في الهيدر وفي «التاريخ · المحل»', /<div class="rh"><b>محل<\/b><div[^>]*>20 نوفمبر 2025 · /.test(v)&&v.indexOf('>20 نوفمبر 2025 · <bdi>محل')>-1);
+  t('«صوّر الباقي» في رسالة الرد المقطوع', html.indexOf('دوس «صوّر الباقي» بنفس الصورة')>-1&&html.indexOf('ضيف صورة كمان')<0);
+  t('«دفعت من إيه؟» بدل «من أنهي حساب؟» و«سددت من أنهي حساب؟» في الدفع', html.indexOf('سددت من أنهي حساب؟')<0&&html.indexOf("<label class=\"f\">من أنهي حساب؟ <b>*</b></label>${payChips(sel,fn,a.id")<0);
 }
 done();
