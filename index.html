@@ -797,7 +797,6 @@ let showIns=false, showCert=false, showSub=false;
 let showGam=false, gamEdit=null, gamAct=null, gamDraft=null;
 const gamNew=()=>({name:'',role:'member',amount:'',months:'',start:monthOf(today()),turn:'',prePaid:'',payMode:'day',day:'5',account:'',members:[{name:'',turn:''}]});
 /* الخانات زي ما كانت بتتحفظ (أيوه/لأ = لأ، والمرتب) — للعمليات المتسجلة */
-/* المبلغ اللي طالع من الحساب في «إضافة» (بعد الخصم) — عليه بتتحسب الرسوم */
 const draftDef=()=>({kind:'expense',amount:'',cat:'',account:'',to:'',note:'',date:today(),cur:'EGP',voucherId:'',voucherAmt:'',salary:true,owed:false,owedKind:'share',owedPeople:[{name:'',amount:''}],fromFloat:false,floatAmt:'',place:'',hasFee:false,feeAmt:'',hasDisc:false,discAmt:'',veh:'',fuelType:'92',liters:'',odo:'',arr:false,hold:'',balAfter:'',svFee:false,svFeeAmt:'',swap:false,sdir:'take',sMy:'',sOff:'',sShared:''});
 /* أسئلة «أيوه ولا لأ» ونوع الدخل بيبدأوا من غير اختيار: لازم تجاوبهم بنفسك */
 const YN_ENTRY=['owed','fromFloat','hasFee','hasDisc','arr','svFee','swap'];
@@ -6414,8 +6413,9 @@ function partFeeBase(f,main,whole){
 }
 const feeAccE=()=>partFeeAcc('entry',draft.account), feeBaseE=()=>partFeeBase('entry',draft.account,partTotal('entry'));
 const feeAccS=()=>partFeeAcc('scan',scan.account), feeBaseS=()=>partFeeBase('scan',scan.account,scanOut());
-/* اللي هيخرج من حساباتك في الفاتورة: الإجمالي بعد الخصم ناقص الفاوتشرات (الفاوتشر مش فلوس خارجة من حسابك) */
-const scanOut=()=>{const n=scanSums().net;return Math.max(0,Math.round((n-scanVchs().reduce((a,id)=>a+vchAmt(id),0))*100)/100);};
+/* اللي هيخرج من حساباتك في الفاتورة: الإجمالي بعد الخصم ناقص الفاوتشرات (الفاوتشر مش فلوس خارجة من حسابك).
+   في دفتر المكتب الفاوتشرات مش بتتستخدم، فالمبلغ كله بيخرج */
+const scanOut=()=>{const n=scanSums().net;if(book==='office')return n;return Math.max(0,Math.round((n-scanVchs().reduce((a,id)=>a+vchAmt(id),0))*100)/100);};
 /* السطر اللي بيتخصم من الحساب التاني (بنفس بيانات الحركة الأصلية من غير أصناف) */
 function partTxn(f,main,v){
   const p={id:uid(),book:main.book,kind:'expense',amount:v,account:partD(f).partAcc,date:main.date,note:main.note,partOf:main.id};
@@ -6617,7 +6617,7 @@ function vAdd0(){
       <div class="hint" id="xchhint">${xchHint()}</div>
     </div>`:''}
 
-    <div id="vchbox" class="fcard">${(exp&&!fxA&&draft.cur==='EGP'&&draft.account!=='__other__')?vchPicker(Number(onlyNum(draft.amount))||0):''}</div>
+    <div id="vchbox" class="fcard">${(exp&&!fxA&&draft.cur==='EGP'&&draft.account!=='__other__')?vchPicker(entryNet()):''}</div>
 
     <button class="btn" id="entrysave" ${ok?'':'disabled'} onclick="${saleK()?'app.saleEntrySave()':'app.saveEntry()'}">احفظ</button>
     <button class="btn ghost" onclick="${editOp?'app.cancelEditOp()':'app.clearEntry()'}">إلغاء</button>
@@ -7703,11 +7703,15 @@ function wVouchers(){
 const dVchs=()=>Array.isArray(draft.vchIds)?draft.vchIds:(draft.voucherId?[draft.voucherId]:[]);
 const dVchSum=()=>Math.round(dVchs().reduce((a,id)=>a+vchAmt(id),0)*100)/100;
 /* المبلغ نزل بعد ما اخترت: الحفظ بيتقفل لحد ما تشيل واحد */
-const dVchOver=()=>draft.kind==='expense'&&dVchs().length>0&&dVchSum()>(Number(onlyNum(draft.amount))||0)+0.005;
+const dVchOver=()=>draft.kind==='expense'&&dVchs().length>0&&dVchSum()>entryNet()+0.005;
+/* خانة الفاوتشرات بتتحدث مع المبلغ والخصم والجزء من الحساب التاني */
+function vchBoxLive(){const box=document.getElementById('vchbox');
+  if(box)box.innerHTML=(draft.kind==='expense'&&draft.cur==='EGP'&&!isFxAcc(draft.account)&&draft.account!=='__other__')?vchPicker(entryNet()):'';}
 function vchPicker(total){
   const sel=dVchs(), live=(D.vouchers||[]).filter(v=>vchLive(v)||sel.indexOf(v.id)>-1);
   if(!live.length)return '';
-  const used=dVchSum(), left=Math.round((total-used)*100)/100;
+  /* اللي هيتخصم من الحساب الأساسي = بعد الخصم والفاوتشرات، ناقص الجزء اللي من الحساب التاني (زي الحفظ بالظبط) */
+  const used=dVchSum(), left=Math.round((total-used)*100)/100, mainLeft=Math.max(0,Math.round((left-(partUsed('entry')?partAmt('entry'):0))*100)/100);
   /* مايتختارش فاوتشر يخلي المجموع أكبر من المبلغ */
   const ok=live.filter(x=>sel.indexOf(x.id)>-1||Number(x.amount)<=left+0.005);
   if(!ok.length)return `<div class="hint" style="margin-top:18px">عندك <span class="n">${live.length}</span> فاوتشر، بس قيمة أصغر واحد فيهم
@@ -7715,7 +7719,7 @@ function vchPicker(total){
   return `<label class="f">فاوتشرات (اختياري)</label>
     <div class="chips">${ok.map(x=>`<button class="chip sm${sel.indexOf(x.id)>-1?' on':''}" onclick="app.setVch('${x.id}')"><span class="n">${esc(x.code)}</span> · <span class="n">${fmt(x.amount)}</span>${x.owner?' · <bdi>'+esc(x.owner)+'</bdi>':''}</button>`).join('')}</div>
     ${!sel.length?'':used>total+0.005?'<div class="hint" style="color:var(--clay)">الفاوتشرات أكبر من المبلغ — شيل واحد</div>'
-      :`<div class="hint">الفاوتشرات غطت <span class="n">${fmt(used)}</span>، وهيتخصم من حسابك <span class="n">${fmt(Math.max(0,left))}</span> جنيه بس.${sel.length<ok.length?' تقدر تختار أكتر من واحد.':''}</div>`}`;
+      :`<div class="hint">الفاوتشرات غطت <span class="n">${fmt(used)}</span>، وهيتخصم من حسابك <span class="n">${fmt(mainLeft)}</span> جنيه بس.${sel.length<ok.length?' تقدر تختار أكتر من واحد.':''}</div>`}`;
 }
 
 /* ==========================================================================
@@ -10377,6 +10381,7 @@ const app=new Proxy({
     if(f==='office'&&draftO.hasFee&&draftO.feeAuto){draftO.feeAmt=feeStr(autoFee(oFeeAcc(),oFeeBase()));const e=document.getElementById('ofeeamt');if(e)e.value=draftO.feeAmt;}},
   partSetAmt(f,v){partD(f).partAmt=v;app._partFee(f);const h=document.getElementById('parthint-'+f);if(h)h.innerHTML=partHint(f);
     {const e=document.getElementById(f==='office'?'oamtfeehint':'amtfeehint');if(e&&f!=='scan')e.innerHTML=f==='office'?oAmtFeeTxt():amtFeeTxt();}
+    if(f==='entry')vchBoxLive();
     setDisabled(f==='entry'?'entrysave':f==='office'?'osave':'saveRec',f==='entry'?entryOk():f==='office'?oOk():scanSaveOk());},
   dset(k,v){
     draft[k]=v;
@@ -10404,6 +10409,7 @@ const app=new Proxy({
       const ir=document.getElementById('icatrow');if(ir)ir.innerHTML=icatRow();}
     {const h=document.getElementById('parthint-entry');if(h&&(k==='amount'||k==='discAmt'))h.innerHTML=partHint('entry');}
     {const h=document.getElementById('amtfeehint');if(h&&(k==='amount'||k==='discAmt'||k==='feeAmt'))h.innerHTML=amtFeeTxt();}
+    if(k==='discAmt'){vchBoxLive();setDisabled('entrysave',entryOk());}
     const A=Number(onlyNum(draft.amount))||0;
     setText('dischint',fmt(Math.max(0,A-(Number(onlyNum(draft.discAmt))||0))));
     setText('floathint',fmt(Math.max(0,A-(Number(onlyNum(draft.floatAmt))||0))));
@@ -10416,8 +10422,7 @@ const app=new Proxy({
     if(k!=='amount')return;
     const total=Number(onlyNum(draft.amount))||0;
     setText('arrprev',fmt(arrEst(total)));
-    const box=document.getElementById('vchbox');
-    if(box)box.innerHTML=(draft.kind==='expense'&&draft.cur==='EGP'&&!isFxAcc(draft.account))?vchPicker(total):'';
+    vchBoxLive();
     setDisabled('entrysave',entryOk());
   },
   setArr(v){draft.arr=!!v;render();},

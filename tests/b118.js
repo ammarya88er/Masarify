@@ -24,4 +24,32 @@ const rec=(run,o)=>run("app.go('scan');scan=Object.assign({stage:'review',items:
   run("app.scanVch('v2');");t('فاوتشرين 1,500: الرسوم على 1,540 = 1.54', run("scan.feeAmt")==='1.54');
   run("app.scanVch('v2');app.scanVch('v1');");t('شلتهم: رجعت 3.04', run("scan.feeAmt")==='3.04');
 }
+// --- مع خصم وجزء من حساب تاني: الرسوم وسطر الفاوتشر وسطر «هيتخصم» نفس الرقم، والحفظ بياخد نفس المبلغ
+{const x=boot(seed({vouchers:VS}),NOW);const run=x.run;
+  run("app.go('add');app.setKind('expense');app.setAccount('cib');app.setCat('other');app.dset('amount','3000');app.setHasFee(true);app.setExtra(true);app.xtra('disc');app.dset('discAmt','500');app.setVch('v1');");
+  const s=()=>x.V().replace(/<[^>]+>/g,'').replace(/\s+/g,' ');
+  t('خصم 500 وفاوتشر 1,000: الرسوم على 1,500 = 1.5', run("draft.feeAmt")==='1.5');
+  t('سطر الفاوتشر وسطر الرسوم نفس المبلغ (1,500)', s().indexOf('هيتخصم من حسابك 1,500 جنيه بس')>-1&&s().indexOf('هيتخصم من حساب CIB 1,501.50 بالرسوم')>-1, s().match(/هيتخصم[^.]*/g));
+  run("app.xtra('part');app.partAcc('entry','cash');app.partSetAmt('entry','200');");
+  t('جزء 200 كاش: الرسوم على 1,300 = 1.3', run("draft.feeAmt")==='1.3');
+  t('سطر الفاوتشر اتحدث: 1,300', run("document.getElementById('vchbox').innerHTML").replace(/<[^>]+>/g,'').indexOf('هيتخصم من حسابك 1,300 جنيه بس')>-1);
+  run("app.dset('discAmt','2500');");t('خصم كبير يخلي الفاوتشر أكبر من المبلغ: الحفظ مقفول', run("entryOk()")===false&&run("document.getElementById('vchbox').innerHTML").indexOf('الفاوتشرات أكبر من المبلغ')>-1);
+  run("app.dset('discAmt','500');");
+  const b0=x.B?x.B('me','cib'):null;
+  run("app.saveEntry();");
+  const out=run("Math.round(D.txns.filter(t=>t.account==='cib').reduce((a,t)=>a+t.amount,0)*100)/100");
+  t('الحفظ: اللي خرج من البنك 1,300 + رسوم 1.3', out===1301.3, out);
+}
+// --- الفاتورة في دفتر المكتب: الفاوتشرات مش بتتستخدم، فالرسوم على المبلغ كله
+{const x=boot(seed({vouchers:VS}),NOW);const run=x.run;
+  rec(run);run("app.scanYn('hasFee',true);app.scanVch('v1');");
+  t('في فلوسي: 2.04', run("scan.feeAmt")==='2.04');
+  run("book='office';");t('في المكتب: الرسوم على 3,040 = 3.04', run("feeBaseS()")===3040);
+}
+// --- الفاتورة بتتحفظ: الرسوم على اللي خرج فعلًا
+{const x=boot(seed({vouchers:VS}),NOW);const run=x.run;
+  rec(run);run("app.scanYn('hasFee',true);app.scanVch('v1');app.scanExtra(false);app.saveReceipt();");
+  const L=JSON.parse(run("JSON.stringify(D.txns.filter(t=>t.account==='cib').map(t=>t.amount))"));
+  t('اتسجل 2,040 من البنك ورسوم 2.04', L.indexOf(2040)>-1&&L.indexOf(2.04)>-1, L);
+}
 done();
