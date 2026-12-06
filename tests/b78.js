@@ -75,7 +75,7 @@ const E='({stopPropagation(){}})';
   run("app.setBook('office');app.go('home');");
   t('الكاش الشخصي ظاهر في المكتب بفلوس المكتب اللي فيه', /كاش[\s\S]{0,400}فلوسك/.test(V())&&run("accountsShow('office').some(a=>a.id==='cash')"));
   run("app.setBook('me');app.go('home');");
-  t('وفي فلوسي مكتوب جنبه عهدة المكتب', /عهدة المكتب <span class="n">300<\/span>/.test(V()));
+  t('وفي فلوسي مكتوب جنبه نصيب المكتب', /نصيب المكتب <span class="n">300<\/span>/.test(V()));
 }
 { // ٨ فاوتشر بتاع حد تاني
   const {run,V}=boot(seed({cardDigits:'111111',phone:'01000000000',vchAcct:'cib'}),NOW);

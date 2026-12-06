@@ -82,7 +82,7 @@ const obank={id:'obank',name:'بنك المكتب',opening:0,openingOffice:8000,
     x.run("app.pickFile({files:[{}],value:''},'n1');");for(let i=0;i<10;i++)await tick();
     t('بتفتح المراجعة متربوطة بالخصم', x.run("tab")==='scan'&&x.run("scan.stage")==='review'&&x.run("needsTxn")==='n1'&&x.run("scan.account")==='card'&&x.run("scan.date")==='2026-09-24');
     const v=x.V();
-    t('المراجعة بتقول هتتسجل على أنهي خصم، ومن غير سؤال الحساب', v.indexOf('هتتسجل على خصم')>-1&&v.indexOf('اتدفعت من إيه')<0&&v.indexOf('قسّم المبلغ')<0);
+    t('المراجعة بتقول هتتسجل على أنهي خصم، ومن غير سؤال الحساب', v.indexOf('هتتسجل على خصم')>-1&&v.indexOf('دفعت من إيه')<0&&v.indexOf('قسّم المبلغ')<0);
     const n0=x.run("D.txns.length");x.run("app.saveReceipt();");
     t('اتضافت على الخصم من غير مصروف جديد', x.run("D.txns.length")===n0&&!x.run("D.txns[0].needs")&&x.run("D.txns[0].items.length")===2&&!x.run("D.txns[0].needsDiff"));
   }
@@ -101,7 +101,7 @@ const obank={id:'obank',name:'بنك المكتب',opening:0,openingOffice:8000,
     let v=x.V();
     t('بيسأل «دي فاتورة الخصم ده؟»', x.run("scan.match")==='n1'&&v.indexOf('دي فاتورة الخصم ده؟')>-1&&x.run("needsTxn")===null);
     x.run("app.scanMatchSet(true);");v=x.V();
-    t('أيوه: متربوطة والحساب والتاريخ من الرسالة', x.run("needsTxn")==='n1'&&x.run("scan.account")==='card'&&v.indexOf('اتدفعت من إيه')<0&&v.indexOf('>التاريخ<')<0);
+    t('أيوه: متربوطة والحساب والتاريخ من الرسالة', x.run("needsTxn")==='n1'&&x.run("scan.account")==='card'&&v.indexOf('دفعت من إيه')<0&&v.indexOf('>التاريخ<')<0);
     x.run("app.saveReceipt();");
     t('أيوه: مفيش مصروف مكرر', x.run("D.txns.length")===1&&!x.run("D.txns[0].needs"));
   }
@@ -125,7 +125,7 @@ const obank={id:'obank',name:'بنك المكتب',opening:0,openingOffice:8000,
   { // خصم من غير حساب: الحساب بيتسجل عليه
     const x=boot(seed({txns:[Object.assign({},needs,{account:''})]}));read(x);
     x.run("app.pickFile({files:[{}],value:''},'n1');");for(let i=0;i<10;i++)await tick();
-    t('من غير حساب: بيسأل اتدفعت من إيه', x.V().indexOf('اتدفعت من إيه')>-1);
+    t('من غير حساب: بيسأل اتدفعت من إيه', x.V().indexOf('دفعت من إيه')>-1);
     x.run("app.scanAccount('cib');app.saveReceipt();");
     t('من غير حساب: الحساب اتسجل على الخصم', x.run("D.txns[0].account")==='cib'&&!x.run("D.txns[0].needs"));
   }

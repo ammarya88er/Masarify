@@ -51,12 +51,12 @@ const sub=o=>Object.assign({id:'s1',name:'اشتراك',amount:100,cur:'EGP',cyc
   arrPend:[{id:'ap',acct:'cib',amount:12,note:'تدبير',date:'2026-11-28'}],
   subs:[sub({next:'2026-12-02',account:'cib'})]});
   const {run,V}=boot(S,NOW);const c=JSON.parse(run("JSON.stringify(spendCalc())"));
-  t('«جايلك لحد المرتب»: عائد 12 ديسمبر (سبت ← الخميس 10)', c.I.length===1&&c.I[0].when==='2026-12-10'&&c.I[0].amt===162.5);
-  t('والرقم الكبير = الجاهز + الجاي − اللي بيتخصم', c.x===r2(c.liquid+162.5-c.X.reduce((a,i)=>a+i.amt,0)));
+  t('عائد الشهادات الجاي مش داخل (المرحلة 2)', c.I===undefined&&c.ci===0);
+  t('والرقم الكبير = الجاهز − اللي بيتخصم', c.x===r2(c.liquid-c.X.reduce((a,i)=>a+i.amt,0)));
   t('المرتجع المحجوز واللي المكتب عليه في «ولو رجعلك» بس', c.R.some(i=>/مرتجع محجوز/.test(i.label)&&i.amt===40)&&c.R.some(i=>i.label==='العهدة عليها ليك'&&i.amt===30)&&c.z===r2(c.y+70));
   run("app.go('home');spendOpen=true;render();");const v=V().replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
   const w=v.slice(v.indexOf('بيتخصم لحد المرتب'));
   t('التدبير المستني فوق ومكتوب «دلوقتي»', w.indexOf('تدبير مستني')>-1&&w.indexOf('تدبير مستني')<w.indexOf('اشتراك')&&/تدبير مستني — تدبير دلوقتي/.test(v),v.slice(v.indexOf('بيتخصم'),v.indexOf('بيتخصم')+200));
-  t('قسم «جايلك لحد المرتب» ظاهر', v.indexOf('جايلك لحد المرتب')>-1);
+  t('قسم «جايلك لحد المرتب» مش ظاهر', v.indexOf('جايلك لحد المرتب')<0);
 }
 done();
