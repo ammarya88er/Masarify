@@ -43,7 +43,7 @@ t('مفيش تبويب «فاتورة» ولا «إضافة» بالكلام', n
 // --- الكارت الكبير في المكتب
 {const x=boot(seed({floatLoans:[{id:'f1',dir:'give',amount:30,date:'2026-12-01',acct:'ocash',mig:1}]}),NOW);
   x.run("app.setBook('office');app.go('home');");const v=x.V(), s=strip(v);
-  t('المكتب: «رصيد العهدة معاك» بالأخضر', s.indexOf('رصيد العهدة معاك')>-1&&/class="hb grn"/.test(v));
+  t('المكتب: «رصيد العهدة معاك» أبيض على الكارت البترولي (مش أخضر)', s.indexOf('رصيد العهدة معاك')>-1&&/class="hb"/.test(v)&&!/class="hb grn"/.test(v));
   t('المكتب: نصيبه في الحساب المشترك وكاش المكتب والعهدة عليها ليك', s.indexOf('نصيبه في CIB')>-1&&s.indexOf('كاش العهدة')>-1&&/العهدة عليها ليك<\/bdi><\/div><div class="pv red">30</.test(v));
 }
 
