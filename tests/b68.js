@@ -14,10 +14,12 @@ const ex=(id,date,amount,o)=>Object.assign({id,book:'me',kind:'expense',amount,c
   t('اتحفظ، والشاشة رجعت من غير إجابات', run("D.txns.length")===1&&run("draft.hasFee===undefined"));
 }
 { // نوع الدخل من غير اختيار جاهز
-  const {run}=boot(seed());
+  const {run,V}=boot(seed());
   run("app.go('add');app.setKind('income');app.setAccount('cib');app.dset('amount','5000');");
   t('مفيش نوع متختار', run("draftIcat()")===''&&run("entryOk()")===false);
   run("app.setIcat('salary');");
+  t('اختار «مرتب»: لسه مستني «بيتقسم إزاي؟»', run("entryOk()")===false&&/بيتقسم إزاي/.test(V()));
+  run("app.setSpl('n');");
   t('اختار «مرتب»: الحفظ اتفتح', run("entryOk()")===true);
   run("app['saveEntry']();");
   t('اتسجل مرتب', run("D.txns[0].salary")===true);

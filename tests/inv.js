@@ -5,7 +5,10 @@
 const {boot,t,done}=require('./harness');
 const fs=require('fs');
 const NOW=Date.UTC(2026,9,15,9,0,0);
-const data=()=>JSON.parse(fs.readFileSync(__dirname+'/backup.json','utf8'));
+/* تقسيم الدخل بيبدأ بعد آخر حركة (زي أول فتحة بعد التحديث)، فالتعديل من غير تغيير مايسألش «بيتقسم إزاي؟» */
+const data=()=>{const d=JSON.parse(fs.readFileSync(__dirname+'/backup.json','utf8'));
+  if(!d.psplit){const m=d.txns.reduce((a,t)=>t.date>a?t.date:a,'');d.psplit={start:m?new Date(Date.parse(m+'T00:00:00Z')+864e5).toISOString().slice(0,10):'2026-01-01',a0:0,l0:0};}
+  return d;};
 /* مقارنة بالمعنى: ترتيب المفاتيح مايفرقش، وعلامة العملية (op) مش بيانات */
 const canon=v=>Array.isArray(v)?v.map(canon):(v&&typeof v==='object')?Object.keys(v).filter(k=>k!=='op'&&v[k]!==undefined&&v[k]!==null&&v[k]!=='').sort().reduce((o,k)=>{o[k]=canon(v[k]);return o;},{}):v;
 const strip=s=>{const o=JSON.parse(s);delete o._sv;delete o.ghLastSync;delete o.ops;return JSON.stringify(canon(o));};
