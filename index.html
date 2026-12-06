@@ -90,7 +90,7 @@ header{padding:calc(18px + env(safe-area-inset-top)) 16px 0;
 .crow{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer;}
 .crow:last-child{border-bottom:0;}
 .crow .mini,.mini{font-size:12px;color:var(--muted);}
-.crow .rt{display:flex;align-items:center;gap:10px;flex:none;}
+.crow .crt,.hacc .crt{display:flex;align-items:center;gap:10px;flex:none;}
 .crow .cats{padding:2px 0 6px;}
 .alert:has(+.det2){border-bottom:0;padding-bottom:10px;}
 .det2{background:var(--surf2);border-radius:12px;padding:4px 12px;margin:0 16px 12px;font-size:12.5px;}
@@ -98,7 +98,7 @@ header{padding:calc(18px + env(safe-area-inset-top)) 16px 0;
 .det2>div:last-child{border-bottom:0;}
 .det2 .n{flex:none;font-weight:600;}
 /* زرار بإطار: نفس المقاس في كل صف («سدد»، زراير «محتاج انتباهك») */
-.obtn{background:transparent;border:1.5px solid var(--accTx);color:var(--accTx);border-radius:10px;padding:6px 0;width:84px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;text-align:center;flex:none;}
+.obtn{background:transparent;border:1.5px solid var(--accTx);color:var(--accTx);border-radius:10px;padding:6px 0;width:96px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;text-align:center;flex:none;}
 .hacc{padding:12px 0;border-bottom:1px solid var(--line);}
 .hacc:last-child{border-bottom:0;}
 .hacc .hr{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;}
@@ -4590,7 +4590,7 @@ function lvRowsHtml(){
   const P=lvNow(), S=lvStats(P.from,P.to), Q=lvQuitStats(), hasLess=Object.values(D.cutItem||{}).indexOf('less')>-1;
   const dot=c=>`<span style="display:inline-block;width:8px;height:8px;border-radius:4px;background:${c};margin-inline-end:6px"></span>`;
   return (hasLess?`<div class="crow" onclick="app.goCut()"><span>الحاجات اللي بتقللها<span class="mini" style="display:block;margin-top:3px">${dot(LV_DEF[0].color)}أقلله · ${S.less.n?plural(S.less.n,'مرة واحدة','مرتين','مرات','مرة')+' الشهر ده':'ولا مرة الشهر ده'}</span></span>
-      <span class="rt"><span class="n" style="font-weight:600">${fmt(S.less.amount)}</span>${lvBars('less')}<span class="mini">${chev('left')}</span></span></div>`:'')
+      <span class="crt"><span class="n" style="font-weight:600">${fmt(S.less.amount)}</span>${lvBars('less')}<span class="mini">${chev('left')}</span></span></div>`:'')
     +Q.map(q=>`<div class="crow" onclick="app.goCut()"><span><bdi>${esc(q.name)}</bdi><span class="mini" style="display:block;margin-top:3px">${dot(LV_DEF[1].color)}${q.last?(q.now<=0?'جبته النهارده':'بقالك '+plural(q.now,'يوم','يومين','أيام','يوم')+' من غيره')+(q.best>q.now?' · أطول مدة '+plural(q.best,'يوم','يومين','أيام','يوم'):''):'مااتسجلش لسه'}</span></span><span class="mini">${chev('left')}</span></div>`).join('');
 }
 /* وانت بتسجل: «أقلله» الشهر ده لحد دلوقتي */
@@ -4996,10 +4996,11 @@ const openLink=(open,fn)=>`<button class="hlk" onclick="${fn}">${open?'اقفل'
 /* حساب في الرئيسية: الاسم والرصيد بس. الحساب المشترك فيه نصيب الدفتر التاني، والكارت المتاح واللي عليك و«سدد» */
 function homeAcctRow(a,b){
   const lim=Number(a.limit)||0;
-  if(a.credit&&lim){const v=availOf(a.id), owe=Math.round(Math.max(0,lim-v)*100)/100;
-    return `<div class="hacc"><div class="hr"><span>${esc(a.name)}<span class="sub">متاح <span class="n">${fmt(v)}</span> من <span class="n">${fmt(lim)}</span></span></span>
-      ${owe>0.005?`<span class="crow rt" style="padding:0;border:0;cursor:default"><span class="owe">عليك <b>${fmt(owe)}</b></span><button class="obtn" onclick="app.payCardGo('${a.id}')">سدد</button></span>`:'<span class="v">0</span>'}</div>
-      <span class="cbar"><i style="width:${Math.min(100,owe/lim*100)}%"></i></span></div>`;}
+  /* الكارت (بحد أو من غيره): اللي عليك و«سدد» زي المحفظة، والمتاح والشريط لو ليه حد */
+  if(a.credit){const owe=cardDebt(a), v=availOf(a.id);
+    return `<div class="hacc"><div class="hr"><span>${esc(a.name)}${lim?`<span class="sub">متاح <span class="n">${fmt(v)}</span> من <span class="n">${fmt(lim)}</span></span>`:''}</span>
+      ${owe>0.005?`<span class="crt"><span class="owe">عليك <b>${fmt(owe)}</b></span><button class="obtn" onclick="app.payCardGo('${a.id}')">سدد</button></span>`:'<span class="v">0</span>'}</div>
+      ${lim?`<span class="cbar"><i style="width:${Math.min(100,owe/lim*100)}%"></i></span>`:''}</div>`;}
   const v=(b[a.id]||0)+(isSave(a)?saveAccrued(a):0), other=balances(book==='me'?'office':'me')[a.id]||0;
   const sub=Math.abs(other)>=0.005?`${book==='me'?'نصيب '+esc(bookName()):'نصيبك'} <span class="n">${fmt(other)}</span> · في الحساب <span class="n">${fmt(v+other)}</span>`
     :isFxAcc(a.id)?`ب${esc(fxDef(accCur(a.id)))} · تقريبًا <span class="n">${fmt(Math.round(v*fxRate(accCur(a.id))*100)/100)}</span> جنيه`:'';
@@ -5022,11 +5023,12 @@ function catBars(rows,tot,mx,lbl,empty){
         <div class="track"><div class="fill" style="width:${Math.max(0,Math.min(100,(v/mx)*100))}%;background:${c.color}"></div></div>
       </div>`}).join('')}</div>`:`<div class="empty">${empty}</div>`;
 }
-/* «الشهر ده»: صرفت ودخلك، و«راح فين / جه منين» بيتفتحوا في مكانهم، و«الحاجات اللي بتقللها». الفترة بتفتح شاشة الشهر */
+/* «الشهر ده»: صرفت ودخلك، و«راح فين / جه منين» بيتفتحوا في مكانهم، و«الحاجات اللي بتقللها». الفترة بتفتح شاشة الشهر.
+   الشهر اللي بتختاره في شاشة الشهر بيرجع للشهر الحالي أول ما تخرج منها (app.go) */
 function homeMonthHtml(){
   const {mt,spent,earned,byCat,gross,max,byInc,ginc,imax,running}=monthStats(), P=monthRange();
   const rng=running?'من '+shortDay(P.from):shortDay(P.from)+' لـ '+shortDay(P.to);
-  return secHead(running?'الشهر ده':'شهر فات','',`<button class="hlk" onclick="app.go('month')">${rng}${chev('left')}</button>`)+`
+  return secHead('الشهر ده','',`<button class="hlk" onclick="app.go('month')">${rng}${chev('left')}</button>`)+`
   <div class="card pad">
     <div class="kp"><div>صرفت<b style="color:var(--clay)">${fmt(Math.round(spent))}</b></div><div>دخلك<b style="color:var(--mint)">${fmt(Math.round(earned))}</b></div></div>
     ${vchLine(mt)}
@@ -5034,12 +5036,12 @@ function homeMonthHtml(){
     ${catsOpen?catBars(byCat,gross,max,id=>catOf(id),'مفيش مصاريف مسجلة الشهر ده.'):''}
     <div class="crow" onclick="app.toggleIncs()"><span>جه منين${byInc.length?` <span class="mini">· ${plural(byInc.length,'نوع واحد','نوعين','أنواع','نوع')} · <span class="n">${fmt(ginc)}</span></span>`:''}</span><span class="hlk">${incsOpen?'اقفل'+chev('up'):'افتح'+chev('down')}</span></div>
     ${incsOpen?catBars(byInc,ginc,imax,id=>id==='fx'?{label:'فرق عملة',color:'#7FD1E8'}:((D.icats||[]).find(x=>x.id===id)||DEF_ICATS[1]),'مفيش دخل مسجل الشهر ده.'):''}
-    ${lvRowsHtml()}
-  </div>${lvOn()?lvSugHtml():''}`;
+    ${editInline?'':lvRowsHtml()}
+  </div>${lvOn()&&!editInline?lvSugHtml():''}`;
 }
 /* شاشة الشهر: تختار الفترة، وملخصها كله */
 function vMonth(){
-  if(book!=='me'){tab='home';return vHome();}
+  if(book!=='me'){tab='home';month=monthOf(today());return vHome();}
   const {pills,periodNote}=monthStats();
   return `<div class="hs2" style="margin-top:16px"><h3>ملخص الشهر <span class="cnt">${esc(periodNote)}</span></h3><button class="hlk" onclick="app.go('home')">${chev('right')}الرئيسية</button></div>
     <div class="mpills">${pills}</div>
@@ -9915,6 +9917,7 @@ const app=new Proxy({
     if(t==='add'&&!editOp&&scan&&scan.stage&&scan.stage!=='idle')t='scan';
     if(t!=='scan'&&!(scan&&scan.stage==='review'))needsTxn=null;editInline=null;openItem=null;catAll=false;catAllRow={};lvItem='';
     if(editOp){editOp=null;editBack=null;draft=newDraft();draftO=newDraftO();if(scan.stage==='review')scan={stage:'idle',items:[],merchant:'',date:today(),account:'',err:'',voucherId:'',voucherAmt:''};}
+    if(t!=='month')month=monthOf(today());
     rememberY();renderLock=0;renderPending=false;undoAsk=false;tab=t;msg='';autoMsg='';confirmKey='';eTxn=null;showKeyEdit=false;if(t!=='log'){q='';fMonth='';fCat='';fAcct='';fDir='';}setsOpen={};setSub=null;catEdit=null;openRow={};if(t==='settings')accCfgInit();render();restoreY();},
   setWtab(w){rememberY();wtab=w;payFor=null;convFor=null;editAcct=null;render();restoreY();},
   setMonth(m){month=m;render();},

@@ -56,6 +56,9 @@ Each line: what went wrong → why → what to do every time. When a new mistake
 9. Missed edge states in UI work (very long numbers overflowing, low contrast in dark mode, pasting while editing replaced the entry, a receipt in review could be wiped) → tested only the normal path. For every UI change, also try: long numbers, dark mode, an edit in progress, a receipt in progress, empty data, the other book.
 10. Put a private provider name in this public file → didn't scan the diff for personal details. Before every push, read the whole diff for names, providers, amounts and dates from his life.
 11. An answer he misread (I said returns are income, then said they stay out of «دخلك») → explained in concepts, not in what he'll see. When recommending, say plainly what will appear on which screen.
+12. Reused a CSS class name that already existed (`.rt`) for a new element → didn't grep the stylesheet first. Before adding any class, id or function name, grep the whole file for it.
+13. Moved a control (the month pills) to another screen and left its shared state stuck on an old period → moved the UI without its state. When moving a control, check where its state is read and reset it on leaving.
+14. Rewrote rows from a mockup and dropped conditions the old rows handled (a card with no limit lost «سدد», cut rows showed during inline edit) → rebuilt from the picture, not from the old code. Before rewriting a piece of UI, list every condition and branch in the old code and keep each one.
 
 ## Privacy (public repo)
 - His real data never goes into the repo: `tests/backup.json`, any `masarify-*.json` or `masareef-*.json`, any uploaded backup under any name. These patterns are in `.gitignore`; keep them there, delete stray copies, and check `git status` before every push.

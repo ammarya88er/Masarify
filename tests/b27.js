@@ -10,7 +10,7 @@ t('مفيش ولا جزء مفتوح', (v.match(/M6 14.5 12 8.5l6 6/g)||[]).leng
 run("app.toggleSet('accs');");run("app.toggleSet('prices');");v=V();
 t('جزء واحد بس مفتوح', (v.match(/M6 14.5 12 8.5l6 6/g)||[]).length===1 && v.indexOf('id="ratein"')>-1);
 doc.getElementById('ratein').value='53';doc.getElementById('p92in').value='23';doc.getElementById('p95in').value='25';run("app.savePrices();");
-t('الأسعار اتحفظت والجزء اتقفل', run("D.rate")===53&&run("D.p92")===23&&run("D.p95")===25&&(V().match(/▲/g)||[]).length===0);
+t('الأسعار اتحفظت والجزء اتقفل', run("D.rate")===53&&run("D.p92")===23&&run("D.p95")===25&&(V().match(/M6 14.5 12 8.5l6 6/g)||[]).length===0);
 run("app.toggleSet('accs');");v=V();
 t('الحسابات قايمة مقفولة', v.indexOf("app.openAccCfg('cib')")>-1 && v.indexOf("app.saveAccount(")<0);
 run("app.openAccCfg('cib');app.accCfgSet('cib','name','البنك');app.saveAccount('cib');");
