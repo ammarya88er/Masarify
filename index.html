@@ -126,7 +126,7 @@ header{padding:calc(18px + env(safe-area-inset-top)) 16px 0;
 
 /* ---------- فورم ---------- */
 label.f{display:block;font-size:12.5px;color:var(--muted);margin:14px 0 7px;font-weight:500;}
-label.f b{color:var(--accent);}
+label.f b{color:var(--accTx);}
 input.f,select.f{width:100%;max-width:100%;min-width:0;background:var(--surf);border:1px solid var(--line);
   border-radius:14px;padding:11px 13px;color:var(--text);font:inherit;font-size:15px;
   -webkit-appearance:none;appearance:none;}
@@ -294,7 +294,7 @@ body.insets .gear{background:var(--accent);color:var(--on);}
 
 /* ---------- الشريط اللي تحت: الرئيسية، المحفظة، «+» في النص، السجل ---------- */
 nav{position:fixed;bottom:0;inset-inline:0;background:var(--navbg);border-top:1px solid var(--line);
-  display:grid;grid-template-columns:1fr 1fr 84px 2fr;align-items:end;
+  display:grid;grid-template-columns:1fr 1fr 84px 1fr 1fr;align-items:end;
   padding:8px 6px calc(10px + env(safe-area-inset-bottom) * 0.6);z-index:40;}
 nav button{background:none;border:0;color:var(--muted);font:inherit;font-size:11px;display:flex;
   flex-direction:column;align-items:center;gap:3px;cursor:pointer;padding:2px;}
@@ -375,7 +375,7 @@ body.hasundo #undopill{display:flex;}
   font-size:12.5px;color:var(--text);padding:3px;}
 #undopill .lb{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 6px;}
 #undopill button{background:none;border:0;color:inherit;font:inherit;min-height:36px;padding:0 12px;border-radius:99px;cursor:pointer;white-space:nowrap;}
-#undopill .go{color:var(--accent);font-weight:600;}
+#undopill .go{color:var(--accTx);font-weight:600;}
 #undopill .x{color:var(--muted);font-size:16px;padding:0 10px;}
 #undopill .yes{background:var(--accent);color:var(--on);font-weight:600;}
 body.hasundo #toast{bottom:calc(142px + env(safe-area-inset-bottom) * 0.6);}
@@ -432,7 +432,7 @@ body.hasundo #app{padding-bottom:calc(146px + env(safe-area-inset-bottom) * 0.6)
     <svg viewBox="0 0 24 24"><path d="M4 7.5h13.5A2.5 2.5 0 0 1 20 10v7.5a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5z"/><path d="M4 7.5 15.5 4v3.5"/><path d="M20 12h-3.5a1.5 1.5 0 0 0 0 3H20"/></svg>المحفظة</button>
   <button class="fab" data-tab="add" onclick="app.go('add')" aria-label="ضيف">
     <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
-  <button data-tab="log" onclick="app.go('log')">
+  <button data-tab="log" style="grid-column:5" onclick="app.go('log')">
     <svg viewBox="0 0 24 24"><path d="M4 6.5h16M4 12h16M10 17.5h10"/></svg>السجل</button>
 </nav>
 
@@ -1451,7 +1451,7 @@ const arrEst=v=>Math.floor((Number(v)||0)*ARRRATE+1e-9)/100;
 /* ==========================================================================
    وعاء الادخار (atype:'save')
    - بيظهر في التحويلات بس: مش في أي مكان تصرف منه أو تستلم عليه.
-   - برّه «إجمالي اللي معاك» خالص.
+   - برّه «معاك دلوقتي في حساباتك» خالص.
    - العايد نوع حركة لوحده (kind:'yield'): بيزود رصيد الوعاء، ومش دخل.
    - saveRates: [{from,rate}] — النسبة السنوية وتاريخ سريانها. كل يوم بنسبته.
    - saveFreq:
@@ -1471,7 +1471,7 @@ const isSave=a=>!!a&&a.atype==='save';
    - السهم: حساب (atype:'stock'، inv، scope:'inv') رصيده = تكلفة الأسهم اللي فيه.
      عدد الأسهم من حركات الشرا والبيع (invQ)، وسعره دلوقتي a.price.
    - البيع: مكسبه أو خسارته «عايد» على السهم، والفلوس بترجع لرصيد الحساب.
-   - كله برّه «تقدر تصرف» و«إجمالي اللي معاك»، ومش ظاهر في الرئيسية.
+   - كله برّه «تقدر تصرف» و«معاك دلوقتي في حساباتك»، ومش ظاهر في الرئيسية.
    ========================================================================== */
 const isInv=a=>!!a&&a.atype==='invest';
 /* حساب بتحوّش فيه (ادخار أو استثمار أو حاجة جواه): مش حساب تصرف منه */
@@ -4067,7 +4067,9 @@ function hdFeePush(acc,date,L,lbl){
 function officeHeroHtml(r){
   const b=balances('office'), owe=Math.round(Math.max(0,-loanBalance())*100)/100;
   const nm=a=>a.scope==='both'?'نصيبه في '+a.name.replace(/^حساب /,''):a.name;
-  const P=accountsShow('office').filter(a=>!a.credit&&!isStash(a)).map(a=>[nm(a),b[a.id]||0,(b[a.id]||0)<0?'red':''])
+  /* حسابات العهدة لوحدها الأول، وبعدها نصيبها في الحسابات المشتركة */
+  const A=accountsShow('office').filter(a=>!a.credit&&!isStash(a));
+  const P=A.filter(a=>a.scope!=='both').concat(A.filter(a=>a.scope==='both')).map(a=>[nm(a),b[a.id]||0,(b[a.id]||0)<0?'red':''])
     .concat([['العهدة عليها ليك',owe,owe>0.004?'red':'']]);
   const tot=bookTotal('office');
   return `<div class="hero" style="cursor:default">
@@ -4903,7 +4905,7 @@ function spendHtml(){
   return `<div class="hero" onclick="app.spendToggle()">
       <div class="hl">معاك دلوقتي في حساباتك</div>
       <div class="hb">${fmt(bookTotal('me'))}</div>
-      <div class="hs">${S.late?'لحد ما المرتب ينزل':hasSal?'لحد المرتب ('+dLabel(S.target)+') · فاضل '+plural(dl,'يوم واحد','يومين','أيام','يوم'):'لحد آخر الشهر'}</div>
+      <div class="hs">${S.late?'لحد ما المرتب ينزل':hasSal?'لحد المرتب ('+dLabel(S.target)+')'+(dl>0?' · فاضل '+plural(dl,'يوم واحد','يومين','أيام','يوم'):''):'لحد آخر الشهر'}</div>
       <div class="parts" style="--np:${P.length}">${P.map(p=>`<div class="pt"><div class="pn">${p[0]}</div><div class="pv${p[2]?' '+p[2]:''}">${fmt(p[1])}</div><div class="pm">${p[3]}</div></div>`).join('')}</div>
     </div>
     ${spendOpen?`<div class="panel" style="margin-top:10px">
@@ -6287,13 +6289,16 @@ function snapHtml(){
     img:'<svg viewBox="0 0 24 24"><rect x="5.5" y="5" width="13" height="15" rx="2"/><path d="M9.5 3.5h5v3h-5z"/><path d="M8 17l3-3.5 2 2 1.5-1.5 2 3"/><circle cx="10" cy="10.5" r="1.2"/></svg>',
     msg:'<svg viewBox="0 0 24 24"><path d="M4 5.5h16v11h-9.5L6 20v-3.5H4z"/><path d="M8 9.5h8M8 12.5h5"/></svg>'};
   const me=book!=='office';
+  /* فيه فاتورة لسه بتتقرا أو بتتراجع: مانبدأش واحدة جديدة فوقها من غير ما تاخد بالك */
+  if(scan.stage&&scan.stage!=='idle')return `<div class="note warn">فيه فاتورة لسه ماحفظتهاش.
+      <div class="chips" style="margin-top:10px"><button class="chip sm" onclick="app.go('scan')">ارجعلها</button></div></div>`;
   return `<div class="snap" style="--ns:${me?3:2}">
       <button class="big" onclick="document.getElementById('picker2').click()">${ic.cam}صوّر فاتورة</button>
       <button onclick="app.pasteImage()">${ic.img}الصق صورة</button>
       ${me?`<button ${sms.busy?'disabled':''} onclick="app.pasteSms()">${ic.msg}${sms.busy?'بقرا الرسالة…':'الصق رسالة البنك'}</button>`:''}
     </div>
     <button class="lnk" onclick="app.manualBill()">أو اكتب فاتورة بأصنافها بإيدك</button>
-    ${!getKey()?`<div class="note warn">قراءة الفواتير ورسايل البنك محتاجة مفتاح — كل حاجة تانية شغالة عادي.
+    ${!getKey()?`<div class="note warn">قراءة الفواتير ورسايل البنك محتاجة مفتاح (إلا رسايل كشف الكارت والفاوتشرات) — كل حاجة تانية شغالة عادي.
       <div class="chips" style="margin-top:10px"><button class="chip sm" onclick="app.go('settings')">فين أحط المفتاح؟</button></div></div>`:''}
     ${sms.err?`<div class="note err">${esc(sms.err)}</div>`:''}
     ${scan.err?`<div class="note err">${esc(scan.err)}</div>`:''}`;
@@ -6995,7 +7000,7 @@ function wInv(){
         <button class="btn" id="invsave" ${invOk()?'':'disabled'} onclick="app.invSave()">ضيف الحساب</button>
         <button class="btn ghost" onclick="app.invGo('')">إلغاء</button></div>`
       :`<button class="btn ghost" style="margin:0" onclick="app.invGo('','new')">ضيف حساب استثمار</button>`}
-    ${L.length?'<div class="hint">مش داخل في «تقدر تصرف» ولا في «إجمالي اللي معاك».</div>':''}
+    ${L.length?'<div class="hint">مش داخل في «تقدر تصرف» ولا في «معاك دلوقتي في حساباتك».</div>':''}
   </div>`;
 }
 function gamOk(){const d=gamDraft;if(!d)return false;
@@ -8634,7 +8639,7 @@ function vSettings(){
                 :`<button class="btn ghost" onclick="app.askDel('stop${a.id}')">وقفت الكارت</button>`)}`}`:''}
         ${c.credit?`<label class="f">الحد الائتماني</label>
           <input class="f" type="text" inputmode="decimal" value="${esc(c.limit)}" oninput="app.accCfgSet('${a.id}','limit',numFix(this,1))">
-          <div class="hint">مش هيتحسب في «إجمالي اللي معاك».</div>
+          <div class="hint">مش هيتحسب في «معاك دلوقتي في حساباتك».</div>
           <label class="f">يوم كشف الحساب</label>
           <input class="f" type="text" inputmode="numeric" value="${esc(c.stmtDay!==undefined?c.stmtDay:String(a.stmtDay||20))}" oninput="app.accCfgSet('${a.id}','stmtDay',numFix(this,0))">
           <label class="f">آخر يوم للسداد</label>
@@ -9066,6 +9071,7 @@ function render(){
   if(tab==='scan'||editInline)document.querySelectorAll('.rl .nm').forEach(fitNm);
   /* أرقام الكروت: لو الرقم أطول من الكارت الخط بيصغر لحد ما يدخل */
   document.querySelectorAll('.stat b').forEach(el=>{el.style.fontSize='';let f=19;while(el.scrollWidth>el.clientWidth+1&&f>11){f--;el.style.fontSize=f+'px';}});
+  [['.hero .pv',17,11],['.hero .hb',38,24]].forEach(([q,f0,mn])=>document.querySelectorAll(q).forEach(el=>{el.style.fontSize='';let f=f0;while(el.scrollWidth>el.clientWidth+1&&f>mn){f--;el.style.fontSize=f+'px';}}));
   keepPills();
   document.querySelectorAll('nav button:not(.fab)').forEach(x=>x.classList.toggle('on',x.dataset.tab===tab));
 }
@@ -12769,7 +12775,9 @@ sortTxns();
 if(D._needSort){delete D._needSort;save();}
 if(ghOn()){ghLastPull=Date.now();holdAuto();ghSync();}
 if(document.addEventListener)document.addEventListener('paste',e=>{
-  if((tab!=='scan'&&tab!=='add')||scan.stage==='working')return;
+  /* اللصق بيبدأ فاتورة من فورم مصروف جديد بس (مش وانت بتعدل حاجة، ولا وفيه فاتورة لسه بتتراجع) */
+  if(tab==='add'){if(editOp||scan.stage!=='idle'||(book==='office'?draftO.kind:draft.kind)!=='expense')return;}
+  else if(tab!=='scan'||scan.stage==='working')return;
   const items=(e.clipboardData&&e.clipboardData.items)||[];
   for(let i=0;i<items.length;i++){
     if(items[i].type&&items[i].type.indexOf('image/')===0){

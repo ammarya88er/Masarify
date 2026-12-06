@@ -25,7 +25,7 @@ t('مفيش تبويب «فاتورة» ولا «إضافة» بالكلام', n
     owed:[{id:'o',who:'علي',amount:50,date:'2026-11-01'}]});
   const x=boot(S,NOW);x.run("app.go('home');");const v=x.V(), s=strip(v);
   const c=JSON.parse(x.run("JSON.stringify(spendCalc())"));
-  t('الكارت الكبير أول حاجة في الرئيسية', v.indexOf('class="hero"')>-1&&v.indexOf('class="hero"')<v.indexOf('محتاج انتباهك')||v.indexOf('محتاج انتباهك')<0);
+  t('الكارت الكبير أول حاجة في الرئيسية (قبل «محتاج انتباهك»)', v.indexOf('class="hero"')>-1&&v.indexOf('محتاج انتباهك')>-1&&v.indexOf('class="hero"')<v.indexOf('محتاج انتباهك'));
   t('«معاك دلوقتي في حساباتك» بالرقم الكبير', s.indexOf('معاك دلوقتي في حساباتك')>-1&&v.indexOf('<div class="hb">'+x.run("fmt(bookTotal('me'))")+'</div>')>-1);
   t('لحد المرتب وفاضل كام يوم', /لحد المرتب \(25 ديسمبر\) · فاضل 19 يوم/.test(s),s.slice(0,200));
   t('التلات أرقام: تقدر تصرف / على الكارت / ليك عند الناس', /تقدر تصرف/.test(s)&&/على الكارت/.test(s)&&/ليك عند الناس/.test(s)&&v.indexOf('--np:3')>-1);
@@ -58,7 +58,17 @@ t('مفيش تبويب «فاتورة» ولا «إضافة» بالكلام', n
   t('«+» وفيه فاتورة لسه بتتراجع: بيرجعك لها', x.run("tab")==='scan'&&x.V().indexOf('class="receipt"')>-1);
   x.run("app.cancelScan();");
   t('«إلغاء» الفاتورة بيرجعك لفورم الإضافة', x.V().indexOf('class="snap"')>-1&&x.V().indexOf('class="receipt"')<0);
-  x.run("app.setBook('office');app.go('add');");v=x.V();
+  x.run("app.manualBill();app.go('home');tab='add';render();");
+  t('فيه فاتورة بتتراجع والفورم اتفتح من حتة تانية: مفيش «صوّر فاتورة»، فيه «ارجعلها»', x.V().indexOf('class="snap"')<0&&x.V().indexOf('ارجعلها')>-1);
+  x.run("app.cancelScan();app.go('add');app.pickFile({files:[{name:'a.jpg'}],value:''});");
+  t('صورة من فورم المصروف بتفتح شاشة الفاتورة', x.run("tab")==='scan'&&x.run("scan.stage")==='working');
+  x.run("app.cancelScan();app.setBook('office');app.go('add');");v=x.V();
   t('المكتب: صوّر فاتورة والصق صورة بس', v.indexOf('class="snap" style="--ns:2"')>-1&&v.indexOf('الصق رسالة البنك')<0);
 }
+// يوم المرتب: من غير «فاضل 0 يوم»
+{const x=boot(seed({txns:[{id:'s',book:'me',kind:'income',amount:9000,account:'cib',date:'2026-11-25',salary:true}]}),Date.UTC(2026,11,25,9));
+  x.run("app.go('home');");t('يوم المرتب: مفيش «فاضل 0 يوم»', strip(x.V()).indexOf('فاضل 0')<0&&strip(x.V()).indexOf('لحد المرتب')>-1);}
+// اللصق: بس في فورم مصروف جديد
+t('اللصق مابيبدأش فاتورة وانت بتعدل أو في دخل', /if\(tab==='add'\)\{if\(editOp\|\|scan\.stage!=='idle'\|\|\(book==='office'\?draftO\.kind:draft\.kind\)!=='expense'\)return;\}/.test(html));
+t('السجل آخر الشمال زي التصميم', /data-tab="log" style="grid-column:5"/.test(html));
 done();
