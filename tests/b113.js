@@ -20,6 +20,8 @@ const strip=v=>v.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
   t('تحويل أكبر من العائد مابيخليهوش بالسالب', x.run("certIntUnmoved()")===40);
   x.run("app.go('home');spendOpen=true;render();");
   t('سطر «عائد شهادات لسه ماتحولش» ظاهر في التفاصيل', strip(x.V()).indexOf('عائد شهادات لسه ماتحولش')>-1);
+  x=mk([ci('c1','2026-11-12',100),{id:'cb',book:'me',kind:'settle',dir:'out',amount:5000,account:'cib',date:'2026-11-20',certBuy:'k1',note:'شراء شهادة'}]);
+  t('شراء شهادة من البنك بيتحسب نقل للعائد', x.run("certIntUnmoved()")===0);
   x=mk([{id:'o1',book:'office',kind:'float',amount:100,account:'cib',date:'2026-11-12',icat:'certint'}]);
   t('دخل الدفتر التاني مالوش دعوة', x.run("certIntUnmoved()")===0);
 }
@@ -61,7 +63,8 @@ const strip=v=>v.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
 
 // --- الخانات والكلام
 {const src=require('fs').readFileSync(__dirname+'/s0.js','utf8');
-  t('مفيش خانة فيها مثال محدد', !/placeholder="[^"]*(مثلًا|زي |فلان|ثاندر|اسم المحل أو المكان)/.test(src));
+  t('مفيش خانة فيها مثال محدد', !/placeholder="[^"]*(مثلًا|زي |فلان|ثاندر|اسم المحل أو المكان)/.test(src)&&!/inp\('\w+','زي /.test(src));
+  t('مفيش زرار حفظ «سجّل …»', !/<button class="btn"[^>]*>(\$\{[^}]*\})?سجّل/.test(src)&&src.indexOf("'سجّل القسط'")<0);
   t('«دفعت من إيه؟» بدل «دافع» و«اتدفعت»', src.indexOf('دافع من إيه')<0&&src.indexOf('اتدفعت من إيه')<0);
   t('مفيش زرار حفظ مكتوب عليه «سجّل»', !/<button class="btn"[^>]*>سجّل</.test(src));
   t('«المكان (اختياري)» و«اسم المحل (اختياري)» اتوحدوا', src.indexOf('>المكان (اختياري)<')<0&&src.indexOf('اسم المحل (اختياري)')<0);
@@ -71,6 +74,14 @@ const strip=v=>v.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
   t('فورم المكتب: «دفعت من إيه؟»', v.indexOf('دفعت من إيه؟')>-1,strip(v).slice(0,300));
 }
 
+// --- رأس اليوم في السجل: لو اللي رجعلك أكتر من المصروف يبقى «راجع» أخضر
+{const x=boot(seed({txns:[{id:'c',book:'me',kind:'expense',amount:-200,cat:'lentcat',account:'cib',date:'2026-12-01',note:'تحصيل'},
+    {id:'e',book:'me',kind:'expense',amount:20,cat:'grocery',account:'cash',date:'2026-12-01',note:'عيش'}]}),NOW);
+  x.run("app.go('log');");const v=x.V();
+  t('مفيش «مصروف -» في رأس اليوم', !/مصروف <span class="n">-/.test(v)&&/color:var\(--mint\)">راجع <span class="n">180/.test(v));
+  x.run("app.startTxnEdit({stopPropagation(){}},'e');");const w=x.V();
+  t('فورم التعديل: «دفعت من إيه؟» و«المحل أو المكان (اختياري)»', w.indexOf('دفعت من إيه؟')>-1&&w.indexOf('المحل أو المكان (اختياري)')>-1);
+}
 // --- على بياناتك: الأرقام
 {let d=null;try{d=require('./backup.json');}catch(e){}
   if(d){const x=boot(d,NOW);const c=JSON.parse(x.run("JSON.stringify(spendCalc())"));
