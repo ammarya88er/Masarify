@@ -101,7 +101,7 @@ The repo is **public**. It stays public (no GitHub Pro). Nothing personal goes i
 - Vouchers come from bank points or as gifts, so they are not spending: spending counts only money that left his accounts. Vouchers cover his own items first, then other people's; a person owes only what's left of their items after vouchers. Voucher-covered amounts are shown separately. Vouchers from someone else aren't paid back; voucher value he spends on friends' items isn't repaid.
 - A payment from two accounts («جزء من حساب تاني», e.g. a delivery order paid by card with the difference in cash to the driver) is one operation: the main line keeps the items and is reduced by the part; the part is its own line (`partOf`) on the other account, shown as «باقي الدفع». Spending and item categories count the whole amount once. In the office book it's two lines with the same item name. Credit cards are never offered as the second account.
 - Investment accounts: their own balance, funds with a daily-accrued rate, shares one by one, a monthly review alert; gains and losses are separate from income; kept outside «تقدر تصرف», the header total and the home screen.
-- «تقدر تصرف» never counts certificate interest: he moves it to the investment account (ثاندر), so it isn't money to spend. The investment account starts earning on a deposit about 2 days after it.
+- «تقدر تصرف» never counts certificate interest — neither interest still coming nor interest that landed and isn't moved yet: he moves it to the investment account (ثاندر), so it isn't money to spend. The investment account starts earning on a deposit about 2 days after it.
 - «تقدر تصرف» shows what the office owes him as «العهدة عليها ليك», and office fees as «رسوم … ليك» only once they reach the fee limit in settings.
 
 ## Second book (office float)
@@ -152,7 +152,7 @@ The repo is **public**. It stays public (no GitHub Pro). Nothing personal goes i
 
 ## Income split, assets and liabilities (approved; next batches)
 Ideas from «الأب الغني والأب الفقير», personal book only. Every new choice starts with nothing selected.
-- **Split:** each income of a split type divides into three parts — assets / liabilities / expenses. The assets part rounds **up** to the pound; the other two share the rest so the total stays exact. The parts are not accounts: one real balance, the split lives in the app only.
+- **Split:** each income of a split type divides into three parts — assets / liabilities / expenses. The assets part rounds **up** to the pound; the other two share the rest so the total stays exact. The parts are not accounts: one real balance, the split lives in the app only. Accounts are never split by part: the parts come from his total money — the assets part not yet moved first, and the rest is expenses + liabilities.
   - Which income categories split is a setting per category (his current choice is in `NOTES.md`).
   - Recording a split-type income asks «تقسيم عادي» or «كله للادخار» (unselected).
   - Certificate interest goes wholly to assets.
@@ -170,6 +170,9 @@ Ideas from «الأب الغني والأب الفقير», personal book only. 
 Next, in this order (all approved with «نفّذ»):
 1. Design direction picked: mockup 1 — big top card with the three parts, one central «+» button, roomier spacing; works in both light and dark. The mockups were layout directions, not a UX study, so stage 2 starts with one: count taps for his most common tasks in the current app (from his data: expenses are about three quarters of what he records, many come from receipts), then refine mockup 1 around that and show screenshots before code.
 2. Redesign plus a workflow review (slow, confusing or repeated steps) and the app's contradictions — one stage; a list where he approves each change on its own. Keep every feature and all data.
+   - Mockups: `design/b-*` in the notes repo (shown to him, several rounds of his comments applied). The proposal list isn't approved with «نفّذ» yet.
+   - His answers so far: one mandatory «فيها حاجة تانية؟ لأ / أيوه» replaces the always-asked discount / owed / office-cash questions (picking «أيوه» shows them as chips; the fee question stays on its own); the chip is «فلوس ليا عند حد» (several people, each removable, «متقسمة / كلها ليا عند حد»); «دفعت من إيه؟» starts empty; the office share in the shared bank account is called «نصيب المكتب» in both books; in the log a fee shows inside its operation's row, a confirmed arrangement fee inside its subscription's row, and collections from one person on one day as one row; «إلغاء» stays under «احفظ» (no ✕).
+   - Old fee lines without a link were recorded by the app as their own line, each belonging to the entry right before it (sometimes an office entry: the fee is his, the expense the office's). Link them where the entry right before is the same day and account; leave the rest alone.
 3. The income split (section above).
 4. The assets / liabilities screen and the manual-balance savings account.
 
