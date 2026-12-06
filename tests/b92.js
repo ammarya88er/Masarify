@@ -20,7 +20,9 @@ if(fs.existsSync(__dirname+'/backup.json')){ // على بياناتك: ولا ر
   /* التأمين/الدمغة المتوقعين (لسه مانزلوش) بقوا تنبيه بنفس الـ id — مش حركات */
   /* وكمان اللي اتصلح: «وصل» اللي اتضاعف قبل كده والحركة الزيادة اللي معاه */
   const fx=new Set();(R.floatLoans||[]).forEach(l=>{if(l.oldCl&&l.srcTxn&&R.txns.some(x=>x.id==='fl'+l.id&&x.flIn)){fx.add(l.srcTxn);fx.add('fl'+l.id);}});
-  const mv=x=>((x.insFee||x.stampFee)&&x.pending)||fx.has(x.id), RT=R.txns.filter(x=>!mv(x));
+  /* وفرق مراجعة الصندوق القديم: اندمج في سطر عائد الصندوق (b115) */
+  const rv=x=>x.kind==='yield'&&/^فرق المراجعة — /.test(x.note||'')&&(R.accounts.find(a=>a.id===x.account)||{}).atype==='save';
+  const mv=x=>((x.insFee||x.stampFee)&&x.pending)||fx.has(x.id)||rv(x), RT=R.txns.filter(x=>!mv(x));
   t('مفيش حركة اتشالت أو اتغيرت', run("D.txns.length")>=RT.length&&RT.every(x=>run("D.txns.some(y=>y.id==='"+x.id+"')"))
     &&R.txns.filter(x=>(x.insFee||x.stampFee)&&x.pending).every(x=>run("D.arrPend.some(e=>e.id==='"+x.id+"'&&e.amount==="+x.amount+")")));
   // نفس الأرصدة لو الدفعة كانت لسه موجودة
