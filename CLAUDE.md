@@ -163,7 +163,7 @@ Ideas from «الأب الغني والأب الفقير», personal book only. 
 
 ## Open items (keep this list current and commit it)
 Next, in this order (all approved with «نفّذ»):
-1. Two design mockups (home and add screens) sent as screenshots before any design code; he picks.
+1. Design direction picked: mockup 1 — big top card with the three parts, one central «+» button, roomier spacing; works in both light and dark. The mockups were layout directions, not a UX study, so stage 2 starts with one: count taps for his most common tasks in the current app (from his data: expenses are about three quarters of what he records, many come from receipts), then refine mockup 1 around that and show screenshots before code.
 2. Redesign plus a workflow review (slow, confusing or repeated steps) and the app's contradictions — one stage; a list where he approves each change on its own. Keep every feature and all data.
 3. The income split (section above).
 4. The assets / liabilities screen and the manual-balance savings account.
