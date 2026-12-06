@@ -37,11 +37,25 @@ The repo is **public**. It stays public (no GitHub Pro). Nothing personal goes i
    - Any change to how data is stored must still load older backups correctly; test it on his real data so an update never loses anything.
 4. Remove any old code that is no longer used.
 5. Run `sh tests/run.sh index.html` — every line must print «كله تمام». Every new feature gets its own test in a new file `tests/bNNN.js` (next number). Before any push, the full suite plus the invariants check on his real data (`inv.js`, `sweep.js`: many random add/edit/delete/undo operations — balances right, nothing orphaned, no money appearing or disappearing) must pass.
-6. Before pushing a batch, run the `reviewer` agent on it and fix what it finds.
+6. Before pushing a batch, run the `reviewer` agent on it and fix what it finds. Go through «Mistakes I made before» (below) against the batch too, and add any new mistake there.
 7. Report after every batch in the same fixed format: (a) what changed, (b) where in the app, (c) what needs his review or any action on his side — for every item spell out exactly where to open, what to tap and what to check, (d) test results, (e) other existing problems found in the app. If he asks for the next batch without confirming he reviewed the previous items, carry them over and list them again.
 8. Push to `main` after every batch is implemented and fully tested, without waiting for him to ask. Don't show a version number in the app.
 9. Hunt for similar problems: when he points out an issue, search the whole app for the same kind of issue (verb vs noun or singular vs plural side by side, inconsistent placeholders, scroll strips resetting, keyboard closing while typing, a button stuck to the element under it) and fix or propose them too. With every batch, also review the app for other existing problems and report them.
 10. Don't ask him again about something already decided (see "Data notes" and the rules below).
+
+## Mistakes I made before — read before every batch, add every new one
+Each line: what went wrong → why → what to do every time. When a new mistake happens (found by him, the reviewer or a test), add it here in the same commit as the fix, and tell him.
+1. Removed something that existed (the office book's own color) because the mockup didn't show it → I treated the mockups as a full spec. They are layout directions: before removing any existing look, info or behavior that a mockup doesn't show, list it and ask him.
+2. Removed a home section (office accounts list) without checking what it showed → some info had no other place. Before removing or moving a section, list every piece of info and every button in it and say where each one will appear after.
+3. Introduced a new word for something the app already names («تصحيح الرصيد» while «تظبيط رصيد» existed) → didn't search first. Before writing any new label, grep the app for the same idea and reuse its word.
+4. Changed a total in one place only (cert interest left «دخلك» but the log's «دخل» still counted it) → didn't search for every place computing the same number. When changing what a figure counts, grep every place that computes it (home, log headers and totals, month summary, reports, alerts) and change them together.
+5. Fixed a pattern in one place and missed the same pattern elsewhere (placeholders, «سجّل» buttons, the red «مصروف -X» header in three spots) → stopped searching after the first hit. After every fix, search the whole file for the same pattern.
+6. A blind search-and-replace also changed the code that had to look for the old word (the «عايد» → «عائد» rename broke its own migration) → bulk replace without reading each match. Read every match of a bulk replace; strings a migration searches for must keep the old value; test the migration on old-shaped data.
+7. Wrote a rule in this file that the code didn't do (returns «under «داخل»» while the log filter hid them) → wrote the rule from the plan, not from the code. Check the code (or add a test) for every rule I write.
+8. A data migration that merges or deletes entries could lose money after a sync merge → relied on a marker stored on another entry, and the sync merges field by field. Any change that deletes or merges data must stay correct when an old copy comes back through sync; test that case.
+9. Missed edge states in UI work (very long numbers overflowing, low contrast in dark mode, pasting while editing replaced the entry, a receipt in review could be wiped) → tested only the normal path. For every UI change, also try: long numbers, dark mode, an edit in progress, a receipt in progress, empty data, the other book.
+10. Put a private provider name in this public file → didn't scan the diff for personal details. Before every push, read the whole diff for names, providers, amounts and dates from his life.
+11. An answer he misread (I said returns are income, then said they stay out of «دخلك») → explained in concepts, not in what he'll see. When recommending, say plainly what will appear on which screen.
 
 ## Privacy (public repo)
 - His real data never goes into the repo: `tests/backup.json`, any `masarify-*.json` or `masareef-*.json`, any uploaded backup under any name. These patterns are in `.gitignore`; keep them there, delete stray copies, and check `git status` before every push.
