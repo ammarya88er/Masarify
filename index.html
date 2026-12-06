@@ -3411,7 +3411,10 @@ function syncMerge(base,local,remote){
   const m=merge3(base?strip(base):undefined,strip(local),strip(remote),lNew);
   syncFixGroups(m,local,remote);
   /* بداية تقسيم الدخل: الأقدم (الجهاز التاني اتفتح بعد التحديث متأخر) */
-  {const a=local.psplit,b=remote.psplit;if(a&&b)m.psplit=JSON.parse(JSON.stringify((String(b.start)<String(a.start))?b:a));}
+  {const a=local.psplit,b=remote.psplit;
+    /* نفس اليوم: الأصغر في رقم التسجيل، وبعده بالنص، عشان الجهازين يختاروا نفس الواحدة */
+    const k=x=>[String(x.start),String(1e12+(Number(x.q)||0)),JSON.stringify(x)].join('|');
+    if(a&&b)m.psplit=JSON.parse(JSON.stringify(k(b)<k(a)?b:a));}
   m._sv=Math.max(local._sv||0,remote._sv||0);
   return m;
 }
@@ -4980,11 +4983,11 @@ function spendCalc(){
 }
 /* عائد الشهادات اللي نزل في حساب جاهز ولسه ماتحولش لحساب استثمار أو ادخار:
    بالترتيب، كل عائد بيكبّره وكل تحويل للاستثمار بيصغّره (ومابيقلش عن صفر) */
-function certIntUnmoved(upTo){
+function certIntUnmoved(){
   const liq=id=>{const a=D.accounts.find(x=>x.id===id);return !!a&&!a.closed&&!a.credit&&!isStash(a)&&!isFxAcc(a.id)&&a.scope!=='office';};
   const stash=id=>isStash(D.accounts.find(x=>x.id===id));
   const ev=[];
-  D.txns.forEach(t=>{if((t.book||'me')!=='me'||(upTo&&t.date>upTo))return;const v=Number(t.amount)||0;
+  D.txns.forEach(t=>{if((t.book||'me')!=='me')return;const v=Number(t.amount)||0;
     if(t.kind==='income'&&t.icat==='certint'&&liq(t.account))ev.push([t.date,0,v]);
     else if(t.kind==='transfer'&&liq(t.account)&&stash(t.to))ev.push([t.date,1,-v]);
     /* شراء شهادة من الفلوس الجاهزة بيتحسب نقل للعائد زي التحويل للاستثمار */
@@ -5015,7 +5018,11 @@ const liqAcc=a=>!!a&&!a.closed&&!a.credit&&!isStash(a)&&!isFxAcc(a.id)&&a.scope!
 /* حركة اتسجلت بعد البداية (أو لسه بتتسجل) */
 const splNew=t=>!!D.psplit&&(!t||t._q===undefined||(t._q||0)>(Number(D.psplit.q)||0));
 /* السؤال «تقسيم عادي / كله للادخار»: دخل نوعه بيتقسم، جديد، على حساب جاهز (لو الحساب اتختار) */
-const splitAsk=(icat,txn,acc)=>!!D.psplit&&icat!=='certint'&&icatSplits(icat)&&splNew(txn)&&(!acc||liqAcc((D.accounts||[]).find(a=>a.id===acc)));
+/* دخل اتقسم قبل كده بيفضل يتسأل وهو بيتعدل، حتى لو نوعه اتقفل بعدها (الأرقام ماتتغيرش من غير ما تغيّر حاجة) */
+const splWas=(txn,icat)=>!!txn&&!!txn.spl&&(txn._ic!==undefined?txn._ic:(txn.salary?'salary':txn.icat))===icat;
+const splitAsk=(icat,txn,acc)=>!!D.psplit&&icat!=='certint'&&(icatSplits(icat)||splWas(txn,icat))&&splNew(txn)&&(!acc||liqAcc((D.accounts||[]).find(a=>a.id===acc)));
+/* لما اشتراك أو قسط يتمسح، دفعاته بتفضل التزامات (التاريخ مايتغيرش) */
+function liaKeep(x){(x&&x.payments||[]).forEach(p=>[p.t,p.feeTxn].forEach(id=>{const t=id&&D.txns.find(y=>y.id===id);if(t)t.lia=1;}));}
 function liabMaps(){
   const sub={},ins={};
   (D.subs||[]).forEach(s=>(s.payments||[]).forEach(p=>{if(p.t)sub[p.t]=1;if(p.feeTxn)sub[p.feeTxn]=1;}));
@@ -5031,7 +5038,11 @@ function liabOf(t,M,seen){
   if(t.refundOf){const o=find(t.refundOf), ov=o?Number(o.amount)||0:0;return ov?Math.round(liabOf(o,M,seen)*v/ov*100)/100:0;}
   /* التدبير الراجع مع المرتجع بتاعه */
   if(t.refFee){const o=find(t.refFee);return (o&&liabOf(o,M,seen))?v:0;}
-  if(t.line||t.veh||t.gam||t.insFee||t.stampFee||t.insInt||t.accFee||t.insBuy||M.sub[t.id]||M.ins[t.id])return v;
+  /* نصيب الناس (فلوس ليك) مش التزام: بيرجع للمصاريف لما يدفعوه */
+  const P=breakdown(t), all=P.reduce((a,p)=>a+Math.abs(p.amount),0);
+  if(t.lia||t.line||t.veh||t.gam||t.insFee||t.stampFee||t.insInt||t.accFee||t.insBuy||M.sub[t.id]||M.ins[t.id]){
+    const own=P.filter(p=>p.cat!=='lentcat').reduce((a,p)=>a+Math.abs(p.amount),0);
+    return all>0?Math.round(v*Math.min(1,own/all)*100)/100:v;}
   /* مصاريف التدبير: بتاعة اشتراك التزام، وبتاعة شرا عادي مع الشرا */
   if(t.arrFee){const o=t.arrOf?find(t.arrOf):null;return (o&&liabOf(o,M,seen)>0)?v:0;}
   /* رسوم: مع عمليتها */
@@ -5039,13 +5050,13 @@ function liabOf(t,M,seen){
     if(!m&&t.op)m=D.txns.find(x=>x.op===t.op&&x.id!==t.id&&!isFeeLn(x)&&!x.partOf&&(x.kind==='expense'||x.kind==='transfer'));
     return (m&&m.kind==='expense'&&liabOf(m,M,seen)>0)?v:0;}
   /* بالقيمة المطلقة عشان المرتجع (مصروف بالسالب) ياخد نصيبه زي الشرا */
-  const P=breakdown(t), all=P.reduce((a,p)=>a+Math.abs(p.amount),0), lb=P.filter(p=>LIAB_CATS.indexOf(p.cat)>-1).reduce((a,p)=>a+Math.abs(p.amount),0);
+  const lb=P.filter(p=>LIAB_CATS.indexOf(p.cat)>-1).reduce((a,p)=>a+Math.abs(p.amount),0);
   if(!(lb>0.004)||!(all>0))return 0;
   return Math.round(v*Math.min(1,lb/all)*100)/100;
 }
 /* الكارت: كل حاجة عليه في طابور (أقدم حاجة الأول)، والسداد بياكل منه. بيرجع كام من كل سداد كان التزامات،
    وطابور كل كارت (اللي لسه عليه) */
-function cardFifo(upTo){
+function cardFifo(){
   const M=liabMaps(), paid={}, Q={};
   (D.accounts||[]).filter(a=>a.credit&&!isFxAcc(a.id)).forEach(a=>{
     /* قسط كارت بنظام البنك: الأصل كله على الكارت، بس كل قسط بيدخل الطابور يوم ما بيتحسب في كشفه */
@@ -5053,7 +5064,6 @@ function cardFifo(upTo){
     D.txns.filter(t=>(t.book||'me')==='me'&&t.account===a.id&&insBuyOf(t)).forEach(t=>{const i=insBuyOf(t), P=Number(i.principal)||0;if(!(P>0))return;
       insSchedule(i).forEach(e=>ish.push({_ish:1,date:e.bill,_q:t._q,amount:Math.round((Number(t.amount)||0)*e.prin/P*100)/100}));});
     const q=[], ev=D.txns.filter(t=>(t.book||'me')==='me'&&!t.refWait&&!insBuyOf(t)&&(t.account===a.id||t.to===a.id)).concat(ish)
-      .filter(t=>!upTo||t.date<=upTo)
       .sort((x,y)=>x.date!==y.date?(x.date<y.date?-1:1):(x._q||0)-(y._q||0));
     const o=Math.round(((Number(a.limit)||0)-(Number(a.opening)||0))*100)/100;
     if(a.limit&&o>0.004)q.push({d:'',l:0,e:o});
@@ -5160,7 +5170,9 @@ function partsView(S){
   const A=partsCalc({from:ps});
   const C=liabInfo(S);
   const over=r2(Math.max(0,C.liab-P.l)), stmtE=r2(Math.max(0,C.stmt-C.stmtLiab));
-  return {P,ps,C,over,stmtE,e:r2(P.e-stmtE-over),
+  /* اللي جاي ومش التزام (زي تدبير شرا عادي مستني): من المصاريف، زي ما كان بيتشال من «تقدر تصرف» */
+  const oth=r2(S.X.filter(i=>!i.liab&&!i.acct).reduce((a,i)=>a+i.amt,0));
+  return {P,ps,C,over,stmtE,oth,e:r2(P.e-stmtE-oth-over),
     of:{a:r2(P0.a+A.addA),l:r2(P0.l+A.addL),e:r2(P0.e+A.addE)},
     back:P.back.filter(t=>t.date>=ps)};
 }
@@ -5251,8 +5263,10 @@ function spendHtml(){
   /* بعد ما التقسيم يبدأ: المصاريف / الالتزامات / الأصول، و«على الكارت» و«ليك عند الناس» سطرين تحتهم */
   const pv=partsView(S);
   const bar=(v,of,c)=>of>0.004?`<div class="pbr"><i style="width:${Math.max(0,Math.min(100,v/of*100))}%;background:${c}"></i></div>`:'';
-  const P=pv?[['المصاريف',pv.e,pv.e<0?'red':'',pv.e<=0.004?'خلصت':pv.of.e>0.004?'فاضل من '+fmt(Math.round(pv.of.e)):till,bar(pv.e,pv.of.e,'#9BE3B5')],
-      ['الالتزامات',pv.P.l,'',(pv.P.l<=0.004&&pv.C.liab>0.004)?'خلصت':pv.of.l>0.004?'فاضل من '+fmt(Math.round(pv.of.l)):'',bar(pv.P.l,pv.of.l,'#F5C46B')],
+  /* الرقم الطويل (مليون وأكتر) بينزل سطر لوحده بدل ما يتقص */
+  const ofL=v=>{const f=fmt(Math.round(v));return 'فاضل من'+(f.length>7?'<br>':' ')+f;};
+  const P=pv?[['المصاريف',pv.e,pv.e<0?'red':'',pv.e<=0.004?'خلصت':pv.of.e>0.004?ofL(pv.of.e):till,bar(pv.e,pv.of.e,'#9BE3B5')],
+      ['الالتزامات',pv.P.l,'',(pv.P.l<=0.004&&pv.C.liab>0.004)?'خلصت':pv.of.l>0.004?ofL(pv.of.l):'',bar(pv.P.l,pv.of.l,'#F5C46B')],
       ['الأصول',pv.P.a,'',pv.P.a<0.005?'اتحولت كلها ✓':'لسه ماتحولش',bar(pv.P.a,pv.of.a,'#8EC5FF')]]
     :[['تقدر تصرف',S.x,S.x<0?'red':'',till]].concat(cards.length?[['على الكارت',onCard,onCard>0.004?'red':'','لسه ماسددتهوش']]:[])
     .concat([['ليك عند الناس',S.rec,'','لما يرجعولك']]);
@@ -5288,8 +5302,9 @@ function partsRows(pv,S){
     +row('الالتزامات',neg(pv.P.l),'فاضل للحاجات اللي بتدفعها كل شهر')
     +row('<b>المصاريف</b>',fmt(pv.P.e),'',pv.P.e<0?'var(--clay)':'')
     +(pv.stmtE>0.004?row('كشف الكارت قبل المرتب',neg(pv.stmtE),'من غير الالتزامات اللي فيه'):'')
+    +(pv.oth>0.004?row('مصاريف جاية قبل المرتب',neg(pv.oth),'مش التزامات'):'')
     +(pv.over>0.004?row('التزامات جاية أكتر من اللي فاضلها',neg(pv.over),'بتتاخد من المصاريف'):'')
-    +((pv.stmtE>0.004||pv.over>0.004)?row('<b>المصاريف لحد المرتب</b>',fmt(pv.e),'',pv.e<0?'var(--clay)':''):'')
+    +((pv.stmtE>0.004||pv.oth>0.004||pv.over>0.004)?row('<b>المصاريف لحد المرتب</b>',fmt(pv.e),'',pv.e<0?'var(--clay)':''):'')
     +pv.back.map(t=>row('سحبت من أصولك',fmt(t.kind==='transfer'?inAmt(t):Number(t.amount)||0),dLabel(t.date)+' · راحت للمصاريف')).join('');
 }
 /* الرقم الكبير: كل اللي معاك في الحسابات الجاهزة (من غير الكارت والادخار والاستثمار)، وفي العهدة كمان اللي مع الناس */
@@ -9368,7 +9383,7 @@ function vSettings(){
       <label class="f" style="margin-top:18px">بيتقسم على الأصول والالتزامات والمصاريف</label>
       <div class="chips">${D.icats.filter(c=>c.id!=='certint').map(c=>`<button class="chip sm${icatSplits(c.id)?' on':''}" onclick="app.icatSplit('${c.id}')">${esc(c.label)}</button>`).join('')}</div>
       <div class="hint">الدخل من الأنواع دي بيتقسم تلت تلت تلت، أو كله للادخار لو اخترت كده وانت بتسجله. عائد الشهادات كله للأصول.</div>
-      <label class="f" style="margin-top:14px">لو حوّلت للأصول أقل من المطلوب بالمبلغ ده أو أقل، التذكير يتقفل</label>
+      <label class="f" style="margin-top:14px">لو الفرق بين اللي حوّلته للأصول واللي عليك أقل من المبلغ ده، التذكير بيتقفل</label>
       <input class="f" type="text" inputmode="decimal" value="${esc(D.psplitTol==null?'10':String(D.psplitTol))}" oninput="app.psplitTolSet(numFix(this,1))">
       `)}
       ${officeOn()?subRow('ocats','تصنيفات '+bookName(),plural(D.ocats.length,'تصنيف واحد','تصنيفين','تصنيفات','تصنيف'),()=>`
@@ -9824,7 +9839,7 @@ function legacyReceiptOp(t){
 function openOp(id){
   const op=D.ops&&D.ops[id];if(!op)return false;
   /* رقم تسجيل الدخل اللي بيتعدل (الحفظ بيشيل الحركة القديمة قبل ما يسأل «بيتقسم إزاي؟») */
-  {const it=D.txns.find(x=>x.op===id&&x.kind==='income');splEdQ=it?{_q:it._q}:null;}
+  {const it=D.txns.find(x=>x.op===id&&x.kind==='income');splEdQ=it?{_q:it._q,spl:it.spl,_ic:icatOf(it).id}:null;}
   const inl=_inlNext;_inlNext=false;
   editBack={tab,wtab,book,openTxn,y:curY()};editOp=id;eTxn=null;openRow={};needsTxn=null;scanFocusK=null;
   const d=JSON.parse(JSON.stringify(op.d));
@@ -12774,6 +12789,7 @@ const app=new Proxy({
   delSub(id){
     /* الفلوس اللي لسه عند الناس من الاشتراك بتتنقل «فلوس ليك» زي ما هي */
     const sb=D.subs.find(s=>s.id===id);
+    liaKeep(sb);
     /* واللي اتحصّل منها بيفضل متسجل (عشان التصنيفات ماتتغيرش) */
     if(sb)(sb.dues||[]).filter(d=>d.got||(Number(d.gotAmount)||0)>0||(Number(d.amount)||0)>0.005).forEach(d=>{
       if(!D.owed)D.owed=[];
@@ -13021,6 +13037,7 @@ const app=new Proxy({
     save();render();
   },
   delIns(id){
+    liaKeep(D.installments.find(x=>x.id===id));
     /* المصروف بيفضل مصروف عادي، والفايدة اللي لسه ماتأكدتش بتتشال (اللي اتأكدت بتفضل زي ما هي) */
     D.txns.forEach(t=>{if(t.insBuy===id)delete t.insBuy;});
     D.txns=D.txns.filter(t=>!(t.insInt&&t.insId===id&&t.pending));

@@ -82,4 +82,48 @@ const E="{stopPropagation(){}}";
   const it=JSON.parse(run("JSON.stringify(spendCalc().X.filter(i=>/جمعية/.test(i.label)))"));
   t('الجمعية في اللي جاي وعليها التزام', it.length===1&&it[0].liab===1, JSON.stringify(it));
 }
+{ // نصيب صاحبك في اشتراك أو بنزين مش التزام
+  const s=S({subs:[{id:'n1',name:'اشتراك',amount:300,cur:'EGP',cycle:'monthly',next:'2026-10-25',account:'cib',cat:'other',payments:[{d:'2026-09-25',t:'k1',paid:300}],
+    dues:[{id:'d1',who:'س',amount:100,srcTxn:'k1',date:'2026-09-25'}],people:[],owner:'me'}],txns:[tx({id:'k1',cat:'other',amount:300,account:'cib'})]});
+  const {run}=boot(s);
+  t('اشتراك 300 منه 100 لصاحبك: التزام 200', run("liabOf(D.txns.find(x=>x.id==='k1'))")===200);
+  add(run,tx({id:'v1',cat:'repair',veh:'v1',amount:400}));
+  run("D.owed.push({id:'o1',amount:100,who:'س',date:'2026-09-25',srcTxn:'v1',cat:'repair'});");
+  t('صيانة 400 منها 100 لصاحبك: التزام 300', run("liabOf(D.txns.find(x=>x.id==='v1'))")===300);
+}
+{ // مسح قسط أو اشتراك: الدفعات اللي اتدفعت بتفضل التزامات
+  const s=S({installments:[{id:'i1',name:'سلفة',total:3000,monthly:500,months:6,paid:0,account:'cash',cat:'devices',firstMonth:'2026-09',payments:[]}]});
+  const {run}=boot(s);
+  add(run,tx({id:'s1',kind:'income',salary:true,amount:3000,account:'cib',spl:'n'}));
+  add(run,tx({id:'q1',cat:'devices',amount:500,note:'سلفة — قسط'}));
+  run("D.installments[0].payments.push({d:'2026-09-25',m:'2026-09',t:'q1',amount:500,type:'front'});");
+  const p0=JSON.stringify(P(run));
+  t('القسط التزام', P(run).l===500);
+  run("app.delIns('i1');");
+  t('بعد مسح القسط: الأرقام زي ما هي', JSON.stringify(P(run))===p0, JSON.stringify(P(run)));
+}
+{ // جهازين بدأوا نفس اليوم: الاتنين بيختاروا نفس البداية
+  const {run}=boot(S());
+  const a={start:'2026-09-25',q:5,a0:0,l0:0,m0:100}, b={start:'2026-09-25',q:9,a0:0,l0:0,m0:200};
+  const m1=JSON.parse(run(`JSON.stringify(syncMerge(null,{_sv:1,txns:[],psplit:${JSON.stringify(a)}},{_sv:2,txns:[],psplit:${JSON.stringify(b)}}))`));
+  const m2=JSON.parse(run(`JSON.stringify(syncMerge(null,{_sv:2,txns:[],psplit:${JSON.stringify(b)}},{_sv:1,txns:[],psplit:${JSON.stringify(a)}}))`));
+  t('نفس البداية من الناحيتين', m1.psplit.q===5&&m2.psplit.q===5);
+}
+{ // نوع الدخل اتقفل بعد ما اتقسم: التعديل من غير تغيير مابيشيلش التقسيم
+  const {run}=boot(S());
+  run("D.icats.find(c=>c.id==='diff').split=true;");
+  run("app.go('add');app.setKind('income');app.setAccount('cash');app.dset('amount','900');app.setIcat('diff');app.setSpl('n');app['saveEntry']();");
+  const id=run("D.txns[0].id"), p0=JSON.stringify(P(run));
+  run("D.icats.find(c=>c.id==='diff').split=false;");
+  run(`app.startTxnEdit({stopPropagation(){}},'${id}')`);
+  if(run("!!eTxn")){run(`app.saveTxnEdit('${id}')`);}else run("app['saveEntry']();");
+  t('التقسيم فضل', run(`D.txns.find(x=>x.id==='${id}').spl`)==='n'&&JSON.stringify(P(run))===p0);
+}
+{ // تدبير شرا عادي مستني: بيتشال من «المصاريف» زي ما كان بيتشال من «تقدر تصرف»
+  const {run}=boot(S());
+  add(run,tx({id:'b1',cat:'other',amount:1000,account:'cib'}));
+  run("D.arrPend=[{id:'ap1',acct:'cib',amount:30,src:'b1',note:'حاجة'}];");
+  const v=JSON.parse(run("JSON.stringify(partsView())"));
+  t('المصاريف ناقص التدبير', v.oth===30&&v.e===r2(v.P.e-30), JSON.stringify({oth:v.oth,e:v.e,pe:v.P.e}));
+}
 done();
