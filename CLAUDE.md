@@ -170,9 +170,23 @@ Ideas from «الأب الغني والأب الفقير», personal book only. 
 Next, in this order (all approved with «نفّذ»):
 1. Design direction picked: mockup 1 — big top card with the three parts, one central «+» button, roomier spacing; works in both light and dark. The mockups were layout directions, not a UX study, so stage 2 starts with one: count taps for his most common tasks in the current app (from his data: expenses are about three quarters of what he records, many come from receipts), then refine mockup 1 around that and show screenshots before code.
 2. Redesign plus a workflow review (slow, confusing or repeated steps) and the app's contradictions — one stage; a list where he approves each change on its own. Keep every feature and all data.
-   - Mockups: `design/b-*` in the notes repo (shown to him, several rounds of his comments applied). The proposal list isn't approved with «نفّذ» yet.
+   - Mockups: `design/b-*` in the notes repo (several rounds of his comments applied). They show the final look after stages 3–4; in stage 2 the big card's three boxes are «تقدر تصرف / على الكارت / ليك عند الناس» (`b-hero-now`), with no savings card and no «الأصول» tab yet.
+   - The stage-2 list, all agreed, waiting for «نفّذ»:
+     1. One central «+» replaces the «إضافة» and «فاتورة» tabs; «صوّر فاتورة / الصق صورة / الصق رسالة البنك» sit at the top of the expense form. Bottom bar: الرئيسية، المحفظة، +، السجل («الأصول» joins in stage 4).
+     2. One mandatory «فيها حاجة تانية؟» — personal form: discount, «فلوس ليا عند حد», part from office cash, part from another account, note; receipt: split with people, part from another account; office form: «المبلغ ده جالي أنا؟» and «فيه جزء من فلوسك؟». The fee question and the voucher chips stay visible on their own.
+     3. Same wording everywhere: «دفعت من إيه؟», «المحل أو المكان (اختياري)» with an empty field, «ملاحظة (اختياري)», «احفظ» with «إلغاء» under it, «نصيب المكتب».
+     4. Log: one row per operation — fee inside its row, a two-account payment as one row («كارت … + كاش …»), collections from one person on one day as one row, a confirmed arrangement fee inside its subscription's row; link the old fee lines (see below); filters «كل التصنيفات / كل الحسابات» clearly visible.
+     5. Colors: money in green with an up arrow, a loss red, never «+-» or «-0».
+     6. «الأكتر استخدامًا» counts only categories he picked himself (not fees, collections, subscriptions).
+     7. The shop name isn't repeated in a log row.
+     8. Home as the mockup: big card (number only here), «محتاج انتباهك» with equal buttons and «اقفل / افتح», a person's items with dates sorted oldest first, accounts plain (card with «متاح … من …» and its bar), «الشهر ده» card («راح فين / جه منين» open in place, «الحاجات اللي بتقللها» with its amount and bars), latest entries. ‹ means «opens another screen».
+     9. Receipt review as the mockup (date and shop in one row with «غيّر», «ضيف صنف / صوّر الباقي», item without category highlighted).
+     10. Office home as the mockup.
+     11. Light and dark themes as the mockups; line icons only (new wallet icon, log icon short line on the right, no emoji).
+     12. «تقدر تصرف» stops counting certificate interest.
+     13. Placeholders with a specific example become generic.
    - His answers so far: one mandatory «فيها حاجة تانية؟ لأ / أيوه» replaces the always-asked discount / owed / office-cash questions (picking «أيوه» shows them as chips; the fee question stays on its own); the chip is «فلوس ليا عند حد» (several people, each removable, «متقسمة / كلها ليا عند حد»); «دفعت من إيه؟» starts empty; the office share in the shared bank account is called «نصيب المكتب» in both books; in the log a fee shows inside its operation's row, a confirmed arrangement fee inside its subscription's row, and collections from one person on one day as one row; «إلغاء» stays under «احفظ» (no ✕). The «إجمالي اللي معاك» number shows on the home screen only (inside the big card), not on top of every screen. Accounts show their balance plainly (the shared bank account with «نصيب المكتب · في الحساب»), never split by part.
-   - Old fee lines without a link were recorded by the app as their own line, each belonging to the entry right before it (sometimes an office entry: the fee is his, the expense the office's). Link them where the entry right before is the same day and account; leave the rest alone.
+   - Old fee lines without a link were recorded by the app as their own line, each belonging to the entry right before it (sometimes an office entry: the fee is his, the expense the office's). Link them where the entry right before is the same day and account; leave the rest alone. Fees whose entry right before is an income stay alone (money that passed through without being recorded).
 3. The income split (section above).
 4. The assets / liabilities screen and the manual-balance savings account.
 
