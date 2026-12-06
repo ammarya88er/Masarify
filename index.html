@@ -110,7 +110,7 @@ header{padding:calc(18px + env(safe-area-inset-top)) 16px 0;
 .hacc .sub{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;}
 .hacc .owe{color:var(--clay);font-size:12.5px;white-space:nowrap;min-width:0;overflow:hidden;}
 .hacc .owe b{display:inline-block;max-width:105px;overflow:hidden;vertical-align:bottom;}
-.hacc .v{max-width:60%;overflow:hidden;}
+.hacc .v{flex:none;}
 .hacc .owe b{font-family:var(--f-num);font-size:14px;font-weight:600;}
 .cbar{display:block;height:5px;border-radius:3px;background:var(--surf2);margin-top:8px;overflow:hidden;}
 .cbar i{display:block;height:100%;border-radius:3px;background:#B58A2E;}
@@ -4130,7 +4130,7 @@ function acctRow(a,b,extra,attrs){
     <span class="nm">${esc(a.name)}${split}${miss}
       ${isSave(a)?`<span style="display:block;font-size:11px;color:var(--muted);margin-top:6px;line-height:1.7">${saveLine(a)}</span>${saveGoalsHtml(a,v)}`:''}
       ${isFxAcc(a.id)?`<span style="display:block;font-size:11px;color:var(--muted);margin-top:6px">ب${esc(fxDef(accCur(a.id)))} · تقريبًا <span class="n">${fmt(Math.round(v*fxRate(accCur(a.id))*100)/100)}</span> جنيه</span>`:''}
-      ${lim?`<span style="display:block;font-size:11px;color:var(--muted);margin-top:6px">متاح <span class="n">${fmt(v)}</span> من <span class="n">${fmt(lim)}</span></span>
+      ${lim?`<span style="display:block;font-size:11px;color:var(--muted);margin-top:6px">متاح <span class="n">${fmt(Math.max(0,v))}</span> من <span class="n">${fmt(lim)}</span></span>
       <span class="track" style="display:block;margin-top:6px;height:4px"><span class="fill" style="display:block;width:${lim?left/lim*100:0}%;background:${aColor(a.id)}"></span></span>`:''}
     </span>
     ${(lim&&a.credit)
@@ -9404,7 +9404,7 @@ function render(){
   if(tab==='scan'||editInline)document.querySelectorAll('.rl .nm').forEach(fitNm);
   /* أرقام الكروت: لو الرقم أطول من الكارت الخط بيصغر لحد ما يدخل */
   document.querySelectorAll('.stat b').forEach(el=>{el.style.fontSize='';let f=19;while(el.scrollWidth>el.clientWidth+1&&f>11){f--;el.style.fontSize=f+'px';}});
-  [['.hero .pv',17,11],['.hero .hb',38,24],['.alert .side .vl',15,10],['.hacc .owe b',14,10],['.hacc .v',15,10]].forEach(([q,f0,mn])=>document.querySelectorAll(q).forEach(el=>{el.style.fontSize='';let f=f0;while(el.scrollWidth>el.clientWidth+1&&f>mn){f--;el.style.fontSize=f+'px';}}));
+  [['.hero .pv',17,11],['.hero .hb',38,24],['.alert .side .vl',15,10],['.hacc .owe b',14,10]].forEach(([q,f0,mn])=>document.querySelectorAll(q).forEach(el=>{el.style.fontSize='';let f=f0;while(el.scrollWidth>el.clientWidth+1&&f>mn){f--;el.style.fontSize=f+'px';}}));
   keepPills();
   document.querySelectorAll('nav button:not(.fab)').forEach(x=>x.classList.toggle('on',x.dataset.tab===(tab==='month'?'home':tab)));
 }

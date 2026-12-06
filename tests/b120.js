@@ -8,5 +8,7 @@ t('الأرقام في «محتاج انتباهك» والحسابات بتصغ
   x.run("app.go('home');render();");
   t('الكارت فوق الحد: «متاح 0» مش بالسالب', x.V().indexOf('متاح <span class="n">0</span> من')>-1);
   t('واللي عليك ظاهر كله', x.V().indexOf('<b>50,000</b>')>-1);
+  x.run("app.go('wallet');render();");
+  t('وفي المحفظة كمان «متاح 0»', x.V().indexOf('متاح <span class="n">0</span> من')>-1&&x.V().indexOf('متاح <span class="n">-')<0);
 }
 done();
