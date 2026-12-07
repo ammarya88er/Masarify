@@ -59,9 +59,9 @@ run("app.cancelTxnEdit();");
 // المراجعة
 run("app.go('wallet');app.setWtab('inv');");
 const fv=run("invParts(D.accounts.find(a=>a.id==='"+id+"')).funds[0].v");
-go('rev');run("app.invSet('v_"+fid+"','"+(fv+35)+"');app.invSet('r_"+fid+"','19');app.invSet('cash','"+(B('me',id)+12)+"');app.invSave();");
+go('rev');run("app.invSet('v_"+fid+"','"+(fv+35)+"');app.invSet('cash','"+(B('me',id)+12)+"');app.invSave();");
 t('المراجعة: فرق الصندوق والرصيد اتسجلوا عايد', run("D.txns.some(x=>x.kind==='yield'&&x.account==='"+fid+"'&&x.amount===35)")&&run("D.txns.some(x=>x.kind==='yield'&&x.account==='"+id+"'&&x.amount===12)"));
-t('النسبة الجديدة من النهارده', run("saveRateOn(D.accounts.find(a=>a.id==='"+fid+"'),today())")===19);
+t('المراجعة يوم ما الصندوق اتعمل: النقطة اتسجلت، والنسبة مااتغيرتش (المدة أقل من 3 أيام)', run("(function(){const a=D.accounts.find(a=>a.id==='"+fid+"'),r=a.saveRates[a.saveRates.length-1];return !r.learned&&r.rate===21&&(a.revPts||[]).length===1;})()"));
 t('آخر مراجعة اتسجلت', run("D.accounts.find(a=>a.id==='"+id+"').revLast")===run("today()"));
 // التراجع
 const pre=run("JSON.stringify(dKey(JSON.stringify(D)))");

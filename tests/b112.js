@@ -63,7 +63,7 @@ const newKeys=st=>Object.keys(st).filter(k=>k.indexOf('masarify:')===0);
 {const f=path.join(__dirname,'backup.json');
   if(fs.existsSync(f)){let real=fs.readFileSync(f,'utf8');
     /* تقسيم الدخل بيبدأ أول فتحة بعد التحديث (وبيتحفظ): النسخة اللي فيها البداية بتتنقل زي ما هي */
-    {const o=JSON.parse(real);if(!o.psplit){o.psplit={start:'2026-01-01',a0:0,l0:0};real=JSON.stringify(o);}}
+    {const o=JSON.parse(real);if(!o.psplit){o.psplit={start:'2026-01-01',a0:0,l0:0};}o.psplit.v=2;o._learn1=1;real=JSON.stringify(o);}
     const a=boot(JSON.parse(real),NOW);const ref=a.run("JSON.stringify(D)");
     boot.raw={'masareef:v3':real,'masareef:ghbase':JSON.stringify({__g:'repo:x/y',d:JSON.parse(real)})};
     const b=boot(null,NOW);
