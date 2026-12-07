@@ -235,9 +235,9 @@ Next, in this order (all approved with «نفّذ»):
      - Chart: per month two bars, «دخل من أصولك» (asset income) vs «راح على التزاماتك» (what he paid on liabilities).
      - The savings fund keeps computing its return by itself (he doesn't want it stopped): make the estimate more accurate and learn from each review he does. One reminder for the investment account, not two.
      - Fuel coming before the salary: the average gap between fill-ups and the average fill-up price, repeated forward until the salary (replaces «average of the last 3 periods»).
-     - Subscriptions charged on the card before the salary count as liabilities of the current period (not the period that pays the card).
+     - Everything that is a liability and lands on the card before the salary (subscriptions, card installment, insurance, stamp tax, interest) counts as a liability of the current period, not of the period that pays the card; the split start is recomputed once with this rule.
      - Card annual fees stay liabilities. Later payments of a sale follow the choice made in the sale form («تقسيم عادي / كله للادخار») without asking again.
-     - Still open: the colors of both books (he wants each based on something, not random; current issues: the personal green sits next to the money-in green, and the two books' colors look close), and whether «صوّر فاتورة» stays the only highlighted button.
+     - Still open: the colors of both books (he wants each based on something, not random; current issues: the personal green sits next to the money-in green, and the two books' colors look close; he has no color-vision problem, likes dark blue-leaning colors like teal, the office logo has red, the theme follows day/night — proposed: «فلوسي» dark teal, the office dark purple or wine), whether «صوّر فاتورة» stays the only highlighted button, and the expected salary day (he says usually the 25th or 26th; the app takes last salary + one month).
 
 After that: a full review of every screen in both books with screenshots (agents may split the screens; they only report, Claude fixes).
 
