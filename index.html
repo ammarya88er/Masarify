@@ -1245,7 +1245,7 @@ function normalizeData(){
   /* سطور الرسوم القديمة اللي اتسجلت لوحدها بتتربط بعمليتها (مرة واحدة، بعد ترتيب التسجيل) */
   if(!D._feeLink1){stampQ();feeLinkOld();D._feeLink1=1;}
 }
-function save(){_pIx=null;
+function save(){_pIx=null;_lrC=null;
   D._sv=Date.now();_nmIdx=null;
   try{localStorage.setItem(SKEY,JSON.stringify(D));}
   catch(e){alert('مقدرتش أحفظ. لو الصفحة مفتوحة في تصفح خاص، اقفلها وافتحها عادي.');}
@@ -1664,6 +1664,7 @@ const nextMonth=ym=>{const p=ym.split('-').map(Number);return p[1]===12?(p[0]+1)
 const yearDate=(y,md)=>{const p=String(md||'01-01').split('-').map(Number);
   const last=new Date(y,p[0],0).getDate();return y+'-'+pad2(p[0])+'-'+pad2(Math.min(p[1],last));};
 function saveRateOn(a,d){
+  const L=saveLearnedOn(a,d);if(L)return L.rate;
   const h=(a.saveRates||[]).filter(x=>x.from<=d);
   return h.length?Number(h[h.length-1].rate)||0:(Number(a.saveRate)||0);
 }
@@ -1709,10 +1710,9 @@ function saveFlows(a){
   });
   return m;
 }
-/* الصندوق اللي جوه حساب استثمار: الفلوس اللي بتتحوله بتبدأ تكسب بعد كام يوم (depDelay على حساب الاستثمار، افتراضي 2).
-   origDate لكل تحويل داخل بيتحفظ عشان التعلّم يعرف اتعمل إمتى */
+/* الصندوق اللي جوه حساب استثمار: الفلوس اللي بتتحوله بتبدأ تكسب بعد كام يوم (depDelay على حساب الاستثمار، افتراضي 2) */
 const saveDelay=a=>{if(!a||!a.inv)return 0;const p=(D.accounts||[]).find(x=>x.id===a.inv);const n=Number(p&&p.depDelay);return p&&p.depDelay!=null&&n>=0?Math.round(n):2;};
-function saveEarnFlows(a,noYield){
+function saveEarnFlows(a){
   const m={}, dl=saveDelay(a);
   D.txns.forEach(t=>{
     if((t.book||'me')!=='me'||t.refWait)return;
@@ -1720,7 +1720,7 @@ function saveEarnFlows(a,noYield){
     const add=(d,f)=>{if(f)m[d]=(m[d]||0)+f;};
     if(t.kind==='transfer'){if(t.account===a.id)add(t.date,-v);if(t.to===a.id)add(dl?isoAdd(t.date,dl):t.date,inAmt(t));}
     else if(t.account===a.id){
-      if(t.kind==='yield'){if(!noYield)add(t.date,v);}
+      if(t.kind==='yield')add(t.date,v);
       else if(t.kind==='income'||t.kind==='float')add(t.date,v);
       else if(t.kind==='expense')add(t.date,-v);
       else if(t.kind==='settle')add(t.date,t.dir==='in'?v:-v);}
@@ -1752,38 +1752,54 @@ function saveAccrued(a){
   return Math.round(saveMonthAcc(a,saveEarnFlows(a),from,y)*100)/100;
 }
 /* ==========================================================================
-   الصندوق بيتعلم من مراجعاتك: كل مراجعة (الرقم اللي كتبته) بتتقارن باللي قبلها:
-   المكسب = الرقم الجديد − القديم − اللي حوّلته أو سحبته بينهم، و«أيام الفلوس» = مجموع الرصيد اللي بيكسب كل يوم
-   (التحويل بيبدأ يكسب بعد saveDelay). النسبة = مجموع المكسب ÷ مجموع أيام الفلوس × 365 (آخر 6 مراجعات)،
-   والحسبة من يوم المراجعة بتمشي عليها بدل النسبة المعلنة. revPts = [{d,v}]، learn = [{from,to,prof,bd}].
+   الصندوق بيتعلم من مراجعاتك: النقط = بداية الصندوق (الرصيد الأولاني، بيكسب من يوم البداية) + كل مراجعة كتبت فيها رقمه
+   (revPts = [{d,v}]: الرقم يوم المراجعة، فيه العائد لحد إمبارح، وبيكسب من نفس اليوم).
+   بين كل نقطتين: المكسب = الرقم الجديد − القديم − اللي اتحوّل أو اتسحب بينهم، و«أيام الفلوس» = مجموع الرصيد اللي بيكسب كل يوم
+   (التحويل بيبدأ يكسب بعد saveDelay). مدة أقل من 3 أيام أو نسبة برا 0–100% (غالبًا تحويل لسه ماتسجلش) مابتتحسبش.
+   من كل مراجعة: النسبة = مجموع المكسب ÷ مجموع أيام الفلوس × 365 لآخر 6 مدد، وبتمشي من يومها بدل النسبة المعلنة
+   (إلا لو غيّرت النسبة بإيدك بعدها). بتتحسب من العمليات وقت ما تحتاجها، فتعديل تحويل أو مسحه بيظبطها لوحده.
    ========================================================================== */
-function saveLearnRate(a){
-  const L=(a.learn||[]).slice(-6), p=L.reduce((x,e)=>x+(Number(e.prof)||0),0), b=L.reduce((x,e)=>x+(Number(e.bd)||0),0);
-  return L.length&&b>0?Math.round(p/b*365*100*100)/100:null;
+let _lrC=null,_lrA=null,_lrN=-1;
+function saveLearnList(a){
+  if(!(_lrC&&_lrA===D.txns&&_lrN===D.txns.length))_lrC={};_lrA=D.txns;_lrN=D.txns.length;
+  const key=a.id+'|'+(a.saveStart||'')+'|'+(a.opening||0)+'|'+JSON.stringify(a.revPts||[]);
+  if(_lrC[a.id]&&_lrC[a.id].k===key)return _lrC[a.id].L;
+  const L=[];
+  if(isSave(a)&&a.saveStart&&(!a.saveFreq||a.saveFreq==='day')){
+    const pts=[{d:a.saveStart,v:Number(a.opening)||0,s:1}].concat((a.revPts||[]).filter(p=>p.d>a.saveStart).sort((x,y)=>x.d<y.d?-1:1));
+    const ok=[];
+    for(let k=1;k<pts.length;k++){
+      const r=saveLearnSpan(a,pts[k-1],pts[k].d,Number(pts[k].v)||0);
+      if(r.days>=3&&r.bd>0){const y=r.prof/r.bd*365*100;if(y>=0&&y<=100)ok.push(r);}
+      const W=ok.slice(-6), p=W.reduce((x,e)=>x+e.prof,0), b=W.reduce((x,e)=>x+e.bd,0);
+      if(b>0)L.push({from:pts[k].d,rate:Math.round(p/b*365*100*100)/100});}
+  }
+  _lrC[a.id]={k:key,L:L};return L;
 }
-/* من النقطة P (الرصيد آخر يوم P.d) لحد الرقم V يوم d */
+/* النسبة المتعلمة اللي ماشية يوم d (لو مافيش نسبة كتبتها بإيدك من بعدها) */
+function saveLearnedOn(a,d){
+  const L=saveLearnList(a).filter(x=>x.from<=d);if(!L.length)return null;
+  const l=L[L.length-1], m=(a.saveRates||[]).filter(x=>x.from<=d&&!x.learned);
+  return m.length&&m[m.length-1].from>=l.from?null:l;
+}
+/* من النقطة P لحد الرقم V يوم d */
 function saveLearnSpan(a,P,d,V){
-  const dl=saveDelay(a), ev=[];
+  const dl=saveDelay(a), ev=[], aft=o=>P.s?o>=P.d:o>P.d;
   D.txns.forEach(t=>{if((t.book||'me')!=='me'||t.refWait)return;const v=Number(t.amount)||0;
     if(t.kind==='transfer'){if(t.account===a.id)ev.push([t.date,t.date,-v]);if(t.to===a.id)ev.push([t.date,dl?isoAdd(t.date,dl):t.date,inAmt(t)]);}
     else if(t.account===a.id&&t.kind!=='yield'){const f=(t.kind==='income'||t.kind==='float')?v:t.kind==='expense'?-v:t.kind==='settle'?(t.dir==='in'?v:-v):0;if(f)ev.push([t.date,t.date,f]);}});
   let dep=0, bal=Number(P.v)||0;const at={};
-  ev.forEach(([o,e,f])=>{if(o>P.d&&o<=d)dep+=f;
+  ev.forEach(([o,e,f])=>{
+    if(aft(o)){if(o<=d){dep+=f;at[e]=(at[e]||0)+f;}}
     /* اتعمل قبل النقطة وبيبدأ يكسب بعدها: موجود في الرقم بس لسه مابيكسبش */
-    if(o<=P.d&&e>P.d){bal-=f;at[e]=(at[e]||0)+f;}
-    else if(o>P.d&&o<=d)at[e]=(at[e]||0)+f;});
-  let bd=0,x=isoAdd(P.d,1),g=0;
+    else if(e>P.d){bal-=f;at[e]=(at[e]||0)+f;}});
+  let bd=0,x=P.d,g=0;
   while(x<d&&g++<800){bal+=at[x]||0;bd+=Math.max(0,bal);x=isoAdd(x,1);}
   return {prof:Math.round((V-(Number(P.v)||0)-dep)*100)/100,bd:Math.round(bd),days:g};
 }
-/* المراجعة: نقطة جديدة، ولو المدة 3 أيام أو أكتر وفيها فلوس بتكسب، النسبة بتتعلم وبتمشي من يوم المراجعة */
+/* المراجعة: نقطة جديدة بالرقم اللي كتبته */
 function saveLearn(a,d,V){
-  const pts=a.revPts||[], P=pts.length?pts[pts.length-1]:{d:isoAdd(a.saveStart||d,-1),v:Number(a.opening)||0};
-  if(P.d<d){const r=saveLearnSpan(a,P,d,V);
-    if(r.days>=3&&r.bd>0){a.learn=(a.learn||[]).concat([{from:P.d,to:d,prof:r.prof,bd:r.bd}]).slice(-12);
-      const rate=saveLearnRate(a);
-      if(rate!=null&&rate>=0){a.saveRates=(a.saveRates||[]).filter(x=>x.from!==d).concat([{from:d,rate:rate,learned:1}]);a.saveRate=rate;}}}
-  a.revPts=pts.filter(x=>x.d!==d).concat([{d:d,v:Math.round(V*100)/100}]).slice(-12);
+  a.revPts=(a.revPts||[]).filter(x=>x.d!==d).concat([{d:d,v:Math.round(V*100)/100}]).slice(-12);
 }
 /* مرة واحدة: الصندوق اللي اتراجع قبل التحديث بياخد نقطة من آخر مراجعة (الرقم اللي كان ظاهر ساعتها) ويتعلم منها */
 function learnInit(){
@@ -5016,7 +5032,7 @@ function spendCalc(){
     const L0=where(i.account);if(L0)add(L0,i.name+' — قسط',insNextAmount(i),insByDay(i)?insDueDate(i):'',1);});
   /* مصاريف الحسابات (زي الرسوم السنوية) */
   (D.accounts||[]).filter(a=>!a.closed).forEach(a=>(a.fees||[]).forEach(f=>{
-    const L0=where(a.id);if(!L0)return;
+    const L0=where(a.id)||(a.credit?C:null);if(!L0)return;
     let d=f.next,g=0;while(d&&d<=target&&g++<24){add(L0,f.name+' — '+a.name,Number(f.amount)||0,d,1);d=feeNext({cycle:f.cycle,day:f.day,next:d});}}));
   /* باقات الرصيد: الشحن اللي محتاجه للتجديدات لحد المرتب (بيتحسب على الرقم الأولاني لأن الحساب مش ثابت) */
   (D.lines||[]).forEach(l=>{const n=lineNeed(l,target);if(n.pay>0)add(X,'شحن رصيد '+lineTitle(l)+' (تقريبًا)',n.pay,l.next<td?td:l.next,1);});
@@ -5078,10 +5094,11 @@ function certIntUnmoved(){
 }
 /* ==========================================================================
    تقسيم الدخل (فلوسي بس): الأصول / الالتزامات / المصاريف
-   - D.psplit = {start, q, a0, l0, m0}: بيتعمل أول ما البرنامج يتفتح بعد التحديث (q = آخر رقم تسجيل ساعتها،
+   - D.psplit = {start, q, a0, l0, m0, v}: بيتعمل أول ما البرنامج يتفتح بعد التحديث (q = آخر رقم تسجيل ساعتها،
      m0 = فلوسك الجاهزة ساعتها). الفلوس اللي معاك ساعتها: عائد الشهادات اللي لسه ماتحولش ← الأصول، وبعده اللي جاي
      من الالتزامات لحد المرتب ← الالتزامات، والباقي مصاريف. أي حركة اتسجلت بعدها (_q أكبر من q) بتتحسب، حتى لو تاريخها قبل.
-   - لو جهازين عملوا بداية، الـ sync بياخد الأقدم.
+   - v:2 = الالتزامات اللي بتنزل على الكارت قبل المرتب دخلت في l0 (بداية اتعملت قبلها بتتعاد مرة واحدة لو لسه مانزلش مرتب من ساعتها).
+   - لو جهازين عملوا بداية، الـ sync بياخد الأقدم (ولو نفس البداية: اللي فيها v).
    - الدخل من نوع بيتقسم (icats[].split) عليه spl: 'n' (تلت تلت تلت، الأصول بتتقرّب لفوق للجنيه) أو 'save' (كله أصول).
      عائد الشهادات كله أصول. أي دخل تاني (فرق فلوس، تحصيل، سلفة، من الدفتر التاني) مالوش دعوة: بيروح للمصاريف.
    - الأصول (لسه ماتحولش) بتقل بالتحويل لحساب ادخار أو استثمار أو شراء شهادة؛ مابتقلش عن صفر (الزيادة من المصاريف)،
@@ -5173,8 +5190,15 @@ function psplitInit(){
     /* مرة واحدة (v:2): الالتزامات اللي بتنزل على الكارت قبل المرتب بقت من الفترة دي، فحسبة البداية بتتعاد
        (لو البداية من أقل من شهر): اللي جاي دلوقتي + اللي اتدفع التزامات من الفلوس الجاهزة من ساعتها */
     const S0=D.psplit;
-    if(daysTo(S0.start)>=-31){const q=Number(S0.q)||0, M=liabMaps(), acc=id=>(D.accounts||[]).find(a=>a.id===id);
-      const paid=D.txns.filter(t=>(t.book||'me')==='me'&&(t._q||0)>q&&t.kind==='expense'&&liqAcc(acc(t.account))).reduce((a,t)=>a+liabOf(t,M),0);
+    /* بس لو لسه مانزلش مرتب من ساعتها (الالتزامات الجاية دلوقتي لسه بتاعة نفس الفترة) */
+    const q=Number(S0.q)||0, aft=t=>(t.book||'me')==='me'&&(t._q||0)>q&&!t.refWait;
+    if(daysTo(S0.start)>=-31&&!D.txns.some(t=>aft(t)&&t.kind==='income'&&t.salary)){
+      const M=liabMaps(), F=cardFifo(), liq=id=>liqAcc((D.accounts||[]).find(a=>a.id===id));
+      /* اللي اتدفع التزامات من الفلوس الجاهزة من ساعتها: نفس اللي partsCalc بتشيله من الالتزامات */
+      const paid=D.txns.filter(t=>aft(t)&&liq(t.account)).reduce((x,t)=>x+(
+        t.kind==='expense'?liabOf(t,M):
+        t.kind==='settle'&&t.dir!=='in'&&!t.certBuy&&(t.gam||t.debtPay)?(Number(t.amount)||0):
+        t.kind==='transfer'&&isCreditAcc(t.to)?(F.paid[t.id]||0):0),0);
       const m0=Number(S0.m0)||0, a0=Number(S0.a0)||0;
       S0.l0=Math.round(Math.min(Math.max(0,m0-a0),liabComing()+paid)*100)/100;}
     S0.v=2;return true;}
@@ -7536,7 +7560,7 @@ function invForm(a,P){const f=invF, x=k=>esc(f[k]||''), inp=(k,ph,dec)=>`<input 
   if(f.k==='rev'){
     h=P.funds.map(z=>`<label class="f">${esc(z.a.name)}: الرقم اللي في ${esc(a.name)} دلوقتي</label>
         <input class="f" type="text" inputmode="decimal" value="${esc(f['v_'+z.a.id]!==undefined?f['v_'+z.a.id]:n2(z.v))}" oninput="app.invSet('v_${z.a.id}',numFix(this,1))">
-        <div class="hint">البرنامج حاسبه <span class="n">${fmt(z.v)}</span>، والفرق هيتسجل مكسب أو خسارة. ومن الرقم ده البرنامج بيتعلم النسبة اللي بتاخدها فعلًا.</div>`).join('')
+        <div class="hint">البرنامج حاسبه <span class="n">${fmt(z.v)}</span>. اكتب الرقم اللي في تطبيق الصندوق: الفرق هيتسجل مكسب أو خسارة، والبرنامج بيتعلم منه النسبة اللي بتاخدها فعلًا.</div>`).join('')
       +P.stocks.filter(z=>z.q>1e-9).map(z=>`<label class="f">سعر ${esc(z.a.name)} دلوقتي</label>
         <input class="f" type="text" inputmode="decimal" value="${esc(f['p_'+z.a.id]!==undefined?f['p_'+z.a.id]:String(z.a.price||''))}" oninput="app.invSet('p_${z.a.id}',numFix(this,1))">`).join('')
       +`<label class="f">رصيد ${esc(a.name)}</label>
@@ -7565,7 +7589,7 @@ function wInv(){
         </div>
         <div class="arow"><span class="nm">رصيد ${esc(a.name)}${sub('فلوس لسه ماتحطتش في حاجة')}</span><span class="vl">${fN(P.cash)}</span></div>
         ${P.funds.map(z=>{const g=r2i(D.txns.filter(t=>t.kind==='yield'&&t.account===z.a.id).reduce((x,t)=>x+(Number(t.amount)||0),0)+saveAccrued(z.a));
-          return `<div class="arow"><span class="nm">${esc(z.a.name)}${sub(saveLearnRate(z.a)!=null?'بيتحسب على حوالي <span class="n" dir="ltr">'+fmt(saveRateOn(z.a,today()))+'%</span> في السنة (من مراجعاتك)':'<span class="n" dir="ltr">'+fmt(saveRateOn(z.a,today()))+'%</span> في السنة · بيتحسب كل يوم')}</span><span class="vl" style="text-align:end">${fN(z.v)}${Math.abs(g)>=0.01?sub(gc(g)):''}</span></div>`;}).join('')}
+          return `<div class="arow"><span class="nm">${esc(z.a.name)}${sub(saveLearnedOn(z.a,today())?'بيتحسب على حوالي <span class="n" dir="ltr">'+fmt(saveRateOn(z.a,today()))+'%</span> في السنة (من مراجعاتك)':'<span class="n" dir="ltr">'+fmt(saveRateOn(z.a,today()))+'%</span> في السنة · بيتحسب كل يوم')}</span><span class="vl" style="text-align:end">${fN(z.v)}${Math.abs(g)>=0.01?sub(gc(g)):''}</span></div>`;}).join('')}
         ${P.stocks.length?`<div class="sph" style="display:flex;justify-content:space-between;gap:10px"><span>الأسهم</span>${fN(r2i(live.reduce((x,z)=>x+z.v,0)))}</div>`:''}
         ${live.concat(gone).map(z=>{const g=r2i(z.v-z.cost), avg=z.q>1e-9?r2i(z.cost/z.q):0;
           return `<div class="arow"${z.q<=1e-9?' style="opacity:.5"':''}><span class="nm">${esc(z.a.name)}${sub(z.q>1e-9?'<span class="n">'+fmt(z.q)+'</span> سهم · اشتريت بـ<span class="n">'+fmt(avg)+'</span> · دلوقتي <span class="n">'+fmt(z.a.price||0)+'</span>':'بعته كله')}</span><span class="vl" style="text-align:end">${z.q>1e-9?fN(z.v)+(Math.abs(g)>=0.01?sub(gc(g)):''):''}</span></div>`;}).join('')}
@@ -11106,8 +11130,8 @@ const app=new Proxy({
         if(f['v_'+id]!==undefined){const g=r2i(V-z.v);if(Math.abs(g)>=0.01){
           /* السطر لو قبل النهارده بيغيّر عائد الأيام اللي بعده شوية: نكمّل لحد ما القيمة تبقى اللي كتبتها بالظبط */
           revFixSettle(revFixInto(z.a,g,today(),uid()),V,()=>r2i((balances('me')[id]||0)+saveAccrued(z.a)));}}
-        /* حتى لو ماغيّرتش الرقم: ده تأكيد منك، والبرنامج بيتعلم منه */
-        if(!z.a.saveFreq||z.a.saveFreq==='day')saveLearn(z.a,today(),V);});
+        /* الرقم اللي كتبته بيبقى نقطة البرنامج بيتعلم منها (لو سبته زي ما هو، مابيتعلمش من حسبته هو) */
+        if(f['v_'+id]!==undefined&&(!z.a.saveFreq||z.a.saveFreq==='day'))saveLearn(z.a,today(),V);});
       P.stocks.forEach(z=>{const v=f['p_'+z.a.id];if(v!==undefined&&Number(onlyNum(v))>0){z.a.price=Number(onlyNum(v));z.a.priceAt=today();}});
       if(f.cash!==undefined){const g=r2i(n(f.cash)-P.cash);if(Math.abs(g)>=0.01)T({kind:'yield',amount:g,account:a.id,date:today(),note:g>0?'توزيعات أو فوايد':'تظبيط رصيد'});}
       a.revLast=today();}
