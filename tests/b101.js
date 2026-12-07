@@ -42,7 +42,7 @@ const sal={id:'sal',book:'me',kind:'income',amount:8000,account:'cib',date:'2026
 }
 { // الزراير القديمة اتشالت، والتعديل مابيعرضش «بيعة»
   const {run,V}=boot(seed({txns:[sal],owed:[{id:'o',who:'علي',amount:50,date:'2026-11-01'}]}),NOW);
-  run("app.go('home');app.spendToggle();app.toggleOwedPanel();");
+  run("app.go('home');app.go('assets');aOpen={x:1,c:1,r:1};render();app.toggleOwedPanel();");
   t('مفيش «ضيف بيعة» في «تقدر تصرف» ولا «فلوس ليك»', V().indexOf('ضيف بيعة')<0&&V().indexOf('saleGo')<0);
   run("app.go('add');app.setKind('income');app.setFrom('x');app.dset('amount','10');app.setAccount('cib');app.saveEntry();");
   const id=run("D.txns.find(x=>x.amount===10).id");

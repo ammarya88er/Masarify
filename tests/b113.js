@@ -20,7 +20,7 @@ const strip=v=>v.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
   t('تحويل قبل العائد مابيمسحوش', x.run("certIntUnmoved()")===100);
   x=mk([ci('c1','2026-11-12',100),{id:'tr',book:'me',kind:'transfer',amount:500,account:'cib',to:'inv',date:'2026-11-20'},ci('c2','2026-11-21',40)]);
   t('تحويل أكبر من العائد مابيخليهوش بالسالب', x.run("certIntUnmoved()")===40);
-  x.run("app.go('home');spendOpen=true;render();");
+  x.run("app.go('home');app.go('assets');aOpen={x:1,c:1,r:1};render();");
   t('سطر «عائد شهادات لسه ماتحولش» ظاهر في التفاصيل', strip(x.V()).indexOf('عائد شهادات لسه ماتحولش')>-1);
   x=mk([ci('c1','2026-11-12',100),{id:'cb',book:'me',kind:'settle',dir:'out',amount:5000,account:'cib',date:'2026-11-20',certBuy:'k1',note:'شراء شهادة'}]);
   t('شراء شهادة من البنك بيتحسب نقل للعائد', x.run("certIntUnmoved()")===0);

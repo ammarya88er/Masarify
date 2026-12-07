@@ -13,7 +13,7 @@ const mk=(tx)=>boot(seed({accounts:seed().accounts.concat([inv,fund]),txns:base(
 // --- المراجعة
 {const x=mk();const B0=x.run("JSON.stringify(balances('me'))");
   const v=x.run("invParts(D.accounts.find(a=>a.id==='iv')).funds[0].v");
-  x.run("app.go('wallet');app.setWtab('inv');app.invGo('iv','rev');");
+  x.run("app.go('assets');app.setAtab('inv');app.invGo('iv','rev');");
   x.run("app.invSet('v_fd','"+r2(v-40)+"');app.invSave();");
   const nov=JSON.parse(x.run("JSON.stringify(D.txns.find(t=>t.id==='auto:sv:fd:2026-11-30'))"));
   t('المراجعة: الفرق اتضاف على سطر نوفمبر', Math.abs(nov.amount-120)<0.5&&nov.revFix&&nov.revFix.length===1,JSON.stringify(nov));
@@ -24,13 +24,13 @@ const mk=(tx)=>boot(seed({accounts:seed().accounts.concat([inv,fund]),txns:base(
   x.run("app.undoLast();");t('التراجع بيرجّع السطر زي ما كان', x.run("D.txns.find(t=>t.id==='auto:sv:fd:2026-11-30').amount")===160&&x.run("JSON.stringify(balances('me'))")===B0);
 }
 {// رصيد حساب الاستثمار نفسه: «توزيعات أو فوايد» أو «تظبيط رصيد»
-  const x=mk();x.run("app.go('wallet');app.setWtab('inv');app.invGo('iv','rev');app.invSet('cash','15');app.invSave();");
+  const x=mk();x.run("app.go('assets');app.setAtab('inv');app.invGo('iv','rev');app.invSet('cash','15');app.invSave();");
   t('فلوس زيادة في الرصيد: «توزيعات أو فوايد»', x.run("D.txns.some(t=>t.kind==='yield'&&t.account==='iv'&&t.amount===15&&t.note==='توزيعات أو فوايد')"));
 }
 {// صندوق لسه مالوش سطر عائد: سطر «لحد المراجعة»
   const f2=Object.assign({},fund,{saveBooked:undefined,saveStart:'2026-12-01',saveRates:[{from:'2026-12-01',rate:20}]});
   const x=boot(seed({accounts:seed().accounts.concat([inv,f2]),txns:base().slice(0,2)}),NOW);
-  x.run("app.go('wallet');app.setWtab('inv');app.invGo('iv','rev');app.invSet('v_fd','10030');app.invSave();");
+  x.run("app.go('assets');app.setAtab('inv');app.invGo('iv','rev');app.invSet('v_fd','10030');app.invSave();");
   t('من غير سطر قبله: «عائد صندوق — لحد المراجعة»', x.run("D.txns.some(t=>t.kind==='yield'&&t.account==='fd'&&t.note==='عائد صندوق — لحد المراجعة'&&t.saveInt)"));
 }
 // --- السطور القديمة بتتحول لوحدها، ومرة واحدة بس

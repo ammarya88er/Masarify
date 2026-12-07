@@ -13,10 +13,10 @@ const sub=o=>Object.assign({id:'a',name:'خدمة',amount:100,cur:'EGP',cycle:'m
   const c=JSON.parse(run("JSON.stringify(spendCalc())"));
   t('«بعد كل اللي عليك» فيه الاشتراك واللي على الكارت', Math.abs(c.y-(c.x-100-200))<0.01, c.y);
   t('«ولو رجعلك» عليه', Math.abs(c.z-(c.y+50))<0.01);
-  run("spendOpen=true;render();");
+  run("app.go('assets');aOpen={x:1,c:1,r:1};render();");
   t('مفيش «بعد اشتراكات الكارت»', V().indexOf('بعد اشتراكات الكارت')<0&&V().indexOf('بعد كل اللي عليك')>-1);
-  t('التفاصيل: عنوان واحد ومتظبط بمسافة', (V().match(/<span>باقي اللي عليك<\/span>/g)||[]).length===1&&V().indexOf('اللي عليك لكارت المشتريات')>-1);
-  t('اللي ليك: كل واحد باسمه بلون تاني', /<span>اللي ليك<\/span>/.test(V())&&/<bdi>علي<\/bdi><\/span><span class="vl n" style="color:var\(--mint\)">50</.test(V()));
+  t('التفاصيل: عنوان واحد ومتظبط بمسافة', (V().match(/<span class="nm">باقي اللي عليك <span class="mini">/g)||[]).length===1&&V().indexOf('اللي عليك لكارت المشتريات')>-1);
+  t('اللي ليك: كل واحد باسمه بلون تاني', /<span class="nm">اللي ليك <span class="mini">/.test(V())&&/<bdi>علي<\/bdi><\/span><span class="vl n" style="color:var\(--mint\)">50</.test(V()));
 }
 { // ٢ الاشتراكات المتوقفة
   const S=seed({txns:[sal],subs:[sub({id:'z',name:'متوقف',next:'2026-10-20',cancelAtEnd:true}),sub({id:'y',name:'هيقف',next:'2026-11-01',cancelAtEnd:true}),sub({id:'a',name:'شغال',next:'2026-11-20'})]});
@@ -46,7 +46,7 @@ const sub=o=>Object.assign({id:'a',name:'خدمة',amount:100,cur:'EGP',cycle:'m
       {id:'k',name:'شغالة',type:'cert',amount:1000,monthly:10,start:'2026-01-01',account:'cib',bank:'cib',payments:[]}]});
   const {run,V}=boot(S,NOW);run("app.go('wallet');wtab='ins';render();");
   t('القسط اللي خلص تحت وباهت', V().indexOf('id="pay-n"')<V().indexOf('id="pay-d"')&&/id="pay-d" style="[^"]*opacity:\.5/.test(V()));
-  run("wtab='certs';render();");
+  run("app.go('assets');app.setAtab('certs');");
   t('الشهادة اللي اتصرفت تحت وباهتة', V().indexOf('شغالة')<V().indexOf('اتصرفت<')&&/opacity:\.5/.test(V()));
 }
 { // ٤ السكوتر: سطر واحد لكل حاجة، والتسجيلات جوه «عدّل»

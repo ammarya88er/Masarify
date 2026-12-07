@@ -60,7 +60,7 @@ const S=o=>{const s=seed(o);s.accounts.push(WAL);return s;};
     ['certs','ضيف شهادة أو وديعة','toggleCert','certCancel',"certDraft.amount='5'","certDraft.amount"],['vouchers','ضيف فاوتشر','toggleVch','vchCancel',"vchDraft.code='x'","vchDraft.code"],
     ['gam','ضيف جمعية','toggleGam','gamFormCancel',"gamDraft.name='x'","(gamDraft||{name:''}).name"]];
   F.forEach(([w,lbl,tg,cn,set,get])=>{
-    run("app.go('wallet');wtab='"+w+"';render();");const has0=V().indexOf('>'+lbl+'</button>')>-1;
+    run(w==='certs'?"app.go('assets');app.setAtab('certs');":"app.go('wallet');wtab='"+w+"';render();");const has0=V().indexOf('>'+lbl+'</button>')>-1;
     run("app."+tg+"();"+set+";render();");const v=V();
     t('«'+lbl+'»: الزرار اللي فوق اختفى و«إلغاء» تحت «احفظ»', has0&&v.indexOf('>'+lbl+'</button>')<0&&v.indexOf("app."+cn+"()")>v.indexOf('احفظ'),w);
     run("app."+cn+"();");t('«'+lbl+'»: «إلغاء» قفلها ومسح اللي اتكتب', V().indexOf('>'+lbl+'</button>')>-1&&run(get)==='');
@@ -92,7 +92,7 @@ const S=o=>{const s=seed(o);s.accounts.push(WAL);return s;};
   const {run,V}=boot(S({certs:[cert],_certp1:1}),Date.UTC(2026,9,9,9));
   t('10 أكتوبر 2026 سبت: الميعاد الخميس 8 أكتوبر', run("certPayDay(D.certs[0])")==='2026-10-08'&&run("certNext(D.certs[0])")==='2026-10-10');
   t('ومستني العائد من الخميس', run("certWaiting(D.certs[0])")===true);
-  run("app.go('wallet');app.setWtab('certs');app.certPayOpen('c1');");t('التاريخ الأولاني الخميس والمبلغ 162.50', V().indexOf('value="2026-10-08"')>-1&&V().indexOf('162.50')>-1);
+  run("app.go('assets');app.setAtab('certs');app.certPayOpen('c1');");t('التاريخ الأولاني الخميس والمبلغ 162.50', V().indexOf('value="2026-10-08"')>-1&&V().indexOf('162.50')>-1);
   t('يوم عادي بيفضل زي ما هو (10 نوفمبر تلات)', run("bankDay('2026-11-10')")==='2026-11-10'&&run("bankDay('2026-11-13')")==='2026-11-12'&&run("bankDay('2026-11-14')")==='2026-11-12');
 }
 done();

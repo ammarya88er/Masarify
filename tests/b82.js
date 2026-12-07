@@ -119,7 +119,7 @@ const offLines=(run,sid)=>JSON.parse(run("JSON.stringify(D.txns.filter(x=>x.book
 { // ٦ «تقدر تصرف»: سطر يساوي اللي قبله مابيظهرش
   const S=seed({txns:[{id:'s',book:'me',kind:'income',amount:10000,account:'cib',date:'2026-10-25',salary:true}],
     subs:[sub({next:'2026-11-05'})]});
-  const {run,V}=boot(S,NOW);run("app.go('home');spendOpen=true;render();");
+  const {run,V}=boot(S,NOW);run("app.go('assets');aOpen={x:1,c:1,r:1};render();");
   t('اشتراك الكارت لوحده: «بعد كل اللي عليك» ظاهر (سطر واحد)', V().indexOf('بعد كل اللي عليك')>-1&&V().indexOf('بعد اشتراكات الكارت')<0);
   t('مفيش ليك عند حد: «ولو رجعلك» مش ظاهر', V().indexOf('ولو رجعلك اللي ليك')<0);
   const c=JSON.parse(run("JSON.stringify(spendCalc())"));

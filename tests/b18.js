@@ -39,7 +39,7 @@ function check(name,run,V,key,label,stateExpr,want){
   check('حساب جديد: التأمين',run,V,'accins','أيوه',"accDraft.insure",true);
   run("app.accType('save');");
   check('وعاء جديد: العايد',run,V,'svfreqnew','شهري',"accDraft.saveFreq",'month');
-  run("app.go('wallet');wtab='certs';showCert=true;render();");
+  run("app.go('assets');atab='certs';showCert=true;render();");
   check('شهادة: النوع',run,V,'certtype','وديعة',"certDraft.type",'deposit');
   run("app.go('wallet');wtab='veh';render();app.toggleVeh&&app.toggleVeh();");
   check('مركبة: النوع',run,V,'vehkind','عربية',"vehDraft.kind",'عربية');
@@ -60,7 +60,7 @@ function check(name,run,V,key,label,stateExpr,want){
 { const {run,V}=boot(seed());
   run("app.setBook('office');app.go('add');app.oKind('xfer');render();");
   const v=V();t('٥١ تحويل العهدة: الحساب صف بيتقفل', v.indexOf("app.shutRow('oxfrom')")>-1);
-  run("app.go('wallet');wtab='close';render();");
+  run("app.go('close');");
   check('التقفيل',run,V,'closemode','الباقي ينتقل',"closeMode",'carry');
 }
 done();

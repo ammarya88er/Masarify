@@ -121,7 +121,7 @@ function els0(run,id,v){run("document.getElementById('"+id+"').value='"+v+"'");}
   const r=boot(S,Date.UTC(2027,2,9,9));
   r.run("certDraft={amount:'5000',monthly:'80',day:'',start:'2024-03-10',end:'2027-03-10',account:'cib',bank:'cib',ded:true,fee:'',type:'cert'};app.addCert();");
   const cid=r.run("D.certs[0].id");
-  r.run("app.go('wallet');app.setWtab('certs');app.startCertEdit('"+cid+"');");
+  r.run("app.go('assets');app.setAtab('certs');app.startCertEdit('"+cid+"');");
   t('قبل الميعاد بيوم: مفيش خانة غرامة', r.V().indexOf('id="cpen"')<0&&r.V().indexOf('مفيش غرامة')>-1);
   r.doc.getElementById('cpen').value='300';r.run("app.breakCert('"+cid+"');");
   t('ومفيش غرامة اتسجلت', r.run("D.txns.filter(x=>/غرامة/.test(x.note)).length")===0);

@@ -45,10 +45,10 @@ const sal={id:'sal',book:'me',kind:'income',amount:8000,account:'cib',date:'2026
     subs:[{id:'s1',name:'نتفليكس',amount:100,cur:'EGP',cycle:'monthly',next:'2026-11-20',account:'cib',cat:'subs',payments:[],dues:[],day:20,people:[]},
       {id:'s2',name:'سبوتيفاي',amount:50,cur:'EGP',cycle:'monthly',next:'2026-11-18',account:'cib',cat:'subs',payments:[],dues:[],day:18,people:[]}],
     owed:[{id:'o1',who:'علي',amount:50,date:'2026-10-01'},{id:'o2',who:'منى',amount:70,date:'2026-10-02'}]});
-  const {run,V}=boot(S,NOW);run("app.go('home');app.spendToggle();");const v=V();
-  const sec=['بيتخصم لحد المرتب','باقي اللي عليك','اللي ليك'].map(x=>v.indexOf('<span>'+x+'</span>'));
+  const {run,V}=boot(S,NOW);run("app.go('assets');aOpen={x:1,c:1,r:1};render();");const v=V();
+  const sec=['بيتخصم لحد المرتب','باقي اللي عليك','اللي ليك'].map(x=>v.indexOf('<span class="nm">'+x+' <span class="mini">'));
   t('٣ أقسام بالترتيب', sec.every((x,i)=>x>-1&&(i===0||x>sec[i-1])), sec.join());
-  t('كل قسم بمجموعه', v.indexOf('<span>بيتخصم لحد المرتب</span><span class="n">150</span>')>-1&&v.indexOf('<span>اللي ليك</span><span class="n">120</span>')>-1);
+  t('كل قسم بمجموعه', v.indexOf('بيتخصم لحد المرتب <span class="mini">· <span class="n">150</span>')>-1&&v.indexOf('اللي ليك <span class="mini">· <span class="n" style="color:var(--mint)">120</span>')>-1);
   t('بالتاريخ: سبوتيفاي (18) قبل نتفليكس (20)', v.indexOf('سبوتيفاي')<v.indexOf('نتفليكس'));
   t('اللي ليك: كل واحد باسمه بلون مختلف', v.indexOf('<bdi>علي</bdi>')>-1&&v.indexOf('<bdi>منى</bdi>')>-1&&(v.match(/vl n" style="color:var\(--mint\)"/g)||[]).length===2);
 }

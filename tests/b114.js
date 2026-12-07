@@ -9,8 +9,8 @@ const html=fs.readFileSync(process.env.MASARIFY_HTML||__dirname+'/../index.html'
 const strip=v=>v.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
 
 // --- الألوان والخط
-t('الفاتح: خلفية كريمي ولون أخضر غامق', /:root\[data-theme="light"\]\{[^}]*--bg:#F6F4EF;[^}]*--accent:#1F3B2D;/.test(html));
-t('الداكن: أخضر للزراير', /:root\{[^}]*--accent:#2E7D52;[^}]*--accTx:#7FD4A0;/.test(html));
+t('الفاتح: خلفية كريمي ولون تيل غامق', /:root\[data-theme="light"\]\{[^}]*--bg:#F6F4EF;[^}]*--accent:#1B4F5C;[^}]*--hero:#1B4F5C;/.test(html));
+t('الداكن: تيل للزراير والكارت الكبير', /:root\{[^}]*--accent:#2B7383;[^}]*--accTx:#7CC9D8;[^}]*--hero:#143A44;/.test(html));
 t('خط واحد (من غير Alexandria)', html.indexOf('Alexandria')<0);
 
 // --- الهيدر والشريط اللي تحت
@@ -18,7 +18,7 @@ const hdr=html.slice(html.indexOf('<header>'),html.indexOf('</header>'));
 t('الهيدر: الدفترين وبعدين الإعدادات، من غير الرقم الكبير', hdr.indexOf('id="bookseg"')>-1&&hdr.indexOf('id="bookseg"')<hdr.indexOf('class="gear"')&&hdr.indexOf('id="total"')<0&&html.indexOf('id="split"')<0);
 const nav=html.slice(html.indexOf('<nav>'),html.indexOf('</nav>'));
 const tabs=(nav.match(/data-tab="(\w+)"/g)||[]).map(x=>x.slice(10,-1));
-t('الشريط: الرئيسية، المحفظة، +، السجل', tabs.join()==='home,wallet,add,log'&&/class="fab" data-tab="add"/.test(nav),tabs);
+t('الشريط: الرئيسية، المحفظة، +، الأصول، السجل', tabs.join()==='home,wallet,add,assets,log'&&/class="fab" data-tab="add"/.test(nav),tabs);
 t('مفيش تبويب «فاتورة» ولا «إضافة» بالكلام', nav.indexOf('فاتورة')<0&&nav.indexOf('إضافة')<0);
 
 // --- الكارت الكبير في فلوسي
@@ -35,8 +35,8 @@ t('مفيش تبويب «فاتورة» ولا «إضافة» بالكلام', n
   t('ليك عند الناس = اللي ليك', new RegExp('ليك عند الناس</div><div class="pv">'+x.run("fmt(spendCalc().rec)")+'<').test(v));
   t('تقدر تصرف = رقم «تقدر تصرف»', new RegExp('تقدر تصرف</div><div class="pv">'+x.run("fmt(spendCalc().x)")+'<').test(v));
   t('التفاصيل مقفولة لحد ما تدوس', s.indexOf('بعد كل اللي عليك')<0);
-  x.run("app.spendToggle();");
-  t('دوسة على الكارت بتفتح التفاصيل', strip(x.V()).indexOf('بعد كل اللي عليك')>-1&&strip(x.V()).indexOf('فلوسك الجاهزة')>-1);
+  x.run("app.go('assets');aOpen={x:1,c:1,r:1};render();");
+  t('دوسة على الكارت بتفتح شاشة «الأصول» وأولها التفاصيل', v.indexOf('<div class="hero" onclick="app.go(\'assets\')">')>-1&&x.run("tab")==='assets'&&strip(x.V()).indexOf('بعد كل اللي عليك')>-1&&strip(x.V()).indexOf('فلوسك الجاهزة')>-1);
   const y=boot(seed({accounts:seed().accounts.filter(a=>!a.credit)}),NOW);y.run("app.go('home');");
   t('من غير كارت: رقمين بس', y.V().indexOf('--np:2')>-1&&strip(y.V()).indexOf('على الكارت')<0);
   t('من غير مرتب: «لحد آخر الشهر»', strip(y.V()).indexOf('لحد آخر الشهر')>-1);
@@ -45,7 +45,7 @@ t('مفيش تبويب «فاتورة» ولا «إضافة» بالكلام', n
 // --- الكارت الكبير في المكتب
 {const x=boot(seed({floatLoans:[{id:'f1',dir:'give',amount:30,date:'2026-12-01',acct:'ocash',mig:1}]}),NOW);
   x.run("app.setBook('office');app.go('home');");const v=x.V(), s=strip(v);
-  t('المكتب: «رصيد العهدة معاك» أبيض على الكارت البترولي (مش أخضر)', s.indexOf('رصيد العهدة معاك')>-1&&/class="hb"/.test(v)&&!/class="hb grn"/.test(v));
+  t('المكتب: «رصيد العهدة معاك» أبيض على الكارت البني (مش أخضر)', s.indexOf('رصيد العهدة معاك')>-1&&/class="hb"/.test(v)&&!/class="hb grn"/.test(v));
   t('المكتب: نصيبه في الحساب المشترك وكاش المكتب والعهدة عليها ليك', s.indexOf('نصيبه في CIB')>-1&&s.indexOf('كاش العهدة')>-1&&/العهدة عليها ليك<\/bdi><\/div><div class="pv red">30</.test(v));
 }
 
@@ -72,5 +72,5 @@ t('مفيش تبويب «فاتورة» ولا «إضافة» بالكلام', n
   x.run("app.go('home');");t('يوم المرتب: مفيش «فاضل 0 يوم»', strip(x.V()).indexOf('فاضل 0')<0&&strip(x.V()).indexOf('لحد المرتب')>-1);}
 // اللصق: بس في فورم مصروف جديد
 t('اللصق مابيبدأش فاتورة وانت بتعدل أو في دخل', /if\(tab==='add'\)\{if\(editOp\|\|scan\.stage!=='idle'\|\|\(book==='office'\?draftO\.kind:draft\.kind\)!=='expense'\)return;\}/.test(html));
-t('السجل آخر الشمال زي التصميم', /data-tab="log" style="grid-column:5"/.test(html));
+t('السجل آخر الشمال زي التصميم (خمس خانات)', tabs[tabs.length-1]==='log'&&tabs.length===5&&/grid-template-columns:1fr 1fr 84px 1fr 1fr/.test(html));
 done();

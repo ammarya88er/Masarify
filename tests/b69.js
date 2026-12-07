@@ -40,7 +40,7 @@ const cert=o=>Object.assign({id:'c1',name:'شهادة 1',amount:10000,monthly:16
   t('مااتسجلش لوحده', run("D.txns.filter(x=>/عائد/.test(x.note)).length")===0);
   t('ظاهر «مستني العائد» وزرار «نزل»', V().indexOf('مستني العائد')>-1&&V().indexOf("app.certPayOpen('c1',1)")>-1);
   run("app.certPayOpen('c1');");
-  t('الزرار بيفتح الشهادة ومعاها التاريخ والمبلغ', run("tab")==='wallet'&&V().indexOf('id="cera"')>-1);
+  t('الزرار بيفتح الشهادة ومعاها التاريخ والمبلغ', run("tab")==='assets'&&run("atab")==='certs'&&V().indexOf('id="cera"')>-1);
   els['cerd']={value:'2026-10-13'};els['cera']={value:'165.20'};run("app.confirmCertEarly('c1');");
   const tx=JSON.parse(run("JSON.stringify(D.txns.find(x=>/عائد/.test(x.note)))"));
   t('اتسجل بمبلغه وتاريخه', tx&&tx.amount===165.2&&tx.date==='2026-10-13');
@@ -50,11 +50,11 @@ const cert=o=>Object.assign({id:'c1',name:'شهادة 1',amount:10000,monthly:16
 }
 { // قبل الميعاد بأسبوع: «نزل؟» تحت العائد الجاي، ومش جوه «عدّل»
   const {run,V}=boot(seed({certs:[cert()],_certp1:1}),Date.UTC(2026,9,8,9));
-  run("app.go('wallet');app.setWtab('certs');");
+  run("app.go('assets');app.setAtab('certs');");
   t('«نزل؟» ظاهر في صف الشهادة', V().indexOf("app.certPayOpen('c1')")>-1&&V().indexOf('نزل؟')>-1);
   run("app.startCertEdit('c1');");
   t('مفيش «نزل بدري» في عدّل', V().indexOf('نزل بدري')<0);
-  const r=boot(seed({certs:[cert()],_certp1:1}),Date.UTC(2026,9,1,9));r.run("app.go('wallet');app.setWtab('certs');");
+  const r=boot(seed({certs:[cert()],_certp1:1}),Date.UTC(2026,9,1,9));r.run("app.go('assets');app.setAtab('certs');");
   t('قبلها بأكتر من أسبوع: مفيش زرار', r.V().indexOf('نزل؟')<0);
 }
 { // شهادة جديدة قديمة: العوائد اللي فاتت بتتسجل وقت الإضافة بس

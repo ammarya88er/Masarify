@@ -16,7 +16,7 @@ const add=(run,o)=>run(`D.txns.unshift(${JSON.stringify(o)});stampQ();`);
   t('ليك عند الناس تحتهم', /ليك عند الناس لما يرجعولك 0/.test(v));
   const p=JSON.parse(run("JSON.stringify(partsView())"));
   t('المصاريف = فلوسك − الأصول − الالتزامات', r2(p.P.liquid-p.P.a-p.P.l)===p.P.e&&p.e===p.P.e);
-  run("app.spendToggle();");const w=strip(V());
+  run("app.go('assets');aOpen={x:1,c:1,r:1};render();");const w=strip(V());
   t('التفاصيل: فلوسك الجاهزة والأصول والالتزامات والمصاريف', /فلوسك الجاهزة/.test(w)&&/الأصول لسه ماتحولش لحساب ادخار أو استثمار −1,000/.test(w)&&/الالتزامات فاضل للحاجات اللي بتدفعها كل شهر −1,000/.test(w));
   t('مفيش سطر «عائد شهادات لسه ماتحولش» القديم', !/عائد شهادات لسه ماتحولش/.test(w));
 }
@@ -52,7 +52,7 @@ const add=(run,o)=>run(`D.txns.unshift(${JSON.stringify(o)});stampQ();`);
 { // سحبت من أصولك: سطر في التفاصيل
   const {run,V}=boot(S());
   add(run,tx({id:'x3',kind:'transfer',amount:500,account:'inv',to:'cib'}));
-  run("app.go('home');app.spendToggle();");
+  run("app.go('home');app.go('assets');aOpen={x:1,c:1,r:1};render();");
   t('سطر «سحبت من أصولك»', /سحبت من أصولك 26 سبتمبر · راحت للمصاريف 500/.test(strip(V())));
 }
 done();

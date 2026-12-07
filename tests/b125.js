@@ -125,7 +125,7 @@ const fuel=(d,a,id)=>({id:id||'f'+d,book:'me',kind:'expense',cat:'fuel',amount:a
   t('التذكير بقى كل 7 أيام', run("D.accounts.find(a=>a.id==='inv').revEvery")===7&&run("invRevDue(D.accounts.find(a=>a.id==='inv'))")===true);
   // مراجعة النهارده بنفس رقم البرنامج: النسبة مابتزيدش (من غير اليوم الناقص)
   const v0=run("invParts(D.accounts.find(a=>a.id==='inv')).funds[0].v");
-  const rev=v=>run("app.go('wallet');app.setWtab('inv');app.invGo('inv','rev');"+(v==null?"":"app.invSet('v_fd','"+v+"');")+"app.invSave();");
+  const rev=v=>run("app.go('assets');app.setAtab('inv');app.invGo('inv','rev');"+(v==null?"":"app.invSet('v_fd','"+v+"');")+"app.invSave();");
   rev(v0);
   t('مراجعة بنفس الرقم: النسبة فضلت 20%', near(run("saveRateOn("+fd+",today())"),20), run("saveRateOn("+fd+",today())"));
   // من غير ما يكتب رقم: مفيش نقطة جديدة

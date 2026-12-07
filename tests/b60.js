@@ -6,7 +6,7 @@ const cert=(o)=>Object.assign({id:'c4',name:'شهادة 4',amount:10000,rate:19.
 const cnt=run=>run("D.txns.filter(t=>t.note==='شهادة 4 — عائد').length");
 {
   const {run,els,V}=boot(seed({_certp1:1,certs:[cert(),cert({id:'c3',name:'شهادة 3',start:'2026-07-15',payments:[]})]}),OCT8);
-  run("app.go('wallet');app.setWtab('certs');");
+  run("app.go('assets');app.setAtab('certs');");
   t('قبل الميعاد بأسبوع: «نزل؟» في صف الشهادة', V().indexOf("app.certPayOpen('c4')")>-1);
   run("app.startCertEdit('c4');");
   t('«عدّل» مافيهوش سؤال نزل بدري', V().indexOf('نزل بدري')<0&&V().indexOf('id="cmo"')>-1);
@@ -27,7 +27,7 @@ const cnt=run=>run("D.txns.filter(t=>t.note==='شهادة 4 — عائد').lengt
 { // في يوم ١٠ نفسه: مايتسجلش تاني
   const s=seed({certs:[cert()],_certp1:1});
   const {run,els}=boot(s,OCT8);
-  run("app.go('wallet');app.setWtab('certs');app.certPayOpen('c4');");
+  run("app.go('assets');app.setAtab('certs');app.certPayOpen('c4');");
   els['cerd']={value:'2026-10-07'};els['cera']={value:'167.92'};run("app.confirmCertEarly('c4');");
   const saved=run("localStorage.getItem('masarify:v3')");
   const r2=boot(JSON.parse(saved),Date.UTC(2026,9,10,9,0,0));r2.run("render();runAuto();render();");
@@ -37,7 +37,7 @@ const cnt=run=>run("D.txns.filter(t=>t.note==='شهادة 4 — عائد').lengt
 }
 { // تاريخ غلط
   const {run,els}=boot(seed({certs:[cert()],_certp1:1}),OCT8);
-  run("app.go('wallet');app.setWtab('certs');app.certPayOpen('c4');");
+  run("app.go('assets');app.setAtab('certs');app.certPayOpen('c4');");
   els['cerd']={value:'2026-10-09'};els['cera']={value:'160'};run("app.confirmCertEarly('c4');");
   t('تاريخ بعد النهارده: مايتسجلش', cnt(run)===0);
   els['cerd']={value:'2026-09-10'};run("app.confirmCertEarly('c4');");
@@ -45,7 +45,7 @@ const cnt=run=>run("D.txns.filter(t=>t.note==='شهادة 4 — عائد').lengt
 }
 { // بعيد عن ميعاده: الزرار مش باين
   const {run,V}=boot(seed({certs:[cert()],_certp1:1}),Date.UTC(2026,8,30,9,0,0));
-  run("app.go('wallet');app.setWtab('certs');");
+  run("app.go('assets');app.setAtab('certs');");
   t('قبل الميعاد بأكتر من أسبوع: مفيش «نزل؟»', V().indexOf("app.certPayOpen('c4')")<0);
 }
 { // عنوان الحركة مساحته مكفية لنقط الياء

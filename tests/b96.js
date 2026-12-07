@@ -6,8 +6,8 @@ const S=()=>{const s=seed();s.accounts.push({id:'vw',name:'محفظة',opening:3
 const {run,V,els}=boot(S(),NOW);
 const B=(bk,x)=>Math.round(run("balances('"+bk+"')['"+x+"']||0")*100)/100;
 const total0=run("fmt(bookTotal('me'))"), sp0=run("spendCalc().liquid");
-run("app.go('wallet');app.setWtab('inv');");
-t('تبويب «الاستثمار» في المحفظة', V().indexOf("app.setWtab('inv')")>-1&&V().indexOf("app.invGo('','new')")>-1);
+run("app.go('assets');app.setAtab('inv');");
+t('«الاستثمار» جوه شاشة «الأصول»', run("tab")==='assets'&&run("atab")==='inv'&&V().indexOf("app.invGo('','new')")>-1);
 run("app.invGo('','new');app.invSet('name','ثاندر');app.invSave();");
 const id=run("D.accounts.find(a=>a.atype==='invest').id");
 t('اتضاف حساب استثمار', !!id);
@@ -22,7 +22,7 @@ run("app.go('add');app.setKind('transfer');app.shutRow('acct');app.setAccount('c
 t('ممكن تحوّل له من «إضافة» كمان', run("xferToIds('cib').indexOf('"+id+"')")>-1);
 run("app.setKind('expense');");t('مايتصرفش منه', run("payChips('','x','','me','acct',false).indexOf('ثاندر')")<0);
 // صندوق
-run("app.go('wallet');app.setWtab('inv');");
+run("app.go('assets');app.setAtab('inv');");
 go('fund',{name:'كلاودز',rate:'21'});run("app.invSave();");
 const fid=run("D.accounts.find(a=>a.inv&&a.atype==='save').id");
 t('الصندوق اتضاف ومش ظاهر في الحسابات', !!fid&&run("accountsFor('me').some(a=>a.id==='"+fid+"')")===false);
@@ -51,13 +51,13 @@ run("app.delTxn("+E+",'"+bid+"');");t('مسح الشرا بعد البيع مم�
 // بيع الباقي بخسارة
 go('sell',{name:'شركة النيل',qty:'15',price:'70'});run("app.invPick('fee',false);app.invSave();");
 t('بيع الكل: السهم صفر، والخسارة اتسجلت', run("stockQty('"+sid+"')")===0&&B('me',sid)===0&&run("D.txns.some(x=>x.kind==='yield'&&x.account==='"+sid+"'&&x.amount===-150)"));
-run("app.go('wallet');app.setWtab('inv');");t('السهم اللي اتباع كله باهت تحت', V().indexOf('بعته كله')>-1);
+run("app.go('assets');app.setAtab('inv');");t('السهم اللي اتباع كله باهت تحت', V().indexOf('بعته كله')>-1);
 // تعديل حركة شرا: المبلغ مش بيتعدل
 run("app.go('log');app.toggleTxn('"+bid+"');app.startTxnEdit("+E+",'"+bid+"');");
 t('حركة الشرا: المبلغ مقفول في التعديل', V().indexOf('المبلغ جاي من عدد الأسهم والسعر')>-1);
 run("app.cancelTxnEdit();");
 // المراجعة
-run("app.go('wallet');app.setWtab('inv');");
+run("app.go('assets');app.setAtab('inv');");
 const fv=run("invParts(D.accounts.find(a=>a.id==='"+id+"')).funds[0].v");
 go('rev');run("app.invSet('v_"+fid+"','"+(fv+35)+"');app.invSet('cash','"+(B('me',id)+12)+"');app.invSave();");
 t('المراجعة: فرق الصندوق والرصيد اتسجلوا عايد', run("D.txns.some(x=>x.kind==='yield'&&x.account==='"+fid+"'&&x.amount===35)")&&run("D.txns.some(x=>x.kind==='yield'&&x.account==='"+id+"'&&x.amount===12)"));
@@ -72,9 +72,9 @@ run("app.undoLast();");t('التراجع بيرجّع زي ما كان', run("JS
   const L=boot(st,Date.UTC(2026,11,20,9));L.run("app.go('home');");
   t('بعد شهر: تنبيه «راجع أرقام»', L.V().indexOf('راجع أرقام ثاندر')>-1&&L.V().indexOf("app.invRevGo('"+id+"')")>-1);
   t('العايد اليومي للصندوق شغال', L.run("saveAccrued(D.accounts.find(a=>a.id==='"+fid+"'))")>0);
-  L.run("app.invRevGo('"+id+"');");t('«راجع» بيفتح المراجعة', L.run("tab")==='wallet'&&L.run("wtab")==='inv'&&L.run("invF.k")==='rev');}
+  L.run("app.invRevGo('"+id+"');");t('«راجع» بيفتح المراجعة', L.run("tab")==='assets'&&L.run("atab")==='inv'&&L.run("invF.k")==='rev');}
 // المسح
-{ const L=boot(S(),NOW);L.run("app.go('wallet');app.setWtab('inv');app.invGo('','new');app.invSet('name','X');app.invSave();");
+{ const L=boot(S(),NOW);L.run("app.go('assets');app.setAtab('inv');app.invGo('','new');app.invSet('name','X');app.invSave();");
   const x=L.run("D.accounts.find(a=>a.atype==='invest').id");L.run("app.invGo('"+x+"','cfg');app.invDel('"+x+"');");
   t('حساب فاضي بيتقفل', L.run("D.accounts.find(a=>a.id==='"+x+"').closed")===true);}
 done();

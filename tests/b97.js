@@ -9,7 +9,8 @@ t('الهيدر: الدفترين يمين والإعدادات شمال', /<hea
   run("app.go('log');app.setBook('office');");t('السجل: بيفضل في السجل', run("tab")==='log'&&run("book")==='office');
   run("app.go('add');app.setBook('me');");t('إضافة: بتفضل في إضافة', run("tab")==='add');
   run("app.go('wallet');app.setWtab('subs');app.setBook('office');");t('تبويب مش موجود في المكتب: «الحسابات»', run("tab")==='wallet'&&run("wtab")==='accounts');
-  run("app.setWtab('close');app.setBook('me');");t('«التقفيل» مش في فلوسي: «الحسابات»', run("wtab")==='accounts');
+  run("app.go4();app.setBook('me');");t('«التقفيل» مش في فلوسي: نفس الخانة «الأصول»', run("tab")==='assets');
+  run("app.go('wallet');");
   run("app.setWtab('ins');app.setBook('me');");t('نفس الدفتر: التبويب زي ما هو', run("wtab")==='ins');
   run("app.go('settings');app.setBook('office');");t('الإعدادات زي ما هي', run("tab")==='settings');
 }
@@ -60,7 +61,7 @@ t('الهيدر: الدفترين يمين والإعدادات شمال', /<hea
 { // «فلوس عليك» بالأسامي
   const S=seed({txns:[{id:'d1',book:'me',kind:'settle',dir:'in',amount:200,account:'cash',date:'2026-11-01',debt:true,from:'علي'},
     {id:'d2',book:'me',kind:'settle',dir:'in',amount:70,account:'cash',date:'2026-11-02',debt:true,from:'منى'}]});
-  const {run,V}=boot(S,NOW);run("app.go('home');app.spendToggle();");
+  const {run,V}=boot(S,NOW);run("app.go('assets');aOpen={x:1,c:1,r:1};render();");
   t('كل واحد باسمه', V().indexOf('فلوس عليك لعلي')>-1&&V().indexOf('فلوس عليك لمنى')>-1&&V().indexOf('فلوس عليك لناس')<0);
 }
 { // «عدّل» البيعة
