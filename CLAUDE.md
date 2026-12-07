@@ -17,7 +17,7 @@ The repo is **public**. It stays public (no GitHub Pro). Nothing personal goes i
 ## How to talk to him
 - Reply in Egyptian Arabic. Candid, no flattery, directive with clear steps. Lead with the answer.
 - Minimize Arabic–English mixing inside a sentence: keep technical terms in English but put them at the end of the sentence or in their own bullet.
-- Use only words Egyptians actually say day to day. Never build a word by applying a grammatical pattern or converting MSA/English piece by piece (adding a prefix to make a passive or an adjective, putting ال on a verb, MSA comparatives, half-translated terms). Think how an Egyptian would say the whole idea; when unsure, rebuild the sentence around a plain active verb. Present-tense facts/habits take بـ. Check every verb and every word made from a verb before sending. This applies to the app's own interface text too.
+- Use only words Egyptians actually say day to day. Never build a word by applying a grammatical pattern or converting MSA/English piece by piece (adding a prefix to make a passive or an adjective, putting ال on a verb, MSA comparatives, half-translated terms). Think how an Egyptian would say the whole idea; when unsure, rebuild the sentence around a plain active verb with its doer (he flagged «الألوان اتختارت على أساس إيه؟» — say «اخترت الألوان على أساس إيه؟»). Present-tense facts/habits take بـ. Check every verb and every word made from a verb before sending. This applies to the app's own interface text too.
 - When he asks for something, grill him first: rounds of several questions at a time (later rounds build on his answers) about goal, details, assumptions and edge cases, and challenge his reasoning, until there's a shared understanding. Only truly trivial things skip this.
 - Never ask him what you can find yourself (code, data, earlier decisions in this file). Ask only what can't be found.
 - Don't apply his corrections blindly — check them against the code and his data first.
@@ -226,6 +226,18 @@ Next, in this order (all approved with «نفّذ»):
 3. The income split (section above). With it, a small log fix: search by amount — typing a number finds entries whose amount (or a receipt item's price) is exactly that number; without a decimal it also matches its piasters (125 finds 125 and 125.50, not 1,250).
    - Done in 3 batches (engine, home card and details, reminders and gameya), with search by amount. Open: his answer on account annual fees (liabilities or expenses — counted as liabilities for now) and on money collected for a sale (split normally without asking for now, the sale form itself asks). Only «مرتب» splits by default: he turns on the other types in Settings → «أنواع الدخل».
 4. The assets / liabilities screen and the manual-balance savings account.
+   - His answers so far (Dec 2026; the proposal is still being refined, nothing approved with «نفّذ» yet):
+     - Bottom bar in «فلوسي»: الرئيسية، المحفظة، +، الأصول، السجل. In the office book the same slot is «التقفيل», and «التقفيل» leaves the office's المحفظة.
+     - Tapping the big home card opens the «الأصول» screen; its top is what opens under the card today (parts, «بيتخصم لحد المرتب», «باقي اللي عليك», «اللي ليك»), so it lives in one place only. The office big card stays not tappable.
+     - «الشهادات» and «الاستثمار» move from المحفظة to the «الأصول» screen.
+     - No other assets for now; a manual asset can be added, and money it brings (e.g. rent) goes wholly to the assets part. The scooter isn't an asset (it stays a liability).
+     - A yearly thing (yearly subscription, card annual fee) is a liability only in its own month — never split ÷ 12.
+     - Chart: per month two bars, «دخل من أصولك» (asset income) vs «راح على التزاماتك» (what he paid on liabilities).
+     - The savings fund keeps computing its return by itself (he doesn't want it stopped): make the estimate more accurate and learn from each review he does. One reminder for the investment account, not two.
+     - Fuel coming before the salary: the average gap between fill-ups and the average fill-up price, repeated forward until the salary (replaces «average of the last 3 periods»).
+     - Subscriptions charged on the card before the salary count as liabilities of the current period (not the period that pays the card).
+     - Card annual fees stay liabilities. Later payments of a sale follow the choice made in the sale form («تقسيم عادي / كله للادخار») without asking again.
+     - Still open: the colors of both books (he wants each based on something, not random; current issues: the personal green sits next to the money-in green, and the two books' colors look close), and whether «صوّر فاتورة» stays the only highlighted button.
 
 After that: a full review of every screen in both books with screenshots (agents may split the screens; they only report, Claude fixes).
 
