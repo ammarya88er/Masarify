@@ -70,6 +70,8 @@ Each line: what went wrong → why → what to do every time. When a new mistake
 23. A shortcut in a money formula returned the whole amount and skipped a deduction the normal path makes (friends' shares in `liabOf`) → wrote an early return for flagged lines. Every early return must still take off the same things (people's shares, vouchers).
 24. A line was counted as a liability only through its plan's list (subscription / installment payments), so deleting the plan changed past numbers → relied on the parent. Anything that must keep counting after its parent is deleted gets marked on the line itself before the parent goes.
 
+25. Told him a change he made hadn't synced, when it had → the notes repo was checked out on the session branch, so the fetch script pulled that branch and not `main` (where the app syncs). The fetch script now reads the data from `origin/main` whatever branch is checked out; before saying anything about his latest data, run it again and check the sync time.
+
 ## Privacy (public repo)
 - His real data never goes into the repo: `tests/backup.json`, any `masarify-*.json` or `masareef-*.json`, any uploaded backup under any name. These patterns are in `.gitignore`; keep them there, delete stray copies, and check `git status` before every push.
 - Test files use made-up values — never his real phone number, ID digits, card digits, voucher codes, people's names, or real amounts/dates from his data.
