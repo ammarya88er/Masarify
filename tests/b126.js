@@ -90,16 +90,35 @@ t('مفيش الأخضر القديم للزراير', H.indexOf('#2E7D52')<0&&H
   run("app.go('assets');");const v=strip(V());
   t('في الشاشة: «التزاماتك» بالمجموع والفترة، و«مش الشهر ده»', /التزاماتك · 432.40 من 14 سبتمبر لـ 13 أكتوبر/.test(v)&&/مش الشهر ده سنوي 5 مارس 2027 900/.test(v), v.slice(v.indexOf('التزاماتك'),v.indexOf('التزاماتك')+400));
   t('صف الاشتراك بيفتح الاشتراكات', V().indexOf('onclick="app.goSubs()"')>-1);
+  t('اللي نزل على الكارت مش «دفعت»، واللي من الكاش «دفعت»', /تاني نزل على الكارت يوم 20 سبتمبر 82.40/.test(v)&&/كهربا دفعت يوم 30 سبتمبر 150/.test(v)&&v.indexOf('اتدفع')<0, v.slice(v.indexOf('التزاماتك'),v.indexOf('التزاماتك')+300));
   // تعديل من غير تغيير مابيغيرش رقم
   const before=run("JSON.stringify(liabRows())");run("const t=D.txns.find(x=>x.id==='b1');t.note='كهربا';save();");
   t('مفيش تغيير = نفس الأرقام', run("JSON.stringify(liabRows())")===before);
 }
 
+// --- رسوم مربوطة بعمليتها بـ op بس (الفورم الحالي): في صف العملية وبتاريخها
+{const s=seed({txns:sal.concat([tx({id:'r1',op:'o1',amount:900,date:'2026-09-21',account:'cib',cat:'bills',note:'نت'}),
+    tx({id:'r2',op:'o1',amount:0.9,date:'2026-09-21',account:'cib',cat:'fees',note:'رسوم — نت'})])});
+  s.accounts.find(a=>a.id==='card').insure=false;
+  const {run}=boot(s,NOW);const L=JSON.parse(run("JSON.stringify(liabRows())"));
+  t('الرسوم جوه صف عمليتها', L.rows.length===1&&L.rows[0].nm==='نت'&&L.rows[0].amt===900.9, JSON.stringify(L.rows));
+}
+// --- قسط الكارت بنظام البنك: «نزل في الكشف» (مش «دفعت»)
+{const s=seed({txns:sal.slice()});s.accounts.find(a=>a.id==='card').insure=false;
+  const {run,V}=boot(s,NOW);
+  run("D.installments=[{id:'i1',name:'جهاز',mode:'bank',src:'card',principal:1200,months:6,monthly:210,rate:0.01,firstKey:'2026-09',buyDate:'2026-08-25',paid:0,payments:[]}];D.txns.unshift({id:'ib',book:'me',kind:'expense',amount:1200,cat:'devices',account:'card',date:'2026-08-25',insBuy:'i1',note:'جهاز'});stampQ();save();");
+  const L=JSON.parse(run("JSON.stringify(liabRows())")), r=L.rows.find(x=>x.nm==='جهاز');
+  run("app.go('assets');");const v=strip(V());
+  t('قسط الكارت: الكشف اللي في الفترة بس', !!r&&r.amt>0&&r.amt<300, JSON.stringify(L.rows));
+  t('مكتوب «نزل في الكشف» أو «جاي»، مش «دفعت»', /جهاز (نزل في الكشف|جاي) /.test(v)&&!/جهاز دفعت/.test(v), v.slice(v.indexOf('التزاماتك'),v.indexOf('التزاماتك')+200));
+}
 // --- «فاضل من» تحت المربع بنفس الكسور اللي في الرقم
 {const s=seed({txns:sal.slice(0,1),subs:[{id:'u1',name:'ش',amount:333.33,cur:'EGP',cycle:'monthly',next:'2026-10-05',account:'cib',cat:'subs',payments:[],dues:[]}]});
   const {run,V}=boot(s,NOW);run("D.psplit=null;stampQ();psplitInit();");
   run("D.txns.unshift({id:'s3',book:'me',kind:'income',salary:true,amount:1000.5,account:'cib',date:'2026-10-11',spl:'n',note:''});stampQ();save();app.go('home');");
   const v=strip(V());
-  t('«فاضل من» بالكسور', /فاضل من 166.83/.test(v)||/فاضل من 666.83/.test(v)||/فاضل من [0-9,]+\.[0-9]{2}/.test(v), v.slice(0,500));
+  t('«فاضل من» بالكسور', /فاضل من [0-9,]+\.[0-9]{2}/.test(v), v.slice(0,500));
+  run("D.txns.unshift({id:'s4',book:'me',kind:'income',salary:true,amount:6001,account:'cib',date:'2026-10-11',spl:'n',note:''});stampQ();save();render();");
+  t('رقم بأربع أرقام وكسور بينزل سطر لوحده (مايتقصش)', /فاضل من<br>[0-9],[0-9]{3}\.[0-9]{2}/.test(V()), (V().match(/فاضل من.{0,40}/g)||[]).join(' | '));
 }
 done();

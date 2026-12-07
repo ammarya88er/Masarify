@@ -30,7 +30,7 @@ async function scan(x){x.run("app.pickFile({files:[{}],value:''})");for(let i=0;
     ['الرصيد',gerr(402,'FAILED_PRECONDITION','Depleted Prepay credits'),402,'رصيد المفتاح خلص. اشحنه من Google AI Studio.'],
     ['زحمة',gerr(503,'UNAVAILABLE','The model is overloaded.'),503,'الخدمة زحمة دلوقتي. جرب كمان دقيقة.'],
     ['غلط تاني بيظهر زي ما هو',gerr(400,'FAILED_PRECONDITION','User location is not supported'),400,'مقدرتش أقرا الفاتورة: User location is not supported'],
-    ['الرد اتقطع ومفيش ولا صنف كامل',{candidates:[{finishReason:'MAX_TOKENS',content:{parts:[{text:'{"items":['}]}}]},200,'مالقتش أصناف في الصورة. جرب صورة أوضح وواقفة، أو سجّل المبلغ يدوي من تبويب الإضافة.'],
+    ['الرد اتقطع ومفيش ولا صنف كامل',{candidates:[{finishReason:'MAX_TOKENS',content:{parts:[{text:'{"items":['}]}}]},200,'مالقتش أصناف في الصورة. جرب صورة أوضح وواقفة، أو سجّل المبلغ يدوي من «+».'],
     ['مفيش رد',{promptFeedback:{blockReason:'OTHER'}},200,'الرد رجع بشكل مش مفهوم. جرب تاني.'],
   ];
   for(const [l,r,st,msg] of cases){x=await scan(mk(r,st));t('Gemini — '+l, x.run("scan.err")===msg, x.run("scan.err"));}
