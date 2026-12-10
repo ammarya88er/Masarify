@@ -5454,7 +5454,7 @@ function nowPanel(S,pv){
     ${pv?partsRows(pv,S):row('<b>تقدر تصرف</b>',fmt(S.x),S.x<0?'var(--clay)':'')
       +L.map(r=>row(r[1],fmt(r[2]),r[2]<0?'var(--clay)':'')).join('')
       +row('فلوسك الجاهزة (كاش وبنك ومحافظ)',fmt(S.liquid))
-      +(S.ci>0.004?row('عائد شهادات لسه ماتحولش'+aSub('مش للصرف — بتحوله للاستثمار'),'−'+fmt(S.ci)):'')}
+      +(S.ci>0.004?row((masList().length?'عائد أصولك لسه ماتحولش':'عائد شهادات لسه ماتحولش')+aSub('مش للصرف — بتحوله للاستثمار'),'−'+fmt(S.ci)):'')}
     ${XL.length?grp('x','بيتخصم لحد المرتب',XL):''}
     ${(S.C.length||S.Y.length)?grp('c','باقي اللي عليك',S.C.concat(S.Y)):''}
     ${grp('r','اللي ليك',S.R,'var(--mint)')}
@@ -5693,8 +5693,9 @@ function masScreen(m){
   if(masAct==='exp'){
     form=`<label class="f">تتخصم من إيه؟ <b>*</b></label>${pickRow('masxfrom',[{id:'inc',label:'من دخله'},{id:'liab',label:'الالتزامات'},{id:'exp',label:'المصاريف'}],x.from,"((v)=>app.masXPick('from',v))",1)}`;
     if(x.from==='inc')form+=`<label class="f">دفعت من إيه؟ <b>*</b></label>${masAccRow(x.acc,"((v)=>app.masXPick('acc',v))",'masxacc')}
-      <label class="f">التاريخ</label>${dateField(x.date||today(),'app.masXDate')}${amtIn('المبلغ')}
+      <label class="f">التاريخ</label>${dateField(x.date||today(),'app.masXDate')}
       ${feeAcc(x.acc)?ynRow('فيها عمولات ورسوم؟',x.fee,'app.masFee')+(x.fee?`<label class="f">الرسوم</label><input class="f" id="masxfee" type="text" inputmode="decimal" value="${esc(x.feeAmt!==undefined?x.feeAmt:n2(autoFee(x.acc,Number(onlyNum(x.amt))||0)))}" oninput="app.masXSet('feeAmt',numFix(this,1))">`:''):''}
+      ${amtIn('المبلغ')}
       <div class="hint">هخصمها من اللي بيجيبه ومن جزء الأصول — مش من مصاريفك.</div>${saveB}`;
     else if(x.from)form+=`<div class="hint">هفتحلك فورم المصروف تختار فيه التصنيف والحساب، وهسجله على ${esc(m.name)} من ${x.from==='liab'?'الالتزامات':'المصاريف'}.</div>
       <button class="btn" onclick="app.masExpGo()">كمّل</button><button class="btn ghost" onclick="app.masGo('')">إلغاء</button>`;
@@ -7147,7 +7148,7 @@ const scanOut=()=>{const n=scanSums().net;if(book==='office')return n;return Mat
 /* السطر اللي بيتخصم من الحساب التاني (بنفس بيانات الحركة الأصلية من غير أصناف) */
 function partTxn(f,main,v){
   const p={id:uid(),book:main.book,kind:'expense',amount:v,account:partD(f).partAcc,date:main.date,note:main.note,partOf:main.id};
-  ['cat','place','merchant','item','ocat','lent'].forEach(k=>{if(main[k]!==undefined)p[k]=main[k];});
+  ['cat','place','merchant','item','ocat','lent','mas','lia'].forEach(k=>{if(main[k]!==undefined)p[k]=main[k];});
   D.txns.unshift(p);
   return p;
 }
@@ -10227,7 +10228,7 @@ function feeKidOf(t){const L=D.txns.filter(x=>x.feeOf===t.id&&!x.op&&x.account==
 function legacyOp(t){
   const d=draftDef(), vch=vchUsed(t), disc=Number(t.discount)||0;
   Object.assign(d,{kind:t.kind,amount:n2(Number(t.amount)+vch+disc),cat:t.cat||'',account:t.account||'',to:t.to||'',
-    note:t.note||'',date:t.date,place:t.place||'',from:t.from||'',icatPicked:true,salary:!!t.salary,icat:t.icat||'',spl:t.spl||undefined,wsv:wsvT(t)?(t.wsv||'spend'):undefined});
+    note:t.note||'',date:t.date,place:t.place||'',from:t.from||'',icatPicked:true,salary:!!t.salary,icat:t.icat||'',spl:t.spl||undefined,wsv:wsvT(t)?(t.wsv||'spend'):undefined,wsvOld:(wsvT(t)&&!t.wsv)?1:undefined});
   if(disc){d.hasDisc=true;d.discAmt=n2(disc);}
   if(t.voucher)d.voucherId=t.voucher.id;else if(t.vouchers)d.vchIds=t.vouchers.map(u=>u.id);
   if(t.veh){d.veh=t.veh;d.fuelType=toEn(t.fuelType||'92');d.odo=t.odo?String(t.odo):'';if(t.liters&&!t.litersEst)d.liters=String(t.liters);}
@@ -10303,7 +10304,7 @@ function openOp(id){
   if(!d.date){const t0=D.txns.find(t=>t.op===id)||(D.floatLoans||[]).find(l=>l.op===id);if(t0&&t0.date)d.date=t0.date;}
   /* العمليات الجديدة (v2) بتتحفظ بالإجابات زي ما هي؛ القديمة بقيمها الافتراضية القديمة */
   const t0=tab;
-  if(op.f==='entry'&&d.kind==='transfer'&&!d.wsv&&wsvAsk(d.account,d.to)){const t0=D.txns.find(t=>t.op===id&&t.kind==='transfer'&&t.account===d.account);d.wsv=(t0&&t0.wsv)||'spend';}
+  if(op.f==='entry'&&d.kind==='transfer'&&!d.wsv&&wsvAsk(d.account,d.to)){const t0=D.txns.find(t=>t.op===id&&t.kind==='transfer'&&t.account===d.account);d.wsv=(t0&&t0.wsv)||'spend';if(!(t0&&t0.wsv))d.wsvOld=1;}
   if(op.f==='entry'){draft=Object.assign(op.v===2?newDraft():draftDef(),d);if(draft.cat)draft.catPicked=true;book='me';tab='add';
     if(draft.extra===undefined)draft.extra=!!(draft.hasDisc||draft.owed||draft.fromFloat||draft.partOn||String(draft.note||'').trim());}
   else if(op.f==='office'){draftO=Object.assign(op.v===2?newDraftO():draftODef(),d);if(draftO.ocat)draftO.ocatPicked=true;
@@ -10951,7 +10952,7 @@ const app=new Proxy({
     if(editOp){editOp=null;editBack=null;draft=newDraft();draftO=newDraftO();if(scan.stage==='review')scan={stage:'idle',items:[],merchant:'',date:today(),account:'',err:'',voucherId:'',voucherAmt:''};}
     if(t!=='month')month=monthOf(today());
     if(t==='assets')atab='';
-    achM='';_acPg='';
+    achM='';_acPg='';certAsk='';
     rememberY();renderLock=0;renderPending=false;undoAsk=false;tab=t;msg='';autoMsg='';confirmKey='';eTxn=null;showKeyEdit=false;if(t!=='log'){q='';fMonth='';fCat='';fAcct='';fDir='';collOpen='';}setsOpen={};setSub=null;catEdit=null;openRow={};if(t==='settings')accCfgInit();render();restoreY();},
   go4(){app.go(book==='office'?'close':'assets');},
   /* شاشة جوه «الأصول» (الشهادات أو الاستثمار)، و'' = الأصول نفسها */
@@ -11088,7 +11089,7 @@ const app=new Proxy({
       if(tc!=='EGP')t.egpv=fc==='EGP'?t.amount:r2(t.amount*avg);
       if(fc!=='EGP'&&tc==='EGP'){const g=r2(t.toAmt-t.amount*avg);if(Math.abs(g)>=0.01)t.fxGain=g;else delete t.fxGain;}
     }
-    if(wsvT(t)&&eTxn.wsv)t.wsv=eTxn.wsv;
+    if(wsvT(t)&&eTxn.wsv&&(t.wsv||eTxn.wsv!=='spend'))t.wsv=eTxn.wsv;
     t.date=eTxn.date||t.date;
     if(t.kind!=='transfer')t.place=String(eTxn.place||'').trim()||undefined;
     if(t.kind!=='transfer'&&eTxn.account)t.account=eTxn.account;
@@ -11165,6 +11166,9 @@ const app=new Proxy({
     (D.certs||[]).forEach(c=>(c.payments||[]).forEach(p=>{if(p.t===t.id&&dCh)p.d=t.date;}));
     /* رسوم قديمة مربوطة: بتمشي مع التاريخ؛ ولو الحساب اتغير بتفضل على حسابها (الفلوس طلعت منه) ومابقتش مربوطة */
     D.txns.forEach(x=>{if(x.feeOf!==t.id||x.op)return;if(old.account!==t.account){delete x.feeOf;return;}if(dCh)x.date=t.date;});
+    /* بيع أصل: تاريخه بيمشي مع السطر. «من دخله» برسوم اتغير مبلغه: الرسوم بقت جوه المبلغ */
+    if(t.masSell){const m=masOf(t.masSell);if(m&&m.soldTxn===t.id)m.soldOn=t.date;}
+    if(t.masExp&&old&&old.amount!==t.amount)t.note=String(t.note||'').replace(/ \(منها رسوم [^)]*\)$/,'');
     if(t.link)linkSync(t,old,same);
     /* حركة من حركات اشتراك المكتب اتعدلت: سطور المكتب بتتبني من جديد */
     if(t.sofP||t.sof)subOffAll();
@@ -11675,9 +11679,10 @@ const app=new Proxy({
       salary:(draft.kind==='income'&&!loan&&draft.salary)?true:undefined,
       icat:(draft.kind==='income'&&!loan&&!draft.salary&&draft.icat&&draft.icat!=='other_in')?draft.icat:undefined,
       spl:(splNeed()&&draft.spl)?draft.spl:undefined,
-      wsv:(wsvNeed()&&draft.wsv)?draft.wsv:undefined,
-      mas:(draft.kind==='expense'&&draft.mas&&masOf(draft.mas))?draft.mas:undefined,
-      ...(draft.masWas?{lia:(draft.kind==='expense'&&draft.mas&&draft.masLia&&masOf(draft.mas))?true:undefined}:{}),
+      wsv:(wsvNeed()&&draft.wsv&&!(draft.wsvOld&&draft.wsv==='spend'))?draft.wsv:undefined,
+      /* الأصل لو اتمسح بعد كده: المصروف بيفضل عليه وبيفضل التزام (التاريخ مابيتغيرش) */
+      mas:(draft.kind==='expense'&&draft.mas)?draft.mas:undefined,
+      ...(draft.masWas?{lia:(draft.kind==='expense'&&draft.mas&&draft.masLia)?true:undefined}:{}),
       from:(draft.kind==='income'&&String(draft.from||'').trim())?String(draft.from).trim():undefined});
     {const m=D.txns.find(x=>x.id===srcTxnId), fc=accCur(m.account), r2=x=>Math.round(x*100)/100;
       if(m.kind!=='transfer'&&fc!=='EGP')m.egp=r2(m.amount*((m.kind==='income'||m.debt)?fxRate(fc):preAvg));
@@ -12758,7 +12763,11 @@ const app=new Proxy({
       m.sold=true;m.soldOn=d;m.soldTxn=id;}
     masAct='';masX={};sortTxns();save();render();app.toast('اتسجل');},
   masExpGo(){const m=masOf(atab.slice(4));if(!m||!masX.from||masX.from==='inc')return;
-    draft=Object.assign(newDraft(),{kind:'expense',mas:m.id,masLia:masX.from==='liab',masWas:true});masAct='';masX={};app.go('add');},
+    /* فاتورة لسه بتتقرا أو بتتراجع: تخلّصها الأول */
+    if(!editOp&&scan&&scan.stage&&scan.stage!=='idle'){app.toast('خلّص الفاتورة اللي بتراجعها الأول');return;}
+    /* مصروف كنت بدأته: بيفضل زي ما هو والأصل بيتحط عليه */
+    const keep=!editOp&&draft&&draft.kind==='expense';
+    draft=Object.assign(keep?draft:newDraft(),{kind:'expense',mas:m.id,masLia:masX.from==='liab',masWas:true});masAct='';masX={};app.go('add');},
   masUnlink(){delete draft.mas;delete draft.masLia;render();},
   masDel(){const m=masOf(atab.slice(4));if(!m)return;
     /* الأصل بيتشال، وحركاته بتفضل في السجل */
@@ -13611,8 +13620,8 @@ const app=new Proxy({
     /* حركاتها بتفضل متعلّمة عليها (تاريخ)، فمابتتحسبش على مركبة تانية */
     vehTab='';confirmKey='';save();render();
   },
-  startCertEdit(id){certEdit=certEdit===id?null:id;certEarly=null;render();},
-  cancelCertEdit(){certEdit=null;certEarly=null;render();},
+  startCertEdit(id){certEdit=certEdit===id?null:id;certEarly=null;certWsv={};render();},
+  cancelCertEdit(){certEdit=null;certEarly=null;certWsv={};render();},
   certEarlyYN(v){certEarly=v?certEdit:null;render();},
   certPayOpen(id,force){certEarly=(certEarly===id&&!force)?null:id;certEdit=null;tab='assets';atab='certs';render();},
   confirmCertEarly(cid){
@@ -13729,7 +13738,8 @@ const app=new Proxy({
   /* «صرفتها» من التنبيه: بيسأل «هتعمل بيها إيه؟» الأول */
   cashCert(cid,w){
     const c=D.certs.find(x=>x.id===cid);if(!c||c.redeemed||certSecuredBy(c))return;
-    if(D.psplit&&!w){certAsk=cid;render();return;}
+    /* دوست «صرفتها» تاني: السؤال بيتقفل */
+    if(D.psplit&&!w){certAsk=certAsk===cid?'':cid;render();return;}
     certAsk='';redeemCert(c,0,c.end||today(),w);sortTxns();save();render();app.toast('اتسجل');
   },
   certWsvSet(cid,v){certWsv[cid]=v;render();},

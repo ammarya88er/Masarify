@@ -186,4 +186,72 @@ const last=(run,f)=>JSON.parse(run(`JSON.stringify(D.txns.find(${f})||null)`));
   const {run,V}=boot(s);run("D.psplit=null;save();app.go('assets');app.setAtab('mas:m1');app.masGo('sell');app.masXPick('acc','cash');app.masXSet('masxamt','100');");
   t('من غير تقسيم: مفيش سؤال والحفظ متاح', V().indexOf('هحطها في أصل تاني')<0&&run("masXOk()")===true);
 }
+/* ---------- اللي المراجعة لقته ---------- */
+{ // مصروف «الالتزامات» بعد ما الأصل يتمسح: التعديل بيسيبه التزام
+  const s=S();s.massets=[{id:'m1',name:'أرض',value:1000,since:'2026-09-01'}];
+  const {run,V}=boot(s);
+  run("app.go('assets');app.setAtab('mas:m1');app.masGo('exp');app.masXPick('from','liab');app.masExpGo();app.setAccount('cash');app.setCat('other');app.setExtra(false);app.dset('amount','60');app['saveEntry']();");
+  const le=last(run,"x=>x.kind==='expense'&&x.mas");
+  run("app.go('assets');app.setAtab('mas:m1');app.masGo('del');app.masDel();");
+  const l0=run("JSON.stringify(liabCtx().E.map(e=>e.v))");
+  run(`openOp('${le.op}');draft.note='تعديل';app['saveEntry']();`);
+  const le2=last(run,`x=>x.op==='${le.op}'`);
+  t('الأصل اتمسح: تعديل المصروف بيسيبه على الأصل والتزام', le2.mas==='m1'&&le2.lia===true&&run("JSON.stringify(liabCtx().E.map(e=>e.v))")===l0, JSON.stringify(le2));
+  // تعديل من غير تغيير
+  const b=run("JSON.stringify(D.txns)");run(`openOp('${le.op}');app['saveEntry']();`);
+  t('وفتحه وحفظه من غير تغيير مابيغيّرش حاجة', run("JSON.stringify(D.txns)")===b);
+}
+{ // الدفع من حسابين: الجزء التاني عليه الأصل وبيتعد التزام
+  const s=S();s.massets=[{id:'m1',name:'أرض',value:1000,since:'2026-09-01'}];
+  const {run}=boot(s);
+  run("app.go('assets');app.setAtab('mas:m1');app.masGo('exp');app.masXPick('from','liab');app.masExpGo();app.setAccount('card');app.setCat('other');app.setArr(false);app.setExtra(true);app.dset('amount','1000');app.partOn('entry');app.partSetAmt('entry','200');app['saveEntry']();");
+  const pt=last(run,"x=>x.partOf");
+  t('الجزء التاني عليه الأصل والتزام', pt&&pt.mas==='m1'&&pt.lia===true, JSON.stringify(pt));
+  t('صرفت عليه = المبلغ كله', run("masStats(masOf('m1')).out")===1000);
+}
+{ // فاتورة بتتراجع: «كمّل» مابيضيعهاش، ومصروف بدأته بيفضل
+  const s=S();s.massets=[{id:'m1',name:'أرض',value:1000,since:'2026-09-01'}];
+  const {run}=boot(s);
+  run("scan={stage:'review',items:[{name:'عصير',amount:10,cat:'drinks'}],merchant:'م',date:'2026-09-20',account:'cash',err:''};app.go('assets');app.setAtab('mas:m1');app.masGo('exp');app.masXPick('from','exp');app.masExpGo();");
+  t('فاتورة بتتراجع: مافتحش فورم المصروف ولا حط الأصل', run("tab")==='assets'&&!run("draft.mas")&&run("scan.stage")==='review');
+  run("scan={stage:'idle',items:[],merchant:'',date:today(),account:'',err:''};app.go('add');app.setKind('expense');draft.note='بدأته';app.go('assets');app.setAtab('mas:m1');app.masGo('exp');app.masXPick('from','exp');app.masExpGo();");
+  t('مصروف بدأته: بيفضل والأصل اتحط عليه', run("tab")==='add'&&run("draft.note")==='بدأته'&&run("draft.mas")==='m1');
+}
+{ // تعديل سطر البيع من التعديل الصغير: تاريخ البيع بيمشي معاه. مسح سطر الشرا: الأصل بيفضل
+  const s=S();s.massets=[{id:'m1',name:'أرض',value:1000,since:'2026-09-01'}];
+  const {run,V}=boot(s);
+  run("app.go('assets');app.setAtab('mas:m1');app.masGo('sell');app.masXPick('acc','cash');app.masXSet('masxamt','1500');app.masXPick('wsv','spend');app.masDo();");
+  const sl=last(run,"x=>x.masSell");
+  run(`app.go('log');app.setF('dir','tr');openTxn='${sl.id}';app.startTxnEdit(${E},'${sl.id}');eTxn.date='2026-09-20';app.saveTxnEdit('${sl.id}');`);
+  t('تاريخ البيع مشي مع السطر', run("D.massets[0].soldOn")==='2026-09-20');
+  run("app.go('assets');app.masNew();app.masSet('masnm','محل');app.masSet('masv','500');app.masPaid(true);app.masPick('acc','cash');app.masSet('masamt','500');app.masSave();");
+  const bu=last(run,"x=>x.masBuy");
+  run(`app.delTxn(${E},'${bu.id}');`);
+  t('مسحت سطر الشرا: الأصل فاضل', run("D.massets.some(m=>m.name==='محل')")===true&&!last(run,"x=>x.masBuy"));
+  // «من دخله» برسوم اتغير مبلغه: الرسوم بقت جوه المبلغ
+  run("app.setAtab(D.massets.find(m=>m.name==='محل')&&'mas:'+D.massets.find(m=>m.name==='محل').id);app.masGo('exp');app.masXPick('from','inc');app.masXPick('acc','cib');app.masXSet('masxamt','100');app.masFee(true);app.masDo();");
+  const ex=last(run,"x=>x.masExp");
+  run(`app.go('log');app.setF('dir','');openTxn='${ex.id}';app.startTxnEdit(${E},'${ex.id}');eTxn.amount='120';app.saveTxnEdit('${ex.id}');`);
+  const ex2=last(run,"x=>x.masExp");
+  t('غيّرت المبلغ: الوصف من غير الرسوم القديمة والإشارة زي ما هي', ex2.amount===-120&&ex2.note==='مصاريف محل', JSON.stringify(ex2));
+}
+{ // تحويل قديم من الاستثمار: فتحه وحفظه من غير تغيير مابيضيفش حاجة
+  const {run}=boot(S());
+  add(run,tx({id:'i1',kind:'transfer',amount:4000,account:'cib',to:'inv'}));
+  run("app.go('add');app.setKind('transfer');app.setAccount('inv');app.setTo('cib');app.setPSwap(false);app.dset('amount','300');app.setWsv('spend');app['saveEntry']();");
+  const x=last(run,"x=>x.kind==='transfer'&&x.account==='inv'");
+  run(`delete D.txns.find(y=>y.id==='${x.id}').wsv;delete D.ops['${x.op}'].d.wsv;save();`);
+  const b=run("JSON.stringify(D.txns)");run(`openOp('${x.op}');`);
+  t('القديم بيفتح على «هصرفها»', run("draft.wsv")==='spend');
+  run("app['saveEntry']();");
+  t('حفظته من غير تغيير: مااتضافش عليه حاجة', run("JSON.stringify(D.txns)")===b);
+}
+{ // سؤال الشهادة: بيبدأ فاضي بعد «إلغاء»، و«صرفتها» تاني بيقفله
+  const s=S();s.certs=[{id:'k1',name:'شهادة 1',amount:5000,monthly:50,start:'2026-01-05',end:'2026-09-20',account:'cib',bank:'cib',type:'cert',covered:'2026-09'}];
+  const {run,V}=boot(s);
+  run("app.go('assets');app.setAtab('certs');app.startCertEdit('k1');app.certWsvSet('k1','save');app.cancelCertEdit();app.startCertEdit('k1');");
+  t('بعد «إلغاء»: الاختيار بيبدأ فاضي', !run("certWsv['k1']"));
+  run("app.go('home');app.cashCert('k1');app.cashCert('k1');");
+  t('«صرفتها» تاني: السؤال اتقفل', V().indexOf('caskk1')<0&&run("certAsk")==='');
+}
 done();
