@@ -65,7 +65,7 @@ t('المراجعة يوم ما الصندوق اتعمل: النقطة اتسج
 t('آخر مراجعة اتسجلت', run("D.accounts.find(a=>a.id==='"+id+"').revLast")===run("today()"));
 // التراجع
 const pre=run("JSON.stringify(dKey(JSON.stringify(D)))");
-go('out');run("app.invPick('acc','vw');app.invSet('amt','100');app.invSave();");
+go('out');run("app.invPick('acc','vw');app.invPick('wsv','spend');app.invSet('amt','100');app.invSave();");
 run("app.undoLast();");t('التراجع بيرجّع زي ما كان', run("JSON.stringify(dKey(JSON.stringify(D)))")===pre);
 // التنبيه بعد شهر
 { const st=JSON.parse(run("JSON.stringify(D)"));

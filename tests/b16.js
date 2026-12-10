@@ -53,7 +53,7 @@ const {boot,seed,t,done,r2}=require('./harness');
   t('٥٩ اتخصم ٥٠٠٠ + ٢٥', B('me','cib')===4975, B('me','cib'));
   t('٥٩ العوايد في الوعاء عايد', run("D.txns.filter(x=>x.kind==='yield'&&x.account==='th').length")===2);
   const cid=run("D.certs[0].id");
-  run("certEdit='"+cid+"';");doc.getElementById('cpen').value='200';run("app.breakCert('"+cid+"');");
+  run("certEdit='"+cid+"';");doc.getElementById('cpen').value='200';run("app.certWsvSet('"+cid+"','spend');app.breakCert('"+cid+"');");
   t('٥٩ الكسر رجّع الأصل وخصم الغرامة', B('me','cib')===4975+5000-200, B('me','cib'));
   run("catchUp();");
   t('٥٩ مفيش عوايد بعد الصرف', run("D.txns.filter(x=>x.kind==='yield').length")===2);
@@ -66,13 +66,13 @@ const {boot,seed,t,done,r2}=require('./harness');
   const {run,V,B}=boot(S);run("app.go('home');alertsOpen=true;render();");
   t('٥٩ تنبيه التجديد', V().indexOf("app.renewCert('c1')")>-1);
   t('٥٩ مفيش صرفتها وهي ضامنة', V().indexOf("app.cashCert('c1')")<0);
-  run("app.breakCert('c1');app.cashCert('c1');");
+  run("app.breakCert('c1');app.cashCert('c1','spend');");
   t('٥٩ الكسر ممنوع وهي ضامنة', !run("D.certs[0].redeemed"));
   run("app.renewCert('c1');");
   t('٥٩ جددتها سنة', run("D.certs[0].end")==='2027-09-01');
   run("app.stopCard('card');D.certs[0].end='2026-09-01';render();");
   t('٥٩ بعد وقف الكارت صرفتها ظهرت', V().indexOf("app.cashCert('c1')")>-1);
-  run("app.cashCert('c1');");
+  run("app.cashCert('c1','spend');");
   t('٥٩ صرفتها رجّعت المبلغ', B('me','cib')===30000, B('me','cib'));
 }
 { // حماية المسح

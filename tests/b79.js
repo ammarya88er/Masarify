@@ -60,7 +60,7 @@ const J=(run,x)=>JSON.parse(run("JSON.stringify("+x+")"));
   const c=run("D.certs[0].id");
   run("app.certEditBank('"+c+"','nbe');");
   t('تغيير البنك نقل الشراء', run("D.txns.find(x=>x.certBuy).account")==='nbe'&&run("balances('me').cib")===10000);
-  run("app.startCertEdit('"+c+"');");els['cpen']={value:'200'};run("app.breakCert('"+c+"');");
+  run("app.startCertEdit('"+c+"');");els['cpen']={value:'200'};run("app.certWsvSet('"+c+"','spend');app.breakCert('"+c+"');");
   const bid=run("D.txns.find(x=>x.certBack).id");
   run("app.delTxn("+E+",'"+bid+"');");
   t('مسح الصرف: الشهادة رجعت شغالة والغرامة اتمسحت', run("D.certs[0].redeemed")===false&&run("D.txns.filter(x=>x.certFee).length")===0);
