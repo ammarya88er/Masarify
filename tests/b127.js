@@ -61,4 +61,9 @@ const pay=(id,amount,date,o)=>tx(Object.assign({id,amount,date,account:'card',ca
 // المكتب: مفيش رسم (شاشة التقفيل)
 {const {run,V}=boot(seed({txns:sal.concat([tx({id:'b1',amount:150,date:'2026-09-21',cat:'bills'})])}),NOW);
   run("app.setBook('office');app.go4();");t('المكتب: التقفيل من غير رسم', V().indexOf('ach-sc')<0);}
+// شريط الكارت في الرئيسية: مليان وبيقل بالصرف (زي المحفظة)
+{const {run,V}=boot(seed({txns:[tx({id:'c1',amount:4200,date:'2026-10-02',account:'card',cat:'other'})]}),NOW);
+  run("app.go('home');");const m=V().match(/<span class="cbar"><i style="width:([0-9.]+)%/);
+  t('الرئيسية: الشريط = المتاح من الحد', !!m&&Math.abs(Number(m[1])-90)<0.01, m&&m[1]);
+  run("app.go('wallet');");t('المحفظة: نفس المعنى', /width:90%/.test(V()));}
 done();
