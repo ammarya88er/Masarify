@@ -78,6 +78,7 @@ Each line: what went wrong → why → what to do every time. When a new mistake
 30. Showed the same figure exact in one place and rounded right under it (a box showing 2,345.67 with «فاضل من 2,346» under it) → rounded a sub-label to save space. A number shown twice on a screen uses the same format both times; when space is short, break the line instead of rounding. Then check at 390px that it isn't cut («…»).
 31. A new grouping followed only the older link between a fee and its operation (`feeOf`) and missed fees linked by `op` (today's forms) → when following links between records, reuse the existing code that knows every link type (here `liabOf`'s fee lookup) instead of re-listing them.
 32. Labeled card lines and card installments «اتدفع» (paid) → a card line isn't paid until the card is, and «اتدفع» is the passive form the wording rule forbids. For money that left: «دفعت» from his accounts, «نزل على الكارت» / «نزل في الكشف» for the card.
+33. Reset a screen's picked month only in `app.go` and missed the other ways back (back from «الشهادات», switching books), so an old month stayed picked while the strip scrolled back → reset per entry point. Reset screen state when the page key changes (`pageKey()`), so every way back is covered, and test each way.
 
 ## Privacy (public repo)
 - His real data never goes into the repo: `tests/backup.json`, any `masarify-*.json` or `masareef-*.json`, any uploaded backup under any name. These patterns are in `.gitignore`; keep them there, delete stray copies, and check `git status` before every push.

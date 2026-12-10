@@ -10013,6 +10013,8 @@ function render(){
   const showWel=isFresh()&&!welSkipped&&tab!=='settings';
   const _y=curY();
   /* الرسم البياني بيتسحب بالعرض: يفضل مكانه لما الشاشة تترسم تاني */
+  /* ولو رجعت للشاشة من حتة تانية (شاشة تانية، الشهادات، الدفتر التاني): الشهر ده مختار تاني والرسم من أوله */
+  if(_acPg!==pageKey())achM='';
   const _ac=document.querySelector('.ach-sc'), _acx=(_ac&&_acPg===pageKey())?_ac.scrollLeft:null;
   document.getElementById('view').innerHTML=(showWel?vWelcome():views[tab]())+imgViewHtml();
   if(Math.abs(curY()-_y)>1)window.scrollTo(0,_y);

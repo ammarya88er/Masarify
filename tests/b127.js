@@ -46,6 +46,10 @@ const pay=(id,amount,date,o)=>tx(Object.assign({id,amount,date,account:'card',ca
   t('أطول عمود أقل من الارتفاع كله أو قده (مقياس واحد)', !/height:(1[0-9]{2}\.[1-9]|[2-9][0-9]{2})/.test(V()));
   run("app.go('home');app.go('assets');");
   t('رجعت للشاشة: الشهر ده مختار تاني', V().indexOf(`<button class="ach-m on" onclick="app.achSel('2026-10')">`)>-1);
+  const on=m=>V().indexOf(`<button class="ach-m on" onclick="app.achSel('${m}')">`)>-1;
+  run("app.achSel('2026-08');app.setAtab('certs');app.setAtab('');");t('رجعت من الشهادات: الشهر ده مختار تاني', on('2026-10'));
+  run("app.achSel('2026-08');app.setBook('office');app.setBook('me');");t('رجعت من الدفتر التاني: الشهر ده مختار تاني', on('2026-10'));
+  run("app.achSel('2026-08');app.aTog('r');");t('فتحت قسم في نفس الشاشة: الشهر المختار زي ما هو', on('2026-08'));
   // الخسارة بالأحمر
   run("app.achSel('2026-07');D.txns.push({id:'y9',book:'me',kind:'yield',amount:-15,account:'cib',date:'2026-07-30',note:'عائد'});stampQ();save();render();");
   t('شهر عائده بالسالب: الرقم أحمر والعمود فاضي', /color:var\(--clay\)">−?-?15/.test(V())||V().indexOf('color:var(--clay)">-15')>-1, strip(V()).slice(-200));
