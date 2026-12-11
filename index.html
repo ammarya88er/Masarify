@@ -3532,8 +3532,8 @@ function syncMerge(base,local,remote){
   /* بداية تقسيم الدخل: الأقدم (الجهاز التاني اتفتح بعد التحديث متأخر) */
   {const a=local.psplit,b=remote.psplit;
     /* نفس اليوم: الأصغر في رقم التسجيل، وبعده بالنص، عشان الجهازين يختاروا نفس الواحدة */
-    /* ولو نفس البداية: اللي اتعادت حسبتها (v:2) */
-    const k=x=>[String(x.start),String(1e12+(Number(x.q)||0)),x.v?'0':'1',JSON.stringify(x)].join('|');
+    /* ولو نفس البداية: اللي اتعادت حسبتها آخر مرة (v أكبر) */
+    const k=x=>[String(x.start),String(1e12+(Number(x.q)||0)),String(9-(Number(x.v)||0)),JSON.stringify(x)].join('|');
     if(a&&b)m.psplit=JSON.parse(JSON.stringify(k(b)<k(a)?b:a));}
   m._sv=Math.max(local._sv||0,remote._sv||0);
   return m;
@@ -5125,6 +5125,7 @@ function certIntUnmoved(){
      m0 = فلوسك الجاهزة ساعتها). الفلوس اللي معاك ساعتها: عائد الشهادات اللي لسه ماتحولش ← الأصول، وبعده اللي جاي
      من الالتزامات لحد المرتب ← الالتزامات، والباقي مصاريف. أي حركة اتسجلت بعدها (_q أكبر من q) بتتحسب، حتى لو تاريخها قبل.
    - v:2 = الالتزامات اللي بتنزل على الكارت قبل المرتب دخلت في l0 (بداية اتعملت قبلها بتتعاد مرة واحدة لو لسه مانزلش مرتب من ساعتها).
+   - v:3 = البنزين بقى مصاريف فخرج من l0 (نفس الإعادة مرة كمان، بنفس الشرط).
    - لو جهازين عملوا بداية، الـ sync بياخد الأقدم (ولو نفس البداية: اللي فيها v).
    - الدخل من نوع بيتقسم (icats[].split) عليه spl: 'n' (تلت تلت تلت، الأصول بتتقرّب لفوق للجنيه) أو 'save' (كله أصول).
      عائد الشهادات كله أصول. أي دخل تاني (فرق فلوس، تحصيل، سلفة، من الدفتر التاني) مالوش دعوة: بيروح للمصاريف.
@@ -5215,7 +5216,7 @@ function cardFifo(){
 }
 /* أول مرة بعد التحديث: يوم البداية النهارده، والفلوس اللي معاك قبله بتتقسم زي القاعدة */
 function psplitInit(){
-  if(D.psplit){if(D.psplit.v)return false;
+  if(D.psplit){if((Number(D.psplit.v)||0)>=3)return false;
     /* مرة واحدة (v:2): الالتزامات اللي بتنزل على الكارت قبل المرتب بقت من الفترة دي، فحسبة البداية بتتعاد
        (لو البداية من أقل من شهر): اللي جاي دلوقتي + اللي اتدفع التزامات من الفلوس الجاهزة من ساعتها */
     const S0=D.psplit;
@@ -5230,14 +5231,14 @@ function psplitInit(){
         t.kind==='transfer'&&isCreditAcc(t.to)?(F.paid[t.id]||0):0),0);
       const m0=Number(S0.m0)||0, a0=Number(S0.a0)||0;
       S0.l0=Math.round(Math.min(Math.max(0,m0-a0),liabComing()+paid)*100)/100;}
-    S0.v=2;return true;}
+    S0.v=3;return true;}
   if(!(D.accounts||[]).length)return false;
   stampQ();
   const b=balances('me');
   const m0=Math.round((D.accounts||[]).filter(liqAcc).reduce((x,a)=>x+(b[a.id]||0),0)*100)/100;
   const a0=Math.min(Math.max(0,m0),certIntUnmoved());
   const l0=Math.round(Math.min(Math.max(0,m0-a0),liabComing())*100)/100;
-  D.psplit={start:today(),q:Number(D._qmax)||0,a0:a0,l0:l0,m0:m0,v:2};
+  D.psplit={start:today(),q:Number(D._qmax)||0,a0:a0,l0:l0,m0:m0,v:3};
   return true;
 }
 /* الالتزامات اللي جاية لحد المرتب: من «تقدر تصرف» (اشتراكات وأقساط وشحن ومصاريف حسابات وتدبير)،
@@ -5484,7 +5485,7 @@ function assetsInfo(){
 /* «التزاماتك»: كل حاجة بتدفعها كل شهر في صف، باللي اتدفع منها الفترة دي (من بعد يوم آخر مرتب؛ اللي ميعاده يوم المرتب
    على الفترة اللي خلصت) واللي جاي لحد المرتب:
    - اللي اتدفع: نفس liabOf اللي بيقلل جزء الالتزامات (رسوم وتدبير مع عمليتهم وبتاريخها)، ودفعات الجمعية والسلف.
-   - اللي جاي: نفس «بيتخصم لحد المرتب» (spendCalc) والبنزين (fuelPlan).
+   - اللي جاي: نفس «بيتخصم لحد المرتب» (spendCalc). البنزين مصاريف، مش هنا.
    - قسط الكارت بنظام البنك: بجدوله، كل قسط في كشفه (مش يوم الشرا).
    - اللي ملوش حاجة الفترة دي (السنوي، قسط ميعاده بعد المرتب): تحت «مش الشهر ده». الاشتراك الموقف مابيتحسبش. */
 /* اللي اتدفع على الالتزامات (لحد النهارده)، كل حاجة بتاريخها ومفتاح صفها: نفس liabOf اللي بيقلل جزء الالتزامات
@@ -5517,6 +5518,9 @@ function liabCtx(){
     const nm=String(t.note||'').trim()||catOf(t.cat).label;return ['x:'+pk(nm),nm];};
   /* الرسوم والتدبير بتاريخ عمليتهم (تدبير نزل بعد اشتراكه بيومين بيفضل في فترة الاشتراك) */
   const dateOf=(t,n)=>{if(rootD[t.id])return rootD[t.id];if(n<5){const o=(t.arrFee&&t.arrOf&&byId[t.arrOf])||feeMain(t);if(o)return dateOf(o,n+1);}return t.date;};
+  /* العملية الأصلية (الرسوم والتدبير مع عمليتهم): تفاصيل الشهر بتعدّها مرة واحدة */
+  const subRoot={};(D.subs||[]).forEach(s=>(s.payments||[]).forEach(p=>{if(p.feeTxn&&p.t)subRoot[p.feeTxn]=p.t;}));
+  const rootOf=(t,n)=>{if(n<5){const o=(subRoot[t.id]&&byId[subRoot[t.id]])||(t.partOf&&byId[t.partOf])||(t.arrFee&&t.arrOf&&byId[t.arrOf])||feeMain(t);if(o)return rootOf(o,n+1);}return t.id;};
   const bankIns=id=>{const i=insBy(id);return !!i&&i.mode==='bank';};
   const E=[];
   D.txns.forEach(t=>{if((t.book||'me')!=='me'||t.refWait||t.pending)return;
@@ -5525,11 +5529,11 @@ function liabCtx(){
     else if(t.kind==='settle'&&t.dir!=='in'&&!t.certBuy&&(t.gam||t.debtPay))v=Number(t.amount)||0;
     if(!(Math.abs(v)>0.004))return;
     const d=dateOf(t,0);if(!d||d>td)return;
-    E.push({d,pd:d,K:keyOf(t,0),v,w:isCreditAcc(t.account)?'card':'liq'});});
+    E.push({d,pd:d,K:keyOf(t,0),v,w:isCreditAcc(t.account)?'card':'liq',r:rootOf(t,0)});});
   /* قسط الكارت بنظام البنك: كل قسط في كشفه (اللي كشفه لسه جاي بيبقى «جاي») */
   const SC=[];
   (D.installments||[]).filter(i=>i.mode==='bank'&&insBuyTxn(i)).forEach(i=>insSchedule(i).forEach(e=>{
-    const x={d:e.bill,pd:e.date,K:['ins:'+i.id,i.name],v:r2i(e.prin+e.int),w:'stmt'};if(e.bill<td)E.push(x);else SC.push(x);}));
+    const x={d:e.bill,pd:e.date,K:['ins:'+i.id,i.name],v:r2i(e.prin+e.int),w:'stmt',r:'st:'+i.id+':'+e.bill};if(e.bill<td)E.push(x);else SC.push(x);}));
   return {E,SC,keyOf,byId,insBy};
 }
 function liabRows(S){
@@ -5592,16 +5596,17 @@ function astChart(){
 }
 /* تفاصيل شهر في الرسم: كل أصل جاب كام، وكل التزام راح عليه كام (نفس سطور الرسم) */
 function astMonth(m){
-  const td=today(), A={}, L={};
+  const td=today(), A={}, L={}, cOf={};
+  (D.certs||[]).forEach(c=>(c.payments||[]).forEach(p=>{if(p.t)cOf[p.t]=c;}));
   const add=(G,k,nm,x)=>{(G[k]=G[k]||{k,nm,v:0,L:[]}).v+=x.v;G[k].L.push(x);};
   D.txns.forEach(t=>{if((t.book||'me')!=='me'||t.refWait||t.pending||!t.date||t.date>td||monthOf(t.date)!==m||!isAstInc(t))return;
     const v=Number(t.amount)||0;
-    if(t.kind==='income'){const nm=String(t.note||'').replace(/ — (عائد|فايدة)$/,'').trim()||'عائد الشهادات';add(A,'c:'+nm,nm,{d:t.date,v});}
-    else if(t.mas){const ma=masOf(t.mas);add(A,'m:'+t.mas,ma?ma.name:String(t.note||'').replace(/^(عائد|مصاريف) /,''),{d:t.date,v});}
-    else add(A,'a:'+t.account,accName(t.account),{d:t.date,v});});
-  liabCtx().E.forEach(e=>{if(monthOf(e.d)===m)add(L,e.K[0],e.K[1],{d:e.d,v:e.v,w:e.w});});
-  /* نفس اليوم ونفس المكان (زي الاشتراك وتدبيره) = مرة واحدة */
-  const one=L=>{const o=[];L.forEach(x=>{const y=o.find(z=>z.d===x.d&&z.w===x.w);if(y)y.v=r2i(y.v+x.v);else o.push(Object.assign({},x));});return o;};
+    if(t.kind==='income'){const c=cOf[t.id], nm=c?c.name:(String(t.note||'').replace(/ — (عائد|فايدة)$/,'').trim()||'عائد الشهادات');add(A,c?'c:'+c.id:'cn:'+nm,nm,{d:t.date,v,r:t.id});}
+    else if(t.mas){const ma=masOf(t.mas);add(A,'m:'+t.mas,ma?ma.name:String(t.note||'').replace(/^(عائد|مصاريف) /,''),{d:t.date,v,r:t.id});}
+    else add(A,'a:'+t.account,accName(t.account),{d:t.date,v,r:t.id});});
+  liabCtx().E.forEach(e=>{if(monthOf(e.d)===m)add(L,e.K[0],e.K[1],{d:e.d,v:e.v,w:e.w,r:e.r});});
+  /* العملية ورسومها أو تدبيرها (زي الاشتراك وتدبيره) = مرة واحدة؛ دفعتين منفصلتين في نفس اليوم = مرتين */
+  const one=L=>{const o=[];L.forEach(x=>{const y=o.find(z=>z.r===x.r);if(y){y.v=r2i(y.v+x.v);if(y.w!==x.w)y.w='mix';}else o.push(Object.assign({},x));});return o;};
   const out=G=>Object.keys(G).map(k=>G[k]).map(g=>Object.assign(g,{v:r2i(g.v),L:one(g.L).sort((a,b)=>a.d<b.d?-1:1)}))
     .filter(g=>Math.abs(g.v)>0.004||g.L.length>1).sort((a,b)=>Math.abs(b.v)-Math.abs(a.v));
   return {a:out(A),l:out(L)};
@@ -5626,9 +5631,9 @@ function astChartHtml(){
 }
 /* سطر لكل أصل أو التزام في الشهر المختار: لو أكتر من مرة بيفتح مكانه على كل مرة بتاريخها */
 function achGroups(sel,kp,G){
-  const pw={liq:'دفعت',card:'نزل على الكارت',stmt:'نزل في الكشف'};
+  const pw={liq:'دفعت',card:'نزل على الكارت',stmt:'نزل في الكشف',mix:'دفعت'};
   const red=v=>v<0?' style="color:var(--clay)"':'';
-  const one=x=>(x.w?pw[x.w]+' ':'')+dLabel(x.d);
+  const one=x=>(x.v<0&&x.w?'مرتجع ':x.w?pw[x.w]+' ':'')+dLabel(x.d);
   return G.map(g=>{const k='ac:'+sel+':'+kp+':'+g.k, many=g.L.length>1, op=many&&!!aOpen[k];
     return `<div class="arow${many?' tap':''}"${many?` onclick="app.aTog('${k}')"`:''}><span class="nm"><bdi>${esc(g.nm)}</bdi>${aSub(many?plural(g.L.length,'مرة واحدة','مرتين','مرات','مرة'):one(g.L[0]))}</span><span class="vl n"${red(g.v)}>${fmt(g.v)}</span>${many?`<span class="hlk">${chev(op?'up':'down')}</span>`:''}</div>`
       +(op?g.L.map(x=>`<div class="arow ach-d"><span class="nm">${one(x)}</span><span class="vl n"${red(x.v)}>${fmt(x.v)}</span></div>`).join(''):'');}).join('');
@@ -10344,7 +10349,10 @@ function openOp(id){
   const t0=tab;
   if(op.f==='entry'&&d.kind==='transfer'&&!d.wsv&&wsvAsk(d.account,d.to)){const t0=D.txns.find(t=>t.op===id&&t.kind==='transfer'&&t.account===d.account);d.wsv=(t0&&t0.wsv)||'spend';if(!(t0&&t0.wsv))d.wsvOld=1;}
   if(op.f==='entry'){draft=Object.assign(op.v===2?newDraft():draftDef(),d);if(draft.cat)draft.catPicked=true;book='me';tab='add';
-    if(draft.extra===undefined)draft.extra=!!(draft.hasDisc||draft.owed||draft.fromFloat||draft.partOn||String(draft.note||'').trim());}
+    if(draft.extra===undefined)draft.extra=!!(draft.hasDisc||draft.owed||draft.fromFloat||draft.partOn||String(draft.note||'').trim());
+    /* «بتتخصم من» بتاعة مصاريف الأصل من السطر نفسه (اللي اتسجلت قبل الاختيار ده بتفضل زي ما كانت بتتحسب) */
+    if(draft.mas&&draft.masWas){const tm=D.txns.find(t=>t.op===id&&t.kind==='expense'&&t.mas&&!t.partOf);
+      if(tm)draft.masLia=tm.lia?true:tm.nolia?false:(LIAB_CATS.indexOf(tm.cat)>-1||(tm.items||[]).some(i=>LIAB_CATS.indexOf(i.cat)>-1));}}
   else if(op.f==='office'){draftO=Object.assign(op.v===2?newDraftO():draftODef(),d);if(draftO.ocat)draftO.ocatPicked=true;
     if(draftO.extra===undefined)draftO.extra=!!(draftO.toMe||draftO.mine||draftO.partOn||String(draftO.onote||'').trim());
     if(draftO.toMe&&!draftO.toMeIcat){const mi=D.txns.find(x=>x.op===id&&x.fromOffice&&x.kind==='income');if(mi)draftO.toMeIcat=icatOf(mi).id;}

@@ -22,7 +22,7 @@ const fuel=(d,a,id)=>({id:id||'f'+d,book:'me',kind:'expense',cat:'fuel',amount:a
   t('مرتب متأخر: الجاي 12 نوفمبر', run("nextSalary()")==='2026-11-12');
 }
 { // البنزين: كل 10 أيام بـ100 → من آخر تفويلة (5 نوفمبر) لحد 25 نوفمبر = 15 و25 → تفويلتين
-  const {run}=boot(S({salDay:25,txns:[sal('2026-10-20'),fuel('2026-10-16',100),fuel('2026-10-26',100),fuel('2026-11-05',100),
+  const {run}=boot(S({salDay:27,txns:[sal('2026-10-20'),fuel('2026-10-16',100),fuel('2026-10-26',100),fuel('2026-11-05',100),
     {id:'rp',book:'me',kind:'expense',cat:'repair',veh:'v1',amount:900,account:'cash',date:'2026-11-06',note:'صيانة'}]}),NOW);
   const f=JSON.parse(run("JSON.stringify(fuelPlan('2026-11-25'))"));
   t('البنزين: تفويلتين × 100', f.n===2&&f.amt===200&&f.gap===10, JSON.stringify(f));
@@ -39,7 +39,7 @@ const fuel=(d,a,id)=>({id:id||'f'+d,book:'me',kind:'expense',cat:'fuel',amount:a
   t('تفويلة واحدة بس: مفيش تقدير', run("fuelPlan('2026-11-25').amt")===0);
 }
 { // التزامات الكارت قبل المرتب: الاشتراك اللي جاي على الكارت داخل، واللي هيقف لأ، وقسط الكارت في كشفه داخل
-  const s=S({salDay:25,txns:[sal('2026-10-20')],
+  const s=S({salDay:27,txns:[sal('2026-10-20')],
     subs:[{id:'u1',name:'اشتراك',amount:100,cur:'EGP',cycle:'monthly',next:'2026-11-20',account:'card',cat:'subs',payments:[],dues:[]},
       {id:'u2',name:'موقف',amount:500,cur:'EGP',cycle:'monthly',next:'2026-11-18',account:'card',cat:'subs',cancelAtEnd:true,payments:[],dues:[]},
       {id:'u3',name:'بعد المرتب',amount:70,cur:'EGP',cycle:'monthly',next:'2026-11-28',account:'card',cat:'subs',payments:[],dues:[]}]});
@@ -58,24 +58,24 @@ const fuel=(d,a,id)=>({id:id||'f'+d,book:'me',kind:'expense',cat:'fuel',amount:a
   t('اتسدد: مابقاش جاي، والالتزامات قلت بيه', run("liabInfo().card")===li.card&&run("partsCalc().l")===r2(Math.max(0,l0-100)));
 }
 { // حسبة البداية بتتعاد مرة واحدة (v:2) والـ sync بياخد اللي اتعادت
-  const s=S({salDay:25,txns:[Object.assign(sal('2026-10-20'),{_q:1})],_qmax:1,psplit:{start:'2026-11-09',q:1,a0:0,l0:0,m0:15000},
+  const s=S({salDay:27,txns:[Object.assign(sal('2026-10-20'),{_q:1})],_qmax:1,psplit:{start:'2026-11-09',q:1,a0:0,l0:0,m0:15000},
     subs:[{id:'u1',name:'اشتراك',amount:100,cur:'EGP',cycle:'monthly',next:'2026-11-20',account:'card',cat:'subs',payments:[],dues:[]}]});
   const {run}=boot(s,NOW);
-  t('البداية اتعادت بالتزامات الكارت', run("D.psplit.v")===2&&run("D.psplit.l0")===run("liabComing()")&&run("D.psplit.l0")>100);
+  t('البداية اتعادت بالتزامات الكارت', run("D.psplit.v")===3&&run("D.psplit.l0")===run("liabComing()")&&run("D.psplit.l0")>100);
   t('مرة واحدة بس', run("psplitInit()")===false);
   const m=JSON.parse(run(`JSON.stringify(syncMerge(null,JSON.parse(JSON.stringify(D)),Object.assign(JSON.parse(JSON.stringify(D)),{psplit:{start:'2026-11-09',q:1,a0:0,l0:0,m0:15000}})).psplit)`));
-  t('الـ sync: نفس البداية → اللي اتعادت', m.v===2&&m.l0>100, JSON.stringify(m));
+  t('الـ sync: نفس البداية → اللي اتعادت', m.v===3&&m.l0>100, JSON.stringify(m));
   const m2=JSON.parse(run(`JSON.stringify(syncMerge(null,Object.assign(JSON.parse(JSON.stringify(D)),{psplit:{start:'2026-11-09',q:1,a0:0,l0:0,m0:15000}}),JSON.parse(JSON.stringify(D))).psplit)`));
-  t('الـ sync: من الناحية التانية كمان', m2.v===2);
+  t('الـ sync: من الناحية التانية كمان', m2.v===3);
 }
 { // نزل مرتب بعد البداية: الالتزامات الجاية بقت بتاعة فترة تانية، فمابتتعادش
-  const s=S({salDay:25,txns:[Object.assign(sal('2026-10-20'),{_q:1}),Object.assign(sal('2026-11-05','s2'),{_q:2})],_qmax:2,psplit:{start:'2026-11-01',q:1,a0:0,l0:0,m0:15000},
+  const s=S({salDay:27,txns:[Object.assign(sal('2026-10-20'),{_q:1}),Object.assign(sal('2026-11-05','s2'),{_q:2})],_qmax:2,psplit:{start:'2026-11-01',q:1,a0:0,l0:0,m0:15000},
     subs:[{id:'u1',name:'اشتراك',amount:400,cur:'EGP',cycle:'monthly',next:'2026-11-20',account:'cib',cat:'subs',payments:[],dues:[]}]});
   const {run}=boot(s,NOW);
-  t('مرتب بعد البداية: l0 زي ما هو', run("D.psplit.l0")===0&&run("D.psplit.v")===2);
+  t('مرتب بعد البداية: l0 زي ما هو', run("D.psplit.l0")===0&&run("D.psplit.v")===3);
 }
 { // اللي اتدفع التزامات بعد البداية بسداد الكارت بيرجع للبداية (عشان partsCalc بتشيله تاني)
-  const s=S({salDay:25,txns:[Object.assign(sal('2026-10-20'),{_q:1}),
+  const s=S({salDay:27,txns:[Object.assign(sal('2026-10-20'),{_q:1}),
       {id:'k1',book:'me',kind:'expense',cat:'subs',amount:300,account:'card',date:'2026-10-21',note:'اشتراك',lia:1,_q:2},
       {id:'k2',book:'me',kind:'transfer',amount:300,account:'cib',to:'card',date:'2026-11-09',note:'سداد',_q:3}],_qmax:3,
     psplit:{start:'2026-11-08',q:2,a0:0,l0:0,m0:15000}});
@@ -83,7 +83,7 @@ const fuel=(d,a,id)=>({id:id||'f'+d,book:'me',kind:'expense',cat:'fuel',amount:a
   t('سداد الكارت بعد البداية: داخل في l0', run("D.psplit.l0")===r2(run("liabComing()")+300), run("D.psplit.l0")+' '+run("liabComing()"));
 }
 { // المصاريف السنوية للكارت لو قبل المرتب: التزام من الفترة دي
-  const s=S({salDay:25,txns:[sal('2026-10-20')]});
+  const s=S({salDay:27,txns:[sal('2026-10-20')]});
   s.accounts.find(a=>a.id==='card').fees=[{id:'af',name:'مصاريف سنوية',amount:250,cycle:'yearly',next:'2026-11-18'}];
   const {run}=boot(s,NOW);
   t('مصاريف الكارت السنوية في التزامات الكارت', run("spendCalc().C.some(i=>i.liab&&i.amt===250)")===true&&run("liabInfo().card")===250);
@@ -91,7 +91,7 @@ const fuel=(d,a,id)=>({id:id||'f'+d,book:'me',kind:'expense',cat:'fuel',amount:a
 { // بداية قديمة (أكتر من شهر): مابتتعادش، بس بتتعلّم
   const s=S({psplit:{start:'2026-09-01',q:0,a0:0,l0:50,m0:15000}});
   const {run}=boot(s,NOW);
-  t('بداية قديمة: l0 زي ما هو', run("D.psplit.l0")===50&&run("D.psplit.v")===2);
+  t('بداية قديمة: l0 زي ما هو', run("D.psplit.l0")===50&&run("D.psplit.v")===3);
 }
 { // البيعة: بتسأل «بيتقسم إزاي؟» حتى من غير ما تستلم، والدفعات بعد كده بتمشي عليها
   const {run,V}=boot(S(),NOW);
