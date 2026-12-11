@@ -1,0 +1,43 @@
+// رقم الشهادة (اختياري): في الإضافة و«عدّل»، تحت الاسم، وجنب سطور العائد في السجل وتفاصيل الشهر في الرسم
+const {boot,seed,t,done}=require('./harness');
+const NOW=Date.UTC(2026,10,10,9);   // 10 نوفمبر
+const strip=h=>h.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
+{
+  const {run,V}=boot(seed({salDay:27,txns:[]}),NOW);
+  t('بيلم الحروف والأرقام بس، والأرقام إنجليزي', run("certNoFix(' ٤٥٦-ab/7 ')")==='456ab7');
+  run("app.go('assets');app.setAtab('certs');app.toggleCert();");
+  t('الحقل في فورم الإضافة', strip(V()).indexOf('رقم الشهادة (اختياري)')>-1);
+  run("app.certSet('type','deposit');");
+  t('الوديعة: «رقم الوديعة»', strip(V()).indexOf('رقم الوديعة (اختياري)')>-1);
+  run("app.certSet('type','cert');app.certSet('no',certNoFix('٧٨٩XY'));app.certBank('cib');app.certDed(false);app.certSet('amount','10000');app.certSet('monthly','120');app.certSet('start','2026-10-03');app.addCert();");
+  const c=JSON.parse(run("JSON.stringify(D.certs[0])"));
+  t('اتحفظ الرقم والاسم زي ما هو', c.no==='789XY'&&/^شهادة \d/.test(c.name), JSON.stringify(c));
+  t('الفورم اتفضى', run("certDraft.no")==='');
+  run("app.setAtab('certs');");
+  t('تحت الاسم في «الشهادات»', strip(V()).indexOf('رقم 789XY')>-1);
+  // عائد بيتسجل بـ«نزل»
+  run(`certPayEarly(D.certs[0],'2026-11-03',120);sortTxns();save();app.go('log');`);
+  t('جنب سطر العائد في السجل', strip(V()).indexOf('رقم 789XY')>-1);
+  const g=JSON.parse(run("JSON.stringify(astMonth('2026-11').a)"));
+  t('في تفاصيل الشهر', g.length===1&&g[0].no==='789XY', JSON.stringify(g));
+  run("achM='2026-11';app.go('assets');");
+  t('ظاهر في الرسم', strip(V()).indexOf('رقم 789XY')>-1);
+  // «عدّل»: تغيير ومسح
+  run(`app.setAtab('certs');app.startCertEdit(D.certs[0].id);`);
+  t('الحقل في «عدّل»', strip(V()).indexOf('رقم الشهادة (اختياري)')>-1);
+  run(`document.getElementById('cno').value='١٢A';document.getElementById('camt').value='';document.getElementById('cmo').value='';app.saveCertEdit(D.certs[0].id);`);
+  t('«عدّل» غيّر الرقم وما غيرش الباقي', run("D.certs[0].no")==='12A'&&run("D.certs[0].amount")===10000&&run("D.certs[0].monthly")===120);
+  run(`app.startCertEdit(D.certs[0].id);document.getElementById('cno').value='';app.saveCertEdit(D.certs[0].id);`);
+  t('فضّيته: الرقم اتشال', run("'no' in D.certs[0]")===false);
+  run("app.go('log');");
+  t('من غير رقم: مفيش «رقم» في السجل', strip(V()).indexOf(' رقم ')<0);
+}
+{ // سطر عائد قديم من غير ربط: بيتعرف بالاسم
+  const s=seed({salDay:27,txns:[{id:'o1',book:'me',kind:'income',icat:'certint',amount:50,account:'cib',date:'2026-10-07',note:'شهادة 1 — عائد'}]});
+  s.certs=[{id:'k1',name:'شهادة 1',type:'cert',amount:5000,monthly:50,start:'2026-01-07',account:'cib',bank:'cib',end:'',covered:'2026-10',payments:[],no:'A1'}];
+  const {run,V}=boot(s,NOW);
+  t('السطر القديم بيتعرف بالاسم', run("certOfTxn(D.txns.find(x=>x.id==='o1')).id")==='k1');
+  run("app.go('log');");
+  t('ورقمه ظاهر', strip(V()).indexOf('رقم A1')>-1);
+}
+done();
