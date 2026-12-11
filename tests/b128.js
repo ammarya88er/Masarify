@@ -119,7 +119,7 @@ const last=(run,f)=>JSON.parse(run(`JSON.stringify(D.txns.find(${f})||null)`));
 
   // صرفت عليه من الالتزامات: فورم المصروف العادي
   run(`app.go('assets');app.setAtab('mas:${m.id}');app.masGo('exp');app.masXPick('from','liab');app.masExpGo();`);
-  t('فتح فورم المصروف وعليه الأصل', run("tab")==='add'&&run("draft.mas")===m.id&&strip(V()).indexOf('شقة من الالتزامات')>-1);
+  t('فتح فورم المصروف وعليه الأصل', run("tab")==='add'&&run("draft.mas")===m.id&&run("draft.masLia")===true&&strip(V()).indexOf('بتتخصم من')>-1);
   run("app.setAccount('cash');app.setCat('other');app.setExtra(false);app.dset('amount','60');app['saveEntry']();");
   const le=last(run,"x=>x.kind==='expense'&&x.mas");
   t('المصروف عليه الأصل ومتعلّم التزام', le&&le.lia===true&&le.amount===60, JSON.stringify(le));

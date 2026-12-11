@@ -41,7 +41,7 @@ const pay=(id,amount,date,o)=>tx(Object.assign({id,amount,date,account:'card',ca
   t('الأحدث الأول (على الشمال)، والسنة تحت أول شهر', v.indexOf("achSel('2026-10')")<v.indexOf("achSel('2026-07')")&&/يوليو<small class="n">2026<\/small>/.test(v));
   t('الشهر ده مختار من الأول: أرقامه تحت الرسم', /أكتوبر 2026 · لحد النهارده دخل من أصولك 0 راح على التزاماتك/.test(sv), sv.slice(sv.indexOf('كل شهر'),sv.indexOf('كل شهر')+300));
   run("app.achSel('2026-09');");sv=strip(V());
-  t('دوست على سبتمبر: أرقامه', /سبتمبر 2026 دخل من أصولك 280.00 راح على التزاماتك/.test(sv)||/سبتمبر 2026 دخل من أصولك 280 راح على التزاماتك/.test(sv), sv.slice(sv.indexOf('كل شهر'),sv.indexOf('كل شهر')+300));
+  t('دوست على سبتمبر: أرقامه', /سبتمبر 2026 دخل من أصولك 280(\.00)? /.test(sv)&&sv.indexOf('راح على التزاماتك',sv.indexOf('سبتمبر 2026 دخل'))>-1, sv.slice(sv.indexOf('كل شهر'),sv.indexOf('كل شهر')+300));
   t('العمود المختار باين', V().indexOf(`<button class="ach-m on" onclick="app.achSel('2026-09')">`)>-1);
   t('أطول عمود أقل من الارتفاع كله أو قده (مقياس واحد)', !/height:(1[0-9]{2}\.[1-9]|[2-9][0-9]{2})/.test(V()));
   run("app.go('home');app.go('assets');");

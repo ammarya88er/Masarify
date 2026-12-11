@@ -60,7 +60,10 @@ const add=(run,o)=>run(`D.txns.unshift(${JSON.stringify(o)});stampQ();`);
   const {run}=boot(S());
   add(run,tx({id:'s1',kind:'income',salary:true,amount:3000,account:'cib',spl:'n'}));
   add(run,tx({id:'f1',cat:'fuel',amount:200}));
-  let p=P(run);t('بنزين من الكاش: التزامات 800', p.l===800, JSON.stringify(p));
+  let p=P(run);t('بنزين من الكاش: مصاريف، الالتزامات زي ما هي', p.l===1000, JSON.stringify(p));
+  add(run,tx({id:'f2',cat:'repair',veh:'v1',amount:200}));
+  p=P(run);t('صيانة المركبة: مصاريف', p.l===1000);
+  add(run,tx({id:'b0',cat:'bills',amount:200,account:'cib'}));
   add(run,tx({id:'b1',cat:'bills',amount:100,account:'cib'}));
   p=P(run);t('فاتورة: التزامات 700', p.l===700);
   add(run,tx({id:'o1',cat:'other',amount:250}));
@@ -69,7 +72,7 @@ const add=(run,o)=>run(`D.txns.unshift(${JSON.stringify(o)});stampQ();`);
   p=P(run);t('الالتزامات مابتنزلش عن صفر', p.l===0&&sum(p)===p.liquid);
   add(run,tx({id:'r1',cat:'bills',amount:-50,account:'cib',refundOf:'b2'}));
   p=P(run);t('مرتجع التزام بيرجعلها', p.l===50);
-  add(run,tx({id:'m1',items:[{name:'بنزين',amount:60,cat:'fuel'},{name:'عيش',amount:40,cat:'grocery'}],amount:100,cat:'fuel'}));
+  add(run,tx({id:'m1',items:[{name:'كهربا',amount:60,cat:'bills'},{name:'عيش',amount:40,cat:'grocery'}],amount:100,cat:'bills'}));
   t('فاتورة فيها التزام: نصيبه بس (60 من 100)', run("liabOf(D.txns.find(x=>x.id==='m1'))")===60);
 }
 { // الكارت: الشرا مابيخصمش من حاجة، والسداد بيتقسم باللي غطاه (الأقدم الأول)
@@ -77,12 +80,12 @@ const add=(run,o)=>run(`D.txns.unshift(${JSON.stringify(o)});stampQ();`);
   add(run,tx({id:'s1',kind:'income',salary:true,amount:3000,account:'cib',spl:'n'}));
   add(run,tx({id:'k1',cat:'subs',amount:300,account:'card',date:'2026-09-26'}));
   add(run,tx({id:'k2',cat:'other',amount:400,account:'card',date:'2026-09-27'}));
-  add(run,tx({id:'k3',cat:'fuel',amount:100,account:'card',date:'2026-09-28'}));
+  add(run,tx({id:'k3',cat:'bills',amount:100,account:'card',date:'2026-09-28'}));
   let p=P(run);t('شرا بالكارت: مفيش جزء اتخصم', p.l===1000);
   add(run,tx({id:'p1',kind:'transfer',amount:500,account:'cib',to:'card',date:'2026-10-01'}));
   p=P(run);t('سداد 500: غطى الاشتراك (300) وجزء من العادي — التزامات 700', p.l===700, JSON.stringify(p));
   add(run,tx({id:'p2',kind:'transfer',amount:300,account:'cib',to:'card',date:'2026-10-02'}));
-  p=P(run);t('سداد 300: الباقي من العادي (200) والبنزين (100) — التزامات 600', p.l===600, JSON.stringify(p));
+  p=P(run);t('سداد 300: الباقي من العادي (200) والفاتورة (100) — التزامات 600', p.l===600, JSON.stringify(p));
   t('المجموع = فلوسك', sum(p)===p.liquid);
 }
 { // الجمعية وسداد السلفة التزامات، وشراء شهادة أصول

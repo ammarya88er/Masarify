@@ -87,9 +87,11 @@ const E="{stopPropagation(){}}";
     dues:[{id:'d1',who:'س',amount:100,srcTxn:'k1',date:'2026-09-25'}],people:[],owner:'me'}],txns:[tx({id:'k1',cat:'other',amount:300,account:'cib'})]});
   const {run}=boot(s);
   t('اشتراك 300 منه 100 لصاحبك: التزام 200', run("liabOf(D.txns.find(x=>x.id==='k1'))")===200);
-  add(run,tx({id:'v1',cat:'repair',veh:'v1',amount:400}));
-  run("D.owed.push({id:'o1',amount:100,who:'س',date:'2026-09-25',srcTxn:'v1',cat:'repair'});");
-  t('صيانة 400 منها 100 لصاحبك: التزام 300', run("liabOf(D.txns.find(x=>x.id==='v1'))")===300);
+  add(run,tx({id:'v1',cat:'bills',amount:400,lia:true}));
+  run("D.owed.push({id:'o1',amount:100,who:'س',date:'2026-09-25',srcTxn:'v1',cat:'bills'});");
+  t('فاتورة 400 منها 100 لصاحبك: التزام 300', run("liabOf(D.txns.find(x=>x.id==='v1'))")===300);
+  add(run,tx({id:'v2',cat:'repair',veh:'v1',amount:400}));
+  t('صيانة المركبة مش التزام', run("liabOf(D.txns.find(x=>x.id==='v2'))")===0);
 }
 { // مسح قسط أو اشتراك: الدفعات اللي اتدفعت بتفضل التزامات
   const s=S({installments:[{id:'i1',name:'سلفة',total:3000,monthly:500,months:6,paid:0,account:'cash',cat:'devices',firstMonth:'2026-09',payments:[]}]});
