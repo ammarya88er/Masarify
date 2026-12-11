@@ -32,12 +32,14 @@ const strip=h=>h.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
   run("app.go('log');");
   t('من غير رقم: مفيش «رقم» في السجل', strip(V()).indexOf(' رقم ')<0);
 }
-{ // سطر عائد قديم من غير ربط: بيتعرف بالاسم
+{ // سطر عائد من غير ربط (شهادة اتمسحت وجت مكانها واحدة بنفس الاسم): مالوش رقم، في السجل والرسم
   const s=seed({salDay:27,txns:[{id:'o1',book:'me',kind:'income',icat:'certint',amount:50,account:'cib',date:'2026-10-07',note:'شهادة 1 — عائد'}]});
   s.certs=[{id:'k1',name:'شهادة 1',type:'cert',amount:5000,monthly:50,start:'2026-01-07',account:'cib',bank:'cib',end:'',covered:'2026-10',payments:[],no:'A1'}];
   const {run,V}=boot(s,NOW);
-  t('السطر القديم بيتعرف بالاسم', run("certOfTxn(D.txns.find(x=>x.id==='o1')).id")==='k1');
+  t('مش بيتربط بالاسم', run("certOfTxn(D.txns.find(x=>x.id==='o1'))")===null);
   run("app.go('log');");
-  t('ورقمه ظاهر', strip(V()).indexOf('رقم A1')>-1);
+  t('مفيش رقم في السجل', strip(V()).indexOf('رقم A1')<0);
+  t('ولا في تفاصيل الشهر', !JSON.parse(run("JSON.stringify(astMonth('2026-10').a)")).some(g=>g.no));
+  t('الرقم أقصاه 25 حرف', run("certNoFix('A'.repeat(40)).length")===25);
 }
 done();

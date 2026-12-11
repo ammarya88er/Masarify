@@ -867,10 +867,10 @@ function accCfgInit(){accCfg={};D.accounts.forEach(a=>accCfg[a.id]={
   insureRate:String(a.insureRate!==undefined?a.insureRate:0.9),stampRate:String(a.stampRate!==undefined?a.stampRate:0.05),cur:a.cur||'EGP',color:aColor(a.id)});}
 const certNew=()=>({amount:'',monthly:'',day:'',start:today(),end:'',account:'',bank:'',ded:undefined,fee:'',type:'cert',no:''});
 /* رقم الشهادة (اختياري): حروف وأرقام بس، والأرقام إنجليزي حتى وهو بيكتب أو بيلزق */
-const certNoFix=v=>toEn(v).replace(/[^A-Za-z0-9]/g,'').slice(0,40);
-/* الشهادة اللي السطر ده عائدها (بالربط في payments، والسطور القديمة بالاسم) */
-function certOfTxn(t){if(!t||(t.kind!=='income'&&t.kind!=='yield'))return null;const L=D.certs||[];
-  return L.find(c=>(c.payments||[]).some(p=>p.t===t.id))||L.find(c=>c.name&&t.note===c.name+' — عائد')||null;}
+const certNoFix=v=>toEn(v).replace(/[^A-Za-z0-9]/g,'').slice(0,25);
+/* الشهادة اللي السطر ده عائدها: بالربط في payments بس (الأسامي بتتكرر بعد ما شهادة تتمسح)، زي تفاصيل الشهر في الرسم */
+function certOfTxn(t){if(!t||(t.kind!=='income'&&t.kind!=='yield'))return null;
+  return (D.certs||[]).find(c=>(c.payments||[]).some(p=>p.t===t.id))||null;}
 const certNoHtml=c=>c&&c.no?'<span style="white-space:nowrap">رقم <bdi class="n" dir="ltr">'+esc(c.no)+'</bdi></span>':'';
 let certDraft=certNew();
 const subNew=()=>({name:'',amount:'',cur:'EGP',cycle:'monthly',next:today(),account:'',cat:'subs',willRenew:undefined,afterCycle:'monthly',at:'',promo:undefined,split:undefined,owner:undefined,ownerName:'',ocat:'',people:[{name:'',amount:''}]});
