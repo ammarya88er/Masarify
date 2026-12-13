@@ -143,7 +143,7 @@ const offSeed=()=>{const L='L1';const S=seed({txns:[
   r=JSON.parse(run("JSON.stringify(officeReport(periodFrom(),'2026-12-05'))"));
   t('ومش ظاهر في تقرير الفترة الجديدة', r.opening===0&&r.floats.length===0&&r.items.length===0&&r.result===0);
   t('التقفيل القديم: «اتسوّت يوم 2 ديسمبر»', run("repSetLbl(officeReport(D.closings[0].from,D.closings[0].to))").indexOf('اتسوّت يوم')>-1
-    &&run("printHTML(officeReport(D.closings[0].from,D.closings[0].to))").indexOf('اتسوّت يوم')>-1);
+    &&txt(run("app.setBook('office');app.goClose();app.viewClose(D.closings[0].id);document.getElementById('view').innerHTML")).indexOf('اتسوّت يوم')>-1);
   // مسح حركة «وصلت» بيرجّع الدين
   const tid=run("D.txns.find(x=>x.clBack).id");
   run("app.go('log');app.delTxn&&0;");
@@ -160,7 +160,7 @@ const offSeed=()=>{const L='L1';const S=seed({txns:[
   t('اتحسبت على التقفيل القديم', run('oldOwed().length')===0&&run("repSetLbl(officeReport(D.closings[0].from,D.closings[0].to))").indexOf('اتسوّت')>-1);
   const r=JSON.parse(run("JSON.stringify(officeReport(periodFrom(),'2026-12-03'))"));
   t('وظاهرة سطر في تقرير الفترة الجديدة، والرقم بيطابق الحساب', r.opening===0&&r.floatsTotal===420&&r.result===420&&r.actResult===420
-    &&run("printHTML(officeReport(periodFrom(),'2026-12-03'))").indexOf('رجعلي فلوسي من التقفيل اللي فات')>-1, JSON.stringify([r.opening,r.floatsTotal,r.result,r.actResult]));
+    &&txt(run("closeTo='2026-12-03';app.setBook('office');app.goClose();document.getElementById('view').innerHTML")).indexOf('رجعلي فلوسي من التقفيل اللي فات')>-1, JSON.stringify([r.opening,r.floatsTotal,r.result,r.actResult]));
   run("closeTo='2026-12-03';app.closePeriod();");
   const r3=JSON.parse(run("JSON.stringify(officeReport(periodFrom(),'2026-12-10'))"));
   t('التقفيل اللي بعده: مفيش فلوس ليك، والمرحّل = اللي في الحساب', !run("D.closings[1].own")&&r3.opening===420);

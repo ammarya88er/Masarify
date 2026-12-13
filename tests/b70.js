@@ -10,15 +10,16 @@ const ex=(id,amt,date,item,note,o)=>Object.assign({id:id,book:'office',kind:'exp
   t('بند واحد بملاحظة: الملاحظة تحته', v.indexOf('أجريماز</small>')>-1);
   t('بند مكرر بملاحظات: الملاحظة والمبلغ', v.indexOf('مناديل 20 · ليفة 30')>-1);
   t('بند من غير ملاحظة ومرة واحدة: مفيش سطر تحته', !/ورق<small/.test(v));
-  run("app.printReport();");
-  t('في الطباعة كمان', els['printarea'].innerHTML.indexOf('مناديل 20 · ليفة 30')>-1&&els['printarea'].innerHTML.indexOf('أجريماز')>-1);
+  /* في الصورة والـ PDF: من غير تواريخ، الملاحظات بس بمبالغها */
+  const im=run("JSON.stringify(groupedItems(officeReport(periodFrom(),closeTo)).map(g=>g.items.map(i=>repNotes(i,1).join(' · '))))");
+  t('في الصورة: الملاحظات من غير تواريخ', im.indexOf('مناديل 20 · ليفة 30')>-1&&im.indexOf('أجريماز')>-1&&im.indexOf('سبتمبر')<0, im);
   t('«رصيد مرحّل» بدل رصيد البداية', v.indexOf('رصيد مرحّل')>-1&&v.indexOf('رصيد البداية')<0&&v.indexOf('افتتاحي')<0);
 }
 { // سدّدت الباقي: من CIB، والكاش يدخل كاشك ويطلع من نصيبك، والعمولة عليك
   const S=seed({txns:[ex('a',200,'2026-09-20','ورق')]});
   const {run,V,B}=boot(S);
   const me0={cash:B('me','cash'),cib:B('me','cib')};
-  run("app.setBook('office');app.goClose();closeTo='2026-09-21';app.setCloseMode('settle');");
+  run("app.setBook('office');app.goClose();app.closeTog();closeTo='2026-09-21';app.setCloseMode('settle');");
   t('العمولة لسه ماتجاوبتش: الزرار مقفول', /id="closebtn" disabled/.test(V()));
   t('الشرح: نصيب المكتب في CIB هيتحول، والكاش يدخل كاشك', V().indexOf('هيتحول على طول')>-1&&V().indexOf('في كاش العهدة هتدخل كاش')>-1);
   run("app.setCloseFee(true);");
@@ -44,7 +45,7 @@ const ex=(id,amt,date,item,note,o)=>Object.assign({id:id,book:'office',kind:'exp
   const S=seed({txns:[ex('a',25000,'2026-09-20','ورق')]});
   const {run,V,B}=boot(S);
   const me0={cash:B('me','cash'),cib:B('me','cib')};
-  run("app.setBook('office');app.goClose();closeTo='2026-09-21';app.setCloseMode('settle');");
+  run("app.setBook('office');app.goClose();app.closeTog();closeTo='2026-09-21';app.setCloseMode('settle');");
   t('مفيش سؤال عمولة في الاستلام', V().indexOf('فيه عمولة؟')<0&&V().indexOf('استلمت الفرق')>-1);
   run("app.closePeriod();");
   t('أرصدة المكتب صفر', B('office','ocash')===0&&B('office','cib')===0);
@@ -106,7 +107,7 @@ const ex=(id,amt,date,item,note,o)=>Object.assign({id:id,book:'office',kind:'exp
 }
 { // مراجعة: مسح دفتر المكتب بعد السداد مايمسحش فلوسك اللي اتحركت
   const {run,B}=boot(seed({txns:[ex('a',200,'2026-09-20','ورق')]}));
-  run("app.setBook('office');app.goClose();closeTo='2026-09-21';app.setCloseMode('settle');app.setCloseFee(true);app.setCloseFeeAmt('5');app.closePeriod();");
+  run("app.setBook('office');app.goClose();app.closeTog();closeTo='2026-09-21';app.setCloseMode('settle');app.setCloseFee(true);app.setCloseFeeAmt('5');app.closePeriod();");
   const cash=B('me','cash'),cib=B('me','cib');
   run("app.wipeOffice();");
   t('اتمسح الدفتر وفلوسك زي ما هي', run("D.txns.filter(x=>x.book==='office').length")===0&&B('me','cash')===cash&&B('me','cib')===cib);
@@ -117,20 +118,20 @@ const ex=(id,amt,date,item,note,o)=>Object.assign({id:id,book:'office',kind:'exp
   S.accounts.push({id:'w',name:'محفظة',opening:0,scope:'me',atype:'wallet'});
   S._vcash1=1;
   const {run,B}=boot(S);
-  run("app.setBook('office');app.goClose();closeTo='2026-09-21';app.setCloseMode('settle');app.setCloseFee(false);app.closePeriod();");
+  run("app.setBook('office');app.goClose();app.closeTog();closeTo='2026-09-21';app.setCloseMode('settle');app.setCloseFee(false);app.closePeriod();");
   t('كاش المكتب دخل المحفظة', run("D.closings.length")===1&&B('me','w')===2800);
   const S2=seed({txns:[ex('a',200,'2026-09-20','ورق')]});S2.accounts=S2.accounts.filter(a=>a.id!=='cash');S2._vcash1=1;
-  const r=boot(S2);r.run("app.setBook('office');app.goClose();closeTo='2026-09-21';app.setCloseMode('settle');");
+  const r=boot(S2);r.run("app.setBook('office');app.goClose();app.closeTog();closeTo='2026-09-21';app.setCloseMode('settle');");
   t('مفيش حساب ليك خالص: تحذير', r.V().indexOf('ضيف حساب كاش ليك الأول')>-1);
 }
 { // مراجعة: الباقي صفر: مفيش سؤال عمولة؛ والرجوع لـ«الباقي ينتقل» بيصفّر الإجابة
   const S=seed({txns:[ex('a',23000,'2026-09-20','ورق',null,{account:'ocash'})]});
   S.accounts.find(a=>a.id==='ocash').openingOffice=3000;
   const {run,V}=boot(S);
-  run("app.setBook('office');app.goClose();closeTo='2026-09-21';app.setCloseMode('settle');");
+  run("app.setBook('office');app.goClose();app.closeTog();closeTo='2026-09-21';app.setCloseMode('settle');");
   t('مفيش «فيه عمولة؟» لما مفيش حاجة تتحول', V().indexOf('فيه عمولة؟')<0||run("officeReport(periodFrom(),closeTo).result")!==0);
   const r=boot(seed({txns:[ex('a',200,'2026-09-20','ورق')]}));
-  r.run("app.setBook('office');app.goClose();app.setCloseMode('settle');app.setCloseFee(true);app.setCloseMode('carry');app.setCloseMode('settle');");
+  r.run("app.setBook('office');app.goClose();app.closeTog();app.setCloseMode('settle');app.setCloseFee(true);app.setCloseMode('carry');app.setCloseMode('settle');");
   t('السؤال رجع من غير اختيار', r.run("closeFee===undefined"));
 }
 { // مراجعة: «كلها» + رسوم: الرسوم من حسابك

@@ -14,10 +14,11 @@ const {boot,seed,t,done}=require('./harness');
   const {run,V}=boot(seed({txns:[{id:'f',book:'office',kind:'float',amount:1000,account:'ocash',date:'2026-09-10'},{id:'e',book:'office',kind:'expense',amount:200,account:'ocash',date:'2026-09-11',item:'ورق',ocat:'c1'}],
     closings:[{id:'c',from:'2026-08-01',to:'2026-08-31',opening:0,floats:0,spent:0,result:0,settled:false,closedAt:'2026-09-01'}],lastClose:'2026-08-31'}));
   run("app.setBook('office');app.goClose();");const v=V();
-  t('٧٩ زرار «ابعت التقرير كصورة» قبل الطباعة', v.indexOf('>ابعت كصورة<')>-1&&v.indexOf('>ابعت كصورة<')<v.indexOf('طبع أو احفظ PDF'));
+  /* الطباعة اتشالت (مابتشتغلش على الموبايل): «ابعت المفصّل / ابعت المختصر» صورة أو PDF */
+  t('٧٩ «ابعت المفصّل» و«ابعت المختصر» ومفيش طباعة', v.indexOf('>ابعت المفصّل<')>-1&&v.indexOf('>ابعت المختصر<')>-1&&v.indexOf('طبع')<0);
   run("app.viewClose('c');");
-  t('التقفيلات القديمة فيها «صورة» جنب «طبع»', V().indexOf("app.shareReport('2026-08-01','2026-08-31')")>-1&&V().indexOf("app.printOld('2026-08-01','2026-08-31')")>-1);
-  run("app.shareReport()");t('من غير متصفح مش بيوقع', true);
+  t('التقفيلات القديمة فيها نفس الزرارين لفترتها', V().indexOf("app.sendRep('full','2026-08-01','2026-08-31')")>-1&&V().indexOf("app.sendRep('short','2026-08-01','2026-08-31')")>-1);
+  run("app.sendRep('full')");t('من غير متصفح مش بيوقع', true);
 }
 { // ٨٠
   const {run,V}=boot(seed({owed:[{id:'o1',amount:300,who:'أحمد',date:'2026-09-20',note:'أكل',got:false},{id:'o2',amount:100,who:'أحمد',date:'2026-09-21',note:'بنزين',got:false},{id:'o3',amount:50,who:'',date:'2026-09-21',note:'شاي',got:false}]}));
@@ -32,16 +33,17 @@ const {boot,seed,t,done}=require('./harness');
 { // التقرير
   const {run,V}=boot(seed({txns:[{id:'f',book:'office',kind:'float',amount:500,account:'ocash',date:'2026-09-05'},{id:'e',book:'office',kind:'expense',amount:500,account:'ocash',date:'2026-09-06',item:'ورق',ocat:'c1'}]}));
   run("D.accounts.forEach(a=>a.openingOffice=0);app.setBook('office');app.goClose();");let v=V();
-  t('أول الفترة = أول حركة في الدفتر', v.indexOf('5 سبتمبر 2026 ←')>-1&&v.indexOf('من البداية')<0);
+  t('أول الفترة = أول حركة في الدفتر', /من 5 سبتمبر(?: 2026)? لحد/.test(v)&&v.indexOf('من البداية')<0, (v.match(/من [^<]{0,30}لحد[^<]{0,20}/)||[''])[0]);
   t('الصفر: «العهدة خلصت بالظبط» من غير رقم', v.indexOf('العهدة خلصت بالظبط')>-1&&v.indexOf('باقي معاك')<0);
-  const ph=run("printHTML(officeReport(periodFrom(),today()))");
-  t('الطباعة: نفس التاريخ وحالة الصفر', ph.indexOf('5 سبتمبر 2026 ←')>-1&&ph.indexOf('العهدة خلصت بالظبط')>-1);
+  t('الكارت البني: «العهدة خلصت بالظبط» والرقم صفر', /<div class="hl">العهدة خلصت بالظبط<\/div>\s*<div class="hb">0<\/div>/.test(v));
   run("app.setBook('office');app.go('home');");t('الرئيسية في المكتب: «الفترة من 5 سبتمبر»', V().indexOf('الفترة من 5 سبتمبر')>-1);
 }
 { const {run,V}=boot(seed({txns:[{id:'f',book:'office',kind:'float',amount:500,account:'ocash',date:'2026-09-05'},{id:'e',book:'office',kind:'expense',amount:200,account:'ocash',date:'2026-09-06',item:'ورق',ocat:'c1'}]}));
   run("D.accounts.forEach(a=>a.openingOffice=0);app.setBook('office');app.goClose();");const v=V();
-  t('النتيجة: الرقم قبل الكلام زي باقي التقرير', /<span class="n pos">300<\/span><span>باقي معاك<\/span>/.test(v)&&/kpi res"><span>باقي معاك<\/span><b class="n pos">300/.test(v));
+  t('النتيجة في الكارت البني بكلام كارت الرئيسية', /<div class="hl">رصيد العهدة معاك<\/div>\s*<div class="hb">300<\/div>/.test(v));
 }
-{ const {run}=boot(seed({phone:'01099998888'}));const ph=run("printHTML(officeReport(periodFrom(),today()))");
-  t('رقم التليفون اتشال من الطباعة', ph.indexOf(run('D.phone'))<0&&ph.indexOf('kpi bal')>-1&&ph.indexOf('h2 class="out"')>-1);}
+{ // الطباعة اتشالت، وصورة التقرير مافيهاش رقم التليفون
+  const src=require('fs').readFileSync(__dirname+'/s0.js','utf8'), i=src.indexOf('async function reportCanvas('), j=src.indexOf('\nfunction ',i);
+  t('مفيش طباعة', src.indexOf('printHTML')<0&&src.indexOf('window.print')<0&&src.indexOf('printarea')<0);
+  t('صورة التقرير مافيهاش التليفون', i>-1&&src.slice(i,j).indexOf('D.phone')<0);}
 done();

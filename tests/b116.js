@@ -49,12 +49,12 @@ const ex=(id,amt,acc,d,o)=>Object.assign({id,book:'me',kind:'expense',amount:amt
   t('الرئيسية منوّرة تحت وانت في شاشة الشهر', /nav button:not\(\.fab\)'\)\.forEach\(x=>x\.classList\.toggle\('on',x\.dataset\.tab===\(tab==='month'\?'home':tab\)\)\)/.test(html));
   x.run("app.setBook('office');render();");t('المكتب مالوش شاشة شهر: بيرجع للرئيسية', x.run("tab")==='home');
 }
-// --- المكتب: «الفترة دي»، «قفّل الفترة»، «اديت عهدة لحد»، آخر حاجات
+// --- المكتب: «الفترة دي»، «اقفل الفترة»، «اديت عهدة لحد»، آخر حاجات
 {const x=boot(seed({lastClose:'2026-11-30',txns:[{id:'f',book:'office',kind:'float',amount:1000,account:'ocash',date:'2026-12-01'},
     {id:'e',book:'office',kind:'expense',amount:300,account:'ocash',date:'2026-12-02',item:'ورق',ocat:''}]}),NOW);
   x.run("app.setBook('office');app.go('home');");let v=x.V();
   t('«الفترة دي» فيها صرفت ورسوم ليك و«التقرير»', /الفترة دي[\s\S]{0,100}app\.goClose\(\)">التقرير<svg/.test(v)&&v.indexOf('<div>صرفت<b style="color:var(--clay)">300</b>')>-1&&v.indexOf('<div>رسوم ليك<b>')>-1);
-  t('«قفّل الفترة» و«آخر تقفيل 30 نوفمبر»', v.indexOf('قفّل الفترة')>-1&&v.indexOf('آخر تقفيل 30 نوفمبر')>-1);
+  t('«اقفل الفترة» و«آخر تقفيل 30 نوفمبر»', v.indexOf('اقفل الفترة')>-1&&v.indexOf('آخر تقفيل 30 نوفمبر')>-1);
   x.run("app.hdOpen('new','give');");t('«اديت عهدة لحد» بيفتح الفورم في مكانه', x.V().indexOf('لمين؟')>-1);
   t('آخر حاجات المكتب في كارت', /class="txgrp"[\s\S]*ورق/.test(x.V()));
 }

@@ -20,7 +20,7 @@ const pos=(v,s)=>v.indexOf(s);
   const src=require('fs').readFileSync(__dirname+'/s0.js','utf8');
   t('٥٥ مفيش «زوّد» في الواجهة', src.indexOf('زوّد')<0);
   t('٥٦ مفيش «تأكيد» ولا «هو الصح» ولا «الفاتورة صح»', src.indexOf('>تأكيد<')<0&&src.indexOf('هو الصح')<0&&src.indexOf('الفاتورة صح')<0);
-  run("app.setBook('office');app.go4();");let cv=V();
+  run("app.setBook('office');app.go4();app.closeDt();");let cv=V();
   t('٥٨ التقفيل فيه النهارده/إمبارح', cv.indexOf("app.setCloseTo('2026-09-21')")>-1);
   run("app.setBook('me');");
   // ٥٨ شهادة

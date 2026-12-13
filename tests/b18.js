@@ -60,7 +60,7 @@ function check(name,run,V,key,label,stateExpr,want){
 { const {run,V}=boot(seed());
   run("app.setBook('office');app.go('add');app.oKind('xfer');render();");
   const v=V();t('٥١ تحويل العهدة: الحساب صف بيتقفل', v.indexOf("app.shutRow('oxfrom')")>-1);
-  run("app.go('close');");
+  run("app.go('close');app.closeTog();");
   check('التقفيل',run,V,'closemode','الباقي ينتقل',"closeMode",'carry');
 }
 done();

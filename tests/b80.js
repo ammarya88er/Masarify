@@ -81,11 +81,11 @@ const sal={id:'s',book:'me',kind:'income',amount:10000,account:'cib',date:'2026-
 { // ٥ التقرير المختصر
   const S=seed({txns:[{id:'a',book:'office',kind:'expense',amount:100,account:'ocash',date:'2026-10-20',item:'ورق',ocat:'c1'}]});
   const {run,V}=boot(S,NOW);
-  run("app.setBook('office');app.goClose();app.setRepShort('short');");
-  const h=run("printHTML(officeReport(periodFrom(),closeTo))");
-  t('المختصر: من غير بنود المنصرف', h.indexOf('ورق')<0&&h.indexOf('إجمالي المنصرف')>-1&&h.indexOf('إجمالي الرصيد')>-1);
-  run("app.setRepShort('full');");
-  t('المفصّل فيه البنود', run("printHTML(officeReport(periodFrom(),closeTo))").indexOf('ورق')>-1);
+  run("app.setBook('office');app.goClose();");
+  /* الصورة بتترسم على canvas مش موجود هنا: بنتأكد إن الزرارين بيبعتوا النوعين ومابيوقعوش */
+  const v=V();
+  t('المختصر والمفصّل زرارين', v.indexOf("app.sendRep('short')")>-1&&v.indexOf("app.sendRep('full')")>-1);
+  run("app.sendRep('short');app.sendRep('full');");t('من غير متصفح مش بيوقعوا', true);
 }
 { // مراجعة: كشف ميعاده قبل المرتب ولسه مانزلش، والقسط على الكارت
   const S=seed({txns:[Object.assign({},sal,{date:'2026-10-18'}),ex('c',3000,{account:'card',date:'2026-10-10'})]});

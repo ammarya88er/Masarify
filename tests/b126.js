@@ -22,7 +22,7 @@ t('مفيش الأخضر القديم للزراير', H.indexOf('#2E7D52')<0&&H
   run("app.go4();");t('«الأصول» بتفتح شاشة الأصول', run("tab")==='assets'&&/أصولك/.test(strip(V()))&&/التزاماتك/.test(strip(V())));
   run("app.setBook('office');");
   t('في المكتب نفس الخانة «التقفيل»', run("tab")==='close'&&run("document.getElementById('nav4').dataset.tab")==='close'&&/التقفيل/.test(run("document.getElementById('nav4').innerHTML")));
-  t('شاشة التقفيل اتعرضت', V().indexOf('app.setCloseTo')>-1);
+  t('شاشة التقفيل اتعرضت', V().indexOf('بتقفل لحد')>-1);
   run("app.go('wallet');");t('محفظة المكتب: الحسابات بس (التقفيل مش جواها)', V().indexOf("app.setWtab('close')")<0&&V().indexOf('mpills')<0);
   run("app.go4();app.setBook('me');");t('رجعت لفلوسي من التقفيل: الأصول', run("tab")==='assets');
   run("app.go('wallet');");const w=V();
