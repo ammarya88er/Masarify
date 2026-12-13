@@ -104,10 +104,10 @@ const add=(run,o)=>run(`D.txns.unshift(${JSON.stringify(o)});stampQ();save();`);
   const tx=[Object.assign(sal('2026-10-20'),{_q:1}),Object.assign(fuel('2026-10-16',100),{_q:2}),Object.assign(fuel('2026-10-26',100),{_q:3}),Object.assign(fuel('2026-11-05',100),{_q:4})];
   const old={start:'2026-11-09',q:4,a0:0,l0:900,m0:15000,v:2};
   const {run}=boot(seed({salDay:27,txns:tx,_qmax:4,psplit:old}),NOW);
-  t('اتعادت: l0 من غير البنزين', run("D.psplit.v")===3&&run("D.psplit.l0")===run("liabComing()")&&run("liabInfo().fuel")>0, run("JSON.stringify(D.psplit)"));
+  t('اتعادت: l0 من غير البنزين', run("D.psplit.v")===4&&run("D.psplit.l0")===run("liabComing()")&&run("liabInfo().fuel")>0, run("JSON.stringify(D.psplit)"));
   const m=JSON.parse(run(`JSON.stringify(syncMerge(null,JSON.parse(JSON.stringify(D)),Object.assign(JSON.parse(JSON.stringify(D)),{psplit:${JSON.stringify(old)}})).psplit)`));
   const m2=JSON.parse(run(`JSON.stringify(syncMerge(null,Object.assign(JSON.parse(JSON.stringify(D)),{psplit:${JSON.stringify(old)}}),JSON.parse(JSON.stringify(D))).psplit)`));
-  t('الـ sync: v:3 بتغلب v:2 من الناحيتين', m.v===3&&m2.v===3, JSON.stringify([m,m2]));
+  t('الـ sync: الأحدث بتغلب v:2 من الناحيتين', m.v===4&&m2.v===4, JSON.stringify([m,m2]));
 }
 { // مصروف أصل اتسجل قبل الاختيار (فواتير من غير lia/nolia): فتحه وحفظه من غير تغيير مابيغيّرش رقم
   const s=seed({salDay:27,txns:[sal('2026-10-20'),{id:'x1',op:'o1',book:'me',kind:'expense',cat:'bills',amount:70,account:'cash',date:'2026-11-02',note:'',mas:'m1'}]});
@@ -122,7 +122,7 @@ const add=(run,o)=>run(`D.txns.unshift(${JSON.stringify(o)});stampQ();save();`);
 }
 { // سداد كارت غطّى بنزين: من المصاريف مش الالتزامات
   const tx=[Object.assign(sal('2026-10-20'),{_q:1}),Object.assign(fuel('2026-11-02',200,{account:'card'}),{_q:2})];
-  const {run}=boot(seed({salDay:27,txns:tx,_qmax:2,psplit:{start:'2026-11-01',q:1,a0:0,l0:0,m0:15000,v:3}}),NOW);
+  const {run}=boot(seed({salDay:27,txns:tx,_qmax:2,psplit:{start:'2026-11-01',q:1,a0:0,l0:0,m0:15000,v:4}}),NOW);
   const l0=run("partsCalc().l");
   run("D.txns.unshift({id:'k1',book:'me',kind:'transfer',amount:200,account:'cib',to:'card',date:'2026-11-09',note:'سداد'});stampQ();");
   t('سداد البنزين: الالتزامات زي ما هي', run("partsCalc().l")===l0&&run("cardFifo().paid['k1']||0")===0);

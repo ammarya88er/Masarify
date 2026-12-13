@@ -57,7 +57,7 @@ const src=fs.readFileSync(process.env.MASARIFY_HTML||__dirname+'/../index.html',
   }
   { // العرض والترتيب والمشاركة
     const L=[vch({id:'u1',code:'U1',used:true,usedOn:'2026-09-11',added:'2026-09-20'}),
-      vch({id:'g1',code:'G1',given:true,givenTo:'كريم',added:'2026-09-18'}),
+      vch({id:'g1',code:'G1',given:true,givenTo:'عادل',added:'2026-09-18'}),
       vch({id:'a1',code:'A1',added:'2026-08-01'}),vch({id:'a2',code:'A2',added:'2026-09-05'}),
       vch({id:'u2',code:'U2',used:true,usedBy:'سامي',usedOn:'2026-09-09',added:'2026-09-25'})];
     const {run,V}=boot(seed({vouchers:L,cardDigits:'900001',phone:'01011112222',vchAcct:'cib'}));

@@ -141,11 +141,13 @@ const sumBd=(x,op)=>JSON.parse(x.run("JSON.stringify((()=>{const c={};D.txns.fil
   t('متقسمة مع حد + من حسابين: أكل 150 وفلوس عند الناس 150', JSON.stringify(sumBd(x,op))==='{"food":150,"lentcat":150}',JSON.stringify(sumBd(x,op)));}
 {const V=(id,amt)=>({id,code:'C'+id,amount:amt,expiry:'2027-02-16',used:false,usedOn:'',added:'2026-11-01'});
   const x=boot(seed({vouchers:[V('v1',100)]}),NOW);const run=x.run;
-  run("app.go('scan');scan={stage:'review',items:[{name:'شاي',amount:100,cat:'grocery'},{name:'جاكت',amount:100,cat:'other',who:'كريم'}],merchant:'محل',date:today(),account:'card',err:'',voucherId:'',voucherAmt:'',oitem:'',ocat:'',disc:'',split:false,people:[{name:'',amount:''}]};render();app.scanVch('v1');app.partOn('scan');");
+  run("app.go('scan');scan={stage:'review',items:[{name:'شاي',amount:100,cat:'grocery'},{name:'جاكت',amount:100,cat:'other',who:'عادل'}],merchant:'محل',date:today(),account:'card',err:'',voucherId:'',voucherAmt:'',oitem:'',ocat:'',disc:'',split:false,people:[{name:'',amount:''}]};render();app.scanVch('v1');app.partOn('scan');");
   t('الفاوتشر بيتشال قبل التقسيم: الباقي 100', run("partTotal('scan')")===100);
   run("app.partSetAmt('scan','50');app.saveReceipt();");
   const op=run("D.txns.find(t=>t.partOf).op");
-  t('الفاوتشر غطى حاجتك الأول: أكل 0 وفلوس عند الناس 100', JSON.stringify(sumBd(x,op))==='{"grocery":0,"lentcat":100}',JSON.stringify(sumBd(x,op)));}
+  /* الفاوتشر غطى حاجتك الأول، والصرف بالأصناف قبل الفاوتشر (الفاوتشرات مصروف): أكل 100 وفلوس عند الناس 100 */
+  t('الفاوتشر غطى حاجتك الأول: أكل 100 (قبل الفاوتشر) وفلوس عند الناس 100', JSON.stringify(sumBd(x,op))==='{"grocery":100,"lentcat":100}',JSON.stringify(sumBd(x,op)));
+  t('والالتزامات باللي اتدفع بس: أكل 0', JSON.stringify(run("(function(){const m={};D.txns.filter(t=>t.op==='"+op+"').forEach(t=>breakdown(t,1).forEach(p=>m[p.cat]=Math.round(((m[p.cat]||0)+p.amount)*100)/100));return m;})()"))==='{"grocery":0,"lentcat":100}');}
 {const x=boot(seed(),NOW);const run=x.run;
   run("app.go('add');app.setKind('expense');app.setAccount('card');draft.cat='food';draft.amount='300';draft.voucherId='v1';");
   t('من غير فاوتشر: المبلغ كله', run("partTotal('entry')")===300);}

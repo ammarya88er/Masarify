@@ -12,13 +12,13 @@ const sal={id:'sal',book:'me',kind:'income',amount:8000,account:'cib',date:'2026
   t('بيسأل بالترتيب: بعت إيه، لمين، استلمت حاجة، والمبلغ في الآخر', q.every((x,i)=>x>-1&&(i===0||x>q[i-1])), q.join());
   t('مفيش «يتضاف على أنهي حساب؟» ولا نوع الدخل ولا المكان', v.indexOf('يتضاف على أنهي حساب؟')<0&&v.indexOf('نوع الدخل')<0&&v.indexOf('المكان (اختياري)')<0);
   t('«استلمت حاجة» من غير اختيار والحفظ مقفول', v.indexOf('entrysave" disabled')>-1&&v.indexOf('app.saleEntrySave()')>-1);
-  run("app.dset('saleWhat','لابتوب');app.setFrom('كريم');app.dset('amount','15000');render();");
+  run("app.dset('saleWhat','لابتوب');app.setFrom('عادل');app.dset('amount','15000');render();");
   t('لسه مقفول لحد ما يجاوب «استلمت حاجة»', V().indexOf('entrysave" disabled')>-1);
   run("app.setSaleGot(false);");t('بعد «لأ» الحفظ اتفتح', V().indexOf('entrysave" disabled')<0);
   run("app.saleEntrySave();");
   t('البيعة اتسجلت من غير ما فلوس تتحرك', run("D.sales.length")===1&&run("JSON.stringify(balances('me'))")===b0&&run("D.txns.length")===1);
   const L=JSON.parse(run("JSON.stringify(peopleLedger())"));
-  t('في «فلوس ليك» باسم كريم بالمبلغ كله', L.length===1&&L[0].who==='كريم'&&L[0].recTot===15000);
+  t('في «فلوس ليك» باسم عادل بالمبلغ كله', L.length===1&&L[0].who==='عادل'&&L[0].recTot===15000);
   t('الشاشة اتفضت', run("draft.kind")==='expense'&&!run("draft.sale"));
   run("app.undoLast();");t('التراجع بيشيلها', run("(D.sales||[]).length")===0);
 }

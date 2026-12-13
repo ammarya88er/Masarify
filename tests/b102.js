@@ -19,16 +19,16 @@ run("app.setBook('office');app.go('home');");const T0=total();
 t('زرار «اديت عهدة لحد»', V().indexOf('اديت عهدة لحد')>-1);
 run("app.hdOpen('new','give');");
 t('من الكاش: مفيش سؤال رسوم', V().indexOf('فيها عمولات ورسوم؟')<0&&V().indexOf('hdsave" disabled')>-1);
-run("app.hdSet('who','كريم');app.hdAcc('ocash');app.hdSet('amt','500');render();");
+run("app.hdSet('who','عادل');app.hdAcc('ocash');app.hdSet('amt','500');render();");
 t('اتفتح بعد الاسم والمبلغ', V().indexOf('hdsave" disabled')<0);
 run("app.hdGiveSave();");
 const h=JSON.parse(run("JSON.stringify(D.holders[0])"));
-t('اتسجل حساب «مع كريم» جوه الدفتر بس', h.who==='كريم'&&run("D.accounts.some(a=>a.id==='"+h.id+"')")===false&&run("holderBal('"+h.id+"')")===500);
+t('اتسجل حساب «مع عادل» جوه الدفتر بس', h.who==='عادل'&&run("D.accounts.some(a=>a.id==='"+h.id+"')")===false&&run("holderBal('"+h.id+"')")===500);
 t('إجمالي العهدة ماتغيرش', total()===T0, total()+' '+T0);
 run("app.go('wallet');app.setWtab('accounts');");
-t('الكاش: 2,400 في الإيد وتحته «مع كريم»', V().indexOf('>2,400</span>')>-1&&V().indexOf('ناقص <span class="n">500</span> — مع <bdi>كريم</bdi>')>-1);
+t('الكاش: 2,400 في الإيد وتحته «مع عادل»', V().indexOf('>2,400</span>')>-1&&V().indexOf('ناقص <span class="n">500</span> — مع <bdi>عادل</bdi>')>-1);
 run("app.go('home');alertsOpen=true;render();");
-t('تنبيه «عهدة مع كريم» بزرار «صفّي»', V().indexOf('عهدة مع <bdi>كريم</bdi>')>-1&&V().indexOf(">صفّي</button>")>-1);
+t('تنبيه «عهدة مع عادل» بزرار «صفّي»', V().indexOf('عهدة مع <bdi>عادل</bdi>')>-1&&V().indexOf(">صفّي</button>")>-1);
 t('مش ظاهر في اختيارات الحسابات', run("officeAccs().some(a=>a.id==='"+h.id+"')")===false);
 // صفّي: صرف 300 ورجّع 150 والباقي 50 معاه
 run("app.hdOpen('"+h.id+"','settle');app.hdLine(0,'item','ورق');app.hdLine(0,'ocat','c1',1);app.hdLine(0,'amount','300');render();");
@@ -42,7 +42,7 @@ t('الإجمالي = اللي قبل − المنصرف', Number(total().replac
 run("app.hdOpen('"+h.id+"','settle');app.hdLine(0,'item','حبر');app.hdLine(0,'ocat','c1',1);app.hdLine(0,'amount','120');render();");
 t('صرف أكتر بـ70 وبيسأل اديتهوله دلوقتي', V().indexOf('صرف أكتر من اللي معاه بـ<span class="n">70</span>')>-1&&V().indexOf('اديتهوله دلوقتي؟')>-1&&V().indexOf('hdsave" disabled')>-1);
 run("app.hdPayNow(true);app.hdAcc('ocash');app.hdSettleSave('"+h.id+"');");
-t('خلص: صفر معاه والتنبيه اتشال', run("holderBal('"+h.id+"')")===0&&V().indexOf('عهدة مع <bdi>كريم</bdi>')<0);
+t('خلص: صفر معاه والتنبيه اتشال', run("holderBal('"+h.id+"')")===0&&V().indexOf('عهدة مع <bdi>عادل</bdi>')<0);
 // ماادهولوش: الدفتر عليه ليه
 const r=boot(S(),NOW);r.run("app.setBook('office');app.go('home');app.hdOpen('new','give');app.hdSet('who','سامي');app.hdAcc('ocash');app.hdSet('amt','100');app.hdGiveSave();");
 const sid=r.run("D.holders[0].id");

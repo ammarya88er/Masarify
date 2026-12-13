@@ -8,9 +8,9 @@ const {boot,seed,t,done}=require('./harness');
   run("app.go('wallet');wtab='ins';render();");t('ظاهرة في الكارت', V().indexOf('سلفة من أحمد')>-1);
   t('مش محسوبة بيانات مكتب', run("D.accounts.forEach(a=>a.openingOffice=0);hasOfficeData()")===false);
   const id=run("D.installments[0].id");
-  run("app.startInsEdit('"+id+"');app.iDraftSet('from','محمد');app.saveInsEdit('"+id+"');");
-  t('التعديل غيّر الاسم', run("D.installments[0].from")==='محمد');
+  run("app.startInsEdit('"+id+"');app.iDraftSet('from','طارق');app.saveInsEdit('"+id+"');");
+  t('التعديل غيّر الاسم', run("D.installments[0].from")==='طارق');
   run("app.startInsEdit('"+id+"');app.iDraftPick('src','card');app.saveInsEdit('"+id+"');");
-  t('السلفة مابتتحولش لكارت في التعديل', run("D.installments[0].src")==='office'&&run("D.installments[0].from")==='محمد');
+  t('السلفة مابتتحولش لكارت في التعديل', run("D.installments[0].src")==='office'&&run("D.installments[0].from")==='طارق');
 }
 done();

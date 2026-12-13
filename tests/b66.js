@@ -13,15 +13,15 @@ const scanSet=(run,items,extra)=>run("app.go('scan');app.manualBill();scan.items
   scanSet(run,[{name:'شاي',amount:40,cat:'other'},{name:'ورق',amount:100,cat:'other',off:true}],{voucherId:'v1'});
   const me=JSON.parse(run("JSON.stringify(D.txns.find(x=>x.book==='me'))"));
   t('الفاوتشر كله اتحسب (100)', me.voucher&&me.voucher.amount===100);
-  t('الفاوتشر غطى نصيبك كله: صرفك صفر مش بالسالب', r2(run("mySpend(D.txns.find(x=>x.book==='me'))"))===0);
+  t('الفاوتشر غطى نصيبك كله: صرفك 40 (نصيبك من الفاوتشر)، والزيادة على المكتب مش منك', r2(run("mySpend(D.txns.find(x=>x.book==='me'))"))===40);
   t('الكاش خرج منه 40 بس في الفاتورة كلها', r2(B('me','cash')+B('office','cash')-c0)===-40, B('me','cash')+B('office','cash')-c0);
 }
 { // ٣ صنف لحد تاني: «فلوس عند الناس» من الأول
   const {run}=boot(seed());
-  scanSet(run,[{name:'شاي',amount:20,cat:'other'},{name:'كوكا',amount:15,cat:'other',who:'هاجر'}]);
+  scanSet(run,[{name:'شاي',amount:20,cat:'other'},{name:'كوكا',amount:15,cat:'other',who:'نهى'}]);
   const b=JSON.parse(run("JSON.stringify(breakdown(D.txns[0]))"));
   t('الكوكا راحت فلوس عند الناس', b[1].cat==='lentcat'&&b[1].amount===15);
-  run("collectOwed([{src:'owed',ref:D.owed[0]}],15,'cash','هاجر');");
+  run("collectOwed([{src:'owed',ref:D.owed[0]}],15,'cash','نهى');");
   t('ولما دفعت: «فلوس عند الناس» بقت صفر', r2(D_lent(run))===0);
 }
 function D_lent(run){return run("D.txns.filter(x=>x.kind==='expense').reduce((a,x)=>a+breakdown(x).filter(p=>p.cat==='lentcat').reduce((s,p)=>s+p.amount,0),0)");}

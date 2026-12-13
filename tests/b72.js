@@ -40,7 +40,7 @@ const S=()=>seed({monthMode:'salary',txns:[sal('s1','2026-08-20'),
   run("app.sumNewToggle();");
   const v=V();
   t('«افتحه» بيوري ملخص الشهر اللي خلص', v.indexOf('الشهر من 20 أغسطس لـ 19 سبتمبر')>-1);
-  t('فيه صرفت ودخلك وفاضل', v.indexOf('>صرفت<')>-1&&v.indexOf('>دخلك<')>-1&&v.indexOf('>فاضل<')>-1);
+  t('فيه مصاريفك ودخلك وفاضل', v.indexOf('>مصاريفك<')>-1&&v.indexOf('>دخلك<')>-1&&v.indexOf('>فاضل<')>-1);
   t('كل التصنيفات ظاهرة', ['سناكس وحلويات','فواتير','مواصلات','خضار وفاكهة'].every(x=>v.indexOf(x)>-1));
   const h0=v.indexOf('ممكن تقلل من'), hi=v.slice(h0,v.indexOf('<div class="hs2"',h0));
   t('الشيبسي (3 مرات شرا) في «ممكن تقلل من»', hi.indexOf('شيبسي')>-1&&hi.indexOf('3 مرات')>-1, hi.slice(0,600));

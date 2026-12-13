@@ -66,9 +66,9 @@ const {boot,seed,t,done}=require('./harness');
   t('⋯ بيفتح الباقي', V().indexOf('أجّل دورة')>-1&&V().indexOf("app.askDel('subs1')")>-1);
 }
 { // «فلوس ليك» لشخص واحد: سطر واحد
-  const {run,V}=boot(seed({owed:[{id:'o1',amount:100,who:'مازن',date:'2026-09-20',note:'سلفة',got:false,lent:true,cat:'lentcat'},{id:'o2',amount:50,who:'مازن',date:'2026-09-21',note:'غدا',got:false,lent:true,cat:'lentcat'}]}));
+  const {run,V}=boot(seed({owed:[{id:'o1',amount:100,who:'شادي',date:'2026-09-20',note:'سلفة',got:false,lent:true,cat:'lentcat'},{id:'o2',amount:50,who:'شادي',date:'2026-09-21',note:'غدا',got:false,lent:true,cat:'lentcat'}]}));
   run("app.go('home');alertsOpen=true;render();");
   const v=V();
-  t('سطر واحد «مازن عليه» من غير سطر إجمالي', v.indexOf('<bdi>مازن</bdi> عليه')>-1&&v.indexOf('فلوس ليك <span')<0);
+  t('سطر واحد «شادي عليه» من غير سطر إجمالي', v.indexOf('<bdi>شادي</bdi> عليه')>-1&&v.indexOf('فلوس ليك <span')<0);
 }
 done();

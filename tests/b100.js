@@ -39,24 +39,25 @@ const insS=(o)=>seed({monthMode:'',txns:[{id:'b',book:'me',kind:'expense',amount
 
 // «اتغطى بفاوتشرات»: ليك كام ولكل واحد كام
 const vS=()=>seed({monthMode:'',txns:[{id:'s',book:'me',kind:'income',amount:5000,account:'cib',date:'2026-11-01',salary:true},
-  {id:'h',book:'me',kind:'expense',amount:297,account:'card',date:'2026-11-10',merchant:'م',note:'م',cat:'devices',
-   vouchers:[{id:'a',amount:10000},{id:'b',amount:4500}],
-   items:[{name:'ميكروويف',amount:5799,cat:'devices'},{name:'قلاية',amount:5999,cat:'lentcat',who:'إسماعيل'},{name:'مروحة',amount:2999,cat:'lentcat',who:'إسماعيل'}]},
+  {id:'h',book:'me',kind:'expense',amount:300,account:'card',date:'2026-11-10',merchant:'م',note:'م',cat:'devices',
+   vouchers:[{id:'a',amount:9000},{id:'b',amount:4000}],
+   items:[{name:'ميكروويف',amount:4900,cat:'devices'},{name:'قلاية',amount:5400,cat:'lentcat',who:'حازم'},{name:'مروحة',amount:3000,cat:'lentcat',who:'حازم'}]},
   {id:'e',book:'me',kind:'expense',amount:60,account:'cash',date:'2026-11-05',cat:'grocery',voucher:{id:'v',amount:40}}]});
 {
   const {run,V}=boot(vS(),day(11,20));
   const sp=JSON.parse(run("JSON.stringify(vchSplit(D.txns))"));
-  t('الإجمالي 14,540', sp.tot===14540, sp.tot);
-  t('ليك 5,839 (الميكروويف كله + 40)', JSON.stringify(sp.rows.find(x=>x.label==='ليك'))==='{"label":"ليك","amt":5839}', JSON.stringify(sp.rows));
-  t('إسماعيل 8,701 (الباقي على أصنافه)', JSON.stringify(sp.rows.find(x=>x.label==='إسماعيل'))==='{"label":"إسماعيل","amt":8701}');
+  t('الإجمالي 13,040', sp.tot===13040, sp.tot);
+  t('ليك 4,940 (الميكروويف كله + 40)', sp.mine===4940, JSON.stringify(sp));
+  t('حازم 8,100 (الباقي على أصنافه)', Math.round(sp.by['حازم']*100)/100===8100);
   run("app.go('month');");const v=V();
-  t('السطر تحت الكروت متقسم بالأسامي', v.indexOf('والفاوتشرات غطّت <span class="n">14,540</span>')>-1&&v.indexOf('<bdi>ليك</bdi> <span class="n">5,839</span> · <bdi>إسماعيل</bdi> <span class="n">8,701</span>')>-1);
-  t('سطور باهتة في آخر «صرفت على إيه»', v.indexOf('<span>الفاوتشرات غطّت — <bdi>ليك</bdi></span>')>-1&&v.indexOf('<span>الفاوتشرات غطّت — <bdi>إسماعيل</bdi></span>')>-1);
+  /* الفاوتشرات مصروف: نصيبك منها جوه «مصاريفك»، واللي غطّى حاجة حازم برّه */
+  t('السطر تحت الكروت: منها نصيبك، وحاجة حازم لوحدها', v.indexOf('منها <span class="n">4,940</span> غطّتها الفاوتشرات')>-1&&v.indexOf('والفاوتشرات غطّت <span class="n">8,100</span> من حاجة <bdi>حازم</bdi> — مش من مصاريفك')>-1);
+  t('مفيش سطور باهتة في آخر «صرفت على إيه» (الفاوتشرات جوه التصنيفات)', v.indexOf('الفاوتشرات غطّت — ')<0);
 }
-{ // فاوتشر على حاجتك بس: سطر واحد زي الأول
+{ // فاوتشر على حاجتك بس: سطر واحد
   const {run,V}=boot(seed({monthMode:'',txns:[{id:'e',book:'me',kind:'expense',amount:60,account:'cash',date:'2026-11-05',cat:'grocery',voucher:{id:'v',amount:40}}]}),day(11,20));
   run("app.go('month');");const v=V();
-  t('من غير ناس: سطر واحد من غير تقسيم', v.indexOf('والفاوتشرات غطّت <span class="n">40</span> جنيه — مش داخل في المصروف.</div>')>-1&&v.indexOf('<span>الفاوتشرات غطّت</span>')>-1&&v.indexOf('<bdi>ليك</bdi>')<0);
+  t('من غير ناس: سطر واحد', v.indexOf('منها <span class="n">40</span> غطّتها الفاوتشرات</div>')>-1&&v.indexOf('مش من مصاريفك')<0);
 }
 
 // شاشة الاشتراكات: الكارت فوق خالص والباقات داخلة فيه

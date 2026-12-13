@@ -66,15 +66,15 @@ t('الهيدر: الدفترين يمين والإعدادات شمال', /<hea
 }
 { // «عدّل» البيعة
   const {run,V}=boot(seed(),NOW);
-  run("D.sales=[{id:'s1',what:'لابتوب',who:'كريم',amount:15000,date:'2026-11-01'}];app.go('home');");
+  run("D.sales=[{id:'s1',what:'لابتوب',who:'عادل',amount:15000,date:'2026-11-01'}];app.go('home');");
   t('«عدّل» جنب البيعة', V().indexOf("app.saleEditGo('s1')")>-1);
-  run("app.startOwedGet('g_كريم');app.setOwedAcct('cash');app.setOwedGot('5000',0);app.confirmOwedGet('g_كريم');");
+  run("app.startOwedGet('g_عادل');app.setOwedAcct('cash');app.setOwedGot('5000',0);app.confirmOwedGet('g_عادل');");
   run("app.saleEditGo('s1');app.saleEdSet('amount','4000');");t('مايقلّش عن اللي استلمته', run("saleEdOk()")===false);
   const pre=run("JSON.stringify(dKey(JSON.stringify(D)))");
   run("app.saleEdSet('amount','15000');app.saleEdSave();");t('حفظ من غير تغيير: ولا حاجة', run("JSON.stringify(dKey(JSON.stringify(D)))")===pre);
-  run("app.saleEditGo('s1');app.saleEdSet('what','لابتوب ديل');app.saleEdSet('who','كريم سعيد');app.saleEdSet('amount','16000');app.saleEdSave();");
+  run("app.saleEditGo('s1');app.saleEdSet('what','لابتوب ديل');app.saleEdSet('who','عادل سعيد');app.saleEdSet('amount','16000');app.saleEdSave();");
   t('اتعدلت والدفعة مشيت معاها', run("JSON.stringify(D.sales[0])").indexOf('"amount":16000')>-1&&run("saleLeft(D.sales[0])")===11000
-    &&run("D.txns.find(x=>x.saleOf==='s1').from")==='كريم سعيد'&&run("D.txns.find(x=>x.saleOf==='s1').note")==='بيع — لابتوب ديل');
+    &&run("D.txns.find(x=>x.saleOf==='s1').from")==='عادل سعيد'&&run("D.txns.find(x=>x.saleOf==='s1').note")==='بيع — لابتوب ديل');
 }
 { // التصنيفات بترتيب الاستخدام في الأقساط والتعديل
   const tx=[];for(let i=0;i<4;i++)tx.push({id:'a'+i,book:'me',kind:'expense',amount:10,cat:'eatout',account:'cash',date:'2026-11-01'});

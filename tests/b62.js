@@ -26,14 +26,14 @@ const ex=(id,amount,o)=>Object.assign({id,book:'me',kind:'expense',amount,cat:'o
   const {run,B}=boot(seed({txns:[ex('e1',300,{note:'بيتزا'})]}));
   run("app.go('log');app.startTxnEdit({stopPropagation(){}},'e1');");
   t('حركة قديمة بتتفتح بخانات شاشة التسجيل جوه السجل', run("tab")==='log'&&run("editInline")==='e1'&&run("draft.amount")==='300'&&run("draft.note")==='بيتزا');
-  run("app.setOwed(true);draft.owedKind='share';draft.owedPeople=[{name:'هاجر',amount:'100'}];app.saveEntry();");
-  t('بقى جزء منه على هاجر ونفس الحركة', run("D.txns.length")===1&&run("D.txns[0].id")==='e1'&&run("D.owed.length")===1&&run("D.owed[0].srcTxn")==='e1');
+  run("app.setOwed(true);draft.owedKind='share';draft.owedPeople=[{name:'نهى',amount:'100'}];app.saveEntry();");
+  t('بقى جزء منه على نهى ونفس الحركة', run("D.txns.length")===1&&run("D.txns[0].id")==='e1'&&run("D.owed.length")===1&&run("D.owed[0].srcTxn")==='e1');
   t('رجع للسجل', run("tab")==='log');
-  // هاجر دفعت ٤٠، وبعدين قلّلت نصيبها لأقل من كده
-  run("collectOwed([{src:'owed',ref:D.owed[0]}],40,'cash','هاجر');save();");
-  run("app.startTxnEdit({stopPropagation(){}},'e1');draft.owedPeople=[{name:'هاجر',amount:'30'}];app.saveEntry();");
-  t('مايتعدلش لأقل من اللي دفعته', run("D.owed[0].gotAmount")===40&&run("lastUndo?1:0")===1||run("D.owed.find(o=>o.who==='هاجر').gotAmount")===40);
-  run("app.cancelEditOp();app.startTxnEdit({stopPropagation(){}},'e1');draft.owedPeople=[{name:'هاجر',amount:'150'}];app.saveEntry();");
+  // نهى دفعت ٤٠، وبعدين قلّلت نصيبها لأقل من كده
+  run("collectOwed([{src:'owed',ref:D.owed[0]}],40,'cash','نهى');save();");
+  run("app.startTxnEdit({stopPropagation(){}},'e1');draft.owedPeople=[{name:'نهى',amount:'30'}];app.saveEntry();");
+  t('مايتعدلش لأقل من اللي دفعته', run("D.owed[0].gotAmount")===40&&run("lastUndo?1:0")===1||run("D.owed.find(o=>o.who==='نهى').gotAmount")===40);
+  run("app.cancelEditOp();app.startTxnEdit({stopPropagation(){}},'e1');draft.owedPeople=[{name:'نهى',amount:'150'}];app.saveEntry();");
   const o=JSON.parse(run("JSON.stringify(D.owed[0])"));
   t('نصيبها زاد والمدفوع محسوب', o.gotAmount===40&&o.amount===110&&!o.got, JSON.stringify(o));
   // مسح التحصيل يرجّع الفلوس عندها

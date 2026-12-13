@@ -45,11 +45,11 @@ const pay=(run)=>{run("app.paySub('s1');app.confirmPaySub('s1');");return JSON.p
 }
 { // ترتيب وألوان التنبيهات
   const s=seed({subs:[sub({next:'2026-09-25'})],txns:[{id:'n1',book:'me',kind:'expense',amount:50,cat:'other',account:'card',date:'2026-09-20',fromSms:true,needs:true}],
-    owed:[{id:'o1',amount:100,who:'كريم',date:'2026-09-01',note:'x',cat:'lentcat',got:false,lent:true}],lastBackup:'2026-09-25'});
+    owed:[{id:'o1',amount:100,who:'عادل',date:'2026-09-01',note:'x',cat:'lentcat',got:false,lent:true}],lastBackup:'2026-09-25'});
   s.accounts.find(a=>a.id==='cash').opening=-20;
   const {run,V}=boot(s,SEP);run("app.go('home');alertsOpen=true;render();");const v=V();
   const at=x=>v.indexOf(x);
-  const iNeg=at('كاش بالسالب'), iSub=at('>Netflix<'), iSms=at('خصم محتاج تفاصيل'), iOwed=at('<bdi>كريم</bdi> عليه');
+  const iNeg=at('كاش بالسالب'), iSub=at('>Netflix<'), iSms=at('خصم محتاج تفاصيل'), iOwed=at('<bdi>عادل</bdi> عليه');
   t('الترتيب: مطلوب النهارده ← محتاج تأكيد ← معلومات', iNeg>-1&&iSub>-1&&iSms>-1&&iOwed>-1&&Math.max(iNeg,iSub)<iSms&&iSms<iOwed, [iNeg,iSub,iSms,iOwed].join());
   const col=i=>{const m=/background:([^"]*)"/.exec(v.slice(v.lastIndexOf('class="rail"',i)));return m&&m[1];};
   t('الألوان على حسب المجموعة', col(iNeg)==='var(--clay)'&&col(iSub)==='var(--clay)'&&col(iSms)==='#E8A03C'&&col(iOwed)==='#9AA3AE', [col(iNeg),col(iSub),col(iSms),col(iOwed)].join());

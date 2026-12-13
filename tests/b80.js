@@ -40,7 +40,7 @@ const sal={id:'s',book:'me',kind:'income',amount:10000,account:'cib',date:'2026-
   const S=seed({txns:[Object.assign({},sal,{date:'2026-10-20'}),ex('c',1500,{account:'card',date:'2026-10-10'})]});
   const {run,V}=boot(S,Date.UTC(2026,9,22,9));
   run("app.go('home');alertsOpen=true;render();");
-  t('يوم الكشف: تنبيه «نزل كشف»', V().indexOf('نزل كشف كارت المشتريات')>-1);
+  t('يوم الكشف: تنبيه «نزل كشف»', V().replace(/<\/?bdi>/g,'').indexOf('نزل كشف كارت المشتريات')>-1);
   run("app.stmtOpen('card');");
   run("document.getElementById('stincard').value='1200';document.getElementById('stmincard').value='300';app.stmtSave('card','2026-10');");
   t('اتحفظ', run("D.cardStmts.length")===1&&run("D.cardStmts[0].amt")===1200&&run("D.cardStmts[0].min")===300);

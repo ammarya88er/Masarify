@@ -47,7 +47,7 @@ const S=o=>{const s=seed(o);s.accounts.push(WAL);return s;};
   run("app.setBook('office');app.go('add');draftO.kind='expense';draftO.account='vc';draftO.item='ورق';draftO.amount='50';render();");
   t('دفتر المكتب من المحفظة: بيسأل', V().indexOf('فيها عمولات ورسوم؟')>-1);
   // اديت عهدة لحد
-  run("app.go('home');app.hdOpen('new','give');app.hdSet('who','كريم');app.hdAcc('vc');app.hdSet('amt','100');render();");
+  run("app.go('home');app.hdOpen('new','give');app.hdSet('who','عادل');app.hdAcc('vc');app.hdSet('amt','100');render();");
   t('«اديت عهدة لحد» من المحفظة: بيسأل', V().indexOf('فيها عمولات ورسوم؟')>-1&&V().indexOf('hdsave" disabled')>-1);
   run("app.hdAcc('ocash');render();");t('ومن الكاش لأ', V().indexOf('فيها عمولات ورسوم؟')<0);
   // الفاتورة
@@ -78,7 +78,7 @@ const S=o=>{const s=seed(o);s.accounts.push(WAL);return s;};
   run("app.setVch('v2');app.dset('amount','200');app.saveEntry();");
   const x=JSON.parse(run("JSON.stringify(D.txns.find(t=>t.kind==='expense'))"));
   t('اتسجل 50 من الحساب والاتنين اتعلّموا مستخدمين', x.amount===50&&x.vouchers&&x.vouchers.length===2&&run("D.vouchers.filter(v=>v.used).length")===2&&B('me','cash')===4950);
-  t('مش داخلين في المصروف', run("monthStats().spent")===50);
+  t('الفاوتشرات داخلة في المصروف (نصيبك منها)', run("monthStats().spent")===200);
   // واحد بس: بيتسجل زي الأول
   run("app.go('add');app.setKind('expense');app.shutRow('acct');app.setAccount('cash');app.setCat('other');app.dset('amount','600');app.setVch('v3');app.saveEntry();");
   t('فاوتشر واحد: بيتسجل زي الأول (voucher)', run("D.txns.some(t=>t.voucher&&t.voucher.id==='v3'&&!t.vouchers&&t.amount===100)"));

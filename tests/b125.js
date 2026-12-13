@@ -61,18 +61,18 @@ const fuel=(d,a,id)=>({id:id||'f'+d,book:'me',kind:'expense',cat:'fuel',amount:a
   const s=S({salDay:27,txns:[Object.assign(sal('2026-10-20'),{_q:1})],_qmax:1,psplit:{start:'2026-11-09',q:1,a0:0,l0:0,m0:15000},
     subs:[{id:'u1',name:'اشتراك',amount:100,cur:'EGP',cycle:'monthly',next:'2026-11-20',account:'card',cat:'subs',payments:[],dues:[]}]});
   const {run}=boot(s,NOW);
-  t('البداية اتعادت بالتزامات الكارت', run("D.psplit.v")===3&&run("D.psplit.l0")===run("liabComing()")&&run("D.psplit.l0")>100);
+  t('البداية اتعادت بالتزامات الكارت', run("D.psplit.v")===4&&run("D.psplit.l0")===run("liabComing()")&&run("D.psplit.l0")>100);
   t('مرة واحدة بس', run("psplitInit()")===false);
   const m=JSON.parse(run(`JSON.stringify(syncMerge(null,JSON.parse(JSON.stringify(D)),Object.assign(JSON.parse(JSON.stringify(D)),{psplit:{start:'2026-11-09',q:1,a0:0,l0:0,m0:15000}})).psplit)`));
-  t('الـ sync: نفس البداية → اللي اتعادت', m.v===3&&m.l0>100, JSON.stringify(m));
+  t('الـ sync: نفس البداية → اللي اتعادت', m.v===4&&m.l0>100, JSON.stringify(m));
   const m2=JSON.parse(run(`JSON.stringify(syncMerge(null,Object.assign(JSON.parse(JSON.stringify(D)),{psplit:{start:'2026-11-09',q:1,a0:0,l0:0,m0:15000}}),JSON.parse(JSON.stringify(D))).psplit)`));
-  t('الـ sync: من الناحية التانية كمان', m2.v===3);
+  t('الـ sync: من الناحية التانية كمان', m2.v===4);
 }
 { // نزل مرتب بعد البداية: الالتزامات الجاية بقت بتاعة فترة تانية، فمابتتعادش
   const s=S({salDay:27,txns:[Object.assign(sal('2026-10-20'),{_q:1}),Object.assign(sal('2026-11-05','s2'),{_q:2})],_qmax:2,psplit:{start:'2026-11-01',q:1,a0:0,l0:0,m0:15000},
     subs:[{id:'u1',name:'اشتراك',amount:400,cur:'EGP',cycle:'monthly',next:'2026-11-20',account:'cib',cat:'subs',payments:[],dues:[]}]});
   const {run}=boot(s,NOW);
-  t('مرتب بعد البداية: l0 زي ما هو', run("D.psplit.l0")===0&&run("D.psplit.v")===3);
+  t('مرتب بعد البداية: l0 زي ما هو', run("D.psplit.l0")===0&&run("D.psplit.v")===4);
 }
 { // اللي اتدفع التزامات بعد البداية بسداد الكارت بيرجع للبداية (عشان partsCalc بتشيله تاني)
   const s=S({salDay:27,txns:[Object.assign(sal('2026-10-20'),{_q:1}),
@@ -91,7 +91,7 @@ const fuel=(d,a,id)=>({id:id||'f'+d,book:'me',kind:'expense',cat:'fuel',amount:a
 { // بداية قديمة (أكتر من شهر): مابتتعادش، بس بتتعلّم
   const s=S({psplit:{start:'2026-09-01',q:0,a0:0,l0:50,m0:15000}});
   const {run}=boot(s,NOW);
-  t('بداية قديمة: l0 زي ما هو', run("D.psplit.l0")===50&&run("D.psplit.v")===3);
+  t('بداية قديمة: l0 زي ما هو', run("D.psplit.l0")===50&&run("D.psplit.v")===4);
 }
 { // البيعة: بتسأل «بيتقسم إزاي؟» حتى من غير ما تستلم، والدفعات بعد كده بتمشي عليها
   const {run,V}=boot(S(),NOW);

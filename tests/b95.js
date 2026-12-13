@@ -7,16 +7,16 @@ const sal={id:'sal',book:'me',kind:'income',amount:8000,account:'cib',date:'2026
   const {run,V,B}=boot(seed({txns:[sal]}),NOW);
   const b0=JSON.stringify(run("JSON.stringify(balances('me'))"));
   const mk=(w,who,a)=>run("app.go('add');app.setKind('income');app.setLoan('sale');app.dset('saleWhat','"+w+"');app.setFrom('"+who+"');app.dset('amount','"+a+"');app.setSaleGot(false);app.saleEntrySave();");
-  mk('لابتوب','كريم','15000');
+  mk('لابتوب','عادل','15000');
   t('البيعة اتسجلت من غير ما فلوس تطلع', run("D.sales.length")===1&&JSON.stringify(run("JSON.stringify(balances('me'))"))===b0&&run("D.txns.length")===1);
   const L=JSON.parse(run("JSON.stringify(peopleLedger())"));
-  t('الباقي في «اللي ليك» باسم كريم', L.length===1&&L[0].who==='كريم'&&L[0].recTot===15000);
+  t('الباقي في «اللي ليك» باسم عادل', L.length===1&&L[0].who==='عادل'&&L[0].recTot===15000);
   t('داخل في «ولو رجعلك اللي ليك»', run("spendCalc().rec")===15000);
   run("app.go('home');");t('ظاهرة في «فلوس ليك» من غير ميعاد', V().indexOf('بيعة: لابتوب')>-1);
   // استلمت جزء
-  run("app.startOwedGet('g_كريم');app.setOwedAcct('cash');app.setOwedGot('5000',0);app.confirmOwedGet('g_كريم');");
+  run("app.startOwedGet('g_عادل');app.setOwedAcct('cash');app.setOwedGot('5000',0);app.confirmOwedGet('g_عادل');");
   const p=JSON.parse(run("JSON.stringify(D.txns.find(x=>x.saleOf))"));
-  t('الدفعة دخل «بيع حاجات» على الحساب', p.kind==='income'&&p.icat==='sale'&&p.amount===5000&&p.account==='cash'&&p.from==='كريم');
+  t('الدفعة دخل «بيع حاجات» على الحساب', p.kind==='income'&&p.icat==='sale'&&p.amount===5000&&p.account==='cash'&&p.from==='عادل');
   t('«بيع حاجات» لوحده عن المرتب', run("icatOf(D.txns.find(x=>x.saleOf)).label")==='بيع حاجات'&&run("D.icats.some(c=>c.id==='salary')"));
   t('الباقي اتحسب', run("saleLeft(D.sales[0])")===10000&&run("spendCalc().rec")===10000);
   run("app.go('home');");t('بيقول فاضل من المتفق عليه', V().indexOf('فاضل من <span class="n">15,000</span>')>-1);
@@ -26,7 +26,7 @@ const sal={id:'sal',book:'me',kind:'income',amount:8000,account:'cib',date:'2026
   run("app.delTxn("+E+",'"+p.id+"');");t('مسح الدفعة: الباقي رجع زي الأول', run("saleLeft(D.sales[0])")===15000);
   run("app.undoLast();");t('التراجع', run("saleLeft(D.sales[0])")===9000);
   // باقي الفلوس كلها
-  run("app.startOwedGet('g_كريم');app.setOwedAcct('cib');app.setOwedGot('9000',0);app.confirmOwedGet('g_كريم');");
+  run("app.startOwedGet('g_عادل');app.setOwedAcct('cib');app.setOwedGot('9000',0);app.confirmOwedGet('g_عادل');");
   t('خلصت: اتشالت من «فلوس ليك»، والدفعات في السجل', run("peopleLedger().length")===0&&run("D.txns.filter(x=>x.saleOf).length")===2&&run("spendCalc().rec")===0);
   // أكتر من الباقي: الزيادة «فرق فلوس»
   mk('كرسي','سامي','100');

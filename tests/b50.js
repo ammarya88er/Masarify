@@ -10,27 +10,27 @@ const msgOf=run=>decodeURIComponent(run("_u").split('text=')[1]);
   const c0=B('me','cash');
   run("app.shutRow('acct');app.setAccount('cash');app.dset('amount','500');");
   t('من غير اسم الحفظ مقفول', run('entryOk()')===false);
-  run("app.dset('from','سامح');");t('بالاسم الحفظ مفتوح', run('entryOk()')===true);
+  run("app.dset('from','وليد');");t('بالاسم الحفظ مفتوح', run('entryOk()')===true);
   run("app.saveEntry();");
   t('الفلوس دخلت الكاش', B('me','cash')===r2(c0+500));
   const tx=JSON.parse(run("JSON.stringify(D.txns[0])"));
-  t('اتسجلت سلفة مش دخل', tx.kind==='settle'&&tx.dir==='in'&&tx.debt&&tx.from==='سامح'&&tx.note==='سلفة'&&!tx.salary, JSON.stringify(tx));
+  t('اتسجلت سلفة مش دخل', tx.kind==='settle'&&tx.dir==='in'&&tx.debt&&tx.from==='وليد'&&tx.note==='سلفة'&&!tx.salary, JSON.stringify(tx));
   run("app.go('home');");t('مش محسوبة دخل في الشهر', run("monthStats().earned")===0);
   run("alertsOpen=true;debtOpen=true;render();");v=V();
-  t('تنبيه «فلوس عليك» بالاسم والمبلغ', v.indexOf('فلوس عليك <bdi>لسامح</bdi>')>-1&&v.indexOf('سددت')>-1);
+  t('تنبيه «فلوس عليك» بالاسم والمبلغ', v.indexOf('فلوس عليك <bdi>لوليد</bdi>')>-1&&v.indexOf('سددت')>-1);
   // السداد جزء
-  run("app.startDebtPay('d_سامح');");v=V();
+  run("app.startDebtPay('d_وليد');");v=V();
   t('السداد: الكارت مش ظاهر', v.indexOf("app.setDebtAcct('card')")<0&&v.indexOf("app.setDebtAcct('cash')")>-1);
-  run("app.setDebtAcct('cash');app.setDebtAmt('d_سامح','600');");t('أكتر من اللي عليك مقفول', run("debtOk(peopleLedger().find(g=>g.who==='سامح'))")===false);
-  run("app.setDebtAmt('d_سامح','200');app.confirmDebtPay('d_سامح');");
-  t('دفع ٢٠٠ والباقي ٣٠٠', run("peopleLedger().find(g=>g.who==='سامح').net")===-300&&B('me','cash')===r2(c0+300));
+  run("app.setDebtAcct('cash');app.setDebtAmt('d_وليد','600');");t('أكتر من اللي عليك مقفول', run("debtOk(peopleLedger().find(g=>g.who==='وليد'))")===false);
+  run("app.setDebtAmt('d_وليد','200');app.confirmDebtPay('d_وليد');");
+  t('دفع ٢٠٠ والباقي ٣٠٠', run("peopleLedger().find(g=>g.who==='وليد').net")===-300&&B('me','cash')===r2(c0+300));
   t('السداد مش مصروف', run("monthStats().spent")===0);
   run("render();");v=V();t('فاضل من ٥٠٠', v.indexOf('فاضل من <span class="n">500</span>')>-1);
-  run("app.startDebtPay('d_سامح');app.setDebtAcct('cash');app.confirmDebtPay('d_سامح');");
-  t('السداد الكامل بيقفلها', !run("peopleLedger().some(g=>g.who==='سامح')")&&B('me','cash')===c0);
+  run("app.startDebtPay('d_وليد');app.setDebtAcct('cash');app.confirmDebtPay('d_وليد');");
+  t('السداد الكامل بيقفلها', !run("peopleLedger().some(g=>g.who==='وليد')")&&B('me','cash')===c0);
   // مسح السداد بيرجّعها
   run("const p=D.txns.find(t=>t.debtPay);app.delTxn({stopPropagation(){}},p.id);");
-  t('مسح آخر سداد (٣٠٠) بيرجّعه عليك', run("peopleLedger().find(g=>g.who==='سامح').net")===-300);
+  t('مسح آخر سداد (٣٠٠) بيرجّعه عليك', run("peopleLedger().find(g=>g.who==='وليد').net")===-300);
 }
 { // ٢ «حد دفعهالي»
   const {run,V,B}=boot(seed({}));
@@ -41,18 +41,18 @@ const msgOf=run=>decodeURIComponent(run("_u").split('text=')[1]);
   t('خانة «مين دفع؟» ومفيش «دي ليك عند حد؟» ولا العهدة', v.indexOf('مين دفع؟')>-1&&v.indexOf('دي ليك عند حد؟')<0&&v.indexOf('كاش العهدة')<0&&v.indexOf('فيها عمولات ورسوم؟')<0);
   run("app.setCat('food');app.dset('amount','120');app.dset('note','غدا');");
   t('من غير اسم مقفول', run('entryOk()')===false);
-  run("app.dset('from','كريم');app.saveEntry();");
+  run("app.dset('from','عادل');app.saveEntry();");
   t('رصيدك ماتغيرش', B('me','cash')===c0);
   t('اتحسبت في مصاريفك', run("monthStats().spent")===120);
-  const L=run("peopleLedger().find(g=>g.who==='كريم')");
-  t('عليك ١٢٠ لكريم', L&&L.net===-120, JSON.stringify(L));
-  run("app.go('log');");v=V();t('السجل: «دفعها كريم» و«عليك لكريم»', v.indexOf('دفعها <bdi>كريم</bdi>')>-1&&v.indexOf('عليك <bdi>لكريم</bdi>')>-1);
+  const L=run("peopleLedger().find(g=>g.who==='عادل')");
+  t('عليك ١٢٠ لعادل', L&&L.net===-120, JSON.stringify(L));
+  run("app.go('log');");v=V();t('السجل: «دفعها عادل» و«عليك لعادل»', v.indexOf('دفعها <bdi>عادل</bdi>')>-1&&v.indexOf('عليك <bdi>لعادل</bdi>')>-1);
   // تعديل الاسم
   const sid=run("D.txns.find(t=>t.debt).id");
   run("app.toggleTxn('"+sid+"');app.startTxnEdit({stopPropagation(){}},'"+sid+"');");
   t('التعديل بيفتح نفس الشاشة: حد دفعهالي', run("editOp?draft.account:''")==='__other__');
-  run("app.dset('from','كريم علي');app.saveEntry();");
-  t('الاسم اتغير في الحركتين', run("D.txns.filter(t=>t.paidBy==='كريم علي').length")===2&&run("!!peopleLedger().find(g=>g.who==='كريم علي')"));
+  run("app.dset('from','عادل علي');app.saveEntry();");
+  t('الاسم اتغير في الحركتين', run("D.txns.filter(t=>t.paidBy==='عادل علي').length")===2&&run("!!peopleLedger().find(g=>g.who==='عادل علي')"));
   // مسح المصروف بيمسح الاتنين
   const eid=run("D.txns.find(t=>t.kind==='expense'&&t.paidBy).id");
   run("app.delTxn({stopPropagation(){}},'"+eid+"');");

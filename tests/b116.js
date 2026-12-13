@@ -40,7 +40,7 @@ const ex=(id,amt,acc,d,o)=>Object.assign({id,book:'me',kind:'expense',amount:amt
 // --- الشهر ده: صرفت ودخلك، «راح فين» بيتفتح في مكانه، والفترة بتفتح شاشة الشهر
 {const x=boot(seed({monthMode:'',txns:[{id:'s',book:'me',kind:'income',amount:5000,account:'cib',date:'2026-11-20',salary:true,icat:'salary'},ex('a',120,'cash','2026-12-01')]}),NOW);
   x.run("app.go('home');catsOpen=false;render();");let v=x.V();
-  t('«صرفت 120» و«دخلك 5,000»', v.indexOf('<div>صرفت<b style="color:var(--clay)">120</b>')>-1&&v.indexOf('<div>دخلك<b style="color:var(--mint)">5,000</b>')>-1);
+  t('«مصاريفك 120» و«دخلك 5,000»', v.indexOf('<div>مصاريفك<b style="color:var(--clay)">120</b>')>-1&&v.indexOf('<div>دخلك<b style="color:var(--mint)">5,000</b>')>-1);
   t('«راح فين» مقفول بـ«افتح»', /راح فين[\s\S]{0,200}افتح<svg/.test(v)&&v.indexOf('class="cats"')<0);
   x.run("app.toggleCats();");t('بيتفتح في مكانه', x.V().indexOf('class="cats"')>-1);
   t('الفترة «من …» بتفتح شاشة الشهر', /app\.go\('month'\)">من 20 نوفمبر<svg/.test(v));
@@ -71,7 +71,7 @@ const ex=(id,amt,acc,d,o)=>Object.assign({id,book:'me',kind:'expense',amount:amt
   x.run("app.go('month');");const old=x.run("salaryPeriods()[1].key");x.run("app.setMonth('"+old+"');");
   t('شاشة الشهر: اخترت شهر قديم', x.run("month")===old);
   x.run("app.go('home');");const v=x.V();
-  t('الرئيسية بترجع للشهر الحالي', /<h3>الشهر ده<\/h3>/.test(v)&&/app\.go\('month'\)">من 20 نوفمبر<svg/.test(v)&&v.indexOf('<div>صرفت<b style="color:var(--clay)">120</b>')>-1);
+  t('الرئيسية بترجع للشهر الحالي', /<h3>الشهر ده<\/h3>/.test(v)&&/app\.go\('month'\)">من 20 نوفمبر<svg/.test(v)&&v.indexOf('<div>مصاريفك<b style="color:var(--clay)">120</b>')>-1);
   x.run("app.go('month');app.setMonth('"+old+"');app.setBook('office');render();");t('المكتب وانت في شهر قديم: الشهر بيرجع', x.run("month")===x.run("monthOf(today())"));
 }
 {const S=seed();S.accounts.forEach(a=>{if(a.id==='card'){a.limit=0;a.opening=0;}});S.txns=[ex('k',300,'card','2026-12-02')];
