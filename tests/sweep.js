@@ -3,6 +3,8 @@ const {boot,seed,t,done}=require('./harness');
 const fs0=require('fs');
 /* بيانات حقيقية اختيارية: لو فيه backup.json جنب الاختبارات بيتفحص هو كمان */
 const U=fs0.existsSync(__dirname+'/backup.json')?JSON.parse(fs0.readFileSync(__dirname+'/backup.json','utf8')):null;
+/* فلوس الأكل شغالة عشان صفها يتفحص هو كمان */
+if(U&&!(Number((U.data||U).foodAmt)>0))(U.data||U).foodAmt=4000;
 let n=0;
 for(const [nm,data] of [['تجريبي',seed()]].concat(U?[['حقيقي',U]]:[])){
   const {run,V}=boot(data);const err=[];

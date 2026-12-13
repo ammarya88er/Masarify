@@ -5245,14 +5245,14 @@ function cardFifo(){
       if(t.to===a.id&&t.kind==='transfer'){paid[t.id]=eat(inAmt(t));if(Fd>0.004)food[t.id]=Math.round(Fd*100)/100;return;}
       if(t.account!==a.id)return;
       let deb=0,lb=0,fd=0;
-      if(t.kind==='expense'){if(v<0){const x=-liabOf(t,M);eat(x,'l');let rest=Math.round((-v-x)*100)/100;
+      if(t.kind==='expense'){if(v<0){const x=-liabOf(t,M);eat(x,'l');const F1=Fd;let rest=Math.round((-v-x)*100)/100;
           let rf=fc?Math.min(rest,-foodOf(t,fc,M)):0;
           const ro=t.refundOf||t.retOf, own=rf>0.004&&ro?q.find(it=>it.t===ro):null;
           if(own){const c=Math.min(rf,own.f||0,own.e);own.f=Math.round((own.f-c)*100)/100;own.e=Math.round((own.e-c)*100)/100;rf-=c;rest-=c;
             if(own.l<0.005&&own.e<0.005)q.splice(q.indexOf(own),1);}
           if(rf>0.004)fback[t.id]=Math.round(rf*100)/100;
           for(const it of q){if(!(rest>0.004))break;const c=Math.min(rest,Math.max(0,it.e-(it.f||0)));it.e=Math.round((it.e-c)*100)/100;rest-=c;}
-          eat(rest,'e');if(Fd>0.004)food[t.id]=Math.round(Fd*100)/100;return;}
+          eat(rest,'e');const fs=F1+Fd;if(fs>0.004)food[t.id]=Math.round(fs*100)/100;return;}
         deb=v;lb=Math.min(v,liabOf(t,M));
         if(fc)fd=foodOf(t,fc,M);}
       else if(t.kind==='transfer'){deb=v;}
@@ -10120,7 +10120,7 @@ function vSettings(){
       <input class="f" type="text" inputmode="numeric" value="${esc(D.salDay?String(D.salDay):'')}" oninput="app.salDaySet(numFix(this))">
       <div class="hint">${salDayAuto()?'لو سبتها فاضية، البرنامج بياخد اليوم اللي المرتب نزل فيه أكتر مرة (دلوقتي <span class="n">'+salDayAuto()+'</span>).':'لو سبتها فاضية، البرنامج بيعرفه من المرتبات اللي بتسجلها.'} اللي ميعاده يوم المرتب بيتحسب على الفترة اللي بتخلص.</div>
       `)}
-      ${subRow('food','فلوس الأكل',Number(D.foodAmt)>0?fmt(Number(D.foodAmt))+' في الفترة':'مش متحددة',foodSetHtml)}
+      ${subRow('food','فلوس الأكل',Number(D.foodAmt)>0?fmt(Number(D.foodAmt))+' في الفترة':'مفيش مبلغ',foodSetHtml)}
       ${officeOn()?subRow('ocats','تصنيفات '+bookName(),plural(D.ocats.length,'تصنيف واحد','تصنيفين','تصنيفات','تصنيف'),()=>`
       <p class="hint" style="margin-top:0">اللي بتختار منها وأنت بتسجل مصروف عهدة.</p>
       <div style="margin-top:10px">${D.ocats.map(c=>`${catEdit&&catEdit.kind==='o'&&catEdit.id===c.id?catEditHtml():`<span class="catchip"><b style="background:#8C7BF0"></b><span style="cursor:pointer" onclick="app.catEditOpen('o','${c.id}')">${esc(c.label)}</span>

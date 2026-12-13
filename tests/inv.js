@@ -5,7 +5,8 @@
 const {boot,t,done}=require('./harness');
 const fs=require('fs');
 const NOW=Date.UTC(2026,9,15,9,0,0);
-const data=()=>JSON.parse(fs.readFileSync(__dirname+'/backup.json','utf8'));
+/* فلوس الأكل شغالة في الاختبار (لو مفيش مبلغ في بياناتك) عشان حسبتها تتفحص هي كمان */
+const data=()=>{const d=JSON.parse(fs.readFileSync(__dirname+'/backup.json','utf8')), D=d.data||d;if(!(Number(D.foodAmt)>0))D.foodAmt=4000;return d;};
 /* مقارنة بالمعنى: ترتيب المفاتيح مايفرقش، وعلامة العملية (op) مش بيانات */
 const canon=v=>Array.isArray(v)?v.map(canon):(v&&typeof v==='object')?Object.keys(v).filter(k=>k!=='op'&&v[k]!==undefined&&v[k]!==null&&v[k]!=='').sort().reduce((o,k)=>{o[k]=canon(v[k]);return o;},{}):v;
 const strip=s=>{const o=JSON.parse(s);delete o._sv;delete o.ghLastSync;delete o.ops;return JSON.stringify(canon(o));};
@@ -23,6 +24,8 @@ const orphans=run=>JSON.parse(run(`(function(){const ids={};D.txns.forEach(t=>id
   const L={};D.txns.forEach(t=>{if(t.link)L[t.link]=(L[t.link]||0)+1;});Object.keys(L).forEach(k=>{if(L[k]<2)n++;});
   return n;})()`));
 const bal=run=>run("JSON.stringify([balances('me'),balances('office')])");
+/* الأجزاء وفلوس الأكل */
+const parts=run=>run("(()=>{const v=partsView();return JSON.stringify(v?[v.e,v.P.a,v.P.l,v.food]:null);})()");
 let seedN=7;const rnd=()=>{seedN=(seedN*48271)%2147483647;return seedN/2147483647;};
 const pick=a=>a[Math.floor(rnd()*a.length)];
 
@@ -41,7 +44,8 @@ const pick=a=>a[Math.floor(rnd()*a.length)];
 }
 { // ٢ و٣) عمليات عشوائية وبعدين مسحها
   const {run}=boot(data(),NOW);run('render();');
-  const b0=bal(run), o0=orphans(run), n0=run('D.txns.length');
+  const b0=bal(run), o0=orphans(run), n0=run('D.txns.length'), p0=parts(run);
+  t('فلوس الأكل شغالة في الاختبار', run('!!foodSet()'));
   const accs=JSON.parse(run("JSON.stringify(accountsFor('me').filter(a=>!a.closed&&!isFxAcc(a.id)&&!isStash(a)).map(a=>a.id))"));
   const cats=JSON.parse(run("JSON.stringify(D.cats.map(c=>c.id))"));
   const made=[];
@@ -59,6 +63,7 @@ const pick=a=>a[Math.floor(rnd()*a.length)];
   made.forEach(id=>run(`app.delTxn({stopPropagation(){}},'${id}')`));
   t('بعد المسح عدد الحركات رجع', run('D.txns.length')===n0);
   t('بعد المسح الأرصدة رجعت بالظبط', bal(run)===b0);
+  t('بعد المسح الأجزاء وفلوس الأكل رجعوا بالظبط', parts(run)===p0, parts(run)+' vs '+p0);
   t('مفيش حاجات معلقة زيادة بعد المسح', orphans(run)<=o0);
 }
 { // ٤) التراجع: أي تسجيل أو تعديل أو مسح وبعده «تراجع» بيرجّع البيانات زي ما كانت بالظبط

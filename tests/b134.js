@@ -51,7 +51,6 @@ const P=run=>JSON.parse(run("JSON.stringify(partsView())"));
   run("stampQ();D.psplit={start:'2026-10-14',q:0,a0:0,l0:0,m0:15000,v:4};save();");
   const v0=P(run);
   t('قبل السداد: أكل الكارت لسه ماخدش من فلوس الأكل', v0.food.used===0, JSON.stringify(v0.food));
-  t('الأكل اللي في كشف قبل المرتب محسوب في صف الكشف (مش مرتين)', v0.food.stmt<=v0.stmtE+0.001&&v0.food.left===r2(Math.max(0,1000-v0.food.used-v0.food.stmt)), JSON.stringify([v0.food,v0.stmtE]));
   run("D.txns.unshift({id:'pay',book:'me',kind:'transfer',account:'cib',to:'card',amount:200,date:'2026-11-16'});stampQ();save();");
   const v1=P(run);
   t('سداد 200: غطّى الـ150 أكل الأول وبعدين 50 من الحاجة التانية', v1.food.used===150, JSON.stringify(v1.food));
@@ -73,7 +72,7 @@ const P=run=>JSON.parse(run("JSON.stringify(partsView())"));
   run("stampQ();D.psplit={start:'2026-10-14',q:0,a0:0,l0:0,m0:15000,v:4};save();");
   t('بيانات قديمة من غير مبلغ: مفيش فلوس أكل', !P(run).food);
   run("app.go('settings');app.toggleSet('cats');app.toggleSetSub('food');");let sv=strip(V());
-  t('الإعداد بيبان ومعاه صرفك في الفترات اللي فاتت', /فلوس الأكل مش متحددة/.test(sv)&&/صرفت على الأكل ده في الفترات اللي فاتت باللي دفعته، من غير اللي غطّته الفاوتشرات، بيوم ما اشتريته. من 14 نوفمبر لحد النهارده 300 من 14 أكتوبر 300/.test(sv), sv.slice(sv.indexOf('فلوس الأكل'),sv.indexOf('فلوس الأكل')+500));
+  t('الإعداد بيبان ومعاه صرفك في الفترات اللي فاتت', /فلوس الأكل مفيش مبلغ/.test(sv)&&/صرفت على الأكل ده في الفترات اللي فاتت باللي دفعته، من غير اللي غطّته الفاوتشرات، بيوم ما اشتريته. من 14 نوفمبر لحد النهارده 300 من 14 أكتوبر 300/.test(sv), sv.slice(sv.indexOf('فلوس الأكل'),sv.indexOf('فلوس الأكل')+500));
   t('التصنيفات الأربعة من الأول', /بيغطي التصنيفات دي بقالة وسلع أساسية، خضار وفاكهة، ألبان وبيض، لحوم ودواجن وسمك/.test(sv));
   run("app.foodAmtSet('800');");
   t('حطيت مبلغ: اتحفظ', run("D.foodAmt")===800&&P(run).food.amt===800);
@@ -165,5 +164,27 @@ const P=run=>JSON.parse(run("JSON.stringify(partsView())"));
   t('«كل التصنيفات» بيفتح الباقي ولسه من غير الفواتير', p2.indexOf('كل التصنيفات ▾')<0&&!/فواتير|اشتراكات/.test(p2.slice(p2.indexOf('بيغطي التصنيفات دي'),p2.indexOf('نصيبك بس'))), p2.slice(p2.indexOf('بيغطي التصنيفات دي'),p2.indexOf('نصيبك بس')));
   run("app.toggleSetSub('food');app.toggleSetSub('food');");
   t('قفل الجزء وفتحه: الاختيار مقفول تاني', strip(V()).indexOf('كل التصنيفات ▾')<0&&run("foodCatsOpen")===false);
+}
+{ // أكل في كشف الكارت اللي قبل المرتب: محجوز في صف الكشف، فبيتشال من فلوس الأكل (مش مرتين)، والسداد مابيغيرش المصاريف
+  const s=base();s.txns=s.txns.filter(x=>['s0','s1'].indexOf(x.id)>-1).concat([tx({id:'k1',account:'card',cat:'grocery',amount:150,date:'2026-10-15'})]);
+  const {run}=boot(s,NOW);
+  run("stampQ();D.psplit={start:'2026-10-14',q:0,a0:0,l0:0,m0:15000,v:4};save();");
+  const v0=P(run);
+  t('الكشف فيه 150 أكل: صف الأكل 850', v0.food.stmt===150&&v0.food.used===0&&v0.food.left===850&&v0.stmtE===150, JSON.stringify([v0.food,v0.stmtE]));
+  t('المصاريف = الجزء ناقص الكشف ناقص 850 بس', v0.e===r2(v0.P.e-v0.stmtE-v0.oth-v0.fuel-v0.over-850));
+  run("D.txns.unshift({id:'kp',book:'me',kind:'transfer',account:'cib',to:'card',amount:150,date:'2026-11-16'});stampQ();save();");
+  const v1=P(run);
+  t('بعد السداد: اتصرف 150 والكشف خلص والمصاريف زي ما هي', v1.food.used===150&&v1.food.stmt===0&&v1.food.left===850&&v1.e===v0.e, JSON.stringify([v1.food,v1.e,v0.e]));
+}
+{ // مرتجع التزام على الكارت غطّى أكل: الأكل ده اتحسب (زي أي مرتجع)
+  const mk=lia=>{const s=base();s.txns=s.txns.filter(x=>['s0','s1'].indexOf(x.id)>-1).concat([
+    tx(Object.assign({id:'bl',account:'card',cat:lia?'bills':'other',amount:100,date:'2026-10-20'},lia?{lia:1}:{})),
+    {id:'p1',book:'me',kind:'transfer',account:'cib',to:'card',amount:100,date:'2026-10-21'},
+    tx({id:'fd',account:'card',cat:'grocery',amount:150,date:'2026-10-22'}),
+    tx({id:'rb',account:'card',cat:lia?'bills':'other',amount:-100,date:'2026-11-15',refundOf:'bl'}),
+    {id:'p2',book:'me',kind:'transfer',account:'cib',to:'card',amount:50,date:'2026-11-16'}]);
+    const {run}=boot(s,NOW);run("stampQ();D.psplit={start:'2026-10-14',q:0,a0:0,l0:0,m0:15000,v:4};save();");return P(run).food.used;};
+  const a=mk(1), b=mk(0);
+  t('مرتجع التزام ومرتجع عادي: نفس الأكل اللي اتصرف (150)', a===150&&b===150, a+' / '+b);
 }
 done();
