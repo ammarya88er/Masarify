@@ -24,7 +24,6 @@ const open=run=>run("app.setBook('office');app.goClose();");
   t('«ابعته كـ» صورة متختارة من الأول، والزرارين', /ابعته كـ صورة PDF ابعت المفصّل ابعت المختصر/.test(sv)&&/chip sm on" onclick="app.setRepFmt\('img'\)/.test(v));
   run("app.setRepFmt('pdf');");
   t('PDF اتختار واتحفظ على الجهاز', run("repFmt")==='pdf'&&/chip sm on" onclick="app.setRepFmt\('pdf'\)/.test(V())&&run("localStorage.getItem(KP+'repfmt')")==='pdf');
-  run("app.sendRep('full');app.sendRep('short');");t('الزرارين مابيوقعوش من غير متصفح', true);
   /* اقفل الفترة: بيفتح الاختيار، «الباقي ينتقل» الأول، «أكّد — اقفل لحد …» و«إلغاء» */
   t('قبل ما تدوس: زرار «اقفل الفترة» بس', V().indexOf('app.closeTog()">اقفل الفترة<')>-1&&V().indexOf('id="closebtn"')<0);
   run("app.closeTog();");let w=V();
@@ -49,8 +48,10 @@ const open=run=>run("app.setBook('office');app.goClose();");
   t('«العهدة خلصت بالظبط»', /<div class="hl">العهدة خلصت بالظبط<\/div>/.test(v));
   t('«رصيد مرحّل» 200 لما مش صفر', v.indexOf('<div class="pn">رصيد مرحّل</div><div class="pv grn">200</div>')>-1);
   t('«تقفيلات قبل كده» (مش «سابقة») من غير الخط البنفسجي', sv.indexOf('تقفيلات قبل كده')>-1&&sv.indexOf('سابقة')<0&&v.indexOf('#8C7BF0"></span>')<0);
+  t('سطر التقفيل: «من … لحد …»', sv.indexOf('من 16 أغسطس لحد 31 أغسطس')>-1);
   t('كل سطر بيقول صرفت كام وإيه اللي حصل', sv.indexOf('صرفت 400 · فضل معاك 200 · اتنقل')>-1&&sv.indexOf('صرفت 500 · خلصت بالظبط')>-1, sv.slice(sv.indexOf('تقفيلات قبل كده'),sv.indexOf('تقفيلات قبل كده')+200));
   run("app.viewClose('c2');");v=V();
+  t('التقفيل المفتوح بنفس الكلمات: «رصيد العهدة معاك» مش «باقي معاك»', strip(V()).indexOf('رصيد العهدة معاك')>-1&&strip(V()).indexOf('باقي معاك')<0&&strip(V()).indexOf('مطلوب ليك')<0);
   t('آخر تقفيل: تقريره وزرارين البعت و«تراجع» جواه', v.indexOf("app.sendRep('full','2026-08-16','2026-08-31')")>-1&&v.indexOf("app.askDel('undoclose')")>-1);
   run("app.viewClose('c1');");v=V();
   t('تقفيل أقدم: من غير «تراجع»', v.indexOf("app.sendRep('short','2026-08-01','2026-08-15')")>-1&&v.indexOf("app.askDel('undoclose')")<0);
@@ -65,6 +66,26 @@ const open=run=>run("app.setBook('office');app.goClose();");
   t('لسه ماوصلتش: «كانت عليها ليك 60 · لسه ماوصلتكش»', strip(b.V()).indexOf('صرفت 560 · كانت عليها ليك 60 · لسه ماوصلتكش')>-1, strip(b.V()).slice(strip(b.V()).indexOf('تقفيلات قبل كده')));
   b=boot(S(T,{closings:C,lastClose:'2026-08-31',floatLoans:[{id:'l1',oldCl:'c1',dir:'take',amount:60,date:'2026-09-05'}]}),NOW);open(b.run);
   t('وصلت: «· اتسدد»', strip(b.V()).indexOf('صرفت 560 · كانت عليها ليك 60 · اتسدد')>-1);
+}
+{ // فلوسك (own) والسداد: «اتسدد» بس لما فلوسك توصلك؛ والرقم هو رقم التقرير
+  const mk=(c,fls)=>{const b=boot(S([fl('a',500,'2026-08-02'),ex('b',560,'2026-08-03'),ex('e',100,'2026-09-03')],{closings:[Object.assign({id:'c1',from:'2026-08-01',to:'2026-08-31',opening:0,floats:500,spent:560,closedAt:'2026-08-31'},c)],lastClose:'2026-08-31',floatLoans:fls||[]}),NOW);open(b.run);const v=strip(b.V());return v.slice(v.indexOf('تقفيلات قبل كده'));};
+  t('سداد التقفيل مابيسددش فلوسك', mk({result:0,own:300,settled:true}).indexOf('كانت عليها ليك 300 · لسه ماوصلتكش')>-1);
+  t('فضل في الحسابات وليك فلوس: رقم التقرير وفلوسك', mk({result:300,own:100,settled:false}).indexOf('فضل معاك 200 · اتنقل · وفلوسك 100 لسه ماوصلتكش')>-1, mk({result:300,own:100}));
+  t('الحسابات بالسالب وفلوسك: الاتنين في رقم واحد زي التقرير', mk({result:-100,own:300,settled:false},[{id:'l',oldCl:'c1',dir:'take',amount:300,date:'2026-09-05'}]).indexOf('كانت عليها ليك 400 · اتنقل')>-1);
+}
+{ // اقفل الفترة: كل اختياراتها بترجع لأولها من أي طريق (مش «إلغاء» بس)
+  const {run,V}=boot(S([fl('f',1000,'2026-09-05'),ex('e',300,'2026-09-06')]),NOW);
+  open(run);run("app.closeTog();app.setCloseMode('settle');closeFee=true;closeFeeAmt='5';closeTo='2026-09-21';render();app.go('home');app.go4();");
+  t('رجعت من الشريط: «الباقي ينتقل» والنهارده ومفيش رسوم', run("closeMode")==='carry'&&run("closeTo")==='2026-09-22'&&run("closeFee")===undefined&&run("closeFeeAmt")===''&&run("closeOpen")===false);
+}
+{ // «رصيد مرحّل» بالسالب أحمر
+  const C=[{id:'c1',from:'2026-08-01',to:'2026-08-31',opening:0,floats:500,spent:600,result:-100,settled:false,closedAt:'2026-08-31'}];
+  const {run,V}=boot(S([fl('a',500,'2026-08-02'),ex('b',600,'2026-08-03'),fl('c',300,'2026-09-03')],{closings:C,lastClose:'2026-08-31'}),NOW);
+  open(run);t('رصيد مرحّل بالسالب أحمر', /<div class="pn">رصيد مرحّل<\/div><div class="pv red">-?100<\/div>/.test(V()), (V().match(/رصيد مرحّل<\/div><div[^<]*/)||[''])[0]);
+}
+{ // سنة تانية: التاريخ بسنته
+  const {run,V}=boot(S([fl('a',500,'2025-12-20'),ex('b',100,'2025-12-21')]),NOW);
+  open(run);t('الفترة من سنة فاتت: «من 20 ديسمبر 2025»', strip(V()).indexOf('من 20 ديسمبر 2025 لحد النهارده')>-1, (strip(V()).match(/من [^ ]+ [^ ]+ [^ ]+ لحد/)||[''])[0]);
 }
 { // ملف الـ PDF: صفحة واحدة مكتوبة صح
   const {run}=boot(S([]),NOW);

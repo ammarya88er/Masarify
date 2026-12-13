@@ -85,7 +85,9 @@ const sal={id:'s',book:'me',kind:'income',amount:10000,account:'cib',date:'2026-
   /* الصورة بتترسم على canvas مش موجود هنا: بنتأكد إن الزرارين بيبعتوا النوعين ومابيوقعوش */
   const v=V();
   t('المختصر والمفصّل زرارين', v.indexOf("app.sendRep('short')")>-1&&v.indexOf("app.sendRep('full')")>-1);
-  run("app.sendRep('short');app.sendRep('full');");t('من غير متصفح مش بيوقعوا', true);
+  const R=k=>JSON.stringify(run(`JSON.stringify(reportRows(officeReport(periodFrom(),closeTo),${k}))`));
+  t('صورة المختصر: من غير بنود المنصرف، بالإجماليين', R(1).indexOf('ورق')<0&&R(1).indexOf('إجمالي المنصرف')>-1&&R(1).indexOf('إجمالي الرصيد')>-1, R(1));
+  t('صورة المفصّل: فيها البنود', R(0).indexOf('ورق')>-1);
 }
 { // مراجعة: كشف ميعاده قبل المرتب ولسه مانزلش، والقسط على الكارت
   const S=seed({txns:[Object.assign({},sal,{date:'2026-10-18'}),ex('c',3000,{account:'card',date:'2026-10-10'})]});

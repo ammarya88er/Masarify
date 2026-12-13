@@ -4650,12 +4650,9 @@ async function canvasFonts(){
 const CV={bg:'#FFFFFF',surf:'#FBF8F5',surf2:'#F3ECE5',line:'#E6DCD2',text:'#1F1A15',muted:'#857A70',mint:'#1E8A4C',clay:'#C0392B',brown:'#5C3A1E',
   tint:'rgba(92,58,30,.07)',tintL:'#D9C6B3',sumTx:'#3A3029',catTx:'#4A3B2E',
   AR:'"IBM Plex Sans Arabic",sans-serif',DS:'"IBM Plex Sans Arabic",sans-serif',NM:'"IBM Plex Mono",monospace'};
-/* تقرير التقفيل كصورة — نفس محتوى الطباعة */
+/* تقرير التقفيل كصورة (ومنها الـ PDF) — نفس محتوى الشاشة */
 /* «مختصر»: الرصيد زي ما هو، والمنصرف سطر واحد بإجماليه، وبعدهم النتيجة */
-async function reportCanvas(r,short){
-  const cv=document.createElement('canvas');
-  if(!cv||!cv.getContext)return null;
-  await canvasFonts();
+function reportRows(r,short){
   const rows=[];
   rows.push({t:'h',a:'الرصيد',c:CV.mint});
   rows.push({t:'l',a:openLbl(r),v:r.opening});
@@ -4668,6 +4665,13 @@ async function reportCanvas(r,short){
     g.items.forEach(i=>rows.push({t:'l',a:i.item+(i.n>1?' \u200E×'+i.n:''),v:i.sum,s:repNotes(i,1).join(' · ')||undefined}));
     rows.push({t:'sum',a:'مجموع '+ocatOf(g.ocat).label,v:g.sum});});
   rows.push({t:'tot',a:'إجمالي المنصرف',v:r.spent});
+  return rows;
+}
+async function reportCanvas(r,short){
+  const cv=document.createElement('canvas');
+  if(!cv||!cv.getContext)return null;
+  await canvasFonts();
+  const rows=reportRows(r,short);
   const RH={h:84,l:56,tot:70,cat:72,sum:64};
   const W=1080, R=W-80, L=80, LX=R-270, x=cv.getContext('2d');
   /* الكلام الطويل بيتقسم على كذا سطر جوه المساحة بتاعته */
@@ -4685,7 +4689,7 @@ async function reportCanvas(r,short){
   x.fillStyle=CV.bg;x.fillRect(0,0,W,H);
   txt('مصاريفي',R,100,'500 28px '+CV.AR,CV.muted);
   txt('تقرير عهدة '+bookName(),R,178,'700 58px '+CV.DS,CV.brown);
-  txt('الفترة: '+dayLabel(periodStart(r.from))+' ← '+dayLabel(r.to),R,232,'500 30px '+CV.AR,CV.muted);
+  txt('من '+dayLabel(periodStart(r.from))+' لحد '+dayLabel(r.to),R,232,'500 30px '+CV.AR,CV.muted);
   /* المربعات التلاتة */
   const K=[['إجمالي الرصيد',r.opening+r.floatsTotal,CV.mint,'rgba(30,138,76,.07)','#BFDCCB'],
     ['إجمالي المنصرف',r.spent,CV.clay,'rgba(192,57,43,.06)','#EBC3BD'],
@@ -8283,7 +8287,7 @@ function groupedItems(r){
     })
     .map(g=>({ocat:g.ocat,sum:g.sum,items:g.items.slice().sort((a,b)=>b.sum-a.sum)}));
 }
-/* تقرير العهدة: نفس الترتيب في الشاشة والصورة والطباعة.
+/* تقرير العهدة: نفس الترتيب في الشاشة والصورة.
    الرصيد أخضر، والمنصرف أحمر، والنتيجة في مربع أزرق والرقم جواه أخضر (معاك) أو أحمر (ليك). */
 const openLbl=()=>'رصيد مرحّل';
 /* تحت كل بند: ملاحظة كل مصروف ومبلغه، ولو مالوش ملاحظة تاريخه */
@@ -8294,37 +8298,21 @@ function repNotes(i,noDate){
   if(noDate)return e.filter(x=>x.lbl).map(x=>x.lbl+' '+fmt(x.a));
   return e.map(x=>(x.lbl||shortDay(x.d))+' '+fmt(x.a));
 }
-const repResLbl=(r,me)=>Math.abs(r.result)<0.005?'العهدة خلصت بالظبط':r.result<0?(me?'مطلوب لصالحي':'مطلوب ليك'):(me?'الباقي معايا':'باقي معاك');
-function repKpis(r,me){
+/* في الشاشة نفس كلام كارت الرئيسية، وفي الصورة اللي بتبعتها بلسانك (me) */
+const repResLbl=(r,me)=>Math.abs(r.result)<0.005?'العهدة خلصت بالظبط':r.result<0?(me?'مطلوب لصالحي':'العهدة عليها ليك'):(me?'الباقي معايا':'رصيد العهدة معاك');
+function repKpis(r){
   const z=Math.abs(r.result)<0.005;
   return `<div class="kpis">
     <div class="kpi bal"><span>إجمالي الرصيد</span><b class="n">${fmt(r.opening+r.floatsTotal)}</b></div>
     <div class="kpi out"><span>إجمالي المنصرف</span><b class="n">${fmt(r.spent)}</b></div>
-    <div class="kpi res"><span>${repResLbl(r,me)}</span><b class="n ${z?'':r.result<0?'neg':'pos'}">${fmt(Math.abs(r.result))}</b></div>
+    <div class="kpi res"><span>${repResLbl(r)}</span><b class="n ${z?'':r.result<0?'neg':'pos'}">${fmt(Math.abs(r.result))}</b></div>
   </div>`;
 }
 function repLines(r){
   const z=Math.abs(r.result)<0.005;
   return `
   ${repKpis(r)}
-  <div class="rep">
-    <h4 class="bal">الرصيد</h4>
-    <div class="l"><span class="n">${fmt(r.opening)}</span><span>${openLbl(r)}</span></div>
-    ${r.floats.map(f=>`<div class="l"><span class="n">${fmt(f.kind==='settle'?-f.amount:f.amount)}</span><span>${f.kind==='settle'?setLbl(f):'عهدة'}<small style="display:block">${esc(f.note||'')}${f.note?' · ':''}${esc(accName(f.account))}${RLM} · ${dayLabel(f.date)}</small></span></div>`).join('')}
-    <div class="tot"><span class="n">${fmt(r.opening+r.floatsTotal)}</span><span>إجمالي الرصيد</span></div>
-  </div>
-
-  <div class="rep">
-    <h4 class="out">المنصرف</h4>
-    ${r.items.length?groupedItems(r).map(g=>`
-      <div class="catline">${esc(ocatOf(g.ocat).label)}</div>
-      ${g.items.map(i=>`<div class="l"><span class="n">${fmt(i.sum)}</span><span>${esc(i.item)}${i.n>1?` <small dir="ltr">×${i.n}</small>`:''}${
-        repNotes(i).length?`<small style="display:block;color:var(--muted)">${repNotes(i).map(esc).join(' · ')}</small>`:''}</span></div>`).join('')}
-      <div class="l catsum"><span class="n">${fmt(g.sum)}</span><span>مجموع ${esc(ocatOf(g.ocat).label)}</span></div>
-    `).join('')
-      :'<div class="l"><span></span><span>مفيش مصاريف في الفترة دي</span></div>'}
-    <div class="tot"><span class="n">${fmt(r.spent)}</span><span>إجمالي المنصرف</span></div>
-  </div>
+  ${repBody(r)}
 
   <div class="rep res">
     <div class="tot">${z?`<span>العهدة خلصت بالظبط</span>`
@@ -8376,12 +8364,13 @@ function sendHtml(from,to){
 }
 /* سطر التقفيل القديم: صرفت كام، وفضل إيه وراح فين */
 function closeLine(c){
-  /* فلوسك اللي فضلت على المكتب (own) مش في النتيجة (result)، بس هي برضه «كانت عليها ليك» */
-  const own=Number(c.own)>0, n=x=>'<span class="n">'+fmt(x)+'</span>';
+  /* نفس رقم تقريره (المحفوظ result هو اللي في حسابات الدفتر، ومنه فلوسك own اللي فضلت على المكتب) */
+  const own=Number(c.own)>0?Number(c.own):0, rr=Math.round(((Number(c.result)||0)-own)*100)/100, n=x=>'<span class="n">'+fmt(x)+'</span>';
+  /* فلوسك بتتسدد بـ«وصل / خدتها» بس (مش بسداد التقفيل) */
+  const ownOk=!own||clOwnPaid(c).paid>=own-0.005, actOk=c.settled||(Number(c.result)||0)>-0.005;
   let st='خلصت بالظبط';
-  if(c.result>0.004)st='فضل معاك '+n(c.result)+' · '+(c.settled?'اتسدد':'اتنقل');
-  else if(own||c.result<-0.004){const P=own?clOwnPaid(c):null;
-    st='كانت عليها ليك '+n(own?Number(c.own):-c.result)+' · '+((c.settled||(own&&P.paid>=Number(c.own)-0.005))?'اتسدد':own?'لسه ماوصلتكش':'اتنقل');}
+  if(rr>0.004)st='فضل معاك '+n(rr)+' · '+(c.settled?'اتسدد':'اتنقل')+(ownOk?'':' · وفلوسك '+n(own)+' لسه ماوصلتكش');
+  else if(rr<-0.004)st='كانت عليها ليك '+n(-rr)+' · '+(!ownOk?'لسه ماوصلتكش':actOk?'اتسدد':'اتنقل');
   return 'صرفت '+n(c.spent)+' · '+st;
 }
 function wClose(){
@@ -8391,16 +8380,16 @@ function wClose(){
   const A=accountsShow('office').filter(a=>!a.credit&&!isStash(a)&&Math.abs(ob[a.id]||0)>=0.005);
   /* نفس كلام كارت الرئيسية: «رصيد العهدة معاك» / «العهدة عليها ليك»، و«استلمت» و«صرفت» */
   const lbl=z?'العهدة خلصت بالظبط':r.result<0?'العهدة عليها ليك':'رصيد العهدة معاك';
-  const B=(Math.abs(r.opening)>=0.005?[['رصيد مرحّل',r.opening,'grn']]:[]).concat([['استلمت',r.floatsTotal,'grn'],['صرفت',r.spent,'red']]);
+  const B=(Math.abs(r.opening)>=0.005?[['رصيد مرحّل',r.opening,r.opening<0?'red':'grn']]:[]).concat([['استلمت',r.floatsTotal,'grn'],['صرفت',r.spent,'red']]);
   return `<div class="hero" style="cursor:default">
       <div class="hl">${lbl}</div>
       <div class="hb${r.result<0?' red':''}">${fmt(Math.abs(r.result))}</div>
-      <div class="hs">من ${dLabel(periodStart(from))} لحد ${dLabel(closeTo)}</div>
+      <div class="hs">من ${dLabelY(periodStart(from))} لحد ${dLabelY(closeTo)}</div>
       <div class="parts" style="--np:${B.length}">${B.map(p=>`<div class="pt"><div class="pn">${p[0]}</div><div class="pv ${p[2]}">${fmt(p[1])}</div></div>`).join('')}</div>
       ${A.length===1&&r.result>0.004?`<div class="hx"><span>كله في <bdi>${esc(nm(A[0]))}</bdi></span><b></b></div>`
         :A.length>1?A.map(a=>`<div class="hx"><span><bdi>${esc(nm(a))}</bdi></span><b class="${(ob[a.id]||0)<0?'red':''}">${fmt(ob[a.id])}</b></div>`).join(''):''}
     </div>
-    <div class="crow" onclick="app.closeDt()" style="margin-top:6px"><span>بتقفل لحد ${dLabel(closeTo)}</span><span class="hlk">${closeDtOpen?'اقفل'+chev('up'):'غيّر'+chev('down')}</span></div>
+    <div class="crow" onclick="app.closeDt()" style="margin-top:6px"><span>بتقفل لحد ${dLabelY(closeTo)}</span><span class="hlk">${closeDtOpen?'اقفل'+chev('up'):'غيّر'+chev('down')}</span></div>
     ${closeDtOpen?`<div style="padding-top:10px">${dateField(closeTo,'app.setCloseTo','','',D.lastClose?dayShift(D.lastClose,1):'')}</div>`:''}
     <div style="margin-top:14px">${repBody(r)}</div>
     ${sendHtml()}
@@ -8409,14 +8398,14 @@ function wClose(){
         ${pickRow('closemode',[{id:'carry',label:'الباقي ينتقل'},{id:'settle',label:r.actResult<0?'استلمت الفرق':'سدّدت الباقي'}],closeMode,'app.setCloseMode',1)}
         ${closeMode==='carry'?'<div class="hint">الباقي هيفضل في حسابات الدفتر ويبقى رصيد مرحّل للفترة الجاية.</div>':closeSettleForm(r)}
         ${closeWhy()?`<div class="note warn" style="margin-top:12px">${closeWhy()}</div>`
-          :`<button class="btn" id="closebtn" ${closeOk(r)?'':'disabled'} onclick="app.closePeriod()">أكّد — اقفل لحد ${dLabel(closeTo)}</button>`}
+          :`<button class="btn" id="closebtn" ${closeOk(r)?'':'disabled'} onclick="app.closePeriod()">أكّد — اقفل لحد ${dLabelY(closeTo)}</button>`}
         <button class="btn ghost" onclick="app.closeTog()">إلغاء</button>`
       :`<button class="btn ghost" onclick="app.closeTog()">اقفل الفترة</button>`}
     </div>
     ${(D.closings||[]).length?`<div class="sec"><div class="sec-h"><h3>تقفيلات قبل كده</h3></div>
       <div class="panel">${D.closings.slice().reverse().map((c,idx)=>`
         <div class="arow tap" onclick="app.viewClose('${c.id}')">
-          <span class="nm">${dLabel(periodStart(c.from))} ← ${dLabel(c.to)}<span style="display:block;font-size:11px;color:var(--muted);margin-top:3px">${closeLine(c)}</span></span>
+          <span class="nm">من ${dLabelY(periodStart(c.from))} لحد ${dLabelY(c.to)}<span style="display:block;font-size:11px;color:var(--muted);margin-top:3px">${closeLine(c)}</span></span>
           <span class="hlk">${chev(viewClose===c.id?'up':'down')}</span>
         </div>
         ${viewClose===c.id?`<div style="padding:4px 14px 14px;border-bottom:1px solid var(--line)">
@@ -10410,7 +10399,7 @@ function render(){
   /* الرسم البياني بيتسحب بالعرض: يفضل مكانه لما الشاشة تترسم تاني */
   /* ولو رجعت للشاشة من حتة تانية (شاشة تانية، الشهادات، الدفتر التاني): الشهر ده مختار تاني والرسم من أوله */
   if(_acPg!==pageKey())achM='';
-  if(_clPg!==pageKey()){closeOpen=false;closeDtOpen=false;_clPg=pageKey();}
+  if(_clPg!==pageKey()){closeOpen=false;closeDtOpen=false;closeMode='carry';closeAcct='';closeFee=undefined;closeFeeAmt='';closeShared='';closeCash='';closeTo=today();_clPg=pageKey();}
   const _ac=document.querySelector('.ach-sc'), _acx=(_ac&&_acPg===pageKey())?_ac.scrollLeft:null;
   document.getElementById('view').innerHTML=(showWel?vWelcome():views[tab]())+imgViewHtml();
   if(Math.abs(curY()-_y)>1)window.scrollTo(0,_y);
