@@ -4,6 +4,10 @@ const NOW=Date.UTC(2026,10,10,9);   // 10 نوفمبر
 const strip=h=>h.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
 const sal=(d,id)=>({id:id||'s'+d,book:'me',kind:'income',salary:true,icat:'salary',amount:9000,account:'cib',date:d,note:'مرتب'});
 const fuel=(d,a,o)=>Object.assign({id:'f'+d,book:'me',kind:'expense',cat:'fuel',veh:'v1',amount:a,account:'cash',date:d,note:''},o||{});
+const per=(run,d)=>{const M=JSON.parse(run("JSON.stringify(astChart())"));return M&&M.find(p=>d>=p.from&&d<=p.to);};
+const grpOf=G=>Object.values(G||{}).sort((a,b)=>Math.abs(b.v)-Math.abs(a.v));
+/* الإعدادات هنا بالتقويم: كل عمود شهر (المفتاح أول يوم فيه) */
+const TM=(run,d)=>{const p=per(run,d);return {p,a:grpOf(p.A),l:grpOf(p.L)};};
 const add=(run,o)=>run(`D.txns.unshift(${JSON.stringify(o)});stampQ();save();`);
 
 { // البنزين: التفويلة اللي فيها لترات بسعر اللتر النهارده
@@ -25,12 +29,12 @@ const add=(run,o)=>run(`D.txns.unshift(${JSON.stringify(o)});stampQ();save();`);
   const pv=JSON.parse(run("JSON.stringify(partsView())"));
   t('بيتحجز من المصاريف', pv.fuel===200&&pv.e===r2(pv.P.e-pv.stmtE-pv.oth-pv.fuel-pv.over), JSON.stringify(pv));
   run("app.go('assets');");const sv=strip(V());
-  t('في «فلوسك الفترة دي»: «بنزين جاي قبل المرتب»', sv.indexOf('بنزين جاي قبل المرتب')>-1&&sv.indexOf('من المصاريف')>-1);
+  t('في «فلوسك الفترة دي»: «بنزين جاي قبل المرتب»', /بنزين جاي قبل المرتب تقريبًا · تفويلتين بحوالي 100 200/.test(sv), sv.slice(sv.indexOf('محجوز منها'),sv.indexOf('محجوز منها')+300));
   t('«التزاماتك» مفيهاش البنزين والصيانة', run("liabRows().rows.some(r=>r.k==='veh'||/البنزين/.test(r.nm))")===false&&sv.indexOf('البنزين والصيانة')<0);
   const l0=run("partsCalc().l");
   add(run,fuel('2026-11-10',150));add(run,{id:'rp',book:'me',kind:'expense',cat:'repair',veh:'v1',amount:300,account:'cash',date:'2026-11-10',note:''});
   t('تفويلة وصيانة بعد البداية: الالتزامات زي ما هي', run("partsCalc().l")===l0);
-  t('مش في الرسم كمان', run("!astChart()||astChart().find(x=>x.m==='2026-11').l===0")===true);
+  t('مش في التزامات الرسم كمان', !per(run,'2026-11-10')||per(run,'2026-11-10').lv===0);
 }
 { // كارت مصاريف الأصل: «بتتخصم من» بتتغير، واختيارك بيغلب التصنيف
   const s=seed({salDay:27,txns:[sal('2026-10-20')]});s.massets=[{id:'m1',name:'شقة',value:1000,since:'2026-10-01'}];
@@ -61,23 +65,26 @@ const add=(run,o)=>run(`D.txns.unshift(${JSON.stringify(o)});stampQ();save();`);
     {id:'b1',book:'me',kind:'expense',cat:'bills',amount:120,account:'cash',date:'2026-10-03',note:'كهربا'},
     {id:'b2',book:'me',kind:'expense',cat:'bills',amount:80,account:'cash',date:'2026-10-18',note:'كهربا'},
     {id:'b3',book:'me',kind:'expense',cat:'bills',amount:60,account:'card',date:'2026-10-21',note:'مية'},
-    {id:'b4',book:'me',kind:'expense',cat:'fees',amount:5,account:'card',date:'2026-10-21',note:'رسوم',feeOf:'b3'}];
+    {id:'b4',book:'me',kind:'expense',cat:'fees',amount:5,account:'card',date:'2026-10-21',note:'رسوم',feeOf:'b3'},
+    {id:'n1',book:'me',kind:'expense',cat:'other',amount:10,account:'cash',date:'2026-11-02',note:'حاجة'}];
   const {run,V}=boot(seed({salDay:27,txns:tx}),NOW);
-  const T=JSON.parse(run("JSON.stringify(astMonth('2026-10'))"));
+  const T=TM(run,'2026-10-15');
   t('العائد: كل شهادة لوحدها، والخسارة على حسابها', T.a.length===3&&T.a[0].nm==='شهادة 2'&&T.a[0].v===150&&T.a.some(g=>g.v===-20), JSON.stringify(T.a));
   const k=T.l.find(g=>g.nm==='كهربا');
   t('الالتزامات: الكهربا مرتين في سطر واحد بالترتيب', k&&k.v===200&&k.L.length===2&&k.L[0].d==='2026-10-03', JSON.stringify(T.l));
   t('رسوم في نفس اليوم: مرة واحدة مع عمليتها', T.l.find(g=>g.nm==='مية').L.length===1&&T.l.find(g=>g.nm==='مية').v===65, JSON.stringify(T.l));
-  t('المجموع = عمود الشهر', r2(T.l.reduce((x,g)=>x+g.v,0))===run("astChart().find(x=>x.m==='2026-10').l")&&r2(T.a.reduce((x,g)=>x+g.v,0))===run("astChart().find(x=>x.m==='2026-10').a"));
-  run("app.go('assets');app.achSel('2026-10');");let v=V(), sv=strip(v);
-  t('تحت الرسم: الشهادات والكهربا «مرتين»', sv.indexOf('شهادة 2')>-1&&/كهربا مرتين 200/.test(sv), sv.slice(sv.indexOf('أكتوبر 2026 دخل')));
-  t('اللي مرة واحدة بيقول تاريخه وفين نزل', /مية نزل على الكارت 21 أكتوبر 65/.test(sv));
+  t('المجموع = عمود الشهر', r2(T.l.reduce((x,g)=>x+g.v,0))===T.p.lv&&r2(T.a.reduce((x,g)=>x+g.v,0))===T.p.a);
+  run("app.go('assets');app.achSel('2026-10-01');");let v=V(), sv=strip(v);
+  t('الالتزامات مقفولة في الأول', sv.indexOf('كهربا')<0);
+  run("app.aTog('ac:2026-10-01:L');");v=V();sv=strip(v);
+  t('تحت الرسم: الشهادات والكهربا «مرتين»', sv.indexOf('شهادة 2')>-1&&/كهربا مرتين 200/.test(sv), sv.slice(sv.indexOf('أكتوبر 2026')));
+  t('اللي مرة واحدة بيقول هو إيه وتاريخه وفين نزل', /مية ومعاه رسوم · نزل على الكارت 21 أكتوبر 65/.test(sv), sv.slice(sv.indexOf('مية')-5,sv.indexOf('مية')+80));
   t('الخسارة بالأحمر', /color:var\(--clay\)">-?−?20/.test(v));
-  const key="ac:2026-10:l:"+k.k;
+  const key="ac:2026-10-01:l:"+k.k;
   t('مقفول في الأول', v.indexOf('ach-d')<0);
   run(`app.aTog('${key}');`);sv=strip(V());
-  t('فتحته: كل مرة بتاريخها', /دفعت 3 أكتوبر 120/.test(sv)&&/دفعت 18 أكتوبر 80/.test(sv)&&run("achM")==='2026-10');
-  run("app.achSel('2026-09');");t('شهر تاني: مفيش تفاصيل مفتوحة', V().indexOf('ach-d')<0);
+  t('فتحته: كل مرة بتاريخها', /دفعت 3 أكتوبر 120/.test(sv)&&/دفعت 18 أكتوبر 80/.test(sv)&&run("achM")==='2026-10-01');
+  run("app.achSel('2026-11-01');");t('شهر تاني: مفيش تفاصيل مفتوحة', V().indexOf('ach-d')<0);
 }
 { // تفاصيل الشهر: دفعتين منفصلتين في نفس اليوم = مرتين، والمرتجع «مرتجع»، وشهادتين بنفس الاسم كل واحدة لوحدها
   const tx=[sal('2026-10-20'),
@@ -91,14 +98,14 @@ const add=(run,o)=>run(`D.txns.unshift(${JSON.stringify(o)});stampQ();save();`);
   s.certs=[{id:'k1',name:'شهادة',amount:5000,monthly:100,account:'cib',payments:[{t:'c1',d:'2026-10-07'}]},
     {id:'k2',name:'شهادة',amount:5000,monthly:100,account:'cib',payments:[{t:'c2',d:'2026-10-07'}]}];
   const {run,V}=boot(s,NOW);
-  const T=JSON.parse(run("JSON.stringify(astMonth('2026-10'))"));
+  const T=TM(run,'2026-10-15');
   const n=T.l.find(g=>g.nm==='نت');
   t('دفعتين نت في نفس اليوم: مرتين', n&&n.L.length===2&&n.v===80, JSON.stringify(T.l));
   t('شهادتين بنفس الاسم: كل واحدة في سطرها', T.a.length===2&&T.a.every(g=>g.v===100), JSON.stringify(T.a));
   const m=T.l.find(g=>g.nm==='مية');
-  run("app.go('assets');app.achSel('2026-10');app.aTog('ac:2026-10:l:"+m.k+"');");
+  run("app.go('assets');app.achSel('2026-10-01');app.aTog('ac:2026-10-01:L');app.aTog('ac:2026-10-01:l:"+m.k+"');");
   const sv=strip(V());
-  t('المرتجع: «مرتجع» بتاريخه مش «نزل على الكارت»', /مرتجع 17 أكتوبر/.test(sv)&&/نزل على الكارت 13 أكتوبر 90/.test(sv), sv.slice(sv.indexOf('مية')));
+  t('المرتجع: «مرتجع» بتاريخه مش «نزل على الكارت»', /مرتجع · 17 أكتوبر/.test(sv)&&/نزل على الكارت 13 أكتوبر 90/.test(sv), sv.slice(sv.indexOf('مية')));
 }
 { // بداية اتحسبت قبل كده (v:2) والبنزين كان جوه l0: بتتعاد مرة واحدة من غير البنزين، والـ sync بياخد الأحدث
   const tx=[Object.assign(sal('2026-10-20'),{_q:1}),Object.assign(fuel('2026-10-16',100),{_q:2}),Object.assign(fuel('2026-10-26',100),{_q:3}),Object.assign(fuel('2026-11-05',100),{_q:4})];

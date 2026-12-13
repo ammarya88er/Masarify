@@ -27,7 +27,6 @@
   --dgbd:#4A2E2B; --dgtx:#FF9C90;
   --errbg:#2A1D1C; --errtx:#FFC0B7; --warnbg:#2A2414; --warnbd:#5A4A1E; --warntx:#E0B65A; --okbg:#16301F; --okbd:#2F5A47; --oktx:#A9E3CD;
   --kbal:#23452F; --kout:#4A2A26; --kres:#2F4F7A; --dash:#3A414B;
-  --chA:#5B9BE0; --chL:#C49030;
   --f-body:'IBM Plex Sans Arabic',-apple-system,system-ui,sans-serif;
   --f-disp:'IBM Plex Sans Arabic',-apple-system,system-ui,sans-serif;
   --f-num:'IBM Plex Mono','IBM Plex Sans Arabic',monospace;
@@ -42,7 +41,6 @@
   --dgbd:#F1C9C3; --dgtx:#C0392B;
   --errbg:#FBE9E6; --errtx:#9E2F22; --warnbg:#FFF6E0; --warnbd:#F2D58A; --warntx:#8A6412; --okbg:#E5F4EA; --okbd:#BFE3D2; --oktx:#1F6E4B;
   --kbal:#CDEBDD; --kout:#F4CFC9; --kres:#C9DAF2; --dash:#C9C4B8;
-  --chA:#2F6DB0; --chL:#C08A1E;
 }
 /* كل دفتر ليه لونه (الزراير والاختيار والكارت الكبير): فلوسي تيل غامق، والمكتب بني غامق؛
    الأخضر والأحمر بتوع الفلوس زي ما هما */
@@ -147,13 +145,24 @@ header{padding:calc(18px + env(safe-area-inset-top)) 16px 0;
 .arow.tap .hlk{color:var(--muted);}
 .ach-lg{display:flex;gap:16px;padding:14px 16px 4px;font-size:12px;color:var(--muted);}
 .ach-lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:6px;vertical-align:-1px;}
-.ach-sc{display:flex;overflow-x:auto;padding:10px 6px 12px;-webkit-overflow-scrolling:touch;scrollbar-width:none;border-bottom:1px solid var(--line);}
+.ach-sc{display:flex;overflow-x:auto;padding:10px 12px 12px;-webkit-overflow-scrolling:touch;scrollbar-width:none;border-bottom:1px solid var(--line);}
 .ach-sc::-webkit-scrollbar{display:none;}
 .ach-m{flex:0 0 calc(100% / 6);display:flex;flex-direction:column;justify-content:flex-start;background:none;border:0;padding:24px 0 8px;border-radius:12px;color:var(--muted);font:inherit;cursor:pointer;}
 .ach-m.on{background:var(--surf2);color:var(--text);}
 .ach-bars{height:110px;display:flex;align-items:flex-end;justify-content:center;gap:2px;}
 .ach-bars i{width:13px;border-radius:4px 4px 0 0;display:block;}
-.ach-bars .a{background:var(--chA);} .ach-bars .l{background:var(--chL);}
+.ach-bars .a,.ach-lg i.a{background:var(--mint);} .ach-bars .l,.ach-lg i.l{background:var(--clay);}
+.ach-h{display:flex;justify-content:space-between;align-items:center;gap:8px;}
+.ach-h .ach-r{color:var(--text);font-weight:600;} .ach-h b{color:var(--text);}
+.ach-in{padding-inline-start:12px;}
+/* «فلوسك الفترة دي»: مربع «المصاريف» فوق، أخضر أو أحمر */
+.sbox{margin:0 0 12px;padding:16px;border-radius:18px;background:rgba(31,138,87,.10);background:color-mix(in srgb,var(--mint) 10%,transparent);border:1px solid var(--mint);}
+.sbox.neg{background:rgba(214,69,54,.10);background:color-mix(in srgb,var(--clay) 10%,transparent);border-color:var(--clay);}
+.sbt{font-size:13px;}
+.sbv{font-size:30px;font-weight:700;color:var(--mint);direction:ltr;text-align:left;margin-top:4px;}
+.sbox.neg .sbv{color:var(--clay);}
+.sbs{font-size:12px;color:var(--muted);margin-top:4px;}
+.rsh{padding:12px 16px 2px;font-size:12px;color:var(--muted);}
 .ach-x{font-size:11px;margin-top:6px;white-space:nowrap;line-height:1.3;min-height:28px;}
 .ach-d{padding-top:8px;padding-bottom:8px;padding-inline-start:30px;}
 .ach-d .nm,.ach-d .vl{font-size:13px;color:var(--muted);}
@@ -4403,7 +4412,7 @@ function hdFeePush(acc,date,L,lbl){
 /* ==========================================================================
    7) الشاشات
    ========================================================================== */
-/* الكارت الكبير في دفتر العهدة: رصيد العهدة اللي معاك، وتحته كل حساب، واللي العهدة عليها ليك */
+/* الكارت الكبير في دفتر العهدة: رصيد العهدة اللي معاك، وتحته كل حساب، واللي العهدة عليها ليك؛ بيفتح «التقفيل» */
 function officeHeroHtml(r){
   const b=balances('office'), owe=Math.round(Math.max(0,-loanBalance())*100)/100;
   /* حساب مش بتاع العهدة لوحدها (مشترك، أو حساب ليك شايل فلوسها): «نصيبه في …» */
@@ -4413,8 +4422,9 @@ function officeHeroHtml(r){
   const P=A.filter(a=>a.scope==='office').concat(A.filter(a=>a.scope!=='office')).map(a=>[nm(a),b[a.id]||0,(b[a.id]||0)<0?'red':''])
     .concat([['العهدة عليها ليك',owe,owe>0.004?'red':'']]);
   const tot=bookTotal('office');
-  return `<div class="hero" style="cursor:default">
-      <div class="hl">رصيد العهدة معاك</div>
+  /* الكارت بيفتح «التقفيل» (زي كارت فلوسي ما بيفتح «الأصول») */
+  return `<div class="hero" onclick="app.goClose()">
+      <div class="hl" style="display:flex;justify-content:space-between;align-items:center">رصيد العهدة معاك${chev('left')}</div>
       <div class="hb${tot<0?' red':''}">${fmt(tot)}</div>
       <div class="hs">الفترة من ${dLabel(periodStart(periodFrom()))}${r.floatsTotal>0.004?' · استلمت <span class="n">'+fmt(r.floatsTotal)+'</span>':''}</div>
       <div class="parts" style="--np:${Math.min(3,P.length)}">${P.map(p=>`<div class="pt"><div class="pn"><bdi>${esc(p[0])}</bdi></div><div class="pv${p[2]?' '+p[2]:''}">${fmt(p[1])}</div></div>`).join('')}</div>
@@ -5219,7 +5229,7 @@ function cardFifo(){
     /* قسط كارت بنظام البنك: الأصل كله على الكارت، بس كل قسط بيدخل الطابور يوم ما بيتحسب في كشفه */
     const ish=[];
     D.txns.filter(t=>(t.book||'me')==='me'&&t.account===a.id&&insBuyOf(t)).forEach(t=>{const i=insBuyOf(t), P=Number(i.principal)||0;if(!(P>0))return;
-      insSchedule(i).forEach(e=>ish.push({_ish:1,date:e.bill,_q:t._q,amount:Math.round((Number(t.amount)||0)*e.prin/P*100)/100}));});
+      const sc=insSchedule(i);sc.forEach(e=>ish.push({_ish:1,date:e.bill,_q:t._q,amount:Math.round((Number(t.amount)||0)*e.prin/P*100)/100,ins:i.id,k:e.k,n:sc.length,sd:e.date}));});
     const q=[], ev=D.txns.filter(t=>(t.book||'me')==='me'&&!t.refWait&&!insBuyOf(t)&&(t.account===a.id||t.to===a.id)).concat(ish)
       .sort((x,y)=>x.date!==y.date?(x.date<y.date?-1:1):(x._q||0)-(y._q||0));
     const o=Math.round(((Number(a.limit)||0)-(Number(a.opening)||0))*100)/100;
@@ -5232,7 +5242,7 @@ function cardFifo(){
       for(let i=q.length-1;i>=0;i--)if(q[i].l<0.005&&q[i].e<0.005)q.splice(i,1);
       return Math.round(L*100)/100;};
     ev.forEach(t=>{const v=Number(t.amount)||0;
-      if(t._ish){if(v>0.004)q.push({d:t.date,l:v,e:0});return;}
+      if(t._ish){if(v>0.004)q.push({d:t.date,l:v,e:0,ish:t.ins,k:t.k,n:t.n,sd:t.sd});return;}
       if(t.to===a.id&&t.kind==='transfer'){paid[t.id]=eat(inAmt(t));return;}
       if(t.account!==a.id)return;
       let deb=0,lb=0;
@@ -5240,7 +5250,7 @@ function cardFifo(){
       else if(t.kind==='transfer'){deb=v;}
       else if(t.kind==='settle'){if(t.dir==='in'){eat(v);return;}deb=v;lb=(t.gam||t.debtPay)?v:0;}
       else if(t.kind==='income'||t.kind==='yield'){eat(v);return;}
-      if(deb>0.004)q.push({d:t.date,l:lb,e:Math.round((deb-lb)*100)/100});});
+      if(deb>0.004)q.push({d:t.date,l:lb,e:Math.round((deb-lb)*100)/100,t:t.id});});
     Q[a.id]=q;});
   return {paid,Q};
 }
@@ -5473,14 +5483,82 @@ function spendHtml(){
 }
 /* ==========================================================================
    شاشة «الأصول» (فلوسي): بتتفتح من الشريط اللي تحت أو لما تدوس على الكارت الكبير.
-   - «فلوسك الفترة دي»: اللي كان بيتفتح تحت الكارت (الأجزاء أو «تقدر تصرف»)، و«بيتخصم لحد المرتب» و«باقي اللي عليك»
-     و«اللي ليك» بيتقفلوا ويتفتحوا (المجموع باين وهما مقفولين).
+   - «فلوسك الفترة دي»: بعد ما التقسيم يبدأ مربع «المصاريف» واللي محجوز لحد المرتب واللي مش محجوز (splitPanel)؛
+     قبله «تقدر تصرف» و«بيتخصم لحد المرتب» و«باقي اللي عليك» و«اللي ليك» بيتقفلوا ويتفتحوا.
    - «أصولك»: الشهادات وحسابات الاستثمار والادخار، كل واحد بيفتح شاشته (atab: certs / inv).
    - «التزاماتك»: كل حاجة بتدفعها كل شهر في صف (liabRows).
    ========================================================================== */
 let aOpen={}, achM='', _acPg='', certWsv={}, certAsk='';
 const aSub=t=>`<span class="asub">${t}</span>`;
+/* «فلوسك الفترة دي» بعد ما التقسيم يبدأ: مربع «المصاريف» فوق (نفس رقم الرئيسية)، وتحته فلوسك الجاهزة واللي محجوز منها
+   لحد المرتب — كل صف بيفتح على حاجاته، و«مجموع المحجوز» + «المصاريف» = فلوسك الجاهزة. وبعدين كارت باللي مش محجوز:
+   على الكارت لسه ماسددتهوش، فلوس عليك لناس، واللي ليك */
+function splitPanel(S,pv){
+  const G='var(--mint)', Rd='var(--clay)', td=today(), r2=r2i;
+  const on=d=>{const L=dLabel(d);return (L==='النهارده'||L==='إمبارح')?L:'يوم '+L;};
+  const nn=v=>'<span class="n">'+fmt(v)+'</span>';
+  const it=i=>`<div class="arow ach-d"><span class="nm"><bdi>${esc(i.label)}</bdi>${i.sub?aSub(i.sub):''}</span><span class="vl n">${fmt(i.amt)}</span></div>`;
+  const row=(k,l,v,sb,c,L)=>{const op=!!(L&&L.length), o=op&&!!aOpen[k];
+    return `<div class="arow${op?' tap':''}"${op?` onclick="app.aTog('${k}')"`:''}><span class="nm">${l}${[].concat(sb||[]).filter(Boolean).map(aSub).join('')}</span><span class="vl n"${c?` style="color:${c}"`:''}>${fmt(v)}</span>${op?`<span class="hlk">${chev(o?'up':'down')}</span>`:''}</div>`
+      +(o?L.map(it).join(''):'');};
+  const when=i=>(i.now||!i.when||i.when<td)?'مستني دلوقتي':'جاي '+on(i.when);
+  const byD=L=>L.sort((a,b)=>(a.d||'')<(b.d||'')?-1:(a.d||'')>(b.d||'')?1:0);
+  const F=cardFifo(), LC=liabCtx(), C=pv.C;
+  /* الأصول: من الدخل، ومن العائد اللي لسه ماتحولش */
+  const AL=[{label:'من دخلك',amt:pv.P.aS},{label:masList().length?'من عائد أصولك':'من عائد الشهادات',amt:pv.P.aC}].filter(i=>i.amt>0.004);
+  /* الالتزامات اللي جاية لحد المرتب: نفس liabInfo — اللي جاي (اشتراكات وأقساط وشحن وتدبير وجمعية)، واللي نزل على الكارت
+     ولسه ماسددتهوش، وقسط الكارت اللي هينزل في كشف قبل المرتب */
+  const LI=S.X.concat(S.C).filter(i=>i.liab).map(i=>({label:i.label,amt:i.amt,sub:when(i),d:(i.now||!i.when)?td:i.when}));
+  Object.keys(F.Q).forEach(id=>F.Q[id].forEach(q=>{if(!(q.l>0.004)||!q.d||q.d>S.target)return;
+    if(q.ish){const i=LC.insBy(q.ish);
+      LI.push({label:i?i.name:'قسط',amt:q.l,d:q.d,sub:'قسط '+q.k+' من '+q.n+' · '+(q.d<=td?'نزل في الكشف '+dLabel(q.sd)+' · لسه ماسددتهوش':'هينزل في الكشف '+dLabel(q.sd))});return;}
+    const t=q.t&&LC.byId[q.t], K=t&&LC.keyOf(t,0);
+    LI.push({label:K?K[1]:accName(id),amt:q.l,d:q.d,sub:'نزل على الكارت '+dLabel(q.d)+' · لسه ماسددتهوش'});}));
+  byD(LI);
+  const L=pv.over>0.004
+    ?row('l','الالتزامات اللي جاية لحد المرتب',r2(pv.P.l+pv.over),'جزء الالتزامات فيه '+nn(pv.P.l)+'، والباقي '+nn(pv.over)+' من المصاريف','',LI)
+    :row('l','الالتزامات',pv.P.l,C.liab>0.004?['جاي منها لحد المرتب '+nn(C.liab),pv.P.l-C.liab>0.004?'الباقي بيفضل للشهور الجاية':'']:'فاضل للحاجات اللي بتدفعها كل شهر','',LI);
+  /* كشف الكارت اللي ميعاد سداده قبل المرتب (من غير الالتزامات اللي فيه — دي في الصف اللي فوقه) */
+  const SL=S.X.filter(i=>i.acct&&i.sd).map(i=>{const lb=(F.Q[i.acct]||[]).filter(q=>q.d&&q.d<i.sd).reduce((a,q)=>a+q.l,0);
+    return {label:i.label,amt:r2(i.amt-Math.min(i.amt,lb)),sub:'آخر ميعاد للسداد '+on(i.when),d:i.when};}).filter(i=>i.amt>0.004);
+  /* مصاريف جاية ومش التزامات: تدبير شرا عادي مستني، ونصيب الناس في اشتراك لحد ما يدفعوه */
+  const OL=byD(S.X.filter(i=>!i.liab&&!i.acct).concat(S.C.filter(i=>i.oth)).map(i=>({label:i.label,amt:i.amt,sub:when(i),d:(i.now||!i.when)?td:i.when})));
+  const fp=pv.fuel>0.004?fuelPlan(S.target):null;
+  const E=pv.e, tot=r2(pv.P.liquid-E), neg=E<0;
+  const res=[pv.P.a>0.004?row('a','الأصول',pv.P.a,'لسه ماحولتهاش لحساب ادخار أو استثمار','',AL.length>1?AL:null):'',L,
+    pv.stmtE>0.004?row('s','كشف الكارت قبل المرتب',pv.stmtE,'من غير الالتزامات اللي فيه','',SL.length>1?SL:null):'',
+    fp?row('','بنزين جاي قبل المرتب',pv.fuel,'تقريبًا · '+plural(fp.n,'تفويلة واحدة','تفويلتين','تفويلات','تفويلة')+' بحوالي '+nn(fp.avg)):'',
+    pv.oth>0.004?row('o','مصاريف جاية',pv.oth,'','',OL):''].join('');
+  /* اللي مش محجوز */
+  const cards=accountsFor('me').filter(a=>a.credit&&!isFxAcc(a.id));
+  const onCard=r2(cards.reduce((x,a)=>x+cardDebt(a),0));
+  const CI=[];cards.forEach(a=>{const d=cardDebt(a), ins=Math.min(d,insOnAccount(a.id)), x=cards.length>1?' — '+a.name:'';
+    if(d-ins>0.004)CI.push({label:'اللي نزل على الكارت'+x,amt:r2(d-ins)});
+    if(ins>0.004)CI.push({label:'أقساط لسه هتنزل في الكشوف الجاية'+x,amt:r2(ins)});});
+  /* جزء منه محجوز فوق: التزامات نزلت عليه أو هتنزل في كشف قبل المرتب، وكشف قبل المرتب */
+  let ov=pv.stmtE;cards.forEach(a=>(F.Q[a.id]||[]).forEach(q=>{if(q.d&&q.d<=S.target)ov+=q.l;}));ov=r2(Math.min(onCard,ov));
+  const CW=S.C.filter(i=>!i.liab&&!i.oth).map(i=>({label:i.label,amt:i.amt,sub:when(i)}));
+  const DB=S.Y.filter(i=>/^فلوس عليك/.test(i.label));
+  const RL=S.R.map(i=>({label:i.label,amt:i.amt}));
+  const box=`<div class="sbox${neg?' neg':''}"><div class="sbt">المصاريف · تقدر تصرف منها لحد المرتب</div><div class="sbv n">${fmt(E)}</div>
+    ${neg?`<div class="sbs">المحجوز أكتر من فلوسك الجاهزة بـ ${nn(-E)}</div>`:''}</div>`;
+  return box+`<div class="panel">
+    ${row('','فلوسك الجاهزة (كاش وبنك ومحافظ)',pv.P.liquid,'',G)}
+    <div class="rsh">محجوز منها لحد المرتب</div>
+    ${res}
+    ${row('','مجموع المحجوز',tot,'',Rd)}
+  </div>
+  <div class="panel" style="margin-top:12px">
+    ${onCard>0.004?row('cd','على الكارت لسه ماسددتهوش',onCard,(ov>0.004&&ov>=onCard-0.004)?'كله محجوز فوق':['مش محجوز: بيتسدد من الفترة اللي هتدفع فيها الكارت',ov>0.004?'إلا '+nn(ov)+' منه محجوزين فوق':''],onCard>0.004?Rd:'',CI.length>1?CI:null):''}
+    ${CW.length?row('cw','جاي على الكارت',r2(CW.reduce((x,i)=>x+i.amt,0)),'لسه مانزلش · مش محجوز','',CW):''}
+    ${DB.map(i=>row('','<bdi>'+esc(i.label)+'</bdi>',i.amt,'',Rd)).join('')}
+    ${row('r','اللي ليك',S.rec,'',G,RL)}
+    ${pv.back.map(t=>row('','سحبت من أصولك',t.kind==='transfer'?inAmt(t):Number(t.amount)||0,dLabel(t.date)+' · راحت للمصاريف')).join('')}
+  </div>`;
+}
+/* قبل ما التقسيم يبدأ: «تقدر تصرف» وتفاصيله زي ما كانت */
 function nowPanel(S,pv){
+  if(pv)return splitPanel(S,pv);
   /* اللي مالوش تاريخ (زي تدبير مستني أو قسط استحق) مستني دلوقتي: فوق خالص، وبعده الباقي بالتاريخ */
   const rk=i=>i.now?0:i.when?1:2;
   const byDate=L=>L.slice().sort((a,b)=>rk(a)-rk(b)||String(a.when||'').localeCompare(String(b.when||'')));
@@ -5489,17 +5567,15 @@ function nowPanel(S,pv){
   const grp=(k,t,L,c)=>{const tot=r2i(L.reduce((x,i)=>x+i.amt,0));
     return `<div class="arow tog"${L.length?` onclick="app.aTog('${k}')"`:''}><span class="nm">${t} <span class="mini">· <span class="n"${c?` style="color:${c}"`:''}>${fmt(tot)}</span></span></span>${L.length?`<span class="hlk">${aOpen[k]?'اقفل'+chev('up'):'افتح'+chev('down')}</span>`:''}</div>`
       +(aOpen[k]?lst(byDate(L),c):'');};
-  const fp=pv&&pv.C.fuel>0.004?fuelPlan(S.target):null;
-  const XL=fp?S.X.concat([{label:'بنزين (تقريبًا) · '+plural(fp.n,'تفويلة واحدة','تفويلتين','تفويلات','تفويلة'),amt:pv.C.fuel,when:''}]):S.X;
   /* «بعد كل اللي عليك» و«ولو رجعلك اللي ليك» بيظهروا بس لو رقمهم مختلف عن اللي قبله */
   const L=[[S.x-S.y,'بعد كل اللي عليك',S.y],[S.rec,'ولو رجعلك اللي ليك',S.z]].filter(r=>Math.abs(r[0])>0.004);
   const row=(l,v,c)=>`<div class="arow"><span class="nm">${l}</span><span class="vl n" style="color:${c||'inherit'}">${v}</span></div>`;
   return `<div class="panel">
-    ${pv?partsRows(pv,S):row('<b>تقدر تصرف</b>',fmt(S.x),S.x<0?'var(--clay)':'')
+    ${row('<b>تقدر تصرف</b>',fmt(S.x),S.x<0?'var(--clay)':'')
       +L.map(r=>row(r[1],fmt(r[2]),r[2]<0?'var(--clay)':'')).join('')
       +row('فلوسك الجاهزة (كاش وبنك ومحافظ)',fmt(S.liquid))
       +(S.ci>0.004?row((masList().length?'عائد أصولك لسه ماتحولش':'عائد شهادات لسه ماتحولش')+aSub('مش للصرف — بتحوله للاستثمار'),'−'+fmt(S.ci)):'')}
-    ${XL.length?grp('x','بيتخصم لحد المرتب',XL):''}
+    ${S.X.length?grp('x','بيتخصم لحد المرتب',S.X):''}
     ${(S.C.length||S.Y.length)?grp('c','باقي اللي عليك',S.C.concat(S.Y)):''}
     ${grp('r','اللي ليك',S.R,'var(--mint)')}
   </div>`;
@@ -5574,7 +5650,7 @@ function liabCtx(){
   const SC=[];
   (D.installments||[]).filter(i=>i.mode==='bank'&&insBuyTxn(i)).forEach(i=>insSchedule(i).forEach(e=>{
     const x={d:e.bill,pd:e.date,K:['ins:'+i.id,i.name],v:r2i(e.prin+e.int),w:'stmt',r:'st:'+i.id+':'+e.bill};if(e.bill<td)E.push(x);else SC.push(x);}));
-  return {E,SC,keyOf,byId,insBy};
+  return {E,SC,keyOf,byId,insBy,rootOf};
 }
 function liabRows(S){
   S=S||spendCalc();const td=today();
@@ -5622,63 +5698,99 @@ function liabRows(S){
   const insLeftAll=r2i((D.installments||[]).filter(i=>!insDone(i)).reduce((x,i)=>x+insLeft(i),0));
   return {ps,target:S.target,rows,later,tot:r2i(rows.reduce((x,r)=>x+r.amt,0)),insLeftAll};
 }
-/* الرسم البياني: كل شهر (من أول شهر في بياناتك) عمودين — «دخل من أصولك» (عائد الشهادات والاستثمار، زي رقم «عائد» في السجل)
-   و«راح على التزاماتك» (نفس اللي اتدفع في «التزاماتك»، كل حاجة بتاريخها). مقياس واحد لكل الشهور */
+/* الرسم البياني: كل فترة مرتب (من أول مرتب) عمودين — «دخلك من أصولك» (عائد الشهادات والاستثمار والأصول، زي «عائد» في السجل؛
+   الخسارة بتقلل) و«مصاريفك» (نفس «مصاريفك» في الرئيسية وملخص الشهر: بتاريخ sDate، ونصيبك من الفاوتشرات، والقسط في كشفه).
+   مقياس واحد لكل الفترات. «مصاريفك» = «الالتزامات» (نفس liabOf، وقسط الكارت كله) + «باقي المصاريف» بالتصنيف.
+   العملية ورسومها أو تدبيرها أو «جزء من حساب تاني» مرة واحدة بيوم الدفع؛ دفعتين منفصلتين مرتين */
 function astChart(){
-  const td=today(), cur=monthOf(td);
-  const me=D.txns.filter(t=>(t.book||'me')==='me'&&t.date&&t.date<=td);
-  if(!me.length)return null;
-  let m=monthOf(me.reduce((a,t)=>t.date<a?t.date:a,td));const M=[], at={};
-  while(m<=cur){at[m]=M.length;M.push({m,a:0,l:0});m=mAdd(m,1);}
-  me.forEach(t=>{if(t.refWait||t.pending||!isAstInc(t))return;const i=at[monthOf(t.date)];if(i!==undefined)M[i].a+=Number(t.amount)||0;});
-  liabCtx().E.forEach(e=>{const i=at[monthOf(e.d)];if(i!==undefined)M[i].l+=e.v;});
-  M.forEach(x=>{x.a=r2i(x.a);x.l=r2i(x.l);});
-  if(!M.some(x=>Math.abs(x.a)>0.004||Math.abs(x.l)>0.004))return null;
-  return M;
-}
-/* تفاصيل شهر في الرسم: كل أصل جاب كام، وكل التزام راح عليه كام (نفس سطور الرسم) */
-function astMonth(m){
-  const td=today(), A={}, L={}, cOf={};
-  (D.certs||[]).forEach(c=>(c.payments||[]).forEach(p=>{if(p.t)cOf[p.t]=c;}));
-  const add=(G,k,nm,x)=>{(G[k]=G[k]||{k,nm,v:0,L:[]}).v+=x.v;G[k].L.push(x);};
-  D.txns.forEach(t=>{if((t.book||'me')!=='me'||t.refWait||t.pending||!t.date||t.date>td||monthOf(t.date)!==m||!isAstInc(t))return;
-    const v=Number(t.amount)||0;
-    if(t.kind==='income'){const c=cOf[t.id], nm=c?c.name:(String(t.note||'').replace(/ — (عائد|فايدة)$/,'').trim()||'عائد الشهادات');add(A,c?'c:'+c.id:'cn:'+nm,nm,{d:t.date,v,r:t.id});if(c&&c.no)A['c:'+c.id].no=c.no;}
-    else if(t.mas){const ma=masOf(t.mas);add(A,'m:'+t.mas,ma?ma.name:String(t.note||'').replace(/^(عائد|مصاريف) /,''),{d:t.date,v,r:t.id});}
-    else add(A,'a:'+t.account,accName(t.account),{d:t.date,v,r:t.id});});
-  liabCtx().E.forEach(e=>{if(monthOf(e.d)===m)add(L,e.K[0],e.K[1],{d:e.d,v:e.v,w:e.w,r:e.r});});
-  /* العملية ورسومها أو تدبيرها (زي الاشتراك وتدبيره) = مرة واحدة؛ دفعتين منفصلتين في نفس اليوم = مرتين */
-  const one=L=>{const o=[];L.forEach(x=>{const y=o.find(z=>z.r===x.r);if(y){y.v=r2i(y.v+x.v);if(y.w!==x.w)y.w='mix';}else o.push(Object.assign({},x));});return o;};
-  const out=G=>Object.keys(G).map(k=>G[k]).map(g=>Object.assign(g,{v:r2i(g.v),L:one(g.L).sort((a,b)=>a.d<b.d?-1:1)}))
-    .filter(g=>Math.abs(g.v)>0.004||g.L.length>1).sort((a,b)=>Math.abs(b.v)-Math.abs(a.v));
-  return {a:out(A),l:out(L)};
+  const td=today();
+  /* لو الشهر في الإعدادات بالتقويم (أو مفيش مرتب لسه): شهور التقويم من أول شهر في بياناتك، زي أرقام الشهر */
+  let pers=salaryPeriods();
+  if(!pers){const me=D.txns.filter(t=>(t.book||'me')==='me'&&t.date&&t.date<=td);if(!me.length)return null;
+    pers=[];let m=monthOf(me.reduce((a,t)=>t.date<a?t.date:a,td));
+    while(m<=monthOf(td)){pers.unshift({key:m+'-01',from:m+'-01',to:m+'-'+pad(dInMonth(m)),cal:1});m=mAdd(m,1);}}
+  sdBuild();
+  const M=liabMaps(), LC=liabCtx();
+  const P=pers.slice().reverse().map(p=>({k:p.key,from:p.from,to:p.to,cal:!!p.cal,run:p.to>=td,a:0,s:0,vch:0,lv:0,A:{},L:{},C:{}}));
+  const at=d=>P.find(p=>d>=p.from&&d<=p.to);
+  const cOf={};(D.certs||[]).forEach(c=>(c.payments||[]).forEach(x=>{if(x.t)cOf[x.t]=c;}));
+  const grp=(G,k,nm)=>G[k]||(G[k]={k,nm,v:0,L:[]});
+  const addA=(p,k,nm,x)=>{const g=grp(p.A,k,nm);g.v+=x.v;g.L.push(x);return g;};
+  D.txns.forEach(t=>{if((t.book||'me')!=='me'||t.refWait||t.pending||!t.date||t.date>td||!isAstInc(t))return;const p=at(t.date);if(!p)return;
+    const v=Number(t.amount)||0;p.a+=v;const c=cOf[t.id], x={d:t.date,v,r:t.id};
+    if(c){const g=addA(p,'c:'+c.id,c.name,x);if(c.no)g.no=c.no;}
+    else if(t.kind==='income'){const nm=String(t.note||'').replace(/ — (عائد|فايدة)$/,'').trim()||'عائد الشهادات';addA(p,'cn:'+nm,nm,x);}
+    else if(t.mas){const ma=masOf(t.mas);addA(p,'m:'+t.mas,ma?ma.name:String(t.note||'').replace(/^(عائد|مصاريف) /,''),Object.assign(x,{mas:1}));}
+    else addA(p,'a:'+t.account,accName(t.account),x);});
+  /* رقم القسط: القسط العادي بترتيب دفعاته (الدفعة الزيادة مالهاش رقم)، وقسط الكارت من جدوله */
+  const qnOf=t=>{if(t.insShare)return 'قسط '+t.insK+' من '+t.insN;
+    const i=(D.installments||[]).find(z=>(z.payments||[]).some(q=>q.t===t.id));if(!i)return '';
+    const F=(i.payments||[]).filter(q=>q.t&&q.type!=='extra'&&q.type!=='skip'), j=F.findIndex(q=>q.t===t.id);
+    if(j<0)return 'دفعة زيادة';return 'قسط '+((Number(i.paid)||0)-F.length+j+1)+' من '+insAllN(i);};
+  spendTxns().forEach(t=>{if(t.kind!=='expense')return;const d=sDate(t), p=at(d);if(!p)return;
+    const tot=mySpend(t);p.s+=tot;p.vch+=vchMine(t);
+    const lv=t.insShare?tot:liabOf(t,M);
+    if(Math.abs(lv)>0.004){
+      const ins=t.insShare&&LC.insBy(t.insShare), K=t.insShare?['ins:'+t.insShare,ins?ins.name:(t.note||'قسط')]:LC.keyOf(t,0);
+      const r=t.insShare?t.id:LC.rootOf(t,0), main=r===t.id, g=grp(p.L,K[0],K[1]);
+      p.lv+=lv;g.v+=lv;
+      const w=t.insShare?'stmt':isCreditAcc(t.account)?'card':'liq';
+      let o=g.L.find(z=>z.r===r);
+      if(!o){o={d,v:0,r,w,m:0,f:0,ref:0,qn:''};g.L.push(o);}
+      o.v+=lv;if(o.w!==w)o.w='mix';
+      if(main){o.m=1;o.d=d;o.qn=qnOf(t);if(lv<0)o.ref=1;}else if(isFeeLn(t)||t.arrFee)o.f=1;}
+    const rest=tot-lv;if(!(Math.abs(rest)>0.004))return;
+    let bd=breakdown(t).filter(x=>Math.abs(x.amount)>0.004);
+    if(Math.abs(lv)>0.004){const b2=bd.filter(x=>LIAB_CATS.indexOf(x.cat)<0);if(b2.length)bd=b2;}
+    const s=bd.reduce((a,x)=>a+x.amount,0);
+    if(Math.abs(s)<0.005){const c=t.cat||'other';p.C[c]=(p.C[c]||0)+rest;return;}
+    bd.forEach(x=>{p.C[x.cat]=(p.C[x.cat]||0)+rest*x.amount/s;});});
+  P.forEach(p=>{p.a=r2i(p.a);p.s=r2i(p.s);p.vch=r2i(p.vch);p.lv=r2i(p.lv);
+    Object.keys(p.C).forEach(c=>{p.C[c]=r2i(p.C[c]);});
+    /* فرق التقريب (قرش) على أكبر تصنيف، عشان الالتزامات + التصنيفات = مصاريفك بالظبط */
+    {const ks=Object.keys(p.C);if(ks.length){const d=r2i(p.s-p.lv-ks.reduce((x,c)=>x+p.C[c],0));
+      if(Math.abs(d)>0.004){const big=ks.reduce((x,c)=>Math.abs(p.C[c])>Math.abs(p.C[x])?c:x);p.C[big]=r2i(p.C[big]+d);}}}
+    [p.A,p.L].forEach(G=>Object.keys(G).forEach(k=>{const g=G[k];g.v=r2i(g.v);g.L.forEach(x=>{x.v=r2i(x.v);});
+      g.L=g.L.filter(x=>Math.abs(x.v)>0.004).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);if(!g.L.length&&Math.abs(g.v)<0.005)delete G[k];}));});
+  const out=P.filter(p=>Math.abs(p.s)>0.004||Math.abs(p.a)>0.004);
+  return out.length?out:null;
 }
 function astChartHtml(){
   const M=astChart();if(!M)return '';
-  const sel=M.some(x=>x.m===achM)?achM:M[M.length-1].m, S=M.find(x=>x.m===sel), T=astMonth(sel);
-  const top=Math.max.apply(null,M.map(x=>Math.max(x.a,x.l,0)))||1;
+  const sel=M.some(x=>x.k===achM)?achM:M[M.length-1].k, S=M.find(x=>x.k===sel);
+  const top=Math.max.apply(null,M.map(x=>Math.max(x.a,x.s,0)))||1;
   const h=v=>v>0.004?Math.max(2,v/top*100).toFixed(1)+'%':'0';
-  /* الأحدث على الشمال، والأقدم بتسحبله يمين */
-  const col=x=>{const mo=Number(x.m.slice(5,7));
-    return `<button class="ach-m${x.m===sel?' on':''}" onclick="app.achSel('${x.m}')"><div class="ach-bars" dir="rtl"><i class="a" style="height:${h(x.a)}"></i><i class="l" style="height:${h(x.l)}"></i></div><div class="ach-x">${MONTHS[mo-1]}${(mo===1||x===M[0])?'<small class="n">'+x.m.slice(0,4)+'</small>':''}</div></button>`;};
-  return secHead('أصولك والتزاماتك كل شهر')+`<div class="panel">
-    <div class="ach-lg"><span><i style="background:var(--chA)"></i>دخل من أصولك</span><span><i style="background:var(--chL)"></i>راح على التزاماتك</span></div>
-    <div class="ach-sc" dir="ltr">${M.slice().reverse().map(x=>col(x)).join('')}</div>
-    <div class="sph" style="color:var(--text);font-weight:600">${mLabel(sel)}${sel===monthOf(today())?' · لحد النهارده':''}</div>
-    <div class="arow"><span class="nm"><b>دخل من أصولك</b></span><span class="vl n"${S.a<0?' style="color:var(--clay)"':''}><b>${fmt(S.a)}</b></span></div>
-    ${achGroups(sel,'a',T.a)}
-    <div class="arow"><span class="nm"><b>راح على التزاماتك</b></span><span class="vl n"><b>${fmt(S.l)}</b></span></div>
-    ${achGroups(sel,'l',T.l)}
-  </div>`;
-}
-/* سطر لكل أصل أو التزام في الشهر المختار: لو أكتر من مرة بيفتح مكانه على كل مرة بتاريخها */
-function achGroups(sel,kp,G){
-  const pw={liq:'دفعت',card:'نزل على الكارت',stmt:'نزل في الكشف',mix:'دفعت'};
+  /* الأحدث على الشمال، والأقدم بتسحبله يمين. تحت كل عمود يوم المرتب وشهره، أو الشهر بس لو بالتقويم (والسنة في يناير وأول عمود) */
+  const col=x=>{const mo=Number(x.from.slice(5,7));
+    return `<button class="ach-m${x.k===sel?' on':''}" onclick="app.achSel('${x.k}')"><div class="ach-bars" dir="rtl"><i class="a" style="height:${h(x.a)}"></i><i class="l" style="height:${h(x.s)}"></i></div><div class="ach-x">${x.cal?'':Number(x.from.slice(8,10))+' '}${MONTHS[mo-1]}${(mo===1||x===M[0])?'<small class="n">'+x.from.slice(0,4)+'</small>':''}</div></button>`;};
   const red=v=>v<0?' style="color:var(--clay)"':'';
-  const one=x=>(x.v<0&&x.w?'مرتجع ':x.w?pw[x.w]+' ':'')+dLabel(x.d);
-  return G.map(g=>{const k='ac:'+sel+':'+kp+':'+g.k, many=g.L.length>1, op=many&&!!aOpen[k];
-    return `<div class="arow${many?' tap':''}"${many?` onclick="app.aTog('${k}')"`:''}><span class="nm"><bdi>${esc(g.nm)}</bdi>${aSub((many?plural(g.L.length,'مرة واحدة','مرتين','مرات','مرة'):one(g.L[0]))+(g.no?' · '+certNoHtml(g):''))}</span><span class="vl n"${red(g.v)}>${fmt(g.v)}</span>${many?`<span class="hlk">${chev(op?'up':'down')}</span>`:''}</div>`
-      +(op?g.L.map(x=>`<div class="arow ach-d"><span class="nm">${one(x)}</span><span class="vl n"${red(x.v)}>${fmt(x.v)}</span></div>`).join(''):'');}).join('');
+  const pw={liq:'دفعت ',card:'نزل على الكارت ',stmt:'نزل في الكشف ',mix:'دفعت '};
+  /* كل مرة بتقول هي إيه واتدفعت إزاي */
+  const what=(g,x)=>{if(g.inc)return (x.v<0?(x.mas?'مصاريف · ':'خسارة · '):'عائد · ')+dLabel(x.d);
+    if(x.ref)return 'مرتجع · '+dLabel(x.d);
+    const sub=g.k.indexOf('sub:')===0;
+    const hd=x.qn?x.qn+' · ':sub?(x.m&&x.f?'اشتراك وتدبير · ':x.m?'اشتراك · ':''):(x.m&&x.f?'ومعاه رسوم · ':'');
+    return hd+pw[x.w]+dLabel(x.d);};
+  const rows=(kp,G,inc)=>Object.keys(G).map(k=>G[k]).sort((a,b)=>Math.abs(b.v)-Math.abs(a.v)).map(g=>{if(inc)g.inc=1;
+    const kk='ac:'+sel+':'+kp+':'+g.k, many=g.L.length>1, op=many&&!!aOpen[kk];
+    return `<div class="arow${many?' tap':''}"${many?` onclick="app.aTog('${kk}')"`:''}><span class="nm"><bdi>${esc(g.nm)}</bdi>${aSub((many?plural(g.L.length,'مرة واحدة','مرتين','مرات','مرة'):what(g,g.L[0]))+(g.no?' · '+certNoHtml(g):''))}</span><span class="vl n"${red(g.v)}>${fmt(g.v)}</span>${many?`<span class="hlk">${chev(op?'up':'down')}</span>`:''}</div>`
+      +(op?g.L.map(x=>`<div class="arow ach-d"><span class="nm">${what(g,x)}</span><span class="vl n"${red(x.v)}>${fmt(x.v)}</span></div>`).join(''):'');}).join('');
+  const nL=Object.keys(S.L).length, lk='ac:'+sel+':L', lop=!!aOpen[lk];
+  const cats=Object.keys(S.C).map(id=>[id,S.C[id]]).filter(x=>Math.abs(x[1])>0.004).sort((a,b)=>b[1]-a[1]);
+  const rest=r2i(S.s-S.lv), ck='ac:'+sel+':C', cop=!!aOpen[ck];
+  const pct=S.s>0.004?Math.round(S.a/S.s*100):0;
+  const rng=S.cal?mLabel(S.from.slice(0,7))+(S.run?' · لحد النهارده':''):S.run?'من '+shortDay(S.from)+' لحد النهارده':'من '+shortDay(S.from)+' لـ '+shortDay(S.to);
+  return secHead('دخلك من أصولك ومصاريفك')+`<div class="panel">
+    <div class="ach-lg"><span><i class="a"></i>دخلك من أصولك</span><span><i class="l"></i>مصاريفك</span></div>
+    <div class="ach-sc" dir="ltr">${M.slice().reverse().map(x=>col(x)).join('')}</div>
+    <div class="sph ach-h"><span class="ach-r">${rng}</span><span>أصولك جابت <b class="n">${pct}%</b> من مصاريفك</span></div>
+    <div class="arow"><span class="nm"><b>دخلك من أصولك</b></span><span class="vl n" style="color:var(--${S.a<0?'clay':'mint'})"><b>${fmt(S.a)}</b></span></div>
+    ${rows('a',S.A,1)}
+    <div class="arow"><span class="nm"><b>مصاريفك</b>${S.vch>0.004?aSub('منها <span class="n">'+fmt(S.vch)+'</span> غطّتها الفاوتشرات'):''}</span><span class="vl n" style="color:var(--clay)"><b>${fmt(S.s)}</b></span></div>
+    ${Math.abs(S.lv)>0.004||nL?`<div class="arow tap" onclick="app.aTog('${lk}')"><span class="nm">الالتزامات${aSub(plural(nL,'حاجة واحدة','حاجتين','حاجات','حاجة'))}</span><span class="vl n">${fmt(S.lv)}</span><span class="hlk">${chev(lop?'up':'down')}</span></div>`+(lop?`<div class="ach-in">${rows('l',S.L)}</div>`:''):''}
+    ${Math.abs(rest)>0.004?`<div class="arow tap" onclick="app.aTog('${ck}')"><span class="nm">باقي المصاريف${aSub(plural(cats.length,'تصنيف واحد','تصنيفين','تصنيفات','تصنيف'))}</span><span class="vl n">${fmt(rest)}</span><span class="hlk">${chev(cop?'up':'down')}</span></div>`
+      +(cop?`<div class="ach-in">${cats.map(([id,v])=>`<div class="arow"><span class="nm">${esc(catOf(id).label)}</span><span class="vl n"${red(v)}>${fmt(v)}</span></div>`).join('')}</div>`:''):''}
+  </div>`;
 }
 const aGo=g=>g?` onclick="${g==='subs'?'app.goSubs()':"app.goWtab('"+g+"')"}"`:'';
 function vAssets(){
@@ -5809,22 +5921,6 @@ const masCard=()=>{const m=draft.mas&&masOf(draft.mas);if(!m||draft.kind!=='expe
 function vClose(){
   if(book!=='office'){tab='assets';atab='';return vAssets();}
   return `<div style="padding-top:2px">${wClose()}</div>`;
-}
-/* تفاصيل الأجزاء لما تفتح الكارت الكبير: فلوسك الجاهزة ناقص الأصول اللي ماتحولتش والالتزامات = المصاريف،
-   وبعدين اللي جاي لحد المرتب، واللي سحبته من أصولك الفترة دي */
-function partsRows(pv,S){
-  const row=(l,v,sub,c)=>`<div class="arow"><span class="nm">${l}${sub?`<span style="display:block;font-size:11px;color:var(--muted);margin-top:3px">${sub}</span>`:''}</span><span class="vl n"${c?` style="color:${c}"`:''}>${v}</span></div>`;
-  const neg=v=>v>0.004?'−'+fmt(v):'0';
-  return row('فلوسك الجاهزة (كاش وبنك ومحافظ)',fmt(pv.P.liquid))
-    +row('الأصول',neg(pv.P.a),pv.P.a>0.004?'لسه ماتحولش لحساب ادخار أو استثمار':'')
-    +row('الالتزامات',neg(pv.P.l),'فاضل للحاجات اللي بتدفعها كل شهر')
-    +row('<b>المصاريف</b>',fmt(pv.P.e),'',pv.P.e<0?'var(--clay)':'')
-    +(pv.stmtE>0.004?row('كشف الكارت قبل المرتب',neg(pv.stmtE),'من غير الالتزامات اللي فيه'):'')
-    +(pv.oth>0.004?row('مصاريف جاية قبل المرتب',neg(pv.oth),'مش التزامات'):'')
-    +(pv.fuel>0.004?row('بنزين جاي قبل المرتب',neg(pv.fuel),'تقريبًا · من المصاريف'):'')
-    +(pv.over>0.004?row('التزامات جاية أكتر من اللي فاضلها',neg(pv.over),'بتتاخد من المصاريف'):'')
-    +((pv.stmtE>0.004||pv.oth>0.004||pv.fuel>0.004||pv.over>0.004)?row('<b>المصاريف لحد المرتب</b>',fmt(pv.e),'',pv.e<0?'var(--clay)':''):'')
-    +pv.back.map(t=>row('سحبت من أصولك',fmt(t.kind==='transfer'?inAmt(t):Number(t.amount)||0),dLabel(t.date)+' · راحت للمصاريف')).join('');
 }
 /* الرقم الكبير: كل اللي معاك في الحسابات الجاهزة (من غير الكارت والادخار والاستثمار)، وفي العهدة كمان اللي مع الناس */
 function bookTotal(bk){const b=balances(bk), own=accountsFor(bk).filter(a=>!a.credit&&!isStash(a));

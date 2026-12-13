@@ -1,4 +1,4 @@
-// المرحلة 4 — الدفعة 3: الرسم البياني في «الأصول» (دخل من أصولك / راح على التزاماتك كل شهر)
+// الرسم البياني في «الأصول»: دخلك من أصولك ومصاريفك، عمود لكل فترة مرتب (الدفعة B)
 const {boot,seed,t,done,r2}=require('./harness');
 const strip=h=>h.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
 const tx=o=>Object.assign({book:'me',kind:'expense',account:'cash',note:''},o);
@@ -7,14 +7,13 @@ const NOW=Date.UTC(2026,9,11,9);
 const sal=[tx({id:'s1',kind:'income',salary:true,amount:9000,account:'cib',date:'2026-07-13'}),tx({id:'s2',kind:'income',salary:true,amount:9000,account:'cib',date:'2026-09-13'})];
 const pay=(id,amount,date,o)=>tx(Object.assign({id,amount,date,account:'card',cat:'subs'},o||{}));
 
-{const s=seed({txns:sal.concat([
+{const s=seed({monthMode:'',txns:sal.concat([
     tx({id:'y1',kind:'income',icat:'certint',amount:300,account:'cib',date:'2026-08-07',note:'شهادة — عائد'}),
     tx({id:'y2',kind:'yield',amount:45.5,account:'cib',date:'2026-08-31',note:'عائد'}),
     tx({id:'y3',kind:'yield',amount:-20,account:'cib',date:'2026-09-30',note:'عائد'}),
     tx({id:'y4',kind:'income',icat:'certint',amount:300,account:'cib',date:'2026-09-07',note:'شهادة — عائد'}),
     pay('p1',200,'2026-08-16',{note:'أول'}),tx({id:'f1',amount:6,date:'2026-09-02',account:'card',cat:'fees',arrFee:true,arrOf:'p1',note:'تدبير'}),
     tx({id:'b1',amount:150,date:'2026-09-21',account:'cash',cat:'bills',note:'كهربا'}),
-    tx({id:'b2',amount:99,date:'2026-09-22',account:'cash',cat:'bills',note:'مستني',refWait:true}),
     tx({id:'e1',amount:400,date:'2026-09-21',account:'cash',cat:'other',note:'هدوم'}),
     tx({id:'g1',kind:'settle',amount:500,date:'2026-10-03',account:'cash',gam:'gm',dir:'out',note:'جمعية'})]),
     gams:[{id:'gm',name:'الشغل',amount:500,months:10,start:'2026-10'}],
@@ -22,41 +21,52 @@ const pay=(id,amount,date,o)=>tx(Object.assign({id,amount,date,account:'card',ca
   s.accounts.find(a=>a.id==='card').insure=false;
   const {run,V}=boot(s,NOW);
   run("D.installments=[{id:'i1',name:'جهاز',mode:'bank',src:'card',principal:1200,months:6,monthly:210,rate:0.01,firstKey:'2026-09',buyDate:'2026-08-25',paid:0,payments:[]}];D.txns.push({id:'ib',book:'me',kind:'expense',amount:1200,cat:'devices',account:'card',date:'2026-08-25',insBuy:'i1',note:'جهاز'});stampQ();save();");
-  const M=JSON.parse(run("JSON.stringify(astChart())")), at={};M.forEach(x=>at[x.m]=x);
+  const M=JSON.parse(run("JSON.stringify(astChart())")), at={};M.forEach(x=>at[x.k]=x);
+  t('عمود لكل فترة مرتب من أول مرتب', M.map(x=>x.k).join()==='2026-07-13,2026-09-13', M.map(x=>x.k).join());
+  t('دخلك من أصولك: عائد الشهادات والاستثمار في فترته', at['2026-07-13'].a===645.5, at['2026-07-13'].a);
+  t('الخسارة بتطرح', at['2026-09-13'].a===-20, at['2026-09-13'].a);
+  /* «مصاريفك» = نفس رقم الرئيسية وملخص الشهر، و= الالتزامات + باقي المصاريف */
+  M.forEach(p=>{const ps=r2(run(`periodSummary('${p.from}','${p.to}').spent`));
+    t('مصاريف '+p.k+' = ملخص الفترة', p.s===ps, p.s+' '+ps);
+    t('مصاريف '+p.k+' = الالتزامات + باقي المصاريف', r2(p.lv+Object.values(p.C).reduce((x,v)=>x+v,0))===p.s, JSON.stringify(p.C));
+    t('الالتزامات '+p.k+' = مجموع صفوفها', r2(Object.values(p.L).reduce((x,g)=>x+g.v,0))===p.lv);});
+  const P1=at['2026-07-13'], P2=at['2026-09-13'];
+  const u=P1.L['sub:u1'];
+  t('الاشتراك وتدبيره مرة واحدة يوم الدفع', u&&u.v===206&&u.L.length===1&&u.L[0].m&&u.L[0].f&&u.L[0].d==='2026-08-16', JSON.stringify(u));
   const sch=JSON.parse(run("JSON.stringify(insSchedule(D.installments[0]))"));
-  const insIn=m=>r2(sch.filter(e=>e.bill.slice(0,7)===m&&e.bill<'2026-10-11').reduce((x,e)=>x+r2(e.prin+e.int),0));
-  t('الشهور من أول شهر في البيانات لحد الشهر ده', M.map(x=>x.m).join()==='2026-07,2026-08,2026-09,2026-10', M.map(x=>x.m).join());
-  t('دخل من أصولك: عائد الشهادات والاستثمار في شهره', at['2026-08'].a===345.5, at['2026-08'].a);
-  t('الخسارة بتطرح من الشهر', at['2026-09'].a===280, at['2026-09'].a);
-  t('المرتب مش من دخل أصولك', at['2026-07'].a===0);
-  t('التدبير مع اشتراكه وبتاريخه، وقسط الكارت في شهر كشفه مش يوم الشرا', at['2026-08'].l===r2(206+insIn('2026-08')), at['2026-08'].l+' '+insIn('2026-08'));
-  t('الفواتير التزام، والعادي والمحجوز لأ', at['2026-09'].l===r2(150+insIn('2026-09')), at['2026-09'].l);
-  t('دفعة الجمعية التزام', at['2026-10'].l===r2(500+insIn('2026-10')), at['2026-10'].l);
-  // نفس أرقام «التزاماتك»: الفترة دي (14 سبتمبر لحد النهارده) = اللي اتدفع في الرسم من 14 سبتمبر
-  const L=JSON.parse(run("JSON.stringify(liabRows())")), paid=r2(L.rows.reduce((x,r)=>x+r.paid,0));
-  const E=JSON.parse(run("JSON.stringify(liabCtx().E)")), eP=r2(E.filter(e=>e.d>'2026-09-13').reduce((x,e)=>x+e.v,0));
-  t('الرسم و«التزاماتك» من نفس الحسبة', paid===eP, paid+' '+eP);
+  const ib=P2.L['ins:i1']||{L:[]}, inP2=sch.filter(e=>e.bill>='2026-09-13'&&e.bill<='2026-10-11');
+  t('قسط الكارت في كشفه، بنمرته', ib.L.length===inP2.length&&ib.L.every(x=>x.w==='stmt'&&/^قسط \d من 6$/.test(x.qn)), JSON.stringify(ib));
+  t('الفواتير التزام، والعادي في «باقي المصاريف»', P2.L['x:'+run("pk('كهربا')")].v===150&&P2.C.other===400, JSON.stringify(P2.C));
+  t('دفعة الجمعية مش مصروف: مش في الرسم', !Object.keys(P2.L).some(k=>k.indexOf('gam:')===0));
   run("app.go('assets');");let v=V(), sv=strip(v);
-  t('الرسم في آخر الشاشة بعنوانه ومفتاح الألوان', sv.indexOf('أصولك والتزاماتك كل شهر')>sv.indexOf('التزاماتك ·')&&/دخل من أصولك راح على التزاماتك/.test(sv));
-  t('الأحدث الأول (على الشمال)، والسنة تحت أول شهر', v.indexOf("achSel('2026-10')")<v.indexOf("achSel('2026-07')")&&/يوليو<small class="n">2026<\/small>/.test(v));
-  t('الشهر ده مختار من الأول: أرقامه تحت الرسم', /أكتوبر 2026 · لحد النهارده دخل من أصولك 0 راح على التزاماتك/.test(sv), sv.slice(sv.indexOf('كل شهر'),sv.indexOf('كل شهر')+300));
-  run("app.achSel('2026-09');");sv=strip(V());
-  t('دوست على سبتمبر: أرقامه', /سبتمبر 2026 دخل من أصولك 280(\.00)? /.test(sv)&&sv.indexOf('راح على التزاماتك',sv.indexOf('سبتمبر 2026 دخل'))>-1, sv.slice(sv.indexOf('كل شهر'),sv.indexOf('كل شهر')+300));
-  t('العمود المختار باين', V().indexOf(`<button class="ach-m on" onclick="app.achSel('2026-09')">`)>-1);
+  t('الرسم في آخر الشاشة بعنوانه ومفتاح الألوان', sv.indexOf('دخلك من أصولك ومصاريفك')>sv.indexOf('التزاماتك ·')&&/دخلك من أصولك مصاريفك/.test(sv));
+  t('الأحدث الأول (على الشمال)، وتحته يوم المرتب وشهره', v.indexOf("achSel('2026-09-13')")<v.indexOf("achSel('2026-07-13')")&&/13 يوليو<small class="n">2026<\/small>/.test(v)&&/>13 سبتمبر</.test(v));
+  t('الفترة دي مختارة من الأول: السطر بالفترة والنسبة', /من 13 سبتمبر لحد النهارده أصولك جابت -?\d+% من مصاريفك دخلك من أصولك -20/.test(sv), sv.slice(sv.indexOf('ومصاريفك'),sv.indexOf('ومصاريفك')+300));
+  t('دخلك من أصولك بالسالب: أحمر', /color:var\(--clay\)"><b>-20/.test(v));
+  run("app.achSel('2026-07-13');");sv=strip(V());
+  const pct=Math.round(P1.a/P1.s*100);
+  t('دوست على فترة قديمة: من … لـ …', sv.indexOf('من 13 يوليو لـ 12 سبتمبر أصولك جابت '+pct+'% من مصاريفك')>-1, sv.slice(sv.indexOf('ومصاريفك'),sv.indexOf('ومصاريفك')+200));
+  run("app.aTog('ac:2026-07-13:L');");sv=strip(V());
+  t('الالتزامات بتفتح: الاشتراك «اشتراك وتدبير · نزل على الكارت»', /أول اشتراك وتدبير · نزل على الكارت 16 أغسطس 206/.test(sv), sv.slice(sv.indexOf('الالتزامات'),sv.indexOf('الالتزامات')+200));
+  run("app.achSel('2026-09-13');app.aTog('ac:2026-09-13:C');");sv=strip(V());
+  t('باقي المصاريف بيفتح على التصنيفات', /باقي المصاريف (تصنيف واحد|تصنيفين|\d+ تصنيفات) [\d,.]+ /.test(sv)&&sv.indexOf('ac:')<0&&/أخرى 400|حاجات تانية 400/.test(sv), sv.slice(sv.indexOf('باقي المصاريف'),sv.indexOf('باقي المصاريف')+200));
+  run("app.achSel('2026-07-13');");
+  t('العمود المختار باين', V().indexOf(`<button class="ach-m on" onclick="app.achSel('2026-07-13')">`)>-1);
   t('أطول عمود أقل من الارتفاع كله أو قده (مقياس واحد)', !/height:(1[0-9]{2}\.[1-9]|[2-9][0-9]{2})/.test(V()));
-  run("app.go('home');app.go('assets');");
-  t('رجعت للشاشة: الشهر ده مختار تاني', V().indexOf(`<button class="ach-m on" onclick="app.achSel('2026-10')">`)>-1);
   const on=m=>V().indexOf(`<button class="ach-m on" onclick="app.achSel('${m}')">`)>-1;
-  run("app.achSel('2026-08');app.setAtab('certs');app.setAtab('');");t('رجعت من الشهادات: الشهر ده مختار تاني', on('2026-10'));
-  run("app.achSel('2026-08');app.setBook('office');app.setBook('me');");t('رجعت من الدفتر التاني: الشهر ده مختار تاني', on('2026-10'));
-  run("app.achSel('2026-08');app.aTog('r');");t('فتحت قسم في نفس الشاشة: الشهر المختار زي ما هو', on('2026-08'));
-  // الخسارة بالأحمر
-  run("app.achSel('2026-07');D.txns.push({id:'y9',book:'me',kind:'yield',amount:-15,account:'cib',date:'2026-07-30',note:'عائد'});stampQ();save();render();");
-  t('شهر عائده بالسالب: الرقم أحمر والعمود فاضي', /color:var\(--clay\)">−?-?15/.test(V())||V().indexOf('color:var(--clay)">-15')>-1, strip(V()).slice(-200));
+  run("app.go('home');app.go('assets');");t('رجعت للشاشة: الفترة دي مختارة تاني', on('2026-09-13'));
+  run("app.achSel('2026-07-13');app.setAtab('certs');app.setAtab('');");t('رجعت من الشهادات: الفترة دي مختارة تاني', on('2026-09-13'));
+  run("app.achSel('2026-07-13');app.setBook('office');app.setBook('me');");t('رجعت من الدفتر التاني: الفترة دي مختارة تاني', on('2026-09-13'));
+  run("app.achSel('2026-07-13');app.aTog('r');");t('فتحت قسم في نفس الشاشة: الفترة المختارة زي ما هي', on('2026-07-13'));
 }
+// بالتقويم: عمود لكل شهر
+{const {run,V}=boot(seed({txns:sal.concat([tx({id:'b1',amount:150,date:'2026-09-21',cat:'bills'})])}),NOW);
+  const M=JSON.parse(run("JSON.stringify(astChart())"));
+  t('بالتقويم: عمود لكل شهر فيه حاجة', M&&M.map(x=>x.k).join()==='2026-09-01', M&&M.map(x=>x.k).join());
+  run("app.go('assets');");t('تحت العمود اسم الشهر بس', /<div class="ach-x">سبتمبر<small class="n">2026<\/small><\/div>/.test(V()));}
 // مفيش بيانات: مفيش رسم
 {const {run,V}=boot(seed({txns:[tx({id:'e',amount:50,date:'2026-10-02',cat:'other'})]}),NOW);
-  run("app.go('assets');");t('مفيش أصول ولا التزامات: الرسم مش ظاهر', V().indexOf('ach-sc')<0);}
+  run("app.go('assets');");t('فيه مصاريف بس: الرسم ظاهر بعمود مصاريفك', V().indexOf('ach-sc')>-1);}
 {const {run,V}=boot(seed({txns:[]}),NOW);run("app.go('assets');");t('من غير ولا عملية: مفيش رسم', V().indexOf('ach-sc')<0);}
 // المكتب: مفيش رسم (شاشة التقفيل)
 {const {run,V}=boot(seed({txns:sal.concat([tx({id:'b1',amount:150,date:'2026-09-21',cat:'bills'})])}),NOW);

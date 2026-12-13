@@ -7,6 +7,8 @@ const P=run=>JSON.parse(run("JSON.stringify(partsCalc())"));
 const strip=h=>h.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
 const tx=o=>Object.assign({book:'me',kind:'expense',account:'cash',date:'2026-09-25',note:''},o);
 const add=(run,o)=>run(`D.txns.unshift(${JSON.stringify(o)});stampQ();save();`);
+const per=(run,d)=>{const M=JSON.parse(run("JSON.stringify(astChart())"));return M&&M.find(p=>d>=p.from&&d<=p.to);};
+const grpOf=G=>Object.values(G||{}).sort((a,b)=>Math.abs(b.v)-Math.abs(a.v));
 const last=(run,f)=>JSON.parse(run(`JSON.stringify(D.txns.find(${f})||null)`));
 
 /* ---------- السحب من الأصول ---------- */
@@ -101,7 +103,7 @@ const last=(run,f)=>JSON.parse(run(`JSON.stringify(D.txns.find(${f})||null)`));
   const y=last(run,"x=>x.kind==='yield'&&x.mas");
   t('اتسجل «عائد شقة»', y&&y.amount===400&&y.note==='عائد شقة'&&y.account==='cib');
   const p1=P(run);t('كله للأصول', p1.a===r2(p.a+400)&&p1.e===p.e&&p1.l===p.l, JSON.stringify([p,p1]));
-  t('في «دخل من أصولك» في الرسم', JSON.parse(run("JSON.stringify(astChart())")).find(x=>x.m==='2026-09').a===400);
+  t('في «دخلك من أصولك» في الرسم', per(run,run("today()")).a===400);
   t('برّه «دخلك»', run("isAstInc(D.txns.find(x=>x.mas&&x.kind==='yield'))")===true);
 
   // صرفت عليه «من دخله» برسوم
@@ -113,7 +115,7 @@ const last=(run,f)=>JSON.parse(run(`JSON.stringify(D.txns.find(${f})||null)`));
   const ex=last(run,"x=>x.masExp");
   t('«من دخله»: عائد بالسالب والرسوم معاه', ex&&ex.amount===-100.5&&ex.kind==='yield'&&/مصاريف شقة \(منها رسوم 0.5/.test(ex.note), JSON.stringify(ex));
   const p2=P(run);t('اتخصمت من الأصول', p2.a===r2(p1.a-100.5)&&p2.e===p1.e, JSON.stringify([p1,p2]));
-  t('بتقلل دخله في الرسم', JSON.parse(run("JSON.stringify(astChart())")).find(x=>x.m==='2026-09').a===299.5);
+  t('بتقلل دخله في الرسم', per(run,run("today()")).a===299.5);
   run("app.go('log');");
   t('في السجل: «من دخله»', strip(V()).indexOf('من دخله')>-1);
 
