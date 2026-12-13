@@ -5224,7 +5224,7 @@ function liabOf(t,M,seen){
 /* الكارت: كل حاجة عليه في طابور (أقدم حاجة الأول)، والسداد بياكل منه. بيرجع كام من كل سداد كان التزامات،
    وطابور كل كارت (اللي لسه عليه) */
 function cardFifo(){
-  const M=liabMaps(), paid={}, Q={};
+  const M=liabMaps(), paid={}, Q={}, food={}, fc=foodSet();
   (D.accounts||[]).filter(a=>a.credit&&!isFxAcc(a.id)).forEach(a=>{
     /* قسط كارت بنظام البنك: الأصل كله على الكارت، بس كل قسط بيدخل الطابور يوم ما بيتحسب في كشفه */
     const ish=[];
@@ -5235,24 +5235,29 @@ function cardFifo(){
     const o=Math.round(((Number(a.limit)||0)-(Number(a.opening)||0))*100)/100;
     if(a.limit&&o>0.004)q.push({d:'',l:0,e:o});
     /* دفع: بياكل من أول الطابور؛ مرتجع: من نفس نوعه الأول */
-    const eat=(v,kind)=>{let L=0;
-      const take=(it,k,x)=>{const c=Math.min(it[k],x);it[k]=Math.round((it[k]-c)*100)/100;if(k==='l')L+=c;return c;};
+    /* فلوس الأكل: كل سطر على الكارت معاه جزء الأكل اللي فيه (f من e)، والسداد بياخد منه بنفس النسبة */
+    let Fd=0;
+    const eat=(v,kind)=>{let L=0;Fd=0;
+      const take=(it,k,x)=>{const c=Math.min(it[k],x);
+        if(k==='e'&&it.f>0){const ff=it.e>0.004?Math.min(it.f,Math.round(it.f*c/it.e*100)/100):it.f;it.f=Math.round((it.f-ff)*100)/100;Fd+=ff;}
+        it[k]=Math.round((it[k]-c)*100)/100;if(k==='l')L+=c;return c;};
       if(kind){for(const it of q){if(!(v>0.004))break;v-=take(it,kind,v);}}
       for(const it of q){if(!(v>0.004))break;v-=take(it,'l',v);if(v>0.004)v-=take(it,'e',v);}
       for(let i=q.length-1;i>=0;i--)if(q[i].l<0.005&&q[i].e<0.005)q.splice(i,1);
       return Math.round(L*100)/100;};
     ev.forEach(t=>{const v=Number(t.amount)||0;
       if(t._ish){if(v>0.004)q.push({d:t.date,l:v,e:0,ish:t.ins,k:t.k,n:t.n,sd:t.sd});return;}
-      if(t.to===a.id&&t.kind==='transfer'){paid[t.id]=eat(inAmt(t));return;}
+      if(t.to===a.id&&t.kind==='transfer'){paid[t.id]=eat(inAmt(t));if(Fd>0.004)food[t.id]=Math.round(Fd*100)/100;return;}
       if(t.account!==a.id)return;
-      let deb=0,lb=0;
-      if(t.kind==='expense'){if(v<0){const x=-liabOf(t,M);eat(x,'l');eat(-v-x,'e');return;}deb=v;lb=Math.min(v,liabOf(t,M));}
+      let deb=0,lb=0,fd=0;
+      if(t.kind==='expense'){if(v<0){const x=-liabOf(t,M);eat(x,'l');eat(-v-x,'e');return;}deb=v;lb=Math.min(v,liabOf(t,M));
+        if(fc)fd=Math.max(0,Math.min(deb-lb,foodOf(t,fc)));}
       else if(t.kind==='transfer'){deb=v;}
       else if(t.kind==='settle'){if(t.dir==='in'){eat(v);return;}deb=v;lb=(t.gam||t.debtPay)?v:0;}
       else if(t.kind==='income'||t.kind==='yield'){eat(v);return;}
-      if(deb>0.004)q.push({d:t.date,l:lb,e:Math.round((deb-lb)*100)/100,t:t.id});});
+      if(deb>0.004)q.push({d:t.date,l:lb,e:Math.round((deb-lb)*100)/100,f:Math.round(fd*100)/100,t:t.id});});
     Q[a.id]=q;});
-  return {paid,Q};
+  return {paid,Q,food};
 }
 /* أول مرة بعد التحديث: يوم البداية النهارده، والفلوس اللي معاك قبله بتتقسم زي القاعدة */
 function psplitInit(){
@@ -5319,6 +5324,30 @@ function fuelPlan(target){
   const n=first<=left+1e-9?1+Math.floor((left-first)/gap+1e-9):0;
   return {amt:Math.round(n*avg*100)/100,n,gap:Math.round(gap*10)/10,avg:Math.round(avg*100)/100};
 }
+/* فلوس الأكل: مبلغ ثابت لكل فترة مرتب (الإعدادات ← «فلوس الأكل») لتصنيفات الأكل الأساسي، بيتحجز من المصاريف لحد المرتب.
+   بيقل وانت بتصرف: الأكل اللي دفعته كاش أو من البنك أو المحفظة على طول، واللي على الكارت لما سداد الكارت يغطيه
+   (بجزء الأكل في السداد، الأقدم الأول)، والأكل اللي في كشف الكارت اللي قبل المرتب محجوز في صف الكشف (فمابيتحجزش مرتين).
+   نصيبك بس باللي اتدفع (من غير اللي غطّته الفاوتشرات ونصيب الناس)، والرسوم من باقي المصاريف. لو خلص، الباقي من المصاريف؛
+   واللي يفضل مع المرتب بيرجع للمصاريف (الفترة الجديدة بتبدأ بالمبلغ كله) */
+const FOOD_DEF=['grocery','produce','dairy','meat'];
+const foodCatIds=()=>(Array.isArray(D.foodCats)?D.foodCats:FOOD_DEF).filter(id=>(D.cats||[]).some(c=>c.id===id));
+function foodSet(){if(!D.psplit||!(Number(D.foodAmt)>0))return null;const m={};foodCatIds().forEach(id=>{m[id]=1;});return Object.keys(m).length?m:null;}
+const foodOf=(t,fc)=>breakdown(t,1).filter(p=>fc[p.cat]).reduce((a,p)=>a+p.amount,0);
+function foodCalc(S,F){
+  const fc=foodSet();if(!fc)return null;
+  const amt=Number(D.foodAmt)||0, td=today(), sal=salaryDatesAll(), from=sal[sal.length-1]||D.psplit.start;
+  F=F||cardFifo();S=S||spendCalc();
+  const A=id=>(D.accounts||[]).find(a=>a.id===id);
+  let used=0;
+  D.txns.forEach(t=>{if((t.book||'me')!=='me'||t.refWait||t.pending||!t.date||t.date<from||t.date>td)return;
+    if(t.kind==='expense'&&liqAcc(A(t.account)))used+=foodOf(t,fc);
+    else if(t.kind==='transfer'&&liqAcc(A(t.account))&&isCreditAcc(t.to))used+=F.food[t.id]||0;});
+  /* الأكل اللي في كشف الكارت اللي هتسدده قبل المرتب: محجوز في صف الكشف */
+  let st=0;S.X.filter(i=>i.acct&&i.sd).forEach(i=>{const Q=(F.Q[i.acct]||[]).filter(it=>it.d<i.sd);
+    const lb=Math.min(i.amt,Q.reduce((a,it)=>a+it.l,0));st+=Math.min(Math.max(0,i.amt-lb),Q.reduce((a,it)=>a+(it.f||0),0));});
+  const r2=x=>Math.round(x*100)/100;used=r2(used);st=r2(st);
+  return {amt,from,used,stmt:st,left:r2(Math.max(0,amt-used-st))};
+}
 /* upTo: الأجزاء زي ما كانت آخر اليوم ده. from: كام دخل كل جزء من اليوم ده (للشريط «فاضل من») */
 function partsCalc(o){
   const S0=D.psplit;if(!S0)return null;o=o||{};
@@ -5377,8 +5406,8 @@ function partsView(S){
   /* اللي جاي ومش التزام (زي تدبير شرا عادي مستني): من المصاريف، زي ما كان بيتشال من «تقدر تصرف» */
   /* ونصيب الناس في اشتراك على الكارت (لحد ما يدفعوه) */
   const oth=r2(S.X.filter(i=>!i.liab&&!i.acct).concat(S.C.filter(i=>i.oth)).reduce((a,i)=>a+i.amt,0));
-  const fuel=r2(C.fuel||0);
-  return {P,ps,C,over,stmtE,oth,fuel,e:r2(P.e-stmtE-oth-fuel-over),
+  const fuel=r2(C.fuel||0), food=foodCalc(S);
+  return {P,ps,C,over,stmtE,oth,fuel,food,e:r2(P.e-stmtE-oth-fuel-over-(food?food.left:0)),
     of:{a:r2(P0.a+A.addA),l:r2(P0.l+A.addL),e:r2(P0.e+A.addE)},
     back:P.back.filter(t=>t.date>=ps)};
 }
@@ -5528,7 +5557,10 @@ function splitPanel(S,pv){
   const res=[pv.P.a>0.004?row('a','الأصول',pv.P.a,'لسه ماحولتهاش لحساب ادخار أو استثمار','',AL.length>1?AL:null):'',L,
     pv.stmtE>0.004?row('s','كشف الكارت قبل المرتب',pv.stmtE,'من غير الالتزامات اللي فيه','',SL.length>1?SL:null):'',
     fp?row('','بنزين جاي قبل المرتب',pv.fuel,'تقريبًا · '+plural(fp.n,'تفويلة واحدة','تفويلتين','تفويلات','تفويلة')+' بحوالي '+nn(fp.avg)):'',
-    pv.oth>0.004?row('o','مصاريف جاية',pv.oth,'','',OL):''].join('');
+    pv.oth>0.004?row('o','مصاريف جاية',pv.oth,'','',OL):'',
+    pv.food?row('','فلوس الأكل',pv.food.left,pv.food.left>0.004
+      ?['فاضل من '+nn(pv.food.amt)+' · صرفت منها '+nn(pv.food.used),pv.food.stmt>0.004?'و'+nn(pv.food.stmt)+' منها في كشف الكارت':'']
+      :['خلصت · صرفت '+nn(r2(pv.food.used+pv.food.stmt))+' من '+nn(pv.food.amt),'الزيادة من المصاريف']):''].join('');
   /* اللي مش محجوز */
   const cards=accountsFor('me').filter(a=>a.credit&&!isFxAcc(a.id));
   const onCard=r2(cards.reduce((x,a)=>x+cardDebt(a),0));
@@ -9795,6 +9827,26 @@ function setSec(key,title,badge,body){
   </div>`;
 }
 /* صف جوه جزء (زي التصنيفات) — واحد بس مفتوح */
+/* الإعدادات ← «فلوس الأكل»: المبلغ، والتصنيفات اللي بيغطيها، وصرفك عليها في الفترات اللي فاتت */
+let foodCatsOpen=false;
+function foodSetHtml(){
+  const ids=foodCatIds(), lab=id=>{const c=(D.cats||[]).find(x=>x.id===id);return c?c.label:id;};
+  /* صرفك عليها في آخر 4 فترات: باللي دفعته (من غير اللي غطّته الفاوتشرات)، زي ما فلوس الأكل بتتحسب */
+  const fc={};ids.forEach(id=>{fc[id]=1;});
+  const M=(astChart()||[]).slice(-4).reverse(), L=spendTxns().filter(t=>t.kind==='expense'&&!t.refWait&&!t.pending);
+  const hist=ids.length?M.map(p=>({p,v:Math.round(L.reduce((a,t)=>{const d=sDate(t);return (d>=p.from&&d<=p.to)?a+foodOf(t,fc):a;},0)*100)/100})):[];
+  return `<p class="hint" style="margin-top:0">مبلغ ثابت لكل فترة مرتب للأكل الأساسي. بيتحجز من المصاريف لحد المرتب ومابيتصرفش على حاجة تانية، واللي يفضل منه مع المرتب بيرجع للمصاريف.${D.psplit?'':' بيشتغل لما تقسيم الدخل يبدأ.'}</p>
+    <label class="f" style="margin-top:10px">كام في الفترة؟</label>
+    <input class="f" type="text" inputmode="decimal" value="${esc(Number(D.foodAmt)>0?String(D.foodAmt):'')}" oninput="app.foodAmtSet(numFix(this,1))">
+    <div class="hint">لو سبتها فاضية، مفيش فلوس أكل بتتحجز.</div>
+    ${hist.length?`<label class="f" style="margin-top:14px">صرفت على الأكل ده في الفترات اللي فاتت</label>
+      <div class="hint" style="margin-top:0">باللي دفعته، من غير اللي غطّته الفاوتشرات.</div>
+      <div class="panel">${hist.map(h=>`<div class="arow"><span class="nm">من ${shortDay(h.p.from)}${h.p.run?' لحد النهارده':''}</span><span class="vl n">${fmt(h.v)}</span></div>`).join('')}</div>`:''}
+    <label class="f" style="margin-top:14px">بيغطي التصنيفات دي</label>
+    ${foodCatsOpen?`<div class="chips">${(D.cats||[]).map(c=>`<button class="chip sm${ids.indexOf(c.id)>-1?' on':''}" onclick="app.foodCatTog('${c.id}')">${esc(c.label)}</button>`).join('')}</div>
+      <div class="hint">نصيبك بس باللي دفعته (من غير الفاوتشرات ونصيب الناس). الرسوم والتوصيل من باقي المصاريف.</div>`
+      :`<div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><span style="font-size:14px">${ids.length?ids.map(id=>esc(lab(id))).join('، '):'مفيش تصنيفات'}</span><button class="chip sm" onclick="app.foodCatsEdit()">غيّر</button></div>`}`;
+}
 function subRow(key,title,badge,body){
   const on=setSub===key;
   return `<div class="ssub">
@@ -10021,6 +10073,7 @@ function vSettings(){
       <input class="f" type="text" inputmode="numeric" value="${esc(D.salDay?String(D.salDay):'')}" oninput="app.salDaySet(numFix(this))">
       <div class="hint">${salDayAuto()?'لو سبتها فاضية، البرنامج بياخد اليوم اللي المرتب نزل فيه أكتر مرة (دلوقتي <span class="n">'+salDayAuto()+'</span>).':'لو سبتها فاضية، البرنامج بيعرفه من المرتبات اللي بتسجلها.'} اللي ميعاده يوم المرتب بيتحسب على الفترة اللي بتخلص.</div>
       `)}
+      ${subRow('food','فلوس الأكل',Number(D.foodAmt)>0?fmt(Number(D.foodAmt))+' في الفترة':'مش متحددة',foodSetHtml)}
       ${officeOn()?subRow('ocats','تصنيفات '+bookName(),plural(D.ocats.length,'تصنيف واحد','تصنيفين','تصنيفات','تصنيف'),()=>`
       <p class="hint" style="margin-top:0">اللي بتختار منها وأنت بتسجل مصروف عهدة.</p>
       <div style="margin-top:10px">${D.ocats.map(c=>`${catEdit&&catEdit.kind==='o'&&catEdit.id===c.id?catEditHtml():`<span class="catchip"><b style="background:#8C7BF0"></b><span style="cursor:pointer" onclick="app.catEditOpen('o','${c.id}')">${esc(c.label)}</span>
@@ -11150,7 +11203,7 @@ const app=new Proxy({
     if(t!=='month')month=monthOf(today());
     if(t==='assets')atab='';
     achM='';_acPg='';certAsk='';
-    rememberY();renderLock=0;renderPending=false;undoAsk=false;tab=t;msg='';autoMsg='';confirmKey='';eTxn=null;showKeyEdit=false;if(t!=='log'){q='';fMonth='';fCat='';fAcct='';fDir='';collOpen='';}setsOpen={};setSub=null;catEdit=null;openRow={};if(t==='settings')accCfgInit();render();restoreY();},
+    rememberY();renderLock=0;renderPending=false;undoAsk=false;tab=t;msg='';autoMsg='';confirmKey='';eTxn=null;showKeyEdit=false;foodCatsOpen=false;if(t!=='log'){q='';fMonth='';fCat='';fAcct='';fDir='';collOpen='';}setsOpen={};setSub=null;catEdit=null;openRow={};if(t==='settings')accCfgInit();render();restoreY();},
   go4(){app.go(book==='office'?'close':'assets');},
   /* شاشة جوه «الأصول» (الشهادات أو الاستثمار)، و'' = الأصول نفسها */
   setAtab(w){rememberY();atab=w||'';tab='assets';masAct='';masX={};if(atab!=='masnew')masF=null;render();restoreY();},
@@ -11581,6 +11634,9 @@ const app=new Proxy({
   setIcat(v){draft.icat=v;draft.salary=v==='salary';draft.icatPicked=true;render();},
   setSpl(v){draft.spl=v;render();},
   icatSplit(id){const c=(D.icats||[]).find(x=>x.id===id);if(!c)return;c.split=!icatSplits(id);save();render();},
+  foodAmtSet(v){const n=Number(onlyNum(v));D.foodAmt=(v!==''&&n>0)?Math.round(n*100)/100:undefined;save();},
+  foodCatsEdit(){foodCatsOpen=true;render();},
+  foodCatTog(id){const L=foodCatIds(), i=L.indexOf(id);if(i>-1)L.splice(i,1);else L.push(id);D.foodCats=L;save();render();},
   salDaySet(v){const n=Math.round(Number(onlyNum(v)));D.salDay=(n>=1&&n<=31)?n:undefined;save();},
   psplitTolSet(v){const n=Number(onlyNum(v));D.psplitTol=v===''?undefined:(n>=0?n:undefined);save();},
   setFromFloat(v){draft.fromFloat=v;if(!v)draft.floatAmt='';render();},
