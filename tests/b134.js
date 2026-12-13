@@ -55,7 +55,8 @@ const P=run=>JSON.parse(run("JSON.stringify(partsView())"));
   run("D.txns.unshift({id:'pay',book:'me',kind:'transfer',account:'cib',to:'card',amount:200,date:'2026-11-16'});stampQ();save();");
   const v1=P(run);
   t('سداد 200: غطّى الـ150 أكل الأول وبعدين 50 من الحاجة التانية', v1.food.used===150, JSON.stringify(v1.food));
-  t('السداد مابيغيرش المصاريف بجزء الأكل (كان محجوز)', true);
+  /* السداد من البنك: الـ150 أكل كانت محجوزة في فلوس الأكل، فالمصاريف بتقل بالـ50 بس (الحاجة التانية) */
+  t('السداد بيقلل المصاريف باللي مش أكل بس', v1.e===r2(v0.e-50), JSON.stringify([v0.e,v1.e]));
   const F=JSON.parse(run("JSON.stringify(cardFifo().food)"));
   t('جزء الأكل في السداد', F.pay===150, JSON.stringify(F));
 }
@@ -72,7 +73,7 @@ const P=run=>JSON.parse(run("JSON.stringify(partsView())"));
   run("stampQ();D.psplit={start:'2026-10-14',q:0,a0:0,l0:0,m0:15000,v:4};save();");
   t('بيانات قديمة من غير مبلغ: مفيش فلوس أكل', !P(run).food);
   run("app.go('settings');app.toggleSet('cats');app.toggleSetSub('food');");let sv=strip(V());
-  t('الإعداد بيبان ومعاه صرفك في الفترات اللي فاتت', /فلوس الأكل مش متحددة/.test(sv)&&/صرفت على الأكل ده في الفترات اللي فاتت باللي دفعته، من غير اللي غطّته الفاوتشرات. من 14 نوفمبر لحد النهارده 300 من 14 أكتوبر 300/.test(sv), sv.slice(sv.indexOf('فلوس الأكل'),sv.indexOf('فلوس الأكل')+500));
+  t('الإعداد بيبان ومعاه صرفك في الفترات اللي فاتت', /فلوس الأكل مش متحددة/.test(sv)&&/صرفت على الأكل ده في الفترات اللي فاتت باللي دفعته، من غير اللي غطّته الفاوتشرات، بيوم ما اشتريته. من 14 نوفمبر لحد النهارده 300 من 14 أكتوبر 300/.test(sv), sv.slice(sv.indexOf('فلوس الأكل'),sv.indexOf('فلوس الأكل')+500));
   t('التصنيفات الأربعة من الأول', /بيغطي التصنيفات دي بقالة وسلع أساسية، خضار وفاكهة، ألبان وبيض، لحوم ودواجن وسمك/.test(sv));
   run("app.foodAmtSet('800');");
   t('حطيت مبلغ: اتحفظ', run("D.foodAmt")===800&&P(run).food.amt===800);
@@ -80,5 +81,89 @@ const P=run=>JSON.parse(run("JSON.stringify(partsView())"));
   t('ضفت تصنيف', JSON.stringify(run("JSON.stringify(D.foodCats)")).indexOf('snacks')>-1&&P(run).food.used===350, JSON.stringify(P(run).food));
   run("app.foodCatTog('snacks');app.foodAmtSet('0');");
   t('صفر = مقفولة', run("D.foodAmt")===undefined);
+}
+{ // المرتجع كاش: من الفترة دي بيرجع لفلوس الأكل، ومن الفترة اللي فاتت بيرجع للمصاريف (ومايعدّيش المبلغ)
+  const {run}=boot(base(),NOW);
+  run("stampQ();D.psplit={start:'2026-10-14',q:0,a0:0,l0:0,m0:15000,v:4};save();");
+  const v0=P(run);
+  run("D.txns.unshift({id:'r1',book:'me',kind:'expense',account:'cash',cat:'grocery',amount:-200,date:'2026-11-16',refundOf:'old',note:'مرتجع — قديم'});stampQ();save();");
+  const v1=P(run);
+  t('مرتجع أكل الفترة اللي فاتت: فلوس الأكل زي ما هي والمصاريف زادت 200', v1.food.used===v0.food.used&&v1.food.left===700&&v1.e===r2(v0.e+200), JSON.stringify([v0.food,v1.food,v0.e,v1.e]));
+  run("D.txns.unshift({id:'r2',book:'me',kind:'expense',account:'cash',cat:'grocery',amount:-50,date:'2026-11-16',refundOf:'g1',note:'مرتجع — g1'});stampQ();save();");
+  const v2=P(run);
+  t('مرتجع أكل الفترة دي: رجع لفلوس الأكل (والمصاريف زي ما هي)', v2.food.used===250&&v2.e===v1.e, JSON.stringify([v2.food,v2.e,v1.e]));
+  run("D.txns.unshift({id:'r3',book:'me',kind:'expense',account:'cash',cat:'grocery',amount:-400,date:'2026-11-16',refundOf:'g1',note:'مرتجع كبير'});stampQ();save();");
+  const v3=P(run);
+  t('اللي اتصرف عمره ما يبقى بالسالب', v3.food.used===0&&v3.food.left===1000, JSON.stringify(v3.food));
+  /* مرتجع لسه محجوز: مالوش دعوة */
+  run("D.txns=D.txns.filter(x=>x.id!=='r3');D.txns.unshift({id:'r4',book:'me',kind:'expense',account:'cash',cat:'grocery',amount:-90,date:'2026-11-16',refundOf:'g1',refWait:true});stampQ();save();");
+  t('مرتجع محجوز لسه مابيرجعش', P(run).food.used===250);
+}
+{ // مرتجع على الكارت: جزء الأكل بيتشال من سطره هو، مش من أقدم سطر؛ واللي مش أكل من الفلوس اللي مش أكل
+  const s=base();s.txns=s.txns.filter(x=>['s0','s1'].indexOf(x.id)>-1).concat([
+    tx({id:'c1',account:'card',cat:'grocery',amount:150,date:'2026-10-25'}),
+    tx({id:'c2',account:'card',cat:'other',amount:100,date:'2026-10-26'}),
+    tx({id:'c3',account:'card',cat:'dairy',amount:90,date:'2026-11-15'}),
+    tx({id:'rc3',account:'card',cat:'dairy',amount:-40,date:'2026-11-16',refundOf:'c3'}),
+    tx({id:'rc2',account:'card',cat:'other',amount:-60,date:'2026-11-16',refundOf:'c2'})]);
+  const {run}=boot(s,NOW);
+  run("stampQ();D.psplit={start:'2026-10-14',q:0,a0:0,l0:0,m0:15000,v:4};save();");
+  const Q=JSON.parse(run("JSON.stringify(cardFifo().Q.card)"));
+  const it=id=>Q.find(x=>x.t===id)||{};
+  t('مرتجع الأكل اتشال من سطره (c3 فضل 50 أكل) وأقدم سطر أكل زي ما هو', it('c3').f===50&&it('c3').e===50&&it('c1').f===150&&it('c1').e===150, JSON.stringify(Q));
+  t('مرتجع الحاجة التانية اتشال من الفلوس اللي مش أكل', it('c2').e===40, JSON.stringify(Q));
+  t('مفيش أكل اتحسب اتصرف من المرتجعات', P(run).food.used===0, JSON.stringify(P(run).food));
+  /* سداد كل اللي على الكارت: الأكل اللي اتصرف = 150 + 50 */
+  run("D.txns.unshift({id:'pay',book:'me',kind:'transfer',account:'cib',to:'card',amount:240,date:'2026-11-16'});stampQ();save();");
+  t('السداد: الأكل اللي فاضل على الكارت بس (200)', P(run).food.used===200, JSON.stringify(P(run).food));
+  /* مرتجع أكل بعد ما اتسدد: بيرجع لفلوس الأكل */
+  run("D.txns.unshift({id:'rc1',book:'me',kind:'expense',account:'card',cat:'grocery',amount:-30,date:'2026-11-16',refundOf:'c3'});stampQ();save();");
+  t('مرتجع أكل بعد السداد: رجع لفلوس الأكل', P(run).food.used===170, JSON.stringify(P(run).food));
+}
+{ // جزء من حساب تاني: الكاش على طول، والكارت لما يتسدد. وسطر التزام بتصنيف أكل مابيتحسبش مرتين
+  const s=base();s.txns=s.txns.filter(x=>['s0','s1'].indexOf(x.id)>-1).concat([
+    tx({id:'m',account:'card',cat:'grocery',amount:80,date:'2026-11-15',op:'o1'}),
+    tx({id:'pt',account:'cash',cat:'grocery',amount:20,date:'2026-11-15',partOf:'m',op:'o1',note:'باقي الدفع'}),
+    tx({id:'lb',account:'cash',cat:'grocery',amount:70,date:'2026-11-15',lia:1})]);
+  const {run}=boot(s,NOW);
+  run("stampQ();D.psplit={start:'2026-10-14',q:0,a0:0,l0:0,m0:15000,v:4};save();");
+  const v=P(run);
+  t('جزء الكاش (20) بس، والكارت لسه، والتزام مش من فلوس الأكل', v.food.used===20, JSON.stringify(v.food));
+  const pre=r2(v.P.e-v.stmtE-v.oth-v.fuel-v.over-v.food.left);
+  t('المصاريف = الجزء ناقص اللي جاي ناقص فلوس الأكل', pre===v.e);
+}
+{ // الفترة بترتيب التسجيل: سطر في يوم المرتب اتسجل قبله تبع الفترة اللي فاتت
+  const s=base();s.txns.push(tx({id:'same',cat:'grocery',amount:40,date:'2026-11-14'}));
+  const {run}=boot(s,NOW);
+  run("stampQ();D.psplit={start:'2026-10-14',q:0,a0:0,l0:0,m0:15000,v:4};");
+  /* «same» اتسجل قبل المرتب، و«after» بعده */
+  run("D.txns.find(x=>x.id==='same')._q=1;D.txns.find(x=>x.id==='s1')._q=2;D.txns.unshift({id:'after',book:'me',kind:'expense',account:'cash',cat:'grocery',amount:25,date:'2026-11-14',note:''});stampQ();save();");
+  t('قبل المرتب في نفس اليوم: مش من الفترة دي، وبعده: منها', P(run).food.used===325, JSON.stringify(P(run).food));
+}
+{ // التعديل من غير تغيير والمسح والتراجع
+  const {run}=boot(base(),NOW);
+  run("stampQ();D.psplit={start:'2026-10-14',q:0,a0:0,l0:0,m0:15000,v:4};save();");
+  const v0=P(run);
+  run("app.startTxnEdit({stopPropagation(){}},'g1')");if(run("!!eTxn"))run("app.saveTxnEdit('g1')");else run("app['saveEntry']();");
+  const v1=P(run);
+  t('تعديل من غير تغيير: فلوس الأكل والمصاريف زي ما هم', v1.food.used===v0.food.used&&v1.e===v0.e, JSON.stringify([v0.food,v1.food]));
+  run("app.go('log');openTxn='g1';render();app.delTxn({stopPropagation(){}},'g1');");
+  const v2=P(run);
+  t('المسح: رجعت 200 لفلوس الأكل', v2.food.used===r2(v0.food.used-200), JSON.stringify(v2.food));
+  run("app.undoLast();");
+  const v3=P(run);
+  t('التراجع: زي الأول بالظبط', v3.food.used===v0.food.used&&v3.e===v0.e);
+}
+{ // اختيار التصنيفات: من غير فواتير ورسوم وفلوس الناس والاشتراكات، والأكتر استخدامًا مع «كل التصنيفات»
+  const {run,V}=boot(base(),NOW);
+  run("stampQ();D.psplit={start:'2026-10-14',q:0,a0:0,l0:0,m0:15000,v:4};save();");
+  run("app.go('settings');app.toggleSet('cats');app.toggleSetSub('food');app.foodCatsEdit();");
+  const sv=strip(V()), i=sv.indexOf('بيغطي التصنيفات دي'), part=sv.slice(i,sv.indexOf('نصيبك بس',i));
+  t('التصنيفات اللي مالهاش دعوة مش موجودة', !/فواتير|عمولات ورسوم|فلوس عند الناس|اشتراكات/.test(part), part);
+  t('فيه «كل التصنيفات»', part.indexOf('كل التصنيفات')>-1, part);
+  run("app.foodCatsMore();");const p2=strip(V());
+  t('«كل التصنيفات» بيفتح الباقي ولسه من غير الفواتير', p2.indexOf('كل التصنيفات ▾')<0&&!/فواتير|اشتراكات/.test(p2.slice(p2.indexOf('بيغطي التصنيفات دي'),p2.indexOf('نصيبك بس'))), p2.slice(p2.indexOf('بيغطي التصنيفات دي'),p2.indexOf('نصيبك بس')));
+  run("app.toggleSetSub('food');app.toggleSetSub('food');");
+  t('قفل الجزء وفتحه: الاختيار مقفول تاني', strip(V()).indexOf('كل التصنيفات ▾')<0&&run("foodCatsOpen")===false);
 }
 done();
