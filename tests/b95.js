@@ -51,6 +51,6 @@ const sal={id:'sal',book:'me',kind:'income',amount:8000,account:'cib',date:'2026
   t('٣ أقسام بالترتيب', sec.every((x,i)=>x>-1&&(i===0||x>sec[i-1])), sec.join());
   t('كل قسم بمجموعه', v.indexOf('بيتخصم لحد المرتب <span class="mini">· <span class="n">150</span>')>-1&&v.indexOf('اللي ليك <span class="mini">· <span class="n" style="color:var(--mint)">120</span>')>-1);
   t('بالتاريخ: سبوتيفاي (18) قبل نتفليكس (20)', v.indexOf('سبوتيفاي')<v.indexOf('نتفليكس'));
-  t('اللي ليك: كل واحد باسمه بلون مختلف', v.indexOf('<bdi>علي</bdi>')>-1&&v.indexOf('<bdi>منى</bdi>')>-1&&(v.slice(0,v.indexOf('ach-lg')>-1?v.indexOf('ach-lg'):v.length).match(/vl n" style="color:var\(--mint\)"/g)||[]).length===2);
+  t('اللي ليك: كل واحد باسمه بلون مختلف', v.indexOf('<bdi dir="rtl">علي</bdi>')>-1&&v.indexOf('<bdi dir="rtl">منى</bdi>')>-1&&(v.slice(0,v.indexOf('ach-lg')>-1?v.indexOf('ach-lg'):v.length).match(/vl n" style="color:var\(--mint\)"/g)||[]).length===2);
 }
 done();

@@ -22,7 +22,9 @@ function boot(seed,nowUtc){
      قبل الحفظ بنجاوب اللي ماتجاوبش بنفس القيم دي (الاختبارات الجديدة بتنادي app['saveEntry']() عشان تتخطى ده) */
   vm.runInContext(`globalThis.__yn=function(){
     if(typeof YN_ENTRY!=='undefined'){YN_ENTRY.forEach(k=>{if(draft[k]===undefined)draft[k]=false;});if(draft.salary===undefined&&!draft.icat&&!draft.icatPicked)draft.salary=true;
-      if(typeof splNeed==='function'&&splNeed()&&!draft.spl)draft.spl='n';}
+      if(typeof splNeed==='function'&&splNeed()&&!draft.spl)draft.spl='n';
+      /* نوع البنزين كان بيبدأ 92 (في التسجيل الجديد بس: التعديل بيفتح على النوع المتسجل، ومن غير نوع الحفظ بيستنى) */
+      if(typeof fuelNeed==='function'&&fuelNeed()&&!draft.fuelType&&!editOp)draft.fuelType='92';}
     if(typeof YN_OFFICE!=='undefined')YN_OFFICE.forEach(k=>{if(draftO[k]===undefined)draftO[k]=false;});
     /* «فيها حاجة تانية؟»: «أيوه» لو الاختبار فتح حاجة منها، وإلا «لأ» */
     if(draft.extra===undefined)draft.extra=!!(draft.hasDisc||draft.owed||draft.fromFloat||draft.partOn||String(draft.note||'').trim());

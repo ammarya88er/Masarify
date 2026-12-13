@@ -16,7 +16,7 @@ const sub=o=>Object.assign({id:'a',name:'خدمة',amount:100,cur:'EGP',cycle:'m
   run("app.go('assets');aOpen={x:1,c:1,r:1};render();");
   t('مفيش «بعد اشتراكات الكارت»', V().indexOf('بعد اشتراكات الكارت')<0&&V().indexOf('بعد كل اللي عليك')>-1);
   t('التفاصيل: عنوان واحد ومتظبط بمسافة', (V().match(/<span class="nm">باقي اللي عليك <span class="mini">/g)||[]).length===1&&V().indexOf('اللي عليك لكارت المشتريات')>-1);
-  t('اللي ليك: كل واحد باسمه بلون تاني', /<span class="nm">اللي ليك <span class="mini">/.test(V())&&/<bdi>علي<\/bdi><\/span><span class="vl n" style="color:var\(--mint\)">50</.test(V()));
+  t('اللي ليك: كل واحد باسمه بلون تاني', /<span class="nm">اللي ليك <span class="mini">/.test(V())&&/<bdi dir="rtl">علي<\/bdi><\/span><span class="vl n" style="color:var\(--mint\)">50</.test(V()));
 }
 { // ٢ الاشتراكات المتوقفة
   const S=seed({txns:[sal],subs:[sub({id:'z',name:'متوقف',next:'2026-10-20',cancelAtEnd:true}),sub({id:'y',name:'هيقف',next:'2026-11-01',cancelAtEnd:true}),sub({id:'a',name:'شغال',next:'2026-11-20'})]});

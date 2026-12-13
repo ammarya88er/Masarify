@@ -32,7 +32,7 @@ const base=()=>{const s=seed({monthMode:'',salDay:14,txns:[sal('2026-10-14','s0'
   t('الالتزامات: الجزء، وجاي منها لحد المرتب', pv.over<0.005&&sv.indexOf('الالتزامات جاي منها لحد المرتب '+run(`fmt(${LI})`)+' الباقي بيفضل للشهور الجاية '+run(`fmt(${pv.P.l})`))>-1, sv.slice(sv.indexOf('محجوز منها'),sv.indexOf('محجوز منها')+300));
   t('بتفتح: الاشتراك الجاي، واللي نزل على الكارت ولسه ماسددتهوش', /تليفون \+ تدبير|تليفون/.test(sv)&&/نت نزل على الكارت 3 نوفمبر · لسه ماسددتهوش 150/.test(sv), sv.slice(sv.indexOf('الباقي بيفضل'),sv.indexOf('الباقي بيفضل')+400));
   t('بنزين جاي قبل المرتب: تقريبًا وعدد التفويلات', /بنزين جاي قبل المرتب تقريبًا · (تفويلة واحدة|تفويلتين|\d+ تفويلات) بحوالي 100 /.test(sv));
-  t('مصاريف جاية: التدبير المستني ونصيب صاحبك', /مصاريف جاية/.test(sv)&&/تدبير مستني — شرا مستني دلوقتي 12/.test(sv)&&/موسيقى — نصيب وليد جاي يوم 2 ديسمبر 79/.test(sv), sv.slice(sv.indexOf('مصاريف جاية'),sv.indexOf('مصاريف جاية')+300));
+  t('مصاريف جاية: التدبير المستني ونصيب صاحبك', /مصاريف جاية/.test(sv)&&/شرا — تدبير مستني دلوقتي 12/.test(sv)&&/موسيقى — نصيب وليد جاي يوم 2 ديسمبر 79/.test(sv), sv.slice(sv.indexOf('مصاريف جاية'),sv.indexOf('مصاريف جاية')+300));
   t('اللي مش محجوز: الكارت', /على الكارت لسه ماسددتهوش مش محجوز: بيتسدد من الفترة اللي هتدفع فيها الكارت إلا 150 منه محجوزين فوق/.test(sv), sv.slice(sv.indexOf('على الكارت لسه'),sv.indexOf('على الكارت لسه')+200));
   t('اللي ليك بالأخضر وبتفتح: المرتجع المحجوز', /اللي ليك [\d,.]+ /.test(sv)&&sv.indexOf('مرتجع محجوز — مرتجع 60')>-1);
   t('مفيش «بيتخصم لحد المرتب» ولا «باقي اللي عليك»', sv.indexOf('بيتخصم لحد المرتب')<0&&sv.indexOf('باقي اللي عليك')<0);
@@ -92,5 +92,22 @@ const base=()=>{const s=seed({monthMode:'',salDay:14,txns:[sal('2026-10-14','s0'
   run("app.achSel('2026-11-14');app.aTog('ac:2026-11-14:L');");sv=strip(V());
   t('اشتراك قبل ما تدبيره ينزل: «اشتراك · نزل على الكارت …»', /نت اشتراك · نزل على الكارت إمبارح 100/.test(sv), sv.slice(sv.indexOf('ومصاريفك')));
   t('الفترة الجارية: «من 14 نوفمبر لحد النهارده»', sv.indexOf('من 14 نوفمبر لحد النهارده')>-1, sv.slice(sv.indexOf('ومصاريفك')));
+}
+{ // العائد «عائد · يوم …»، وقسط الكارت بيوم الكشف نفسه في الرسم زي «الالتزامات اللي جاية»
+  const s=base();s.txns.push(tx({id:'ci',kind:'income',icat:'certint',amount:150,account:'cib',date:'2026-11-03',note:'شهادة — عائد'}));
+  s.txns.push(tx({id:'cb',cat:'devices',amount:1200,account:'card',date:'2026-09-02',note:'جهاز',insBuy:'i1'}));
+  const {run,V}=boot(s,NOW);
+  run("D.txns.unshift("+JSON.stringify(sal('2026-11-14','s1'))+");D.installments=[{id:'i1',name:'جهاز',mode:'bank',src:'card',principal:1200,months:6,monthly:210,rate:0.01,firstKey:'2026-09',buyDate:'2026-09-02',buyTxn:'cb',paid:0,payments:[]}];stampQ();save();app.go('assets');app.achSel('2026-10-14');");
+  let sv=strip(V());
+  t('العائد: «عائد · يوم 3 نوفمبر»', /عائد · يوم 3 نوفمبر 150/.test(sv), sv.slice(sv.indexOf('دخلك من أصولك'),sv.indexOf('دخلك من أصولك')+300));
+  const sch=JSON.parse(run("JSON.stringify(insSchedule(D.installments[0]))")), e=sch.find(z=>z.bill>='2026-10-14'&&z.bill<='2026-11-13');
+  run("app.aTog('ac:2026-10-14:L');");sv=strip(V());
+  t('قسط الكارت في الرسم بيوم الكشف نفسه', !!e&&e.date!==e.bill&&sv.indexOf('نزل في الكشف '+run(`dLabel('${e.date}')`))>-1&&sv.indexOf('نزل في الكشف '+run(`dLabel('${e.bill}')`))<0, JSON.stringify(e)+' '+sv.slice(sv.indexOf('الالتزامات'),sv.indexOf('الالتزامات')+300));
+}
+{ // يوم المرتب قبل ما تسجل حاجة: الفترة الجديدة ليها عمود
+  const s=base();const {run}=boot(s,Date.UTC(2026,11,14,9));
+  run("D.txns.unshift("+JSON.stringify(sal('2026-11-14','s1'))+","+JSON.stringify(sal('2026-12-14','s2'))+");D.txns=D.txns.filter(t=>t.date<'2026-12-14'||t.id==='s2');stampQ();save();");
+  const M=JSON.parse(run("JSON.stringify(astChart())"));
+  t('الفترة اللي لسه بادية بتظهر', M[M.length-1].k==='2026-12-14', JSON.stringify(M.map(p=>p.k)));
 }
 done();
