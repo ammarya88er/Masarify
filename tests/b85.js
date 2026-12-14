@@ -13,7 +13,7 @@ const sub=o=>Object.assign({id:'a',name:'خدمة',amount:100,cur:'EGP',cycle:'m
   const c=JSON.parse(run("JSON.stringify(spendCalc())"));
   t('«بعد كل اللي عليك» فيه الاشتراك واللي على الكارت', Math.abs(c.y-(c.x-100-200))<0.01, c.y);
   t('«ولو رجعلك» عليه', Math.abs(c.z-(c.y+50))<0.01);
-  run("app.go('assets');aOpen={x:1,c:1,r:1};render();");
+  run("app.go('period');aOpen={x:1,c:1,r:1};render();");
   t('مفيش «بعد اشتراكات الكارت»', V().indexOf('بعد اشتراكات الكارت')<0&&V().indexOf('بعد كل اللي عليك')>-1);
   t('التفاصيل: عنوان واحد ومتظبط بمسافة', (V().match(/<span class="nm">باقي اللي عليك <span class="mini">/g)||[]).length===1&&V().indexOf('اللي عليك لكارت المشتريات')>-1);
   t('اللي ليك: كل واحد باسمه بلون تاني', /<span class="nm">اللي ليك <span class="mini">/.test(V())&&/<bdi dir="rtl">علي<\/bdi><\/span><span class="vl n" style="color:var\(--mint\)">50</.test(V()));

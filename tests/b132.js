@@ -14,48 +14,48 @@ const base=()=>{const s=seed({monthMode:'',salDay:14,txns:[sal('2026-10-14','s0'
   owed:[{id:'o1',who:'طارق',amount:250,date:'2026-11-01'}]});
   s.accounts.find(a=>a.id==='card').insure=false;return s;};
 { const {run,V}=boot(base(),NOW);
-  run("D.txns.unshift("+JSON.stringify(sal('2026-11-14','s1'))+");stampQ();save();app.go('assets');aOpen={l:1,o:1,cd:1,r:1};render();");
+  run("D.txns.unshift("+JSON.stringify(sal('2026-11-14','s1'))+");stampQ();save();app.go('period');aOpen={l:1,o:1,cd:1,r:1};render();");
   const pv=JSON.parse(run("JSON.stringify(partsView())")), S=JSON.parse(run("JSON.stringify(spendCalc())"));
   const v=V(), sv=strip(v);
   const E=pv.e, tot=r2(pv.P.liquid-E);
   t('المربع فوق: «المصاريف · تقدر تصرف منها لحد المرتب» بنفس رقم الرئيسية', sv.indexOf('فلوسك الفترة دي')<sv.indexOf('المصاريف · تقدر تصرف منها لحد المرتب')&&v.indexOf('<div class="sbv n">'+run(`fmt(${E})`)+'</div>')>-1, sv.slice(0,300));
-  run("app.go('home');");const hv=strip(V());run("app.go('assets');");
+  run("app.go('home');");const hv=strip(V());run("app.go('period');");
   t('نفس رقم «المصاريف» في الكارت الكبير', hv.indexOf('المصاريف '+run(`fmt(${E})`))>-1);
-  /* الصفوف المحجوزة: مجموعها = «مجموع المحجوز»، والمجموع + المصاريف = فلوسك الجاهزة */
-  const rows=[pv.P.a>0.004?pv.P.a:0,r2(pv.P.l+pv.over),pv.stmtE,pv.fuel,pv.oth];
-  t('مجموع المحجوز = الصفوف', r2(rows.reduce((x,y)=>x+y,0))===tot, JSON.stringify([rows,tot]));
-  t('«مجموع المحجوز» بالأحمر ورقمه صح', v.indexOf('مجموع المحجوز')>-1&&sv.indexOf('مجموع المحجوز '+run(`fmt(${tot})`))>-1);
-  t('فلوسك الجاهزة بالأخضر', /فلوسك الجاهزة \(كاش وبنك ومحافظ\)<\/span><span class="vl n" style="color:var\(--mint\)">/.test(v));
-  t('الأصول: لسه ماحولتهاش', sv.indexOf('الأصول لسه ماحولتهاش لحساب ادخار أو استثمار '+run(`fmt(${pv.P.a})`))>-1);
-  /* الالتزامات: الجزء أكتر من اللي جاي ← «الالتزامات» بالجزء */
-  const LI=pv.C.liab;
-  t('الالتزامات: الجزء، وجاي منها لحد المرتب', pv.over<0.005&&sv.indexOf('الالتزامات جاي منها لحد المرتب '+run(`fmt(${LI})`)+' الباقي بيفضل للشهور الجاية '+run(`fmt(${pv.P.l})`))>-1, sv.slice(sv.indexOf('محجوز منها'),sv.indexOf('محجوز منها')+300));
-  t('بتفتح: الاشتراك الجاي، واللي نزل على الكارت ولسه ماسددتهوش', /تليفون \+ تدبير|تليفون/.test(sv)&&/نت نزل على الكارت 3 نوفمبر · لسه ماسددتهوش 150/.test(sv), sv.slice(sv.indexOf('الباقي بيفضل'),sv.indexOf('الباقي بيفضل')+400));
-  t('بنزين جاي قبل المرتب: تقريبًا وعدد التفويلات', /بنزين جاي قبل المرتب تقريبًا · (تفويلة واحدة|تفويلتين|\d+ تفويلات) بحوالي 100 /.test(sv));
+  /* الصفوف المحجوزة: مجموعها = «المحجوز كله»، والمجموع + المصاريف = اللي معاك */
+  const LI=pv.C.liab, rest=r2(pv.P.l-LI);
+  const rows=[pv.P.a>0.004?pv.P.a:0,LI,rest,pv.stmtE,pv.oth];
+  t('المحجوز كله = الصفوف', r2(rows.reduce((x,y)=>x+y,0))===tot, JSON.stringify([rows,tot]));
+  t('«المحجوز كله» ورقمه صح', sv.indexOf('المحجوز كله '+run(`fmt(${tot})`))>-1&&sv.indexOf('مجموع المحجوز')<0);
+  t('عنوان «المحجوز لحد المرتب» ومعاه «من … معاك في حساباتك»', sv.indexOf('المحجوز لحد المرتب من '+run(`fmt(${pv.P.liquid})`)+' معاك في حساباتك الأصول')>-1&&sv.indexOf('فلوسك الجاهزة')<0);
+  t('الأصول: لسه ماحولتهاش', sv.indexOf('الأصول لسه ماحولتهاش '+run(`fmt(${pv.P.a})`))>-1);
+  /* الجزء أكتر من اللي هينزل: «التزامات قبل المرتب» باللي هينزل بس (150 على الكارت + 120 تليفون + 2.37 تدبير اشتراك صاحبك)، والباقي في صف لوحده */
+  t('التزامات قبل المرتب = 272.37، والباقي في جزء الالتزامات لوحده', pv.over<0.005&&LI===272.37&&rest>0&&sv.indexOf('التزامات قبل المرتب')>-1&&sv.indexOf('الباقي في جزء الالتزامات بيفضل للشهور الجاية '+run(`fmt(${rest})`))>-1, sv.slice(sv.indexOf('المحجوز لحد'),sv.indexOf('المحجوز لحد')+400));
+  t('بتفتح: الاشتراك الجاي، واللي نزل على الكارت ولسه ماسددتهوش', /تليفون/.test(sv)&&/نت نزل على الكارت 3 نوفمبر · لسه ماسددتهوش 150/.test(sv), sv.slice(sv.indexOf('التزامات قبل المرتب'),sv.indexOf('التزامات قبل المرتب')+400));
+  t('مفيش بنزين محجوز (فيه تفويلات قبل كده)', !/بنزين/.test(sv));
   t('مصاريف جاية: التدبير المستني ونصيب صاحبك', /مصاريف جاية/.test(sv)&&/شرا — تدبير مستني دلوقتي 12/.test(sv)&&/موسيقى — نصيب وليد جاي يوم 2 ديسمبر 79/.test(sv), sv.slice(sv.indexOf('مصاريف جاية'),sv.indexOf('مصاريف جاية')+300));
-  t('اللي مش محجوز: الكارت', /على الكارت لسه ماسددتهوش مش محجوز: بيتسدد من الفترة اللي هتدفع فيها الكارت إلا 150 منه محجوزين فوق/.test(sv), sv.slice(sv.indexOf('على الكارت لسه'),sv.indexOf('على الكارت لسه')+200));
-  t('اللي ليك بالأخضر وبتفتح: المرتجع المحجوز', /اللي ليك [\d,.]+ /.test(sv)&&sv.indexOf('مرتجع محجوز — مرتجع 60')>-1);
+  t('برا المحجوز: الكارت ومنه 150 محجوزين', /برا المحجوز على الكارت لسه ماسددتهوش منه 150 محجوزين/.test(sv), sv.slice(sv.indexOf('برا المحجوز'),sv.indexOf('برا المحجوز')+200));
+  t('ليك عند الناس بالأخضر وبتفتح: المرتجع المحجوز', /ليك عند الناس [\d,.]+ /.test(sv)&&sv.indexOf('مرتجع محجوز — مرتجع 60')>-1&&/ليك عند الناس<span class="hlk">.*?<\/span><\/span><span class="vl n" style="color:var\(--mint\)">/.test(v));
   t('مفيش «بيتخصم لحد المرتب» ولا «باقي اللي عليك»', sv.indexOf('بيتخصم لحد المرتب')<0&&sv.indexOf('باقي اللي عليك')<0);
 }
 { // الالتزامات اللي جاية أكتر من الجزء: «الالتزامات اللي جاية لحد المرتب» بالكامل، والفرق من المصاريف
   const s=base();s.subs[0].amount=4000;
   const {run,V}=boot(s,NOW);
-  run("D.txns.unshift("+JSON.stringify(sal('2026-11-14','s1'))+");stampQ();save();app.go('assets');");
+  run("D.txns.unshift("+JSON.stringify(sal('2026-11-14','s1'))+");stampQ();save();app.go('period');");
   const pv=JSON.parse(run("JSON.stringify(partsView())"));const sv=strip(V()).replace(/ ،/g,'،');
   t('الجزء أقل من اللي جاي', pv.over>0.004);
-  t('«الالتزامات اللي جاية لحد المرتب»: جزء الالتزامات فيه … والباقي … من المصاريف', sv.indexOf('الالتزامات اللي جاية لحد المرتب جزء الالتزامات فيه '+run(`fmt(${pv.P.l})`)+'، والباقي '+run(`fmt(${pv.over})`)+' من المصاريف '+run(`fmt(${r2(pv.P.l+pv.over)})`))>-1, sv.slice(sv.indexOf('محجوز منها'),sv.indexOf('محجوز منها')+300));
+  t('«التزامات قبل المرتب» باللي هينزل كله: جزء الالتزامات فيه … والباقي … من المصاريف، ومفيش «الباقي في جزء الالتزامات»', sv.indexOf('الباقي في جزء الالتزامات')<0&&sv.indexOf('التزامات قبل المرتب جزء الالتزامات فيه '+run(`fmt(${pv.P.l})`)+'، والباقي '+run(`fmt(${pv.over})`)+' من المصاريف '+run(`fmt(${r2(pv.P.l+pv.over)})`))>-1, sv.slice(sv.indexOf('محجوز منها'),sv.indexOf('محجوز منها')+300));
 }
 { // المحجوز أكتر من الفلوس: المربع أحمر ومكتوب بكام
   const s=base();s.accounts.forEach(a=>{if(!a.credit)a.opening=0;});
   const {run,V}=boot(s,NOW);
-  run("D.txns.unshift("+JSON.stringify(sal('2026-11-14','s1'))+");stampQ();save();D.subs[0].amount=30000;app.go('assets');");
+  run("D.txns.unshift("+JSON.stringify(sal('2026-11-14','s1'))+");stampQ();save();D.subs[0].amount=30000;app.go('period');");
   const pv=JSON.parse(run("JSON.stringify(partsView())"));const v=V(), sv=strip(v);
   t('المصاريف بالسالب', pv.e<0);
-  t('المربع أحمر وفيه «المحجوز أكتر من فلوسك الجاهزة بـ …»', v.indexOf('class="sbox neg"')>-1&&sv.indexOf('المحجوز أكتر من فلوسك الجاهزة بـ '+run(`fmt(${-pv.e})`))>-1);
+  t('المربع أحمر وفيه «المحجوز أكتر من اللي معاك» من غير الرقم تاني', v.indexOf('class="sbox neg"')>-1&&/<div class="sbs">المحجوز أكتر من اللي معاك<\/div>/.test(v));
 }
 { // قسط الكارت اللي هينزل في كشف قبل المرتب
   const s=base();const {run,V}=boot(s,NOW);
-  run("D.txns.unshift("+JSON.stringify(sal('2026-11-14','s1'))+");D.installments=[{id:'i1',name:'جهاز',mode:'bank',src:'card',principal:1200,months:6,monthly:210,rate:0.01,firstKey:'2026-11',buyDate:'2026-11-02',paid:0,payments:[]}];D.txns.push({id:'ib',book:'me',kind:'expense',amount:1200,cat:'devices',account:'card',date:'2026-11-02',insBuy:'i1',note:'جهاز'});stampQ();save();app.go('assets');aOpen={l:1};render();");
+  run("D.txns.unshift("+JSON.stringify(sal('2026-11-14','s1'))+");D.installments=[{id:'i1',name:'جهاز',mode:'bank',src:'card',principal:1200,months:6,monthly:210,rate:0.01,firstKey:'2026-11',buyDate:'2026-11-02',paid:0,payments:[]}];D.txns.push({id:'ib',book:'me',kind:'expense',amount:1200,cat:'devices',account:'card',date:'2026-11-02',insBuy:'i1',note:'جهاز'});stampQ();save();app.go('period');aOpen={l:1};render();");
   const sch=JSON.parse(run("JSON.stringify(insSchedule(D.installments[0]))")), T=run("spendCalc().target");
   const nx=sch.filter(e=>e.bill>run("today()")&&e.bill<=T);
   const sv=strip(V());

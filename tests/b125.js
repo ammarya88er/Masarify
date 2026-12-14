@@ -21,22 +21,14 @@ const fuel=(d,a,id)=>({id:id||'f'+d,book:'me',kind:'expense',cat:'fuel',amount:a
   const {run}=boot(S({txns:[sal('2026-08-12'),sal('2026-09-12'),sal('2026-10-20')]}),Date.UTC(2026,9,25,9));
   t('مرتب متأخر: الجاي 12 نوفمبر', run("nextSalary()")==='2026-11-12');
 }
-{ // البنزين: كل 10 أيام بـ100 → من آخر تفويلة (5 نوفمبر) لحد 25 نوفمبر = 15 و25 → تفويلتين
-  const {run}=boot(S({salDay:27,txns:[sal('2026-10-20'),fuel('2026-10-16',100),fuel('2026-10-26',100),fuel('2026-11-05',100),
-    {id:'rp',book:'me',kind:'expense',cat:'repair',veh:'v1',amount:900,account:'cash',date:'2026-11-06',note:'صيانة'}]}),NOW);
-  const f=JSON.parse(run("JSON.stringify(fuelPlan('2026-11-25'))"));
-  t('البنزين: تفويلتين × 100', f.n===2&&f.amt===200&&f.gap===10, JSON.stringify(f));
-  t('الصيانة مش داخلة في البنزين', f.avg===100);
-  t('في الالتزامات الجاية', run("liabInfo().fuel")===200);
-  t('آخر المرتب قبل التفويلة الجاية: صفر', run("fuelPlan('2026-11-14').n")===0);
-}
-{ // التفويلة اتأخرت: أولها النهارده
-  const {run}=boot(S({txns:[fuel('2026-10-01',80),fuel('2026-10-11',120)]}),NOW);
-  const f=JSON.parse(run("JSON.stringify(fuelPlan('2026-11-25'))"));
-  t('اتأخرت: من النهارده كل 10 أيام (10 و20 نوفمبر)', f.n=== 2&&f.amt===200, JSON.stringify(f));
-}
-{ const {run}=boot(S({txns:[fuel('2026-11-01',100)]}),NOW);
-  t('تفويلة واحدة بس: مفيش تقدير', run("fuelPlan('2026-11-25').amt")===0);
+{ // البنزين مصاريف ومابيتحجزش قبل المرتب: بيتحسب بس لما تفوّل (زي الصيانة)
+  const tx3=[fuel('2026-10-26',100),fuel('2026-11-01',100),fuel('2026-11-05',100)];
+  const mk=withF=>{const {run}=boot(S({salDay:27,txns:[sal('2026-10-20')].concat(withF?tx3:[])}),NOW);
+    run("stampQ();D.psplit={start:'2026-10-20',q:0,a0:0,l0:0,m0:9000,v:4};save();");return run;};
+  const a=JSON.parse(mk(0)("JSON.stringify(partsView())")), r=mk(1), b=JSON.parse(r("JSON.stringify(partsView())"));
+  t('3 تفويلات بـ300: المصاريف قلت 300 بس (مفيش حجز للجاي)', b.e===r2(a.e-300), JSON.stringify([a.e,b.e]));
+  t('مفيش بنزين في الالتزامات الجاية', !('fuel' in JSON.parse(r("JSON.stringify(liabInfo())")))&&!('fuel' in b));
+  r("app.go('period');");t('ولا صف بنزين في «فلوسك الفترة دي»', !/بنزين/.test(r("document.getElementById('view').innerHTML")));
 }
 { // التزامات الكارت قبل المرتب: الاشتراك اللي جاي على الكارت داخل، واللي هيقف لأ، وقسط الكارت في كشفه داخل
   const s=S({salDay:27,txns:[sal('2026-10-20')],
@@ -46,7 +38,7 @@ const fuel=(d,a,id)=>({id:id||'f'+d,book:'me',kind:'expense',cat:'fuel',amount:a
   const {run}=boot(s,NOW);
   const S0=JSON.parse(run("JSON.stringify(spendCalc().C)")), li=JSON.parse(run("JSON.stringify(liabInfo())"));
   const sub=S0.find(i=>/اشتراك/.test(i.label));
-  t('اشتراك الكارت قبل المرتب في الالتزامات', !!sub&&li.card===sub.amt&&li.liab===r2(li.items+li.card+li.fuel), JSON.stringify(li));
+  t('اشتراك الكارت قبل المرتب في الالتزامات', !!sub&&li.card===sub.amt&&li.liab===r2(li.items+li.card), JSON.stringify(li));
   t('اللي هيقف واللي بعد المرتب مش داخلين', !S0.some(i=>/موقف|بعد المرتب/.test(i.label)));
   // اتخصم على الكارت (اتسجل): لسه التزام لحد ما يتسدد، ومايتحسبش مرتين
   run("D.txns.unshift({id:'k1',book:'me',kind:'expense',cat:'subs',amount:100,account:'card',date:'2026-11-08',note:'اشتراك',lia:1});stampQ();");

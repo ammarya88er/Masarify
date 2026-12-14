@@ -61,7 +61,7 @@ t('الهيدر: الدفترين يمين والإعدادات شمال', /<hea
 { // «فلوس عليك» بالأسامي
   const S=seed({txns:[{id:'d1',book:'me',kind:'settle',dir:'in',amount:200,account:'cash',date:'2026-11-01',debt:true,from:'علي'},
     {id:'d2',book:'me',kind:'settle',dir:'in',amount:70,account:'cash',date:'2026-11-02',debt:true,from:'منى'}]});
-  const {run,V}=boot(S,NOW);run("app.go('assets');aOpen={x:1,c:1,r:1};render();");
+  const {run,V}=boot(S,NOW);run("app.go('period');aOpen={x:1,c:1,r:1};render();");
   t('كل واحد باسمه', V().indexOf('فلوس عليك لعلي')>-1&&V().indexOf('فلوس عليك لمنى')>-1&&V().indexOf('فلوس عليك لناس')<0);
 }
 { // «عدّل» البيعة

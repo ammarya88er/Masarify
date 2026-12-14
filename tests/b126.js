@@ -28,18 +28,21 @@ t('مفيش الأخضر القديم للزراير', H.indexOf('#2E7D52')<0&&H
   run("app.go('wallet');");const w=V();
   t('محفظة فلوسي: مفيش الشهادات ولا الاستثمار', w.indexOf("app.setWtab('certs')")<0&&w.indexOf("app.setWtab('inv')")<0&&w.indexOf("app.setWtab('subs')")>-1);
   run("app.setBook('office');app.go('home');app.goClose();");t('«قفّل الفترة» من رئيسية المكتب بيروح للتقفيل', run("tab")==='close');
-  run("app.setBook('me');app.partsGo();");t('«شوف» في التنبيه بيفتح الأصول', run("tab")==='assets'&&run("atab")==='');
+  run("app.setBook('me');app.partsGo();");t('«شوف» في التنبيه بيفتح «فلوسك الفترة دي»، والرئيسية منوّرة تحت', run("tab")==='period'&&/فلوسك الفترة دي/.test(strip(V())));
+  run("app.setBook('office');");t('«فلوسك الفترة دي» مش في المكتب: بترجع الرئيسية', run("tab")==='home');
 }
 
-// --- الكارت الكبير بيفتح الأصول، والتفاصيل بتتقفل وتتفتح
+// --- الكارت الكبير بيفتح «فلوسك الفترة دي»، والتفاصيل بتتقفل وتتفتح
 {const {run,V}=boot(seed({txns:sal.slice(),owed:[{id:'o1',who:'سامي',amount:250,date:'2026-09-20'}]}),NOW);
   run("app.go('home');");let v=V();
-  t('الكارت الكبير بيفتح «الأصول» وعليه سهم', v.indexOf(`<div class="hero" onclick="app.go('assets')">`)>-1&&/معاك دلوقتي في حساباتك<svg class="chev"/.test(v));
+  t('الكارت الكبير بيفتح «فلوسك الفترة دي» وعليه سهم', v.indexOf(`<div class="hero" onclick="app.go('period')">`)>-1&&/معاك في حساباتك<svg class="chev"/.test(v));
   t('التفاصيل مش تحت الكارت في الرئيسية', strip(v).indexOf('فلوسك الجاهزة')<0);
   run("app.go('assets');");v=strip(V());
-  t('أول الشاشة: فلوسك الفترة دي', v.indexOf('فلوسك الفترة دي')>-1&&v.indexOf('فلوسك الفترة دي')<v.indexOf('أصولك')&&v.indexOf('أصولك')<v.indexOf('التزاماتك'));
-  t('«اللي ليك» مقفولة ومجموعها باين', /اللي ليك 250/.test(v)&&v.indexOf('سامي')<0, v.slice(0,600));
-  run("app.aTog('r');");v=strip(V());t('فتحتها: سامي باين', /اللي ليك 250/.test(v)&&v.indexOf('سامي 250')>-1);
+  t('«الأصول»: أصولك وبعدها التزاماتك، من غير «فلوسك الفترة دي»', v.indexOf('فلوسك الفترة دي')<0&&v.indexOf('أصولك')>-1&&v.indexOf('أصولك')<v.indexOf('التزاماتك'));
+  run("app.go('period');");v=strip(V());
+  t('«فلوسك الفترة دي»: رجوع للرئيسية وتحتها لحد المرتب', V().indexOf("app.go('home')")>-1&&/فلوسك الفترة دي الرئيسية لحد المرتب 13 أكتوبر · فاضل يومين/.test(v), v.slice(0,200));
+  t('«ليك عند الناس» مقفولة ومجموعها باين', /ليك عند الناس 250/.test(v)&&v.indexOf('سامي')<0, v.slice(0,600));
+  run("app.aTog('r');");v=strip(V());t('فتحتها: سامي باين', /ليك عند الناس 250/.test(v)&&v.indexOf('سامي 250')>-1);
   run("app.aTog('r');");t('قفلتها تاني', strip(V()).indexOf('سامي')<0);
 }
 
@@ -84,13 +87,13 @@ t('مفيش الأخضر القديم للزراير', H.indexOf('#2E7D52')<0&&H
   t('اشتراك اتدفع الفترة دي، وتدبيره اللي نزل بعده بيومين معاه', R['تاني']&&R['تاني'].paid===82.4&&R['تاني'].coming===0&&R['تاني'].pd==='2026-09-20', JSON.stringify(R['تاني']));
   t('الفواتير التزام', R['كهربا']&&R['كهربا'].amt===150);
   t('المصاريف العادية مش التزامات', !R['هدوم']);
-  t('السنوي تحت «مش الشهر ده»، والموقف مش موجود خالص', L.later.some(x=>x.nm==='سنوي'&&x.amt===900)&&!L.later.some(x=>x.nm==='موقف')&&!R['موقف']);
-  t('المجموع = الصفوف', L.tot===r2(L.rows.reduce((x,r)=>x+r.amt,0))&&L.tot===r2(200+82.4+150), L.tot);
+  t('السنوي والموقف مش في الفترة دي', !R['سنوي']&&!R['موقف']);
+  t('مجموع الصفوف', r2(L.rows.reduce((x,r)=>x+r.amt,0))===r2(200+82.4+150));
   t('اللي جاي من نفس «بيتخصم لحد المرتب»', r2(L.rows.reduce((x,r)=>x+r.coming,0))===r2(JSON.parse(run("JSON.stringify(spendCalc())")).C.concat(JSON.parse(run("JSON.stringify(spendCalc())")).X).filter(i=>i.liab).reduce((x,i)=>x+i.amt,0)));
+  /* «التزاماتك» في الشاشة: بتدفع كام كل شهر — الاشتراكات الشهرية (200 + 80)، من غير السنوي (مش الفترة دي) والموقف */
   run("app.go('assets');");const v=strip(V());
-  t('في الشاشة: «التزاماتك» بالمجموع والفترة، و«مش الشهر ده»', /التزاماتك · 432.40 من 14 سبتمبر لـ 13 أكتوبر/.test(v)&&/مش الشهر ده سنوي 5 مارس 2027 900/.test(v), v.slice(v.indexOf('التزاماتك'),v.indexOf('التزاماتك')+400));
-  t('صف الاشتراك بيفتح الاشتراكات', V().indexOf('onclick="app.goSubs()"')>-1);
-  t('اللي نزل على الكارت مش «دفعت»، واللي من الكاش «دفعت»', /تاني نزل على الكارت يوم 20 سبتمبر 82.40/.test(v)&&/كهربا دفعت يوم 30 سبتمبر 150/.test(v)&&v.indexOf('اتدفع')<0, v.slice(v.indexOf('التزاماتك'),v.indexOf('التزاماتك')+300));
+  t('في الشاشة: «الاشتراكات» 280 والمجموع تحتها', /التزاماتك الاشتراكات اشتراكين · كل شهر 280 بتدفع كل شهر حوالي 280/.test(v), v.slice(v.indexOf('التزاماتك'),v.indexOf('التزاماتك')+300));
+  t('صف الاشتراكات بيفتح الاشتراكات', V().indexOf('onclick="app.goSubs()"')>-1);
   // تعديل من غير تغيير مابيغيرش رقم
   const before=run("JSON.stringify(liabRows())");run("const t=D.txns.find(x=>x.id==='b1');t.note='كهربا';save();");
   t('مفيش تغيير = نفس الأرقام', run("JSON.stringify(liabRows())")===before);
@@ -110,15 +113,23 @@ t('مفيش الأخضر القديم للزراير', H.indexOf('#2E7D52')<0&&H
   const L=JSON.parse(run("JSON.stringify(liabRows())")), r=L.rows.find(x=>x.nm==='جهاز');
   run("app.go('assets');");const v=strip(V());
   t('قسط الكارت: الكشف اللي في الفترة بس', !!r&&r.amt>0&&r.amt<300, JSON.stringify(L.rows));
-  t('مكتوب «نزل في الكشف» أو «جاي»، مش «دفعت»', /جهاز (نزل في الكشف|جاي) /.test(v)&&!/جهاز دفعت/.test(v), v.slice(v.indexOf('التزاماتك'),v.indexOf('التزاماتك')+200));
+  /* «الأقساط»: القسط الجاي من جدول الكارت (210)، و«فاضل منهم» = اللي فاضل على القسط */
+  t('«الأقساط»: قسط واحد كل شهر بـ210، وفاضل منهم', /الأقساط قسط واحد · كل شهر فاضل منهم [0-9,.]+ 210 بتدفع كل شهر حوالي 210/.test(v)&&v.indexOf('فاضل منهم '+run("fmt(insLeft(D.installments[0]))"))>-1, v.slice(v.indexOf('التزاماتك'),v.indexOf('التزاماتك')+200));
 }
-// --- «فاضل من» تحت المربع بنفس الكسور اللي في الرقم
+// --- «مش كل شهر»: السنوي بيظهر بس في الفترة اللي ميعاده فيها، ومابيتقسمش على 12
+{const mk=next=>{const s=seed({txns:sal.slice(),subs:[{id:'y1',name:'سنوي',amount:900,cur:'EGP',cycle:'yearly',next,account:'cib',cat:'subs',payments:[],dues:[]}]});
+    s.accounts.find(a=>a.id==='card').insure=false;const {run}=boot(s,NOW);return JSON.parse(run("JSON.stringify(liabMonthly())"));};
+  const a=mk('2026-10-05'), b=mk('2027-03-05');
+  t('ميعاده الفترة دي: «مش كل شهر» بالـ900 كله', a.rows.length===1&&a.rows[0].nm==='مش كل شهر'&&a.rows[0].v===900&&a.tot===900, JSON.stringify(a));
+  t('ميعاده بعدين: مش موجود', b.rows.length===0&&b.tot===0, JSON.stringify(b));
+}
+// --- مربع «الالتزامات»: «منها X قبل المرتب» بنفس الكسور، و«كلها قبل المرتب» لو الجزء مش مكفي
 {const s=seed({txns:sal.slice(0,1),subs:[{id:'u1',name:'ش',amount:333.33,cur:'EGP',cycle:'monthly',next:'2026-10-05',account:'cib',cat:'subs',payments:[],dues:[]}]});
   const {run,V}=boot(s,NOW);run("D.psplit=null;stampQ();psplitInit();");
   run("D.txns.unshift({id:'s3',book:'me',kind:'income',salary:true,amount:1000.5,account:'cib',date:'2026-10-11',spl:'n',note:''});stampQ();save();app.go('home');");
-  const v=strip(V());
-  t('«فاضل من» بالكسور', /فاضل من [0-9,]+\.[0-9]{2}/.test(v), v.slice(0,500));
+  t('الجزء أقل من اللي هينزل (مرتين 333.33): «كلها قبل المرتب»', run("liabComing()")===666.66&&run("partsCalc().l")<666.66&&/الالتزامات<\/div><div class="pv">[0-9,.]+<\/div><div class="pm">كلها قبل المرتب</.test(V()), (V().match(/الالتزامات<\/div>.{0,120}/)||[''])[0]);
   run("D.txns.unshift({id:'s4',book:'me',kind:'income',salary:true,amount:6001,account:'cib',date:'2026-10-11',spl:'n',note:''});stampQ();save();render();");
-  t('رقم بأربع أرقام وكسور بينزل سطر لوحده (مايتقصش)', /فاضل من<br>[0-9],[0-9]{3}\.[0-9]{2}/.test(V()), (V().match(/فاضل من.{0,40}/g)||[]).join(' | '));
+  t('الجزء أكبر: «منها 666.66<br>قبل المرتب»', V().indexOf('<div class="pm">منها <span class="n">666.66</span><br>قبل المرتب</div>')>-1, (V().match(/الالتزامات<\/div>.{0,120}/)||[''])[0]);
+  t('مفيش «فاضل من» ولا الشريط', V().indexOf('فاضل من')<0&&V().indexOf('class="pbr"')<0);
 }
 done();

@@ -10,27 +10,15 @@ const grpOf=G=>Object.values(G||{}).sort((a,b)=>Math.abs(b.v)-Math.abs(a.v));
 const TM=(run,d)=>{const p=per(run,d);return {p,a:grpOf(p.A),l:grpOf(p.L)};};
 const add=(run,o)=>run(`D.txns.unshift(${JSON.stringify(o)});stampQ();save();`);
 
-{ // البنزين: التفويلة اللي فيها لترات بسعر اللتر النهارده
-  const tx=[sal('2026-10-20'),fuel('2026-10-16',100,{liters:4,fuelType:'92'}),fuel('2026-10-26',100,{liters:4,fuelType:'92'}),fuel('2026-11-05',100,{liters:4,fuelType:'92'})];
-  const {run}=boot(seed({salDay:27,txns:tx}),NOW);
-  run("D.p92=0;save();");
-  t('من غير سعر في الإعدادات: بالفلوس زي الأول', run("fuelPlan('2026-11-25').amt")===200);
-  run("D.p92=30;save();");
-  const f=JSON.parse(run("JSON.stringify(fuelPlan('2026-11-25'))"));
-  t('بسعر النهارده: 4 لتر × 30 = 120 للتفويلة، تفويلتين', f.avg===120&&f.amt===240, JSON.stringify(f));
-  run("D.txns.forEach(x=>{if(x.cat==='fuel')x.litersEst=true;});save();");
-  t('اللترات التقريبية مابتتحسبش بالسعر', run("fuelPlan('2026-11-25').amt")===200);
-}
-{ // البنزين والصيانة مصاريف: مش في الالتزامات، والبنزين الجاي بيتحجز من المصاريف
+{ // البنزين والصيانة مصاريف: مش في الالتزامات، ومابيتحجزوش قبل المرتب
   const tx=[sal('2026-10-20'),fuel('2026-10-16',100),fuel('2026-10-26',100),fuel('2026-11-05',100)];
   const {run,V}=boot(seed({salDay:27,txns:tx}),NOW);
   const C=JSON.parse(run("JSON.stringify(liabInfo())"));
-  t('البنزين الجاي مش في الالتزامات الجاية', C.fuel===200&&C.liab===r2(C.items+C.card), JSON.stringify(C));
-  const pv=JSON.parse(run("JSON.stringify(partsView())"));
-  t('بيتحجز من المصاريف', pv.fuel===200&&pv.e===r2(pv.P.e-pv.stmtE-pv.oth-pv.fuel-pv.over), JSON.stringify(pv));
-  run("app.go('assets');");const sv=strip(V());
-  t('في «فلوسك الفترة دي»: «بنزين جاي قبل المرتب»', /بنزين جاي قبل المرتب تقريبًا · تفويلتين بحوالي 100 200/.test(sv), sv.slice(sv.indexOf('محجوز منها'),sv.indexOf('محجوز منها')+300));
-  t('«التزاماتك» مفيهاش البنزين والصيانة', run("liabRows().rows.some(r=>r.k==='veh'||/البنزين/.test(r.nm))")===false&&sv.indexOf('البنزين والصيانة')<0);
+  t('البنزين الجاي مش في الالتزامات الجاية', C.liab===0&&!('fuel' in C), JSON.stringify(C));
+  run("app.go('period');");const sv=strip(V());
+  t('ولا محجوز في «فلوسك الفترة دي»', !/بنزين/.test(sv));
+  run("app.go('assets');");
+  t('«التزاماتك» مفيهاش البنزين والصيانة', run("liabRows().rows.some(r=>r.k==='veh'||/البنزين/.test(r.nm))")===false&&strip(V()).indexOf('البنزين والصيانة')<0);
   const l0=run("partsCalc().l");
   add(run,fuel('2026-11-10',150));add(run,{id:'rp',book:'me',kind:'expense',cat:'repair',veh:'v1',amount:300,account:'cash',date:'2026-11-10',note:''});
   t('تفويلة وصيانة بعد البداية: الالتزامات زي ما هي', run("partsCalc().l")===l0);
@@ -111,7 +99,7 @@ const add=(run,o)=>run(`D.txns.unshift(${JSON.stringify(o)});stampQ();save();`);
   const tx=[Object.assign(sal('2026-10-20'),{_q:1}),Object.assign(fuel('2026-10-16',100),{_q:2}),Object.assign(fuel('2026-10-26',100),{_q:3}),Object.assign(fuel('2026-11-05',100),{_q:4})];
   const old={start:'2026-11-09',q:4,a0:0,l0:900,m0:15000,v:2};
   const {run}=boot(seed({salDay:27,txns:tx,_qmax:4,psplit:old}),NOW);
-  t('اتعادت: l0 من غير البنزين', run("D.psplit.v")===4&&run("D.psplit.l0")===run("liabComing()")&&run("liabInfo().fuel")>0, run("JSON.stringify(D.psplit)"));
+  t('اتعادت: l0 من غير البنزين', run("D.psplit.v")===4&&run("D.psplit.l0")===run("liabComing()")&&run("D.psplit.l0")===0, run("JSON.stringify(D.psplit)"));
   const m=JSON.parse(run(`JSON.stringify(syncMerge(null,JSON.parse(JSON.stringify(D)),Object.assign(JSON.parse(JSON.stringify(D)),{psplit:${JSON.stringify(old)}})).psplit)`));
   const m2=JSON.parse(run(`JSON.stringify(syncMerge(null,Object.assign(JSON.parse(JSON.stringify(D)),{psplit:${JSON.stringify(old)}}),JSON.parse(JSON.stringify(D))).psplit)`));
   t('الـ sync: الأحدث بتغلب v:2 من الناحيتين', m.v===4&&m2.v===4, JSON.stringify([m,m2]));

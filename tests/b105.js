@@ -54,7 +54,7 @@ const sub=o=>Object.assign({id:'s1',name:'اشتراك',amount:100,cur:'EGP',cyc
   t('عائد الشهادات الجاي مش داخل (المرحلة 2)', c.I===undefined&&c.ci===0);
   t('والرقم الكبير = الجاهز − اللي بيتخصم', c.x===r2(c.liquid-c.X.reduce((a,i)=>a+i.amt,0)));
   t('المرتجع المحجوز واللي المكتب عليه في «ولو رجعلك» بس', c.R.some(i=>/مرتجع محجوز/.test(i.label)&&i.amt===40)&&c.R.some(i=>i.label==='العهدة عليها ليك'&&i.amt===30)&&c.z===r2(c.y+70));
-  run("app.go('home');app.go('assets');aOpen={o:1,l:1,r:1};render();");const v=V().replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
+  run("app.go('home');app.go('period');aOpen={o:1,l:1,r:1};render();");const v=V().replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
   /* بعد التقسيم: التدبير المستني (مش التزام) تحت «مصاريف جاية» ومكتوب «مستني دلوقتي» */
   const w=v.slice(v.indexOf('مصاريف جاية'));
   t('التدبير المستني في «مصاريف جاية» ومكتوب «مستني دلوقتي»', w.indexOf('تدبير — تدبير مستني دلوقتي')>-1,v.slice(v.indexOf('محجوز منها'),v.indexOf('محجوز منها')+400));

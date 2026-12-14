@@ -46,7 +46,7 @@ const sal={id:'sal',book:'me',kind:'income',amount:8000,account:'cib',date:'2026
       {id:'s2',name:'سبوتيفاي',amount:50,cur:'EGP',cycle:'monthly',next:'2026-11-18',account:'cib',cat:'subs',payments:[],dues:[],day:18,people:[]}],
     owed:[{id:'o1',who:'علي',amount:50,date:'2026-10-01'},{id:'o2',who:'منى',amount:70,date:'2026-10-02'}]});
   /* قبل ما التقسيم يبدأ: التفاصيل القديمة (بعده «فلوسك الفترة دي» الجديدة — b132) */
-  boot.noSplit=1;const {run,V}=boot(S,NOW);boot.noSplit=0;run("app.go('assets');aOpen={x:1,c:1,r:1};render();");const v=V();
+  boot.noSplit=1;const {run,V}=boot(S,NOW);boot.noSplit=0;run("app.go('period');aOpen={x:1,c:1,r:1};render();");const v=V();
   const sec=['بيتخصم لحد المرتب','باقي اللي عليك','اللي ليك'].map(x=>v.indexOf('<span class="nm">'+x+' <span class="mini">'));
   t('٣ أقسام بالترتيب', sec.every((x,i)=>x>-1&&(i===0||x>sec[i-1])), sec.join());
   t('كل قسم بمجموعه', v.indexOf('بيتخصم لحد المرتب <span class="mini">· <span class="n">150</span>')>-1&&v.indexOf('اللي ليك <span class="mini">· <span class="n" style="color:var(--mint)">120</span>')>-1);

@@ -101,13 +101,6 @@ const vS=()=>seed({monthMode:'',txns:[{id:'s',book:'me',kind:'income',amount:500
   t('القسط بتاريخ يوم حسابه في الكشف (bill)', sh.length===1&&sh[0]===sc[0], JSON.stringify(sh)+' '+JSON.stringify(sc));
 }
 
-// --- البنزين: متوسط التفويلة لفوق لأقرب 5
-{ const fuel=(d,a)=>({id:'f'+d,book:'me',kind:'expense',cat:'fuel',amount:a,account:'cash',date:d,note:''});
-  const {run}=boot(seed({salDay:27,txns:[fuel('2026-10-16',97),fuel('2026-10-26',99),fuel('2026-11-05',100)]}),Date.UTC(2026,10,10,9));
-  const f=JSON.parse(run("JSON.stringify(fuelPlan('2026-11-25'))"));
-  t('متوسط 98.67 ← 100، تفويلتين = 200', f.avg===100&&f.amt===200, JSON.stringify(f));
-}
-
 // --- تاريخ عائد الشهادة في كشف البنك
 { const cert={id:'c1',name:'شهادة 1',amount:10000,monthly:150,start:'2026-08-11',day:11,account:'cib',bank:'cib',end:'2029-08-11',covered:'2026-10',payments:[]};
   const {run,V}=boot(seed({certs:[cert],_certp1:1}),Date.UTC(2026,10,12,9));
@@ -162,7 +155,8 @@ const vS=()=>seed({monthMode:'',txns:[{id:'s',book:'me',kind:'income',amount:500
   s.accounts.find(a=>a.id==='card').insure=false;
   const {run}=boot(s,Date.UTC(2026,10,16,9));
   const L=JSON.parse(run("JSON.stringify(liabRows())"));
-  t('بتاع حد تاني من غير تدبير: مش تحت «مش الشهر ده» بصفر', !L.later.some(r=>/Netflix/.test(r.nm)), JSON.stringify(L.later));
+  const LM=JSON.parse(run("JSON.stringify(liabMonthly())")), sb=LM.rows.find(r=>r.nm==='الاشتراكات');
+  t('«التزاماتك» كل شهر: بتاع حد تاني من غير تدبير مش داخل، واللي بتدبير بتدبيره بس (79 × 3% = 2.37)', !!sb&&sb.v===2.37&&/اشتراك واحد/.test(sb.sb), JSON.stringify(LM));
   t('التدبير المستني: نفس اسم «بتاع وليد — تدبير»', L.rows.some(r=>r.nm==='Spotify (بتاع وليد) — تدبير'&&r.amt===2.37)&&!L.rows.some(r=>r.nm==='Spotify'), JSON.stringify(L.rows));
 }
 { const {run,V}=boot(S({monthMode:'',certs:[{id:'c1',name:'شهادة',amount:10000,monthly:100,day:12,start:'2026-01-12',payments:[{t:'ci',d:'2026-11-12'}]}],

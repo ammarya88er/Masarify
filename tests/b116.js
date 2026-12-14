@@ -46,7 +46,7 @@ const ex=(id,amt,acc,d,o)=>Object.assign({id,book:'me',kind:'expense',amount:amt
   t('الفترة «من …» بتفتح شاشة الشهر', /app\.go\('month'\)">من 20 نوفمبر<svg/.test(v));
   x.run("app.go('month');");v=x.V();
   t('شاشة الشهر: الشهور والملخص ورجوع', v.indexOf('class="mpills"')>-1&&v.indexOf('صرفت على إيه')>-1&&v.indexOf("app.go('home')")>-1);
-  t('الرئيسية منوّرة تحت وانت في شاشة الشهر', /nav button:not\(\.fab\)'\)\.forEach\(x=>x\.classList\.toggle\('on',x\.dataset\.tab===\(tab==='month'\?'home':tab\)\)\)/.test(html));
+  t('الرئيسية منوّرة تحت وانت في شاشة الشهر', /nav button:not\(\.fab\)'\)\.forEach\(x=>x\.classList\.toggle\('on',x\.dataset\.tab===\(\(tab==='month'\|\|tab==='period'\)\?'home':tab\)\)\)/.test(html));
   x.run("app.setBook('office');render();");t('المكتب مالوش شاشة شهر: بيرجع للرئيسية', x.run("tab")==='home');
 }
 // --- المكتب: «الفترة دي»، «اقفل الفترة»، «اديت عهدة لحد»، آخر حاجات

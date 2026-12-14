@@ -73,7 +73,6 @@ header{padding:calc(18px + env(safe-area-inset-top)) 16px 0;
 .hero .pt .pn{font-size:12px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .hero .pt .pv{font-family:var(--f-num);font-size:17px;font-weight:600;margin-top:4px;direction:ltr;text-align:left;white-space:nowrap;}
 .hero .pt .pm{font-size:10.5px;opacity:.7;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.hero .pbr{height:5px;border-radius:3px;background:rgba(255,255,255,.15);margin-top:8px;overflow:hidden;}.hero .pbr i{display:block;height:100%;border-radius:3px;}
 .hero .hx{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:12.5px;margin-top:10px;}
 .hero .hx+.hx{margin-top:6px;}.hero .hx small{opacity:.7;font-size:11px;margin-inline-start:6px;}.hero .hx b{font-family:var(--f-num);font-weight:600;direction:ltr;white-space:nowrap;}
 .hero .red{color:var(--heroRed,#FF9C8F);}.hero .grn{color:var(--heroGrn,#8FE0B0);}
@@ -87,6 +86,7 @@ header{padding:calc(18px + env(safe-area-inset-top)) 16px 0;
 .hs2{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:26px 2px 10px;}
 .hs2 h3{margin:0;font-size:15px;font-weight:600;}
 .hs2 .cnt{font-size:12px;color:var(--muted);font-weight:400;}
+.hs2sub{margin:-6px 2px 14px;font-size:13px;color:var(--muted);}
 .hlk{background:none;border:0;color:var(--accTx);font:inherit;font-size:12.5px;font-weight:500;cursor:pointer;padding:2px 0;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;flex:none;}
 .chev{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;}
 .card{background:var(--surf);border:1px solid var(--line);border-radius:20px;padding:4px 16px;}
@@ -154,7 +154,6 @@ header{padding:calc(18px + env(safe-area-inset-top)) 16px 0;
 .ach-bars .a,.ach-lg i.a{background:var(--mint);} .ach-bars .l,.ach-lg i.l{background:var(--clay);}
 .ach-h{display:flex;justify-content:space-between;align-items:center;gap:8px;}
 .ach-h .ach-r{color:var(--text);font-weight:600;} .ach-h b{color:var(--text);}
-.ach-in{padding-inline-start:12px;}
 /* «فلوسك الفترة دي»: مربع «المصاريف» فوق، أخضر أو أحمر */
 .sbox{margin:0 0 12px;padding:16px;border-radius:18px;background:rgba(31,138,87,.10);background:color-mix(in srgb,var(--mint) 10%,transparent);border:1px solid var(--mint);}
 .sbox.neg{background:rgba(214,69,54,.10);background:color-mix(in srgb,var(--clay) 10%,transparent);border-color:var(--clay);}
@@ -162,9 +161,13 @@ header{padding:calc(18px + env(safe-area-inset-top)) 16px 0;
 .sbv{font-size:30px;font-weight:700;color:var(--mint);direction:ltr;text-align:left;margin-top:4px;}
 .sbox.neg .sbv{color:var(--clay);}
 .sbs{font-size:12px;color:var(--muted);margin-top:4px;}
-.rsh{padding:12px 16px 2px;font-size:12px;color:var(--muted);}
 .ach-x{font-size:11px;margin-top:6px;white-space:nowrap;line-height:1.3;min-height:28px;}
 .ach-d{padding-top:8px;padding-bottom:8px;padding-inline-start:30px;}
+/* الحاجات اللي الصف بيفتح عليها: على خلفية فاتحة، ورقمها خطوة لجوه، عشان تبان إنها حاجات الصف ده */
+.ach-d,.ach-in{background:var(--surf2);}.ach-d,.ach-in>.arow{padding-inline-end:36px;}.ach-in>.arow{padding-inline-start:30px;}
+.ach-in .ach-d{padding-inline-start:44px;}
+/* السهم جنب عنوان الصف (⌄ بيفتح مكانه، ‹ بيفتح شاشة)، والرقم على طرف الصف */
+.arow .nm>.hlk,.crow>span>.hlk{display:inline-flex;vertical-align:middle;margin-inline-start:6px;padding:0;color:var(--muted);}
 .ach-d .nm,.ach-d .vl{font-size:13px;color:var(--muted);}
 .ach-x small{display:block;font-size:10px;}
 .asub{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;white-space:normal;font-weight:400;}
@@ -4246,7 +4249,8 @@ function dateField(val,fn,pre,post,min){
       <label class="chip sm dpick${other?' on':''}"><svg viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg>${other?dLabelY(val):'يوم تاني'}<input type="date" aria-label="التاريخ" value="${val}"${min?' min="'+min+'"':''} onclick="try{this.showPicker()}catch(e){}" onchange="${fn}(${a}this.value${z})"></label>
     </div>`;
 }
-function acctRow(a,b,extra,attrs){
+/* hl: السهم جنب اسم الحساب (الرقم على طرف الصف) */
+function acctRow(a,b,hl,attrs){
   const lim=Number(a.limit)||0;
   /* الكارت واحد عند البنك: اللي عليك ومتاحه من الدفترين مع بعض */
   const v=(a.credit&&lim)?availOf(a.id):(b[a.id]||0)+(isSave(a)&&book==='me'?saveAccrued(a):0),left=Math.max(0,Math.min(v,lim));
@@ -4266,7 +4270,7 @@ function acctRow(a,b,extra,attrs){
     return Math.round((v-tk)*100)/100;})():v;
   return `<div class="arow" ${attrs||''}>
     <span class="rail" style="background:${aColor(a.id)}"></span>
-    <span class="nm">${esc(a.name)}${split}${miss}
+    <span class="nm">${esc(a.name)}${hl||''}${split}${miss}
       ${isSave(a)?`<span style="display:block;font-size:11px;color:var(--muted);margin-top:6px;line-height:1.7">${saveLine(a)}</span>${saveGoalsHtml(a,v)}`:''}
       ${isFxAcc(a.id)?`<span style="display:block;font-size:11px;color:var(--muted);margin-top:6px">ب${esc(fxDef(accCur(a.id)))} · تقريبًا <span class="n">${fmt(Math.round(v*fxRate(accCur(a.id))*100)/100)}</span> جنيه</span>`:''}
       ${lim?`<span style="display:block;font-size:11px;color:var(--muted);margin-top:6px">متاح <span class="n">${fmt(Math.max(0,v))}</span> من <span class="n">${fmt(lim)}</span></span>
@@ -4276,7 +4280,6 @@ function acctRow(a,b,extra,attrs){
       /* الكارت: الرقم الكبير هو اللي عليك، والمتاح صغير تحت الاسم */
       ?`<span class="vl" style="color:${lim-v>0.005?'var(--clay)':'var(--text)'}"><span style="font-family:var(--f-body);font-size:11px;color:var(--muted);font-weight:400">عليك </span>${fmt(Math.max(0,lim-v))}</span>`
       :`<span class="vl" style="color:${vShow<0?'var(--clay)':'var(--text)'}">${fmt(vShow)}</span>`}
-    ${extra||''}
   </div>`;
 }
 
@@ -4854,9 +4857,9 @@ function lvRowsHtml(){
   if(!lvOn())return '';
   const P=lvNow(), S=lvStats(P.from,P.to), Q=lvQuitStats(), hasLess=Object.values(D.cutItem||{}).indexOf('less')>-1;
   const dot=c=>`<span style="display:inline-block;width:8px;height:8px;border-radius:4px;background:${c};margin-inline-end:6px"></span>`;
-  return (hasLess?`<div class="crow" onclick="app.goCut()"><span>الحاجات اللي بتقللها<span class="mini" style="display:block;margin-top:3px">${dot(LV_DEF[0].color)}أقلله · ${S.less.n?plural(S.less.n,'مرة واحدة','مرتين','مرات','مرة')+' الشهر ده':'ولا مرة الشهر ده'}</span></span>
-      <span class="crt"><span class="n" style="font-weight:600">${fmt(S.less.amount)}</span>${lvBars('less')}<span class="mini">${chev('left')}</span></span></div>`:'')
-    +Q.map(q=>`<div class="crow" onclick="app.goCut()"><span><bdi>${esc(q.name)}</bdi><span class="mini" style="display:block;margin-top:3px">${dot(LV_DEF[1].color)}${q.last?(q.now<=0?'جبته النهارده':'بقالك '+plural(q.now,'يوم','يومين','أيام','يوم')+' من غيره')+(q.best>q.now?' · أطول مدة '+plural(q.best,'يوم','يومين','أيام','يوم'):''):'مااتسجلش لسه'}</span></span><span class="mini">${chev('left')}</span></div>`).join('');
+  return (hasLess?`<div class="crow" onclick="app.goCut()"><span>الحاجات اللي بتقللها${aHl('left')}<span class="mini" style="display:block;margin-top:3px">${dot(LV_DEF[0].color)}أقلله · ${S.less.n?plural(S.less.n,'مرة واحدة','مرتين','مرات','مرة')+' الشهر ده':'ولا مرة الشهر ده'}</span></span>
+      <span class="crt"><span class="n" style="font-weight:600">${fmt(S.less.amount)}</span>${lvBars('less')}</span></div>`:'')
+    +Q.map(q=>`<div class="crow" onclick="app.goCut()"><span><bdi>${esc(q.name)}</bdi>${aHl('left')}<span class="mini" style="display:block;margin-top:3px">${dot(LV_DEF[1].color)}${q.last?(q.now<=0?'جبته النهارده':'بقالك '+plural(q.now,'يوم','يومين','أيام','يوم')+' من غيره')+(q.best>q.now?' · أطول مدة '+plural(q.best,'يوم','يومين','أيام','يوم'):''):'مااتسجلش لسه'}</span></span></div>`).join('');
 }
 /* وانت بتسجل: «أقلله» الشهر ده لحد دلوقتي */
 function lvLiveLine(ids,add){
@@ -5309,8 +5312,8 @@ function psplitInit(){
   return true;
 }
 /* الالتزامات اللي جاية لحد المرتب: من «تقدر تصرف» (اشتراكات وأقساط وشحن ومصاريف حسابات وتدبير)،
-   ونصيب الالتزامات في كشف الكارت اللي هيتسدد قبل المرتب، واللي بينزل على الكارت لحد المرتب (من الفترة دي حتى لو هيتسدد بعدها)،
-   (البنزين مصاريف: بيرجع في fuel لوحده) */
+   ونصيب الالتزامات في كشف الكارت اللي هيتسدد قبل المرتب، واللي بينزل على الكارت لحد المرتب (من الفترة دي حتى لو هيتسدد بعدها).
+   البنزين مصاريف ومابيتحجزش: بيتحسب لما تفوّل */
 function liabInfo(S){
   S=S||spendCalc();const r2=x=>Math.round(x*100)/100;
   const x=S.X.filter(i=>i.liab).reduce((a,i)=>a+i.amt,0);
@@ -5321,31 +5324,9 @@ function liabInfo(S){
      حتى لو هيتسدد بعد المرتب — واللي جاي عليه لحد المرتب (اشتراكات وتدبيرها، تأمين ودمغة مستنيين). sl جزء منهم */
   let cl=0;Object.keys(F.Q).forEach(id=>F.Q[id].forEach(it=>{if(it.d&&it.d<=S.target)cl+=it.l;}));
   const cc=S.C.filter(i=>i.liab).reduce((a,i)=>a+i.amt,0);
-  /* البنزين مصاريف: مش داخل في الالتزامات، بس بيتحجز من المصاريف لحد المرتب (partsView) */
-  const fuel=fuelPlan(S.target).amt;
-  return {liab:r2(x+cl+cc),items:r2(x),card:r2(cl+cc),stmt:r2(st),stmtLiab:r2(sl),fuel};
+  return {liab:r2(x+cl+cc),items:r2(x),card:r2(cl+cc),stmt:r2(st),stmtLiab:r2(sl)};
 }
 const liabComing=S=>liabInfo(S).liab;
-/* البنزين اللي جاي لحد المرتب (مصاريف، بس بيتحجز من المصاريف): متوسط المسافة بين التفويلات ومتوسط التفويلة (آخر 6 أيام فوّلت فيها في آخر 120 يوم،
-   والتفويلة اللي فيها لترات بتتحسب لتراتها × سعر اللتر النهارده)،
-   ومن آخر تفويلة بنكرر المسافة لقدام لحد يوم المرتب (يومه محسوب). لو التفويلة الجاية فات ميعادها، أولها النهارده.
-   الصيانة مش داخلة (بتتحسب لما تحصل). أقل من تفويلتين = مفيش تقدير */
-function fuelPlan(target){
-  const td=today();if(!target||target<td)return {amt:0,n:0};
-  const isF=t=>(t.book||'me')==='me'&&t.kind==='expense'&&(t.cat==='fuel'||(t.veh&&t.cat!=='repair'))&&!t.pending&&Number(t.amount)>0&&t.date<=td&&t.date>=isoAdd(td,-120);
-  /* التفويلة اللي فيها لترات حقيقية بتتحسب بسعر اللتر النهارده (من الإعدادات)، عشان لو السعر اتغير التقدير يتغير معاه */
-  const cost=t=>{const L=Number(t.liters)||0, pr=fuelPrice(t.fuelType);return (L>0&&!t.litersEst&&pr>0)?L*pr:(Number(t.amount)||0);};
-  const by={};D.txns.filter(isF).forEach(t=>{by[t.date]=(by[t.date]||0)+cost(t);});
-  const days=Object.keys(by).sort().slice(-6);if(days.length<2)return {amt:0,n:0};
-  const dn=d=>Math.round(new Date(d+'T00:00:00')/86400000);
-  const gap=(dn(days[days.length-1])-dn(days[0]))/(days.length-1);if(!(gap>0))return {amt:0,n:0};
-  /* متوسط التفويلة مقرّب لفوق لأقرب 5 جنيه */
-  const avg=Math.ceil(days.reduce((a,d)=>a+by[d],0)/days.length/5-1e-9)*5;
-  const since=dn(td)-dn(days[days.length-1]), left=dn(target)-dn(td);
-  const first=Math.max(0,gap-since);
-  const n=first<=left+1e-9?1+Math.floor((left-first)/gap+1e-9):0;
-  return {amt:Math.round(n*avg*100)/100,n,gap:Math.round(gap*10)/10,avg:Math.round(avg*100)/100};
-}
 /* فلوس الأكل: مبلغ ثابت لكل فترة مرتب (الإعدادات ← «فلوس الأكل») لتصنيفات الأكل الأساسي، بيتحجز من المصاريف لحد المرتب.
    بيقل وانت بتصرف: الأكل اللي دفعته كاش أو من البنك أو المحفظة على طول، واللي على الكارت لما سداد الكارت يغطيه
    (بجزء الأكل في السداد، الأقدم الأول)، والأكل اللي في كشف الكارت اللي قبل المرتب محجوز في صف الكشف (فمابيتحجزش مرتين).
@@ -5449,8 +5430,8 @@ function partsView(S){
   /* اللي جاي ومش التزام (زي تدبير شرا عادي مستني): من المصاريف، زي ما كان بيتشال من «تقدر تصرف» */
   /* ونصيب الناس في اشتراك على الكارت (لحد ما يدفعوه) */
   const oth=r2(S.X.filter(i=>!i.liab&&!i.acct).concat(S.C.filter(i=>i.oth)).reduce((a,i)=>a+i.amt,0));
-  const fuel=r2(C.fuel||0), food=foodCalc(S);
-  return {P,ps,C,over,stmtE,oth,fuel,food,e:r2(P.e-stmtE-oth-fuel-over-(food?food.left:0)),
+  const food=foodCalc(S);
+  return {P,ps,C,over,stmtE,oth,food,e:r2(P.e-stmtE-oth-over-(food?food.left:0)),
     of:{a:r2(P0.a+A.addA),l:r2(P0.l+A.addL),e:r2(P0.e+A.addE)},
     back:P.back.filter(t=>t.date>=ps)};
 }
@@ -5526,52 +5507,67 @@ function dayRange(a,b){
   if(a===b)return 'يوم '+d(a)+' '+m(a);
   return 'من '+d(a)+(m(a)===m(b)?'':' '+m(a))+' لـ '+d(b)+' '+m(b);
 }
+/* «لحد المرتب 25 ديسمبر · فاضل 11 يوم»: تحت رقم الكارت الكبير وتحت عنوان «فلوسك الفترة دي» */
+function tillLine(S){
+  const hasSal=salaryDatesAll().length>0, dl=Math.max(0,daysTo(S.target));
+  return S.late?'لحد ما المرتب ينزل':hasSal?'لحد المرتب '+dLabel(S.target)+(dl>0?' · فاضل '+plural(dl,'يوم واحد','يومين','أيام','يوم'):''):'لحد آخر الشهر';
+}
 function spendHtml(){
   const S=spendCalc();
   const hasSal=salaryDatesAll().length>0, till=hasSal?'لحد المرتب':'لحد آخر الشهر';
   const cards=accountsFor('me').filter(a=>a.credit&&!isFxAcc(a.id));
   const onCard=Math.round(cards.reduce((x,a)=>x+cardDebt(a),0)*100)/100;
-  const dl=Math.max(0,daysTo(S.target));
-  /* بعد ما التقسيم يبدأ: المصاريف / الالتزامات / الأصول، و«على الكارت» و«ليك عند الناس» سطرين تحتهم */
-  const pv=partsView(S);
-  const bar=(v,of,c)=>of>0.004?`<div class="pbr"><i style="width:${Math.max(0,Math.min(100,v/of*100))}%;background:${c}"></i></div>`:'';
-  /* الرقم الطويل (مليون وأكتر) بينزل سطر لوحده بدل ما يتقص */
-  const ofL=v=>{const f=fmt(Math.round(v*100)/100);return 'فاضل من'+(f.length>6?'<br>':' ')+f;};
-  const P=pv?[['المصاريف',pv.e,pv.e<0?'red':'',pv.e<=0.004?'خلصت':pv.of.e>0.004?ofL(pv.of.e):till,bar(pv.e,pv.of.e,'#9BE3B5')],
-      ['الالتزامات',pv.P.l,'',(pv.P.l<=0.004&&pv.C.liab>0.004)?'خلصت':pv.of.l>0.004?ofL(pv.of.l):'',bar(pv.P.l,pv.of.l,'#F5C46B')],
-      ['الأصول',pv.P.a,'',pv.P.a<0.005?'اتحولت كلها ✓':'لسه ماتحولش',bar(pv.P.a,pv.of.a,'#8EC5FF')]]
-    :[['تقدر تصرف',S.x,S.x<0?'red':'',till]].concat(cards.length?[['على الكارت',onCard,onCard>0.004?'red':'','لسه ماسددتهوش']]:[])
+  /* بعد ما التقسيم يبدأ: المصاريف / الالتزامات / الأصول، ومجموعهم + المحجوز من المصاريف = الرقم الكبير */
+  const pv=partsView(S), nn=v=>'<span class="n">'+fmt(v)+'</span>';
+  let P;
+  if(pv){const r2=r2i, F=pv.food?pv.food.left:0, R=r2(pv.stmtE+pv.oth+pv.over+F);
+    /* اللي محجوز من المصاريف لحد المرتب: الأكل لوحده «للأكل»، غير كده «محجوزين» */
+    const held=R>0.004?'بعد '+nn(R)+'<br>'+(Math.abs(R-F)<0.005?'للأكل':'محجوزين'):'';
+    const eS=pv.e<=0.004?'خلصت'+(held?'<br>'+held:''):held;
+    const C=pv.C.liab, l=pv.P.l;
+    const lS=(l<=0.004&&C>0.004)?'خلصت':C>0.004?(C>=l-0.004?'كلها قبل المرتب':'منها '+nn(C)+'<br>قبل المرتب'):'';
+    P=[['المصاريف',pv.e,pv.e<0?'red':'',eS],['الالتزامات',l,'',lS],['الأصول',pv.P.a,'',pv.P.a<0.005?'حولتها كلها':'لسه ماحولتهاش']];}
+  else P=[['تقدر تصرف',S.x,S.x<0?'red':'',till]].concat(cards.length?[['على الكارت',onCard,onCard>0.004?'red':'','لسه ماسددتهوش']]:[])
     .concat([['ليك عند الناس',S.rec,'','لما يرجعولك']]);
-  const HX=pv?(cards.length?[['على الكارت','لسه ماسددتهوش',onCard,onCard>0.004?'red':'']]:[]).concat([['ليك عند الناس','لما يرجعولك',S.rec,'']]):[];
-  /* الكارت بيفتح شاشة «الأصول» (أولها تفاصيله) */
-  return `<div class="hero" onclick="app.go('assets')">
-      <div class="hl" style="display:flex;justify-content:space-between;align-items:center">معاك دلوقتي في حساباتك${chev('left')}</div>
+  /* الكارت بيفتح صفحة «فلوسك الفترة دي» */
+  return `<div class="hero" onclick="app.go('period')">
+      <div class="hl" style="display:flex;justify-content:space-between;align-items:center">معاك في حساباتك${chev('left')}</div>
       <div class="hb">${fmt(bookTotal('me'))}</div>
-      <div class="hs">${S.late?'لحد ما المرتب ينزل':hasSal?'لحد المرتب ('+dLabel(S.target)+')'+(dl>0?' · فاضل '+plural(dl,'يوم واحد','يومين','أيام','يوم'):''):'لحد آخر الشهر'}</div>
-      <div class="parts" style="--np:${P.length}">${P.map(p=>`<div class="pt"><div class="pn">${p[0]}</div><div class="pv${p[2]?' '+p[2]:''}">${fmt(p[1])}</div><div class="pm">${p[3]}</div>${p[4]||''}</div>`).join('')}</div>
-      ${HX.map(h=>`<div class="hx"><span>${h[0]} <small>${h[1]}</small></span><b class="${h[3]}">${fmt(h[2])}</b></div>`).join('')}
+      <div class="hs">${tillLine(S)}</div>
+      <div class="parts" style="--np:${P.length}">${P.map(p=>`<div class="pt"><div class="pn">${p[0]}</div><div class="pv${p[2]?' '+p[2]:''}">${fmt(p[1])}</div><div class="pm">${p[3]}</div></div>`).join('')}</div>
     </div>
 `;
 }
+/* صفحة «فلوسك الفترة دي» (فلوسي): بتتفتح من الكارت الكبير ومن تنبيه «المصاريف خلصت»، والشريط اللي تحت على «الرئيسية».
+   بعد ما التقسيم يبدأ: مربع «المصاريف»، و«المحجوز لحد المرتب»، و«برا المحجوز» (splitPanel)؛ قبله تفاصيل «تقدر تصرف» (nowPanel) */
+function vPeriod(){
+  if(book==='office'){tab='home';return vHome();}
+  const S=spendCalc(), pv=partsView(S);
+  return `<div class="hs2" style="margin-top:16px"><h3>فلوسك الفترة دي</h3><button class="hlk" onclick="app.go('home')">${chev('right')}الرئيسية</button></div>
+  <div class="hs2sub">${tillLine(S)}</div>
+  ${nowPanel(S,pv)}`;
+}
 /* ==========================================================================
-   شاشة «الأصول» (فلوسي): بتتفتح من الشريط اللي تحت أو لما تدوس على الكارت الكبير.
-   - «فلوسك الفترة دي»: بعد ما التقسيم يبدأ مربع «المصاريف» واللي محجوز لحد المرتب واللي مش محجوز (splitPanel)؛
-     قبله «تقدر تصرف» و«بيتخصم لحد المرتب» و«باقي اللي عليك» و«اللي ليك» بيتقفلوا ويتفتحوا.
-   - «أصولك»: الشهادات وحسابات الاستثمار والادخار، كل واحد بيفتح شاشته (atab: certs / inv).
-   - «التزاماتك»: كل حاجة بتدفعها كل شهر في صف (liabRows).
+   شاشة «الأصول» (فلوسي): بتتفتح من الشريط اللي تحت. «فلوسك الفترة دي» بقت صفحة لوحدها (vPeriod).
+   - «أصولك»: الشهادات وحسابات الاستثمار والادخار والأصول اللي بتضيفها، كل واحد بيفتح شاشته (atab: certs / inv / mas)،
+     وتحتهم «قيمتها دلوقتي» وبتجيبلك كام في الشهر.
+   - «التزاماتك»: بتدفع كام كل شهر، صف لكل نوع (liabMonthly)، والمجموع تحتهم.
+   - الرسم: «دخلك من أصولك ومصاريفك» كل فترة مرتب (astChart).
    ========================================================================== */
 let aOpen={}, achM='', _acPg='', certWsv={}, certAsk='';
 const aSub=t=>`<span class="asub">${t}</span>`;
-/* «فلوسك الفترة دي» بعد ما التقسيم يبدأ: مربع «المصاريف» فوق (نفس رقم الرئيسية)، وتحته فلوسك الجاهزة واللي محجوز منها
-   لحد المرتب — كل صف بيفتح على حاجاته، و«مجموع المحجوز» + «المصاريف» = فلوسك الجاهزة. وبعدين كارت باللي مش محجوز:
-   على الكارت لسه ماسددتهوش، فلوس عليك لناس، واللي ليك */
+/* «فلوسك الفترة دي» بعد ما التقسيم يبدأ: مربع «المصاريف» فوق (نفس رقم الرئيسية)، وتحته «المحجوز لحد المرتب» من اللي معاك
+   في حساباتك — كل صف بيفتح على حاجاته، و«المحجوز كله» + «المصاريف» = اللي معاك. وبعدين «برا المحجوز»:
+   على الكارت لسه ماسددتهوش، فلوس عليك لناس، وليك عند الناس */
+/* صف: السهم جنب العنوان (⌄ بيفتح مكانه، ‹ بيفتح شاشة)، والرقم على طرف الصف */
+const aHl=d=>`<span class="hlk">${chev(d)}</span>`;
 function splitPanel(S,pv){
   const G='var(--mint)', Rd='var(--clay)', td=today(), r2=r2i;
   const on=d=>{const L=dLabel(d);return (L==='النهارده'||L==='إمبارح')?L:'يوم '+L;};
   const nn=v=>'<span class="n">'+fmt(v)+'</span>';
   const it=i=>`<div class="arow ach-d"><span class="nm"><bdi dir="rtl">${esc(i.label)}</bdi>${i.sub?aSub(i.sub):''}</span><span class="vl n">${fmt(i.amt)}</span></div>`;
   const row=(k,l,v,sb,c,L)=>{const op=!!(L&&L.length), o=op&&!!aOpen[k];
-    return `<div class="arow${op?' tap':''}"${op?` onclick="app.aTog('${k}')"`:''}><span class="nm">${l}${[].concat(sb||[]).filter(Boolean).map(aSub).join('')}</span><span class="vl n"${c?` style="color:${c}"`:''}>${fmt(v)}</span>${op?`<span class="hlk">${chev(o?'up':'down')}</span>`:''}</div>`
+    return `<div class="arow${op?' tap':''}"${op?` onclick="app.aTog('${k}')"`:''}><span class="nm">${l}${op?aHl(o?'up':'down'):''}${[].concat(sb||[]).filter(Boolean).map(aSub).join('')}</span><span class="vl n"${c?` style="color:${c}"`:''}>${fmt(v)}</span></div>`
       +(o?L.map(it).join(''):'');};
   const when=i=>(i.now||!i.when||i.when<td)?'مستني دلوقتي':'جاي '+on(i.when);
   const byD=L=>L.sort((a,b)=>(a.d||'')<(b.d||'')?-1:(a.d||'')>(b.d||'')?1:0);
@@ -5587,24 +5583,24 @@ function splitPanel(S,pv){
     const t=q.t&&LC.byId[q.t], K=t&&LC.keyOf(t,0);
     LI.push({label:K?K[1]:accName(id),amt:q.l,d:q.d,sub:'نزل على الكارت '+dLabel(q.d)+' · لسه ماسددتهوش'});}));
   byD(LI);
-  const L=pv.over>0.004
-    ?row('l','الالتزامات اللي جاية لحد المرتب',r2(pv.P.l+pv.over),'جزء الالتزامات فيه '+nn(pv.P.l)+'، والباقي '+nn(pv.over)+' من المصاريف','',LI)
-    :row('l','الالتزامات',pv.P.l,C.liab>0.004?['جاي منها لحد المرتب '+nn(C.liab),pv.P.l-C.liab>0.004?'الباقي بيفضل للشهور الجاية':'']:'فاضل للحاجات اللي بتدفعها كل شهر','',LI);
+  /* جزء الالتزامات أكبر من اللي هينزل قبل المرتب: الصف ده باللي هينزل بس، والباقي في صف لوحده بيفضل للشهور الجاية.
+     أصغر: الصف باللي هينزل كله، والناقص من المصاريف */
+  const rest=r2(pv.P.l-C.liab);
+  const L=(C.liab>0.004?row('l','التزامات قبل المرتب',C.liab,pv.over>0.004?'جزء الالتزامات فيه '+nn(pv.P.l)+'، والباقي '+nn(pv.over)+' من المصاريف':'','',LI):'')
+    +(rest>0.004?row('','الباقي في جزء الالتزامات',rest,'بيفضل للشهور الجاية'):'');
   /* كشف الكارت اللي ميعاد سداده قبل المرتب (من غير الالتزامات اللي فيه — دي في الصف اللي فوقه) */
   const SL=S.X.filter(i=>i.acct&&i.sd).map(i=>{const lb=(F.Q[i.acct]||[]).filter(q=>q.d&&q.d<i.sd).reduce((a,q)=>a+q.l,0);
     return {label:i.label,amt:r2(i.amt-Math.min(i.amt,lb)),sub:'آخر ميعاد للسداد '+on(i.when),d:i.when};}).filter(i=>i.amt>0.004);
   /* مصاريف جاية ومش التزامات: تدبير شرا عادي مستني، ونصيب الناس في اشتراك لحد ما يدفعوه */
   const OL=byD(S.X.filter(i=>!i.liab&&!i.acct).concat(S.C.filter(i=>i.oth)).map(i=>({label:i.label,amt:i.amt,sub:when(i),d:(i.now||!i.when)?td:i.when})));
-  const fp=pv.fuel>0.004?fuelPlan(S.target):null;
   const E=pv.e, tot=r2(pv.P.liquid-E), neg=E<0;
-  const res=[pv.P.a>0.004?row('a','الأصول',pv.P.a,'لسه ماحولتهاش لحساب ادخار أو استثمار','',AL.length>1?AL:null):'',L,
+  const res=[pv.P.a>0.004?row('a','الأصول',pv.P.a,'لسه ماحولتهاش','',AL.length>1?AL:null):'',L,
     pv.stmtE>0.004?row('s','كشف الكارت قبل المرتب',pv.stmtE,'من غير الالتزامات اللي فيه','',SL.length>1?SL:null):'',
-    fp?row('','بنزين جاي قبل المرتب',pv.fuel,'تقريبًا · '+plural(fp.n,'تفويلة واحدة','تفويلتين','تفويلات','تفويلة')+' بحوالي '+nn(fp.avg)):'',
     pv.oth>0.004?row('o','مصاريف جاية',pv.oth,'','',OL):'',
     pv.food?row('','فلوس الأكل',pv.food.left,pv.food.left>0.004
       ?['فاضل من '+nn(pv.food.amt)+' · صرفت منها '+nn(pv.food.used),pv.food.stmt>0.004?'و'+nn(pv.food.stmt)+' منها في كشف الكارت':'']
-      :['خلصت · صرفت '+nn(r2(pv.food.used+pv.food.stmt))+' من '+nn(pv.food.amt),'الزيادة من المصاريف']):''].join('');
-  /* اللي مش محجوز */
+      :'خلصت · صرفت '+nn(r2(pv.food.used+pv.food.stmt))+' من '+nn(pv.food.amt)):''].join('');
+  /* برا المحجوز */
   const cards=accountsFor('me').filter(a=>a.credit&&!isFxAcc(a.id));
   const onCard=r2(cards.reduce((x,a)=>x+cardDebt(a),0));
   const CI=[];cards.forEach(a=>{const d=cardDebt(a), ins=Math.min(d,insOnAccount(a.id)), x=cards.length>1?' — '+a.name:'';
@@ -5616,18 +5612,18 @@ function splitPanel(S,pv){
   const DB=S.Y.filter(i=>/^فلوس عليك/.test(i.label));
   const RL=S.R.map(i=>({label:i.label,amt:i.amt}));
   const box=`<div class="sbox${neg?' neg':''}"><div class="sbt">المصاريف · تقدر تصرف منها لحد المرتب</div><div class="sbv n">${fmt(E)}</div>
-    ${neg?`<div class="sbs">المحجوز أكتر من فلوسك الجاهزة بـ ${nn(-E)}</div>`:''}</div>`;
-  return box+`<div class="panel">
-    ${row('','فلوسك الجاهزة (كاش وبنك ومحافظ)',pv.P.liquid,'',G)}
-    <div class="rsh">محجوز منها لحد المرتب</div>
+    ${neg?'<div class="sbs">المحجوز أكتر من اللي معاك</div>':''}</div>`;
+  return box+`<div class="hs2"><h3>المحجوز لحد المرتب</h3><span class="mini">من ${nn(pv.P.liquid)} معاك في حساباتك</span></div>
+  <div class="panel">
     ${res}
-    ${row('','مجموع المحجوز',tot,'',Rd)}
+    ${row('','المحجوز كله',tot,'',Rd)}
   </div>
-  <div class="panel" style="margin-top:12px">
-    ${onCard>0.004?row('cd','على الكارت لسه ماسددتهوش',onCard,(ov>0.004&&ov>=onCard-0.004)?'كله محجوز فوق':['مش محجوز: بيتسدد من الفترة اللي هتدفع فيها الكارت',ov>0.004?'إلا '+nn(ov)+' منه محجوزين فوق':''],onCard>0.004?Rd:'',CI.length>1?CI:null):''}
+  ${secHead('برا المحجوز')}
+  <div class="panel">
+    ${onCard>0.004?row('cd','على الكارت لسه ماسددتهوش',onCard,ov>0.004?(ov>=onCard-0.004?'كله محجوز':'منه '+nn(ov)+' محجوزين'):'',Rd,CI.length>1?CI:null):''}
     ${CW.length?row('cw','جاي على الكارت',r2(CW.reduce((x,i)=>x+i.amt,0)),'لسه مانزلش · مش محجوز','',CW):''}
     ${DB.map(i=>row('','<bdi>'+esc(i.label)+'</bdi>',i.amt,'',Rd)).join('')}
-    ${row('r','اللي ليك',S.rec,'',G,RL)}
+    ${row('r','ليك عند الناس',S.rec,'',G,RL)}
     ${pv.back.map(t=>row('','سحبت من أصولك',t.kind==='transfer'?inAmt(t):Number(t.amount)||0,dLabel(t.date)+' · راحت للمصاريف')).join('')}
   </div>`;
 }
@@ -5648,7 +5644,7 @@ function nowPanel(S,pv){
   return `<div class="panel">
     ${row('<b>تقدر تصرف</b>',fmt(S.x),S.x<0?'var(--clay)':'')
       +L.map(r=>row(r[1],fmt(r[2]),r[2]<0?'var(--clay)':'')).join('')
-      +row('فلوسك الجاهزة (كاش وبنك ومحافظ)',fmt(S.liquid))
+      +row('معاك في حساباتك',fmt(S.liquid))
       +(S.ci>0.004?row((masList().length?'عائد أصولك لسه ماتحولش':'عائد شهادات لسه ماتحولش')+aSub('مش للصرف — بتحوله للاستثمار'),'−'+fmt(S.ci)):'')}
     ${S.X.length?grp('x','بيتخصم لحد المرتب',S.X):''}
     ${(S.C.length||S.Y.length)?grp('c','باقي اللي عليك',S.C.concat(S.Y)):''}
@@ -5667,12 +5663,6 @@ function assetsInfo(){
   const all=[C].concat(I,V,Mx.map(z=>({v:z.v,m:z.mo})));
   return {C,I,V,M:Mx,Ms:masList().filter(m=>m.sold),v:r2i(all.reduce((x,z)=>x+z.v,0)),m:r2i(all.reduce((x,z)=>x+z.m,0))};
 }
-/* «التزاماتك»: كل حاجة بتدفعها كل شهر في صف، باللي اتدفع منها الفترة دي (من بعد يوم آخر مرتب؛ اللي ميعاده يوم المرتب
-   على الفترة اللي خلصت) واللي جاي لحد المرتب:
-   - اللي اتدفع: نفس liabOf اللي بيقلل جزء الالتزامات (رسوم وتدبير مع عمليتهم وبتاريخها)، ودفعات الجمعية والسلف.
-   - اللي جاي: نفس «بيتخصم لحد المرتب» (spendCalc). البنزين مصاريف، مش هنا.
-   - قسط الكارت بنظام البنك: بجدوله، كل قسط في كشفه (مش يوم الشرا).
-   - اللي ملوش حاجة الفترة دي (السنوي، قسط ميعاده بعد المرتب): تحت «مش الشهر ده». الاشتراك الموقف مابيتحسبش. */
 /* اللي اتدفع على الالتزامات (لحد النهارده)، كل حاجة بتاريخها ومفتاح صفها: نفس liabOf اللي بيقلل جزء الالتزامات
    (رسوم وتدبير مع عمليتهم وبتاريخها)، ودفعات الجمعية والسلف، وقسط الكارت بنظام البنك في كشفه.
    «التزاماتك» بتاخد منه الفترة دي، والرسم البياني كل شهر */
@@ -5727,6 +5717,12 @@ function liabCtx(){
     const x={d:e.bill,pd:e.date,K:['ins:'+i.id,i.name],v:r2i(e.prin+e.int),w:'stmt',r:'st:'+i.id+':'+e.bill};if(e.bill<td)E.push(x);else SC.push(x);}));
   return {E,SC,keyOf,byId,insBy,rootOf};
 }
+/* الالتزامات الفترة دي، كل حاجة في صف (مفتاحها): اللي اتدفع (من بعد يوم آخر مرتب؛ اللي ميعاده يوم المرتب على الفترة اللي خلصت)
+   واللي جاي لحد المرتب:
+   - اللي اتدفع: نفس liabOf اللي بيقلل جزء الالتزامات (رسوم وتدبير مع عمليتهم وبتاريخها)، ودفعات الجمعية والسلف.
+   - اللي جاي: نفس اللي بيتحجز لحد المرتب (spendCalc). البنزين مصاريف، مش هنا.
+   - قسط الكارت بنظام البنك: بجدوله، كل قسط في كشفه (مش يوم الشرا).
+   «التزاماتك» بتاخد منه الباقات اللي شحنتها واللي مش كل شهر (liabMonthly) */
 function liabRows(S){
   S=S||spendCalc();const td=today();
   const sal=salaryDatesAll(), ps=sal.length?sal[sal.length-1]:monthOf(td)+'-01';
@@ -5737,41 +5733,56 @@ function liabRows(S){
     const gap=d=>Math.abs(daysTo(d)-daysTo(ps));
     [-1,0,1].forEach(k=>{const m=mAdd(monthOf(ps),k), d=m+'-'+pad(Math.min(day,dInMonth(m)));
       if(gap(d)<=15&&(!best||gap(d)<gap(best)))best=d;});return best;})();
-  const R={}, goOf=k=>({sub:'subs',line:'subs',ins:'ins',gam:'gam'})[k.split(':')[0]]||'';
-  const row=(k,nm)=>R[k]||(R[k]={k,nm,go:goOf(k),paid:0,coming:0,pd:'',cd:'',now:false,pw:''});
-  const LC=liabCtx(), keyOf=LC.keyOf, byId=LC.byId, insBy=LC.insBy;
+  const R={}, row=(k,nm)=>R[k]||(R[k]={k,nm,paid:0,coming:0,pd:''});
+  const LC=liabCtx(), keyOf=LC.keyOf, byId=LC.byId;
   LC.E.forEach(e=>{if(!inP(e.d))return;
     if(e.w!=='stmt'&&pe&&e.d<=pe&&e.K[0].indexOf('sub:')===0)return;
-    const r=row(e.K[0],e.K[1]);r.paid+=e.v;if(e.pd>r.pd)r.pd=e.pd;r.pw=!r.pw||r.pw===e.w?e.w:'mix';});
-  LC.SC.forEach(e=>{if(!inP(e.d))return;const r=row(e.K[0],e.K[1]);r.coming+=e.v;if(!r.cd||e.pd<r.cd)r.cd=e.pd;});
+    const r=row(e.K[0],e.K[1]);r.paid+=e.v;if(e.pd>r.pd)r.pd=e.pd;});
+  LC.SC.forEach(e=>{if(!inP(e.d))return;row(e.K[0],e.K[1]).coming+=e.v;});
   /* اللي جاي لحد المرتب */
   S.X.concat(S.C).filter(i=>i.liab).forEach(i=>{
     const K=i.k?[i.k,i.nm||i.label]:(i.srcT&&byId[i.srcT]&&keyOf(byId[i.srcT],0))||['x:'+pk(i.label),i.label];
-    /* اللي ميعاده فات ولسه مستني (اشتراك مستني الخصم، تأمين مستني «نزل»): «مستني دلوقتي» */
-    const r=row(K[0],K[1]);r.coming+=i.amt;if(!i.when||i.when<td)r.now=true;else if(!r.cd||i.when<r.cd)r.cd=i.when;});
+    row(K[0],K[1]).coming+=i.amt;});
   const rows=Object.keys(R).map(k=>R[k]).filter(r=>Math.abs(r.paid+r.coming)>0.004);
-  rows.forEach(r=>{r.paid=r2i(r.paid);r.coming=r2i(r.coming);r.amt=r2i(r.paid+r.coming);
-    const i=r.k.indexOf('ins:')===0?insBy(r.k.slice(4)):null;
-    if(i&&!insDone(i)){const n=i.mode==='bank'?Math.max(0,(Number(i.months)||0)-(Number(i.paid)||0)):insPlan(i).length;
-      r.left='فاضل '+plural(n,'قسط واحد','قسطين','أقساط','قسط')+' · <span class="n">'+fmt(insLeft(i))+'</span>';}
-    r.sd=r.coming>0.004?(r.now?td:r.cd):r.pd;});
-  rows.sort((a,b)=>a.sd<b.sd?-1:a.sd>b.sd?1:b.amt-a.amt);
-  /* مش الشهر ده: اشتراكات ومصاريف حسابات وأقساط وجمعيات ملهاش حاجة الفترة دي */
-  const later=[];
-  (D.subs||[]).forEach(s=>{if(R['sub:'+s.id]||subEnded(s)||s.cancelAtEnd||(s.cycle==='trial'&&!s.willRenew)||!s.next)return;
-    const price=s.cur==='USD'?r2i(subPrice(s)*(D.rate||0)):subPrice(s);
-    const mine=subOwner(s)==='office'?price:s.cur==='USD'?r2i(subMineAt(s,subPrice(s))*(D.rate||0)):subMineAt(s,price);
-    /* اشتراك حد تاني من غير تدبير: مفيش عليك منه حاجة */
-    const amt=r2i(mine+(s.cur==='USD'?0:subFeeAt(s,price)));if(amt>0.004)later.push({nm:subLiabName(s),amt,d:s.next,go:'subs'});});
-  (D.accounts||[]).filter(a=>!a.closed).forEach(a=>(a.fees||[]).forEach(f=>{if(R['afee:'+a.id+':'+f.id]||!f.next)return;
-    later.push({nm:f.name+' — '+a.name,amt:Number(f.amount)||0,d:f.next,go:''});}));
-  (D.installments||[]).forEach(i=>{if(R['ins:'+i.id]||insDone(i))return;
-    const sc=i.mode==='bank'?insSchedule(i).filter(e=>e.bill>=td)[0]:null;
-    later.push({nm:i.name,amt:sc?r2i(sc.prin+sc.int):insNextAmount(i),d:sc?sc.date:insByDay(i)?insDueDate(i):insNextMonth(i)+'-01',m:!sc&&!insByDay(i),go:'ins'});});
-  (D.gams||[]).forEach(g=>{const k=gamNext(g);if(R['gam:'+g.id]||!k)return;later.push({nm:'جمعية '+g.name,amt:Number(g.amount)||0,d:gamMonth(g,k)+'-01',m:1,go:'gam'});});
-  later.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
+  rows.forEach(r=>{r.paid=r2i(r.paid);r.coming=r2i(r.coming);r.amt=r2i(r.paid+r.coming);});
   const insLeftAll=r2i((D.installments||[]).filter(i=>!insDone(i)).reduce((x,i)=>x+insLeft(i),0));
-  return {ps,target:S.target,rows,later,tot:r2i(rows.reduce((x,r)=>x+r.amt,0)),insLeftAll};
+  return {ps,target:S.target,rows,insLeftAll};
+}
+/* «التزاماتك» في «الأصول»: بتدفع كام في الشهر، صف لكل نوع:
+   - الأقساط: القسط الجاي من كل قسط شغال (قسط الكارت من جدوله)، و«فاضل منهم» كله.
+   - الاشتراكات: الشهرية (والأسبوعية محسوبة على الشهر)، نصيبك منها وتدبيرها — نفس اللي بيتحجز قبل المرتب. الموقف أو اللي هيقف مش داخل.
+   - الباقات: اللي شحنته الفترة دي (liabRows).
+   - الجمعيات، ورسوم الحسابات الشهرية.
+   - مش كل شهر (سنوي، كل كام شهر): بس في الفترة اللي ميعاده فيها، بنفس liabRows (اللي اتدفع + اللي جاي). عمره ما بيتقسم على 12 */
+function liabMonthly(S){
+  S=S||spendCalc();const td=today(), Lr=liabRows(S), R={};Lr.rows.forEach(r=>{R[r.k]=r;});
+  const out=[];
+  const ins=(D.installments||[]).filter(i=>!insDone(i)).map(i=>{const sc=i.mode==='bank'?insSchedule(i).filter(e=>e.bill>=td)[0]:null;
+    return sc?r2i(sc.prin+sc.int):insNextAmount(i);});
+  if(ins.length)out.push({nm:'الأقساط',v:r2i(ins.reduce((x,v)=>x+v,0)),go:'ins',
+    sb:[plural(ins.length,'قسط واحد','قسطين','أقساط','قسط')+' · كل شهر',Lr.insLeftAll>0.004?'فاضل منهم <span class="n">'+fmt(Lr.insLeftAll)+'</span>':'']});
+  /* نصيبك من الاشتراك وتدبيره، زي ما بيتحجز قبل المرتب */
+  const subAmt=s=>{const price=s.cur==='USD'?r2i(subPrice(s)*(D.rate||0)):subPrice(s);
+    const mine=subOwner(s)==='office'?price:s.cur==='USD'?r2i(subMineAt(s,subPrice(s))*(D.rate||0)):subMineAt(s,price);
+    return r2i(mine+(s.cur==='USD'?0:subFeeAt(s,price)));};
+  const live=(D.subs||[]).filter(s=>s.cycle!=='line'&&!subEnded(s)&&!s.cancelAtEnd&&!(s.cycle==='trial'&&!s.willRenew)&&s.next);
+  const per=s=>cycPer(s.cycle,s.every), mon=s=>{const c=per(s);return c.u==='w'||c.n===1;};
+  const SM=live.filter(mon).map(s=>{const c=per(s);return c.u==='w'?r2i(subAmt(s)*52/12/c.n):subAmt(s);}).filter(v=>v>0.004);
+  if(SM.length)out.push({nm:'الاشتراكات',v:r2i(SM.reduce((x,v)=>x+v,0)),go:'subs',sb:plural(SM.length,'اشتراك واحد','اشتراكين','اشتراكات','اشتراك')+' · كل شهر'});
+  const lines=(D.lines||[]);
+  if(lines.length){const v=r2i(Lr.rows.filter(r=>r.k.indexOf('line:')===0).reduce((x,r)=>x+r.paid,0));
+    out.push({nm:'الباقات',v,go:'subs',sb:plural(lines.length,'خط واحد','خطين','خطوط','خط')+' · '+(v>0.004?'شحنت الفترة دي':'لسه ماشحنتش الفترة دي')});}
+  const gams=(D.gams||[]).filter(g=>gamNext(g));
+  if(gams.length)out.push({nm:'الجمعيات',v:r2i(gams.reduce((x,g)=>x+(Number(g.amount)||0),0)),go:'gam',sb:plural(gams.length,'جمعية واحدة','جمعيتين','جمعيات','جمعية')+' · كل شهر'});
+  const AF=[];(D.accounts||[]).filter(a=>!a.closed).forEach(a=>(a.fees||[]).forEach(f=>AF.push({a,f})));
+  const afm=AF.filter(z=>(z.f.cycle||'m')==='m');
+  if(afm.length)out.push({nm:'رسوم الحسابات',v:r2i(afm.reduce((x,z)=>x+(Number(z.f.amount)||0),0)),go:'',sb:plural(afm.length,'حاجة واحدة','حاجتين','حاجات','حاجة')+' · كل شهر'});
+  /* مش كل شهر: بس لو ليه حاجة الفترة دي */
+  const NM=[];
+  live.filter(s=>!mon(s)).forEach(s=>{const r=R['sub:'+s.id];if(r&&Math.abs(r.amt)>0.004)NM.push({nm:subLiabName(s),v:r.amt});});
+  AF.filter(z=>(z.f.cycle||'m')!=='m').forEach(z=>{const r=R['afee:'+z.a.id+':'+z.f.id];if(r&&Math.abs(r.amt)>0.004)NM.push({nm:z.f.name+' — '+z.a.name,v:r.amt});});
+  if(NM.length)out.push({nm:'مش كل شهر',v:r2i(NM.reduce((x,z)=>x+z.v,0)),go:'',sb:NM.map(z=>'<bdi dir="rtl">'+esc(z.nm)+'</bdi>').join('، ')+' · الفترة دي'});
+  return {rows:out,tot:r2i(out.reduce((x,r)=>x+r.v,0))};
 }
 /* الرسم البياني: كل فترة مرتب (من أول مرتب) عمودين — «دخلك من أصولك» (عائد الشهادات والاستثمار والأصول، زي «عائد» في السجل؛
    الخسارة بتقلل) و«مصاريفك» (نفس «مصاريفك» في الرئيسية وملخص الشهر: بتاريخ sDate، ونصيبك من الفاوتشرات، والقسط في كشفه).
@@ -5796,7 +5807,8 @@ function astChart(){
     if(c){const g=addA(p,'c:'+c.id,c.name,x);if(c.no)g.no=c.no;}
     else if(t.kind==='income'){const nm=String(t.note||'').replace(/ — (عائد|فايدة)$/,'').trim()||'عائد الشهادات';addA(p,'cn:'+nm,nm,x);}
     else if(t.mas){const ma=masOf(t.mas);addA(p,'m:'+t.mas,ma?ma.name:String(t.note||'').replace(/^(عائد|مصاريف) /,''),Object.assign(x,{mas:1}));}
-    else addA(p,'a:'+t.account,accName(t.account),x);});
+    else{const g=addA(p,'a:'+t.account,accName(t.account),x), ac=(D.accounts||[]).find(a=>a.id===t.account);
+      if(ac&&ac.inv)g.inv=accName(ac.inv);}});
   /* رقم القسط: القسط العادي بترتيب دفعاته (الدفعة الزيادة مالهاش رقم)، وقسط الكارت من جدوله */
   const qnOf=t=>{if(t.insShare)return 'قسط '+t.insK+' من '+t.insN;
     const i=(D.installments||[]).find(z=>(z.payments||[]).some(q=>q.t===t.id));if(!i)return '';
@@ -5851,7 +5863,7 @@ function astChartHtml(){
     return hd+pw[x.w]+dLabel(x.sd||x.d);};
   const rows=(kp,G,inc)=>Object.keys(G).map(k=>G[k]).sort((a,b)=>Math.abs(b.v)-Math.abs(a.v)).map(g=>{if(inc)g.inc=1;
     const kk='ac:'+sel+':'+kp+':'+g.k, many=g.L.length>1, op=many&&!!aOpen[kk];
-    return `<div class="arow${many?' tap':''}"${many?` onclick="app.aTog('${kk}')"`:''}><span class="nm"><bdi dir="rtl">${esc(g.nm)}</bdi>${aSub((many?plural(g.L.length,'مرة واحدة','مرتين','مرات','مرة'):what(g,g.L[0]))+(g.no?' · '+certNoHtml(g):''))}</span><span class="vl n"${red(g.v)}>${fmt(g.v)}</span>${many?`<span class="hlk">${chev(op?'up':'down')}</span>`:''}</div>`
+    return `<div class="arow${many?' tap':''}"${many?` onclick="app.aTog('${kk}')"`:''}><span class="nm"><bdi dir="rtl">${esc(g.nm)}</bdi>${many?aHl(op?'up':'down'):''}${aSub((many?plural(g.L.length,'مرة واحدة','مرتين','مرات','مرة'):what(g,g.L[0]))+(g.no?' · '+certNoHtml(g):'')+(g.inv?' · في '+esc(g.inv):''))}</span><span class="vl n"${red(g.v)}>${fmt(g.v)}</span></div>`
       +(op?g.L.map(x=>`<div class="arow ach-d"><span class="nm">${what(g,x)}</span><span class="vl n"${red(x.v)}>${fmt(x.v)}</span></div>`).join(''):'');}).join('');
   const nL=Object.keys(S.L).length, lk='ac:'+sel+':L', lop=!!aOpen[lk];
   const cats=Object.keys(S.C).map(id=>[id,S.C[id]]).filter(x=>Math.abs(x[1])>0.004).sort((a,b)=>b[1]-a[1]);
@@ -5861,13 +5873,13 @@ function astChartHtml(){
   return secHead('دخلك من أصولك ومصاريفك')+`<div class="panel">
     <div class="ach-lg"><span><i class="a"></i>دخلك من أصولك</span><span><i class="l"></i>مصاريفك</span></div>
     <div class="ach-sc" dir="ltr">${M.slice().reverse().map(x=>col(x)).join('')}</div>
-    <div class="sph ach-h"><span class="ach-r">${rng}</span><span>أصولك جابت <b class="n">${pct}%</b> من مصاريفك</span></div>
-    <div class="arow"><span class="nm"><b>دخلك من أصولك</b></span><span class="vl n" style="color:var(--${S.a<0?'clay':'mint'})"><b>${fmt(S.a)}</b></span></div>
+    <div class="sph ach-h"><span class="ach-r">${rng}</span></div>
     ${rows('a',S.A,1)}
-    <div class="arow"><span class="nm"><b>مصاريفك</b>${S.vch>0.004?aSub('منها <span class="n">'+fmt(S.vch)+'</span> غطّتها الفاوتشرات'):''}</span><span class="vl n" style="color:var(--clay)"><b>${fmt(S.s)}</b></span></div>
-    ${Math.abs(S.lv)>0.004||nL?`<div class="arow tap" onclick="app.aTog('${lk}')"><span class="nm">الالتزامات${aSub(plural(nL,'حاجة واحدة','حاجتين','حاجات','حاجة'))}</span><span class="vl n">${fmt(S.lv)}</span><span class="hlk">${chev(lop?'up':'down')}</span></div>`+(lop?`<div class="ach-in">${rows('l',S.L)}</div>`:''):''}
-    ${Math.abs(rest)>0.004?`<div class="arow tap" onclick="app.aTog('${ck}')"><span class="nm">باقي المصاريف${aSub(plural(cats.length,'تصنيف واحد','تصنيفين','تصنيفات','تصنيف'))}</span><span class="vl n">${fmt(rest)}</span><span class="hlk">${chev(cop?'up':'down')}</span></div>`
+    <div class="arow"><span class="nm"><b>دخلك من أصولك</b>${S.s>0.004?aSub('أصولك جابت <b class="n">'+pct+'%</b> من مصاريفك'):''}</span><span class="vl n" style="color:var(--${S.a<0?'clay':'mint'})"><b>${fmt(S.a)}</b></span></div>
+    ${Math.abs(S.lv)>0.004||nL?`<div class="arow tap" onclick="app.aTog('${lk}')"><span class="nm">الالتزامات${aHl(lop?'up':'down')}${aSub(plural(nL,'حاجة واحدة','حاجتين','حاجات','حاجة'))}</span><span class="vl n">${fmt(S.lv)}</span></div>`+(lop?`<div class="ach-in">${rows('l',S.L)}</div>`:''):''}
+    ${Math.abs(rest)>0.004?`<div class="arow tap" onclick="app.aTog('${ck}')"><span class="nm">باقي المصاريف${aHl(cop?'up':'down')}${aSub(plural(cats.length,'تصنيف واحد','تصنيفين','تصنيفات','تصنيف'))}</span><span class="vl n">${fmt(rest)}</span></div>`
       +(cop?`<div class="ach-in">${cats.map(([id,v])=>`<div class="arow"><span class="nm">${esc(catOf(id).label)}</span><span class="vl n"${red(v)}>${fmt(v)}</span></div>`).join('')}</div>`:''):''}
+    <div class="arow"><span class="nm"><b>مصاريفك</b>${S.vch>0.004?aSub('منها <span class="n">'+fmt(S.vch)+'</span> غطّتها الفاوتشرات'):''}</span><span class="vl n" style="color:var(--clay)"><b>${fmt(S.s)}</b></span></div>
   </div>`;
 }
 const aGo=g=>g?` onclick="${g==='subs'?'app.goSubs()':"app.goWtab('"+g+"')"}"`:'';
@@ -5878,37 +5890,29 @@ function vAssets(){
   if(atab==='inv')return sub('الاستثمار')+wInv();
   if(atab==='masnew')return sub('أصل جديد')+masFormHtml();
   if(atab.indexOf('mas:')===0){const m=masOf(atab.slice(4));if(!m){atab='';return vAssets();}return sub(esc(m.name))+masScreen(m);}
-  const S=spendCalc(), pv=partsView(S), hasSal=salaryDatesAll().length>0;
-  const A=assetsInfo(), Lr=liabRows(S);
-  const go=k=>` onclick="app.setAtab('${k}')"`, arw=`<span class="hlk">${chev('left')}</span>`;
-  const aRow=(on,nm,sb,v)=>`<div class="arow tap"${on}><span class="nm">${nm}${sb?aSub(sb):''}</span><span class="vl n">${fmt(v)}</span>${arw}</div>`;
-  const mo=m=>m>0.004?'حوالي <span class="n">'+fmt(Math.round(m))+'</span> في الشهر':'';
-  const fd=r=>r.m?mLabel(r.d.slice(0,7)):dLabelY(r.d);
+  const A=assetsInfo(), LM=liabMonthly();
+  const go=k=>` onclick="app.setAtab('${k}')"`, nn=v=>'<span class="n">'+fmt(v)+'</span>';
+  /* السهم جنب العنوان، والرقم على طرف الصف */
+  const aRow=(on,nm,sb,v)=>`<div class="arow tap"${on}><span class="nm">${nm}${aHl('left')}${[].concat(sb||[]).filter(Boolean).map(aSub).join('')}</span><span class="vl n">${fmt(v)}</span></div>`;
+  const mo=m=>m>0.004?'حوالي '+nn(m)+' في الشهر':'';
   const on=d=>{const L=dLabel(d);return (L==='النهارده'||L==='إمبارح')?L:'يوم '+L;};
-  /* من حساب جاهز «دفعت»، على الكارت «نزل على الكارت» (لسه هيتسدد مع الكارت)، وقسط الكارت «نزل في الكشف» */
-  const pw={liq:'دفعت',card:'نزل على الكارت',stmt:'نزل في الكشف',mix:'دفعت'};
-  const lSub=r=>{const p=[];
-    if(r.paid>0.004||r.paid<-0.004)p.push(r.coming>0.004?pw[r.pw||'liq']+' <span class="n">'+fmt(r.paid)+'</span>':pw[r.pw||'liq']+' '+on(r.pd));
-    if(r.coming>0.004)p.push(r.now?'مستني دلوقتي':'جاي '+on(r.cd));
-    return p.join(' · ');};
-  return `<div class="hs2" style="margin-top:16px"><h3>فلوسك الفترة دي <span class="cnt">· ${S.late?'لحد ما المرتب ينزل':hasSal?'لحد المرتب '+shortDay(S.target):'لحد آخر الشهر'}</span></h3></div>
-  ${nowPanel(S,pv)}
-  ${secHead('أصولك','',`<span class="mini">بتجيبلك ${A.m>0.004?mo(A.m):'—'}</span>`)}
+  /* صف المجموع: تحت الحاجات اللي بيجمعها */
+  const tot=(nm,sb,v)=>`<div class="arow"><span class="nm"><b>${nm}</b>${sb?aSub(sb):''}</span><span class="vl n"><b>${fmt(v)}</b></span></div>`;
+  return `${secHead('أصولك').replace('class="hs2"','class="hs2" style="margin-top:16px"')}
   <div class="panel">
-    <div class="arow"><span class="nm">قيمتها دلوقتي</span><span class="vl n" style="font-size:17px;font-weight:700">${fmt(A.v)}</span></div>
     ${aRow(go('certs'),'الشهادات',A.C.n?plural(A.C.n,'شهادة واحدة','شهادتين','شهادات','شهادة')+(A.C.m>0.004?' · '+mo(A.C.m):''):'ضيف شهادة أو وديعة',A.C.v)}
     ${A.I.length?A.I.map(z=>aRow(go('inv'),esc(z.a.name),mo(z.m),z.v)).join(''):aRow(go('inv'),'الاستثمار','ضيف حساب استثمار',0)}
     ${A.V.map(z=>aRow(' onclick="app.goAccounts()"',esc(z.a.name),mo(z.m),z.v)).join('')}
     ${A.M.map(z=>aRow(go('mas:'+z.m.id),esc(z.m.name),mo(z.mo),z.v)).join('')}
-    ${A.Ms.map(m=>`<div class="arow tap" style="opacity:.5"${go('mas:'+m.id)}><span class="nm">${esc(m.name)}${aSub('بعته '+on(m.soldOn))}</span>${arw}</div>`).join('')}
-    <div class="arow tap" onclick="app.masNew()"><span class="nm" style="color:var(--accTx);font-weight:600">ضيف أصل</span>${arw}</div>
+    ${tot('قيمتها دلوقتي',A.m>0.004?'بتجيبلك '+mo(A.m):'',A.v)}
+    ${A.Ms.map(m=>`<div class="arow tap" style="opacity:.5"${go('mas:'+m.id)}><span class="nm">${esc(m.name)}${aHl('left')}${aSub('بعته '+on(m.soldOn))}</span></div>`).join('')}
+    <div class="arow tap" onclick="app.masNew()"><span class="nm" style="color:var(--accTx);font-weight:600">ضيف أصل</span><span class="hlk">${chev('left')}</span></div>
   </div>
-  ${secHead('التزاماتك','<span class="n">'+fmt(Lr.tot)+'</span>',`<span class="mini">${hasSal?dayRange(dayShift(Lr.ps,1)>Lr.target?Lr.target:dayShift(Lr.ps,1),Lr.target):dayRange(Lr.ps,Lr.target)}</span>`)}
+  ${secHead('التزاماتك')}
   <div class="panel">
-    ${Lr.rows.length?Lr.rows.map(r=>`<div class="arow${r.go?' tap':''}"${aGo(r.go)}><span class="nm"><bdi dir="rtl">${esc(r.nm)}</bdi>${aSub(lSub(r))}${r.left?aSub(r.left):''}</span><span class="vl n"${r.amt<0?' style="color:var(--mint)"':''}>${fmt(r.amt)}</span>${r.go?arw:''}</div>`).join('')
-      :'<div class="arow"><span class="nm" style="color:var(--muted)">مفيش التزامات الفترة دي.</span></div>'}
-    ${Lr.insLeftAll>0.004?`<div class="arow tap"${aGo('ins')}><span class="nm">باقي على الأقساط كلها</span><span class="vl n">${fmt(Lr.insLeftAll)}</span>${arw}</div>`:''}
-    ${Lr.later.length?`<div class="sph">مش الشهر ده</div>`+Lr.later.map(r=>`<div class="arow${r.go?' tap':''}"${aGo(r.go)}><span class="nm"><bdi dir="rtl">${esc(r.nm)}</bdi>${aSub(fd(r))}</span><span class="vl n">${fmt(r.amt)}</span>${r.go?arw:''}</div>`).join(''):''}
+    ${LM.rows.length?LM.rows.map(r=>`<div class="arow${r.go?' tap':''}"${aGo(r.go)}><span class="nm">${r.nm}${r.go?aHl('left'):''}${[].concat(r.sb||[]).filter(Boolean).map(aSub).join('')}</span><span class="vl n">${fmt(r.v)}</span></div>`).join('')
+      +tot('بتدفع كل شهر حوالي','',LM.tot)
+      :'<div class="arow"><span class="nm" style="color:var(--muted)">مفيش حاجة بتدفعها كل شهر.</span></div>'}
   </div>
   ${astChartHtml()}`;
 }
@@ -8276,7 +8280,7 @@ function wOAccounts(){
   const b=balances('office');
   return `<div style="margin-top:18px">
     <div class="panel">${accountsFor('office').map(a=>`
-      ${acctRow(a,b,`<span style="color:var(--muted);font-size:12px">${chev(editAcct===a.id?'up':'down')}</span>`,
+      ${acctRow(a,b,aHl(editAcct===a.id?'up':'down'),
         `onclick="app.editAccount('${a.id}')" style="cursor:pointer"`)}
       ${editAcct===a.id?`<div style="padding:4px 16px 18px;background:var(--surf2)">
         <label class="f" style="margin-top:12px">رصيد العهدة الحالي في الحساب ده</label>
@@ -8498,7 +8502,7 @@ function wAccounts(){
     <div class="panel">${accountsFor('me').filter(a=>!isInv(a)).map(a=>{
       const lim=Number(a.limit)||0, due=Math.round(Math.max(0,lim-(b[a.id]||0))*100)/100;
       return `
-      ${acctRow(a,b,`<span style="color:var(--muted);font-size:12px">${chev(editAcct===a.id?'up':'down')}</span>`,
+      ${acctRow(a,b,aHl(editAcct===a.id?'up':'down'),
         `onclick="app.editAccount('${a.id}')" style="cursor:pointer"`)}
       ${(a.credit&&due>0.01&&payCard.id!==a.id&&editAcct!==a.id)?`<div style="padding:14px 16px;border-bottom:1px solid var(--line)">
         <button class="chip sm on" onclick="app.startPayCard('${a.id}')">سدد الكارت — عليك <span class="n">${fmt(due)}</span></button>
@@ -9891,7 +9895,8 @@ function foodSetHtml(){
   const more=pick.length<D.cats.filter(ok).length;
   return `<p class="hint" style="margin-top:0">مبلغ ثابت لكل فترة مرتب للأكل الأساسي. البرنامج بيحجزه من المصاريف لحد المرتب عشان مايروحش على حاجة تانية، واللي يفضل منه مع المرتب بيرجع للمصاريف.${D.psplit?'':' بيشتغل لما تقسيم الدخل يبدأ.'}</p>
     <label class="f" style="margin-top:10px">كام في الفترة؟</label>
-    <input class="f" type="text" inputmode="decimal" value="${esc(Number(D.foodAmt)>0?String(D.foodAmt):'')}" oninput="app.foodAmtSet(numFix(this,1))">
+    <div class="frow" style="margin-top:0"><input class="f" id="foodamt" type="text" inputmode="decimal" value="${esc(Number(D.foodAmt)>0?String(D.foodAmt):'')}" oninput="numFix(this,1)">
+      <button class="btn" onclick="app.foodAmtSet(document.getElementById('foodamt').value,1)">احفظ</button></div>
     <div class="hint">لو سبتها فاضية، البرنامج مش هيحجز فلوس للأكل.</div>
     ${hist.length?`<label class="f" style="margin-top:14px">صرفت على الأكل ده في الفترات اللي فاتت</label>
       <div class="hint" style="margin-top:0">باللي دفعته، من غير اللي غطّته الفاوتشرات، بيوم ما اشتريته.</div>
@@ -10123,9 +10128,11 @@ function vSettings(){
       <div class="chips">${D.icats.filter(c=>c.id!=='certint').map(c=>`<button class="chip sm${icatSplits(c.id)?' on':''}" onclick="app.icatSplit('${c.id}')">${esc(c.label)}</button>`).join('')}</div>
       <div class="hint">الدخل من الأنواع دي بيتقسم تلت تلت تلت، أو كله للادخار لو اخترت كده وانت بتسجله. عائد الشهادات كله للأصول.</div>
       <label class="f" style="margin-top:14px">لو الفرق بين اللي حوّلته للأصول واللي عليك أقل من المبلغ ده، التذكير بيتقفل</label>
-      <input class="f" type="text" inputmode="decimal" value="${esc(D.psplitTol==null?'10':String(D.psplitTol))}" oninput="app.psplitTolSet(numFix(this,1))">
+      <div class="frow" style="margin-top:0"><input class="f" id="splittol" type="text" inputmode="decimal" value="${esc(D.psplitTol==null?'10':String(D.psplitTol))}" oninput="numFix(this,1)">
+        <button class="btn" onclick="app.psplitTolSet(document.getElementById('splittol').value,1)">احفظ</button></div>
       <label class="f" style="margin-top:14px">المرتب بينزل يوم كام في الشهر؟</label>
-      <input class="f" type="text" inputmode="numeric" value="${esc(D.salDay?String(D.salDay):'')}" oninput="app.salDaySet(numFix(this))">
+      <div class="frow" style="margin-top:0"><input class="f" id="salday" type="text" inputmode="numeric" value="${esc(D.salDay?String(D.salDay):'')}" oninput="numFix(this)">
+        <button class="btn" onclick="app.salDaySet(document.getElementById('salday').value,1)">احفظ</button></div>
       <div class="hint">${salDayAuto()?'لو سبتها فاضية، البرنامج بياخد اليوم اللي المرتب نزل فيه أكتر مرة (دلوقتي <span class="n">'+salDayAuto()+'</span>).':'لو سبتها فاضية، البرنامج بيعرفه من المرتبات اللي بتسجلها.'} اللي ميعاده يوم المرتب بيتحسب على الفترة اللي بتخلص.</div>
       `)}
       ${subRow('food','فلوس الأكل',Number(D.foodAmt)>0?fmt(Number(D.foodAmt))+' في الفترة':'مفيش مبلغ',foodSetHtml)}
@@ -10412,7 +10419,7 @@ function render(){
   if(!autoHold&&_svDay!==today()&&ghOn()&&Date.now()-ghLastPull>60000)ghMaybePull();
   if(!autoHold&&_svDay!==today()){_svDay=today();try{saveAccrueAll();}catch(e){}try{insuranceAll();}catch(e){}try{stampAll();}catch(e){}try{cardInsAll();}catch(e){}}
   /* «+» بيفتح فورم الإضافة، والفاتورة (بتتقرا أو بتتراجع) بتتعرض مكانه */
-  const views={home:vHome,month:vMonth,add:vAdd,scan:()=>scan.stage==='idle'?vAdd():vScan(),wallet:vWallet,assets:vAssets,close:vClose,log:vLog,settings:vSettings};
+  const views={home:vHome,month:vMonth,period:vPeriod,add:vAdd,scan:()=>scan.stage==='idle'?vAdd():vScan(),wallet:vWallet,assets:vAssets,close:vClose,log:vLog,settings:vSettings};
   const showWel=isFresh()&&!welSkipped&&tab!=='settings';
   const _y=curY();
   /* الرسم البياني بيتسحب بالعرض: يفضل مكانه لما الشاشة تترسم تاني */
@@ -10428,10 +10435,10 @@ function render(){
   if(tab==='scan'||editInline)document.querySelectorAll('.rl .nm').forEach(fitNm);
   /* أرقام الكروت: لو الرقم أطول من الكارت الخط بيصغر لحد ما يدخل */
   document.querySelectorAll('.stat b').forEach(el=>{el.style.fontSize='';let f=19;while(el.scrollWidth>el.clientWidth+1&&f>11){f--;el.style.fontSize=f+'px';}});
-  [['.hero .pv',17,11],['.hero .hb',38,24],['.alert .side .vl',15,10],['.hacc .owe b',14,10]].forEach(([q,f0,mn])=>document.querySelectorAll(q).forEach(el=>{el.style.fontSize='';let f=f0;while(el.scrollWidth>el.clientWidth+1&&f>mn){f--;el.style.fontSize=f+'px';}}));
+  [['.hero .pv',17,11],['.hero .pm',10.5,8],['.hero .hb',38,24],['.alert .side .vl',15,10],['.hacc .owe b',14,10]].forEach(([q,f0,mn])=>document.querySelectorAll(q).forEach(el=>{el.style.fontSize='';let f=f0;while(el.scrollWidth>el.clientWidth+1&&f>mn){f--;el.style.fontSize=f+'px';}}));
   keepPills();
   navSlot();
-  document.querySelectorAll('nav button:not(.fab)').forEach(x=>x.classList.toggle('on',x.dataset.tab===(tab==='month'?'home':tab)));
+  document.querySelectorAll('nav button:not(.fab)').forEach(x=>x.classList.toggle('on',x.dataset.tab===((tab==='month'||tab==='period')?'home':tab)));
 }
 
 function useVoucher(id,total,date){
@@ -10923,6 +10930,8 @@ const app=new Proxy({
     if(tab==='wallet'&&!WTABS[bk].some(x=>x[0]===wtab))wtab='accounts';
     /* «الأصول» و«التقفيل» نفس الخانة في الشريط: بتروح للي في الدفتر التاني */
     if(tab==='assets'&&bk==='office')tab='close';else if(tab==='close'&&bk==='me'){tab='assets';atab='';}
+    /* «فلوسك الفترة دي» في فلوسي بس: في المكتب بترجع الرئيسية */
+    if(tab==='period'&&bk==='office')tab='home';
     confirmKey='';q='';render();restoreY();},
   goClose(){app.go('close');closeTo=today();render();window.scrollTo(0,0);},
   oSet(k,v){draftO[k]=v;
@@ -11677,12 +11686,13 @@ const app=new Proxy({
   setIcat(v){draft.icat=v;draft.salary=v==='salary';draft.icatPicked=true;render();},
   setSpl(v){draft.spl=v;render();},
   icatSplit(id){const c=(D.icats||[]).find(x=>x.id===id);if(!c)return;c.split=!icatSplits(id);save();render();},
-  foodAmtSet(v){const n=Number(onlyNum(v));D.foodAmt=(v!==''&&n>0)?Math.round(n*100)/100:undefined;save();},
+  /* إعدادات بالأرقام: بتتحفظ بـ«احفظ» (ui = من الزرار: رسالة وترسم تاني) */
+  foodAmtSet(v,ui){v=String(v==null?'':v).trim();const n=Number(onlyNum(v));D.foodAmt=(v!==''&&n>0)?Math.round(n*100)/100:undefined;save();if(ui){app.toast('اتحفظ');render();}},
   foodCatsEdit(){foodCatsOpen=true;foodCatsAll=false;render();},
   foodCatsMore(){foodCatsAll=true;render();},
   foodCatTog(id){const L=foodCatIds(), i=L.indexOf(id);if(i>-1)L.splice(i,1);else L.push(id);D.foodCats=L;save();render();},
-  salDaySet(v){const n=Math.round(Number(onlyNum(v)));D.salDay=(n>=1&&n<=31)?n:undefined;save();},
-  psplitTolSet(v){const n=Number(onlyNum(v));D.psplitTol=v===''?undefined:(n>=0?n:undefined);save();},
+  salDaySet(v,ui){const n=Math.round(Number(onlyNum(v)));D.salDay=(n>=1&&n<=31)?n:undefined;save();if(ui){app.toast('اتحفظ');render();}},
+  psplitTolSet(v,ui){v=String(v==null?'':v).trim();const n=Number(onlyNum(v));D.psplitTol=v===''?undefined:(n>=0?n:undefined);save();if(ui){app.toast('اتحفظ');render();}},
   setFromFloat(v){draft.fromFloat=v;if(!v)draft.floatAmt='';render();},
   /* «أيوه» على الرسوم: الخانة بتتملى بحسبة الحساب، وبتمشي مع المبلغ لحد ما تغيّرها بنفسك */
   setHasFee(v){draft.hasFee=v;if(!v){draft.feeAmt='';draft.feeAuto=false;}
@@ -12766,7 +12776,7 @@ const app=new Proxy({
   async doInstall(){if(!installEvt)return;const e=installEvt;installEvt=null;try{e.prompt();await e.userChoice;}catch(x){}render();},
   noInstall(){try{localStorage.setItem(KP+'noinstall',today());}catch(e){}render();},
   sumHide(k){D.sumSeen=k;sumNew=false;save();render();},
-  partsGo(){app.go('assets');window.scrollTo(0,0);},
+  partsGo(){app.go('period');window.scrollTo(0,0);},
   /* «حوّل»: فورم تحويل بالمبلغ اللي لسه ماتحولش، لحساب الاستثمار (أو الادخار)، من الحساب الجاهز اللي فيه فلوس أكتر */
   partsMove(){const P=partsCalc();if(!P)return;
     const b=balances('me'), to=accountsFor('me').filter(a=>!a.closed&&isStash(a)&&!a.inv&&!isFxAcc(a.id)).sort((x,y)=>(y.atype==='invest')-(x.atype==='invest'))[0];

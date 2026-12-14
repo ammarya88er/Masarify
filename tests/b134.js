@@ -15,7 +15,7 @@ const P=run=>JSON.parse(run("JSON.stringify(partsView())"));
   run("stampQ();D.psplit={start:'2026-10-14',q:0,a0:0,l0:0,m0:15000,v:4};save();");
   const v=P(run);
   t('اتحسب من أول الفترة (من المرتب): نصيبك من الأكل بس', v.food&&v.food.used===300&&v.food.amt===1000&&v.food.left===700, JSON.stringify(v.food));
-  t('المصاريف بيتشال منها الباقي من فلوس الأكل', r2(v.P.e-v.stmtE-v.oth-v.fuel-v.over-700)===v.e);
+  t('المصاريف بيتشال منها الباقي من فلوس الأكل', r2(v.P.e-v.stmtE-v.oth-v.over-700)===v.e);
   /* أكل من الكاش: الأجزاء ماتتغيرش (اللي اتصرف كان محجوز) */
   run("D.txns.unshift({id:'g2',book:'me',kind:'expense',account:'cash',cat:'produce',amount:120,date:'2026-11-16'});stampQ();save();");
   const v2=P(run);
@@ -32,15 +32,15 @@ const P=run=>JSON.parse(run("JSON.stringify(partsView())"));
   run("D.txns.unshift({id:'g4',book:'me',kind:'expense',account:'cash',cat:'grocery',amount:600,date:'2026-11-16'});stampQ();save();");
   const v5=P(run);
   t('خلصت: صفر، والزيادة (80) من المصاريف', v5.food.left===0&&v5.e===r2(v4.e-80), JSON.stringify([v5.food,v5.e,v4.e]));
-  run("app.go('assets');");let sv=strip(V());
-  t('صف «فلوس الأكل» بيقول خلصت', /فلوس الأكل خلصت · صرفت 1,080 من 1,000 الزيادة من المصاريف 0/.test(sv), sv.slice(sv.indexOf('فلوس الأكل'),sv.indexOf('فلوس الأكل')+120));
+  run("app.go('period');");let sv=strip(V());
+  t('صف «فلوس الأكل» بيقول خلصت', /فلوس الأكل خلصت · صرفت 1,080 من 1,000 0/.test(sv), sv.slice(sv.indexOf('فلوس الأكل'),sv.indexOf('فلوس الأكل')+120));
   /* الصفوف لسه بتجمع «مجموع المحجوز» */
   const tot=r2(v5.P.liquid-v5.e);
-  t('مجموع المحجوز صح', sv.indexOf('مجموع المحجوز '+run(`fmt(${tot})`))>-1);
+  t('مجموع المحجوز صح', sv.indexOf('المحجوز كله '+run(`fmt(${tot})`))>-1);
   /* الإعداد فاضي: مفيش حجز */
   run("app.foodAmtSet('');");
   const v6=P(run);
-  t('من غير مبلغ: مفيش فلوس أكل والمصاريف بترجع', !v6.food&&v6.e===r2(v5.e+0)&&strip((run("app.go('assets');"),V())).indexOf('فلوس الأكل')<0);
+  t('من غير مبلغ: مفيش فلوس أكل والمصاريف بترجع', !v6.food&&v6.e===r2(v5.e+0)&&strip((run("app.go('period');"),V())).indexOf('فلوس الأكل')<0);
 }
 { // الكارت: الأكل بيقل لما السداد يغطيه (الأقدم الأول)، والأكل اللي في الكشف قبل المرتب مابيتحجزش مرتين
   const s=base();s.txns=s.txns.filter(x=>['s0','s1'].indexOf(x.id)>-1).concat([
@@ -128,7 +128,7 @@ const P=run=>JSON.parse(run("JSON.stringify(partsView())"));
   run("stampQ();D.psplit={start:'2026-10-14',q:0,a0:0,l0:0,m0:15000,v:4};save();");
   const v=P(run);
   t('جزء الكاش (20) بس، والكارت لسه، والتزام مش من فلوس الأكل', v.food.used===20, JSON.stringify(v.food));
-  const pre=r2(v.P.e-v.stmtE-v.oth-v.fuel-v.over-v.food.left);
+  const pre=r2(v.P.e-v.stmtE-v.oth-v.over-v.food.left);
   t('المصاريف = الجزء ناقص اللي جاي ناقص فلوس الأكل', pre===v.e);
 }
 { // الفترة بترتيب التسجيل: سطر في يوم المرتب اتسجل قبله تبع الفترة اللي فاتت
@@ -171,7 +171,7 @@ const P=run=>JSON.parse(run("JSON.stringify(partsView())"));
   run("stampQ();D.psplit={start:'2026-10-14',q:0,a0:0,l0:0,m0:15000,v:4};save();");
   const v0=P(run);
   t('الكشف فيه 150 أكل: صف الأكل 850', v0.food.stmt===150&&v0.food.used===0&&v0.food.left===850&&v0.stmtE===150, JSON.stringify([v0.food,v0.stmtE]));
-  t('المصاريف = الجزء ناقص الكشف ناقص 850 بس', v0.e===r2(v0.P.e-v0.stmtE-v0.oth-v0.fuel-v0.over-850));
+  t('المصاريف = الجزء ناقص الكشف ناقص 850 بس', v0.e===r2(v0.P.e-v0.stmtE-v0.oth-v0.over-850));
   run("D.txns.unshift({id:'kp',book:'me',kind:'transfer',account:'cib',to:'card',amount:150,date:'2026-11-16'});stampQ();save();");
   const v1=P(run);
   t('بعد السداد: اتصرف 150 والكشف خلص والمصاريف زي ما هي', v1.food.used===150&&v1.food.stmt===0&&v1.food.left===850&&v1.e===v0.e, JSON.stringify([v1.food,v1.e,v0.e]));

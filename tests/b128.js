@@ -91,7 +91,7 @@ const last=(run,f)=>JSON.parse(run(`JSON.stringify(D.txns.find(${f})||null)`));
   let p=P(run);t('الدفع قلل «لسه ماتحولش»، والمصاريف زي ما هي', p.a===r2(p0.a-800)&&p.e===p0.e, JSON.stringify([p0,p]));
   t('فتحت شاشته بعد الحفظ', run("atab")==='mas:'+m.id);
   run("app.setAtab('');");let sv=strip(V());
-  t('في «أصولك» بقيمته واللي بيجيبه', sv.indexOf('شقة')>-1&&/قيمتها دلوقتي[^ا]*[\d,]+/.test(sv));
+  t('في «أصولك» بقيمته واللي بيجيبه، والمجموع تحت الصفوف', /شقة حوالي 400 في الشهر 2,500 قيمتها دلوقتي بتجيبلك حوالي [\d,.]+ في الشهر [\d,]+/.test(sv), sv.slice(sv.indexOf('أصولك'),sv.indexOf('أصولك')+300));
   const A=JSON.parse(run("JSON.stringify(assetsInfo())"));
   t('داخل في القيمة واللي بيجيبه في الشهر', A.M.length===1&&A.M[0].v===2500&&A.M[0].mo===400);
   t('الشرا مش مصروف ولا دخل', run("isXferLike(D.txns.find(x=>x.masBuy))")===true);
