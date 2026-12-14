@@ -242,6 +242,13 @@ First, two bugs he found from his screenshots (fix without asking, details with 
 - `cardFifo` drops a card credit: a payment bigger than what's in the queue (e.g. a same-day charge recorded after the payment) or a refund with nothing on the card loses the extra instead of keeping it to cover the next charges, so the split thinks charges the card balance already counts as paid are still unpaid («لسه ماسددتهوش», «محجوزين فوق», food money, the liabilities part). Keep the credit and test both cases against `cardDebt`.
 - Home «الشهر ده» and the month summary round «مصاريفك / دخلك / فاضل» while «راح فين / جه منين» under them are exact (mistake 30): show exact numbers, check 390px.
 
+Then a proposal to show him as screenshots before any code (not «نفّذ» yet; his answers from the talk of 14 Dec):
+- He didn't understand «فلوسك الفترة دي» when the expenses part is negative while the liabilities part holds more than what's coming before the salary. His answer: each part stays on its own and nothing moves to the expenses part by itself, but the screen must show the extra clearly (how much in the liabilities part is more than what's coming until the salary). He chose this over covering the minus automatically or a button that moves it. He said «مش بالكامل» about the proposed line that also showed «لو اتحسبوا تقدر تصرف …» — show both versions (with and without that figure) and let him pick.
+- Maybe (he said «ممكن»): the liabilities row under «محجوز منها لحد المرتب» shows only what's coming until the salary, with the extra on its own line under it.
+- Maybe: rename «التزاماتك» (the assets screen's period total, paid + coming) to «التزامات الفترة دي», so it doesn't read as money set aside.
+- Show these on his real data at 390px, light and dark, and ask if he understands each figure before building.
+
+
 Next, in this order (all approved with «نفّذ»):
 1. Design direction picked: mockup 1 — big top card with the three parts, one central «+» button, roomier spacing; works in both light and dark. The mockups were layout directions, not a UX study, so stage 2 starts with one: count taps for his most common tasks in the current app (from his data: expenses are about three quarters of what he records, many come from receipts), then refine mockup 1 around that and show screenshots before code.
 2. Redesign plus a workflow review (slow, confusing or repeated steps) and the app's contradictions — one stage; a list where he approves each change on its own. Keep every feature and all data.
