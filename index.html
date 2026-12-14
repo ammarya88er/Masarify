@@ -175,7 +175,7 @@ header{padding:calc(18px + env(safe-area-inset-top)) 16px 0;
 .arow .vl{font-family:var(--f-num);font-size:15px;font-weight:600;direction:ltr;}
 
 .stats{display:flex;background:var(--surf);border:1px solid var(--line);border-radius:20px;}
-.stat{flex:1;padding:16px 10px;text-align:center;border-inline-end:1px solid var(--line);}
+.stat{flex:1;min-width:0;padding:16px 10px;text-align:center;border-inline-end:1px solid var(--line);}
 .stat:last-child{border-inline-end:0;}
 .stat b{display:block;font-family:var(--f-num);font-size:19px;font-weight:600;direction:ltr;margin-bottom:4px;white-space:nowrap;}
 .stat span{font-size:11.5px;color:var(--muted);}
@@ -4986,9 +4986,9 @@ function cheapSumHtml(P){
 function sumBody(P){
   const S=periodSummary(P.from,P.to);
   return `<div class="stats" style="margin-top:6px">
-      <div class="stat"><b style="color:var(--clay)">${fmt(Math.round(S.spent))}</b><span>مصاريفك</span></div>
-      <div class="stat"><b style="color:var(--mint)">${fmt(Math.round(S.earned))}</b><span>دخلك</span></div>
-      <div class="stat"><b style="color:${S.left<0?'var(--clay)':'var(--mint)'}">${fmt(Math.round(Math.abs(S.left)))}</b><span>${S.left<0?'ناقص':'فاضل'}</span></div>
+      <div class="stat"><b style="color:var(--clay)">${fmt(S.spent)}</b><span>مصاريفك</span></div>
+      <div class="stat"><b style="color:var(--mint)">${fmt(S.earned)}</b><span>دخلك</span></div>
+      <div class="stat"><b style="color:${S.left<0?'var(--clay)':'var(--mint)'}">${fmt(Math.abs(S.left))}</b><span>${S.left<0?'ناقص':'فاضل'}</span></div>
     </div>${vchLine(S.mt)}
     <h4 style="font-size:13px;margin:18px 0 10px">صرفت على إيه</h4>
     ${S.byCat.length?S.byCat.map(([id,v])=>{const c=catOf(id);return `
@@ -5221,7 +5221,7 @@ function liabOf(t,M,seen){
 /* الكارت: كل حاجة عليه في طابور (أقدم حاجة الأول)، والسداد بياكل منه. بيرجع كام من كل سداد كان التزامات،
    وطابور كل كارت (اللي لسه عليه) */
 function cardFifo(){
-  const M=liabMaps(), paid={}, Q={}, food={}, fback={}, fc=foodSet();
+  const M=liabMaps(), paid={}, Q={}, food={}, fback={}, CR={}, fc=foodSet();
   (D.accounts||[]).filter(a=>a.credit&&!isFxAcc(a.id)).forEach(a=>{
     /* قسط كارت بنظام البنك: الأصل كله على الكارت، بس كل قسط بيدخل الطابور يوم ما بيتحسب في كشفه */
     const ish=[];
@@ -5230,12 +5230,14 @@ function cardFifo(){
     const q=[], ev=D.txns.filter(t=>(t.book||'me')==='me'&&!t.refWait&&!insBuyOf(t)&&(t.account===a.id||t.to===a.id)).concat(ish)
       .sort((x,y)=>x.date!==y.date?(x.date<y.date?-1:1):(x._q||0)-(y._q||0));
     const o=Math.round(((Number(a.limit)||0)-(Number(a.opening)||0))*100)/100;
-    if(a.limit&&o>0.004)q.push({d:'',l:0,e:o});
+    /* رصيد زيادة على الكارت (سداد أكتر من اللي عليه، أو مرتجع والكارت فاضي): بيفضل يغطي اللي بعده (cr)، ومصدره بياخد اللي غطّاه */
+    const cr=[];
+    if(a.limit&&o>0.004)q.push({d:'',l:0,e:o});else if(a.limit&&o<-0.004)cr.push({v:-o,src:''});
     /* دفع: بياكل من أول الطابور؛ مرتجع: من نفس نوعه الأول */
     /* فلوس الأكل: كل سطر على الكارت معاه جزء الأكل اللي فيه (f من e)، والسداد بياخد منه بنفس النسبة.
        المرتجع: جزء الأكل فيه بيتشال من سطره نفسه (لو لسه على الكارت)، وإلا بيرجع لفلوس الأكل (fback)؛
        والباقي بياكل من الفلوس اللي مش أكل الأول، ولو غطّى أكل يبقى الأكل ده اتدفع (food) */
-    let Fd=0;
+    let Fd=0, Lft=0;
     const eat=(v,kind)=>{let L=0;Fd=0;
       const take=(it,k,x)=>{const c=Math.min(it[k],x);
         if(k==='e'&&it.f>0){const ff=it.e>0.004?Math.min(it.f,Math.round(it.f*c/it.e*100)/100):it.f;it.f=Math.round((it.f-ff)*100)/100;Fd+=ff;}
@@ -5243,28 +5245,36 @@ function cardFifo(){
       if(kind){for(const it of q){if(!(v>0.004))break;v-=take(it,kind,v);}}
       for(const it of q){if(!(v>0.004))break;v-=take(it,'l',v);if(v>0.004)v-=take(it,'e',v);}
       for(let i=q.length-1;i>=0;i--)if(q[i].l<0.005&&q[i].e<0.005)q.splice(i,1);
+      Lft=v>0.004?Math.round(v*100)/100:0;
       return Math.round(L*100)/100;};
+    const r2=x=>Math.round(x*100)/100;
+    const keep=(x,src)=>{if(x>0.004)cr.push({v:r2(x),src});};
+    /* سطر جديد على الكارت والرصيد الزيادة لسه موجود: بيتغطى منه على طول */
+    const push=it=>{q.push(it);
+      while(cr.length&&q.length){const c=cr[0], L=eat(c.v);
+        if(c.src){if(L>0.004)paid[c.src]=r2((paid[c.src]||0)+L);if(Fd>0.004)food[c.src]=r2((food[c.src]||0)+Fd);}
+        c.v=Lft;if(!(c.v>0.004))cr.shift();}};
     ev.forEach(t=>{const v=Number(t.amount)||0;
-      if(t._ish){if(v>0.004)q.push({d:t.date,l:v,e:0,ish:t.ins,k:t.k,n:t.n,sd:t.sd});return;}
-      if(t.to===a.id&&t.kind==='transfer'){paid[t.id]=eat(inAmt(t));if(Fd>0.004)food[t.id]=Math.round(Fd*100)/100;return;}
+      if(t._ish){if(v>0.004)push({d:t.date,l:v,e:0,ish:t.ins,k:t.k,n:t.n,sd:t.sd});return;}
+      if(t.to===a.id&&t.kind==='transfer'){paid[t.id]=eat(inAmt(t));if(Fd>0.004)food[t.id]=Math.round(Fd*100)/100;keep(Lft,t.id);return;}
       if(t.account!==a.id)return;
       let deb=0,lb=0,fd=0;
-      if(t.kind==='expense'){if(v<0){const x=-liabOf(t,M);eat(x,'l');const F1=Fd;let rest=Math.round((-v-x)*100)/100;
+      if(t.kind==='expense'){if(v<0){const x=-liabOf(t,M);eat(x,'l');const F1=Fd, k1=Lft;let rest=Math.round((-v-x)*100)/100;
           let rf=fc?Math.min(rest,-foodOf(t,fc,M)):0;
           const ro=t.refundOf||t.retOf, own=rf>0.004&&ro?q.find(it=>it.t===ro):null;
           if(own){const c=Math.min(rf,own.f||0,own.e);own.f=Math.round((own.f-c)*100)/100;own.e=Math.round((own.e-c)*100)/100;rf-=c;rest-=c;
             if(own.l<0.005&&own.e<0.005)q.splice(q.indexOf(own),1);}
           if(rf>0.004)fback[t.id]=Math.round(rf*100)/100;
           for(const it of q){if(!(rest>0.004))break;const c=Math.min(rest,Math.max(0,it.e-(it.f||0)));it.e=Math.round((it.e-c)*100)/100;rest-=c;}
-          eat(rest,'e');const fs=F1+Fd;if(fs>0.004)food[t.id]=Math.round(fs*100)/100;return;}
+          eat(rest,'e');const fs=F1+Fd;if(fs>0.004)food[t.id]=Math.round(fs*100)/100;keep(k1+Lft,t.id);return;}
         deb=v;lb=Math.min(v,liabOf(t,M));
         if(fc)fd=foodOf(t,fc,M);}
       else if(t.kind==='transfer'){deb=v;}
-      else if(t.kind==='settle'){if(t.dir==='in'){eat(v);return;}deb=v;lb=(t.gam||t.debtPay)?v:0;}
-      else if(t.kind==='income'||t.kind==='yield'){eat(v);return;}
-      if(deb>0.004)q.push({d:t.date,l:lb,e:Math.round((deb-lb)*100)/100,f:Math.round(fd*100)/100,t:t.id});});
-    Q[a.id]=q;});
-  return {paid,Q,food,fback};
+      else if(t.kind==='settle'){if(t.dir==='in'){eat(v);keep(Lft,t.id);return;}deb=v;lb=(t.gam||t.debtPay)?v:0;}
+      else if(t.kind==='income'||t.kind==='yield'){eat(v);keep(Lft,t.id);return;}
+      if(deb>0.004)push({d:t.date,l:lb,e:Math.round((deb-lb)*100)/100,f:Math.round(fd*100)/100,t:t.id});});
+    Q[a.id]=q;CR[a.id]=r2(cr.reduce((x,c)=>x+c.v,0));});
+  return {paid,Q,food,fback,CR};
 }
 /* أول مرة بعد التحديث: يوم البداية النهارده، والفلوس اللي معاك قبله بتتقسم زي القاعدة */
 function psplitInit(){
@@ -6031,7 +6041,7 @@ function homeMonthHtml(){
   const rng=running?'من '+shortDay(P.from):shortDay(P.from)+' لـ '+shortDay(P.to);
   return secHead('الشهر ده','',`<button class="hlk" onclick="app.go('month')">${rng}${chev('left')}</button>`)+`
   <div class="card pad">
-    <div class="kp"><div>مصاريفك<b style="color:var(--clay)">${fmt(Math.round(spent))}</b></div><div>دخلك<b style="color:var(--mint)">${fmt(Math.round(earned))}</b></div></div>
+    <div class="kp"><div>مصاريفك<b style="color:var(--clay)">${fmt(spent)}</b></div><div>دخلك<b style="color:var(--mint)">${fmt(earned)}</b></div></div>
     ${vchLine(mt)}
     <div class="crow" onclick="app.toggleCats()"><span>راح فين${byCat.length?` <span class="mini">· ${plural(byCat.length,'تصنيف واحد','تصنيفين','تصنيفات','تصنيف')} · <span class="n">${fmt(gross)}</span></span>`:''}</span><span class="hlk">${catsOpen?'اقفل'+chev('up'):'افتح'+chev('down')}</span></div>
     ${catsOpen?catBars(byCat,gross,max,id=>catOf(id),'مفيش مصاريف مسجلة الشهر ده.'):''}
