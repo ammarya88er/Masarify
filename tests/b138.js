@@ -46,7 +46,28 @@ const sal=(d,id,a)=>tx({id,kind:'income',salary:true,icat:'salary',amount:a||900
   t('المجموع = 980', L.tot===980);
   run("app.go('assets');");const sv=strip(V());
   t('في الشاشة: الصفوف وتحتهم «بتدفع كل شهر حوالي 980»', /التزاماتك الأقساط قسطين · كل شهر فاضل منهم 4,250 750 الاشتراكات اشتراكين · كل شهر 230 بتدفع كل شهر حوالي 980/.test(sv), sv.slice(sv.indexOf('التزاماتك'),sv.indexOf('التزاماتك')+250));
-  t('السهم جنب العنوان (‹ بيفتح شاشة)', /الأقساط<span class="hlk"><svg class="chev"[^>]*><path d="M14\.5 6 8\.5 12l6 6"\/><\/svg><\/span>/.test(V()));
+  t('السهم جنب العنوان (‹ بيفتح شاشة)', /<span class="nmt"><span class="nmx">الأقساط<\/span><span class="hlk"><svg class="chev"[^>]*><path d="M14\.5 6 8\.5 12l6 6"\/><\/svg><\/span>/.test(V()));
+}
+{ // تجريبي هيتجدد سنوي: مش في «الاشتراكات» كل شهر، وبيظهر في «مش كل شهر» بس لو ميعاده الفترة دي.
+  // والتزامات تانية الفترة دي: تأمين الكارت وفاتورة (تصنيف «فواتير») بأساميهم
+  const s=seed({monthMode:'',salDay:14,txns:[sal('2026-11-14','s1'),
+      tx({id:'b1',cat:'bills',note:'كهربا',amount:320,account:'cib',date:'2026-11-15'}),
+      tx({id:'n1',cat:'grocery',amount:90,date:'2026-11-15'}),
+      tx({id:'f1',cat:'fees',insFee:true,note:'تأمين',amount:45,account:'card',date:'2026-11-15'})],
+    subs:[{id:'ty',name:'تجربة سنوي',amount:1200,cur:'EGP',cycle:'trial',willRenew:true,afterCycle:'yearly',next:'2027-03-01',account:'cib',cat:'subs',payments:[],dues:[]},
+      {id:'tw',name:'تجربة أسبوعي',amount:30,cur:'EGP',cycle:'trial',willRenew:true,afterCycle:'weekly',next:'2026-11-20',account:'cib',cat:'subs',payments:[],dues:[]}]});
+  s.accounts.find(a=>a.id==='card').insure=false;
+  const {run,V}=boot(s,NOW);
+  const L=JSON.parse(run("JSON.stringify(liabMonthly())")), R={};L.rows.forEach(r=>R[r.nm]=r);
+  t('التجريبي السنوي برا «الاشتراكات»، والأسبوعي 30 × 52 ÷ 12 = 130', R['الاشتراكات']&&R['الاشتراكات'].v===130&&/اشتراك واحد/.test(R['الاشتراكات'].sb), JSON.stringify(R['الاشتراكات']));
+  t('السنوي مش الفترة دي: مش في «مش كل شهر»', !R['مش كل شهر']);
+  t('«التزامات تانية»: 320 + 45 = 365 بأساميهم، والبقالة مش داخلة', R['التزامات تانية']&&R['التزامات تانية'].v===365&&/كهربا/.test(R['التزامات تانية'].sb)&&/تأمين/.test(R['التزامات تانية'].sb)&&/ · الفترة دي$/.test(R['التزامات تانية'].sb), JSON.stringify(R['التزامات تانية']));
+  t('المجموع = 130 + 365 = 495', L.tot===495, L.tot);
+}
+{ // اسم طويل: الاسم بيتقص والسهم يفضل باين (برا الجزء اللي بيتقص)
+  const {run,V}=boot(seed({monthMode:'',txns:[sal('2026-11-14','s1')]}),NOW);
+  run("D.massets=[{id:'ma',name:'اسم طويل جدا جدا جدا جدا جدا جدا جدا جدا جدا جدا جدا',value:1000}];save();app.go('assets');");
+  t('السهم برا .nmx', /<span class="nmt"><span class="nmx">اسم طويل[^<]*<\/span><span class="hlk">/.test(V()));
 }
 { // «أصولك»: «قيمتها دلوقتي» تحت الصفوف، وبتجيب كام بالقروش
   const {run,V}=boot(seed({monthMode:'',txns:[sal('2026-11-14','s1')],certs:[{id:'c1',type:'cert',amount:20000,monthly:162.5,start:'2026-07-04',end:'2029-07-04',account:'cib',bank:'cib',covered:'2026-10',payments:[]}],_certp1:1}),NOW);
@@ -63,14 +84,22 @@ const sal=(d,id,a)=>tx({id,kind:'income',salary:true,icat:'salary',amount:a||900
   t('«مصاريفك 600» آخر حاجة بعد «باقي المصاريف»', /باقي المصاريف تصنيف واحد 600 مصاريفك 600 *$/.test(sv), sv.slice(sv.indexOf('باقي المصاريف')));
 }
 { // إعدادات الأرقام: الكتابة مابتحفظش، «احفظ» بتحفظ
-  const {run,els}=boot(seed({monthMode:''}),NOW);
+  const {run,els,V}=boot(seed({monthMode:''}),NOW);
   run("app.go('settings');");
   els['foodamt']={value:'750'};els['salday']={value:'27'};els['splittol']={value:'5'};
-  t('لسه ماحفظتش: زي ما هي', run("D.foodAmt")===undefined&&run("D.salDay")===undefined);
+  run("app.toggleSet('cats');app.toggleSetSub('food');");let SV=V();run("app.toggleSetSub('icats');");SV+=V();
+  const oi=id=>{const m=SV.match(new RegExp('id="'+id+'"[^>]*oninput="([^"]*)"'));return m?m[1]:'';};
+  t('الخانات التلاتة ليها oninput', !!oi('foodamt')&&!!oi('salday')&&!!oi('splittol'));
+  ['foodamt','salday','splittol'].forEach(id=>run("(function(){"+oi(id)+"}).call(document.getElementById('"+id+"'))"));
+  t('الكتابة (oninput) مابتحفظش: زي ما هي', run("D.foodAmt")===undefined&&run("D.salDay")===undefined&&run("D.psplitTol")===undefined, [run("D.foodAmt"),run("D.salDay"),run("D.psplitTol")]);
+  t('مفيش onchange أو onblur بيحفظ', !/id="(foodamt|salday|splittol)"[^>]*(onchange|onblur)=/.test(SV));
   run("app.foodAmtSet(document.getElementById('foodamt').value,1);app.salDaySet(document.getElementById('salday').value,1);app.psplitTolSet(document.getElementById('splittol').value,1);");
   t('«احفظ»: فلوس الأكل 750، المرتب يوم 27، الفرق 5', run("D.foodAmt")===750&&run("D.salDay")===27&&run("D.psplitTol")===5);
   t('ورسالة «اتحفظ»', run("_lastToast")==='اتحفظ');
   els['foodamt']={value:''};run("app.foodAmtSet(document.getElementById('foodamt').value,1);");
   t('فاضية + «احفظ»: اتشالت', run("D.foodAmt")===undefined);
+  run("app.salDaySet('40',1);");
+  t('يوم مرتب غلط (40): مااتحفظش ورسالة', run("D.salDay")===27&&run("_lastToast")==='اكتب يوم من 1 لـ 31');
+  run("app.salDaySet('',1);");t('يوم المرتب فاضي: اتشال', run("D.salDay")===undefined);
 }
 done();

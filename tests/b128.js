@@ -156,7 +156,7 @@ const last=(run,f)=>JSON.parse(run(`JSON.stringify(D.txns.find(${f})||null)`));
   t('البيع اتسجل والأصل اتعلّم', sl&&sl.amount===3000&&sl.wsv==='spend'&&run("D.massets[0].sold")===true);
   let p5=P(run);t('«هصرفها»: للمصاريف بـ«سحبت من أصولك»', p5.e===r2(p4.e+3000)&&p5.back.some(x=>x.id===sl.id), JSON.stringify([p4,p5]));
   run("app.setAtab('');");
-  t('المباع تحت وباهت ومش في القيمة', /opacity:.5[^>]*><span class="nm">شقة 2/.test(V())&&JSON.parse(run("JSON.stringify(assetsInfo())")).M.length===0);
+  t('المباع تحت وباهت ومش في القيمة', /opacity:.5[^>]*><span class="nm"><span class="nmt"><span class="nmx">شقة 2<\/span><span class="hlk">/.test(V())&&JSON.parse(run("JSON.stringify(assetsInfo())")).M.length===0);
 }
 { // مسح حركة البيع بيرجّع الأصل، والتراجع
   const s=S();s.massets=[{id:'m1',name:'أرض',value:1000,since:'2026-09-01'}];
