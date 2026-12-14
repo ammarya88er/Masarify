@@ -5221,7 +5221,7 @@ function liabOf(t,M,seen){
 /* الكارت: كل حاجة عليه في طابور (أقدم حاجة الأول)، والسداد بياكل منه. بيرجع كام من كل سداد كان التزامات،
    وطابور كل كارت (اللي لسه عليه) */
 function cardFifo(){
-  const M=liabMaps(), paid={}, Q={}, food={}, fback={}, CR={}, fc=foodSet();
+  const M=liabMaps(), paid={}, Q={}, food={}, fback={}, CR={}, cpaid={}, cfood={}, fc=foodSet();
   (D.accounts||[]).filter(a=>a.credit&&!isFxAcc(a.id)).forEach(a=>{
     /* قسط كارت بنظام البنك: الأصل كله على الكارت، بس كل قسط بيدخل الطابور يوم ما بيتحسب في كشفه */
     const ish=[];
@@ -5230,7 +5230,10 @@ function cardFifo(){
     const q=[], ev=D.txns.filter(t=>(t.book||'me')==='me'&&!t.refWait&&!insBuyOf(t)&&(t.account===a.id||t.to===a.id)).concat(ish)
       .sort((x,y)=>x.date!==y.date?(x.date<y.date?-1:1):(x._q||0)-(y._q||0));
     const o=Math.round(((Number(a.limit)||0)-(Number(a.opening)||0))*100)/100;
-    /* رصيد زيادة على الكارت (سداد أكتر من اللي عليه، أو مرتجع والكارت فاضي): بيفضل يغطي اللي بعده (cr)، ومصدره بياخد اللي غطّاه */
+    /* رصيد زيادة على الكارت (سداد أكتر من اللي عليه، أو مرتجع والكارت فاضي): بيفضل يغطي اللي بعده (cr).
+       اللي بيغطيه بيتحسب يوم السطر نفسه (cpaid / cfood بالسطر): السداد من فلوسك الجاهزة بيقلل الالتزامات وفلوس الأكل، والمرتجع فلوس الأكل بس؛
+       الدخل اللي نزل على الكارت (كاش باك مثلًا) مالوش دعوة بالأجزاء (زي ما كان)؛
+       وسداد قبل بداية التقسيم (pay0) فلوسه خرجت قبل البداية، فمابيقللش الالتزامات (بس فلوس الأكل) */
     const cr=[];
     if(a.limit&&o>0.004)q.push({d:'',l:0,e:o});else if(a.limit&&o<-0.004)cr.push({v:-o,src:''});
     /* دفع: بياكل من أول الطابور؛ مرتجع: من نفس نوعه الأول */
@@ -5248,15 +5251,17 @@ function cardFifo(){
       Lft=v>0.004?Math.round(v*100)/100:0;
       return Math.round(L*100)/100;};
     const r2=x=>Math.round(x*100)/100;
-    const keep=(x,src)=>{if(x>0.004)cr.push({v:r2(x),src});};
+    const keep=(x,src,k)=>{if(x>0.004)cr.push({v:r2(x),src,k});};
     /* سطر جديد على الكارت والرصيد الزيادة لسه موجود: بيتغطى منه على طول */
     const push=it=>{q.push(it);
       while(cr.length&&q.length){const c=cr[0], L=eat(c.v);
-        if(c.src){if(L>0.004)paid[c.src]=r2((paid[c.src]||0)+L);if(Fd>0.004)food[c.src]=r2((food[c.src]||0)+Fd);}
+        if(c.k){if(it.t){if(c.k==='pay'&&L>0.004)cpaid[it.t]=r2((cpaid[it.t]||0)+L);if(Fd>0.004)cfood[it.t]=r2((cfood[it.t]||0)+Fd);}
+          /* قسط الكارت مالوش سطر: بيتحسب على السداد زي ما كان */
+          else if((c.k==='pay'||c.k==='pay0')&&L>0.004)paid[c.src]=r2((paid[c.src]||0)+L);}
         c.v=Lft;if(!(c.v>0.004))cr.shift();}};
     ev.forEach(t=>{const v=Number(t.amount)||0;
       if(t._ish){if(v>0.004)push({d:t.date,l:v,e:0,ish:t.ins,k:t.k,n:t.n,sd:t.sd});return;}
-      if(t.to===a.id&&t.kind==='transfer'){paid[t.id]=eat(inAmt(t));if(Fd>0.004)food[t.id]=Math.round(Fd*100)/100;keep(Lft,t.id);return;}
+      if(t.to===a.id&&t.kind==='transfer'){paid[t.id]=eat(inAmt(t));if(Fd>0.004)food[t.id]=Math.round(Fd*100)/100;keep(Lft,t.id,liqAcc((D.accounts||[]).find(x=>x.id===t.account))?(splNew(t)?'pay':'pay0'):'');return;}
       if(t.account!==a.id)return;
       let deb=0,lb=0,fd=0;
       if(t.kind==='expense'){if(v<0){const x=-liabOf(t,M);eat(x,'l');const F1=Fd, k1=Lft;let rest=Math.round((-v-x)*100)/100;
@@ -5266,7 +5271,7 @@ function cardFifo(){
             if(own.l<0.005&&own.e<0.005)q.splice(q.indexOf(own),1);}
           if(rf>0.004)fback[t.id]=Math.round(rf*100)/100;
           for(const it of q){if(!(rest>0.004))break;const c=Math.min(rest,Math.max(0,it.e-(it.f||0)));it.e=Math.round((it.e-c)*100)/100;rest-=c;}
-          eat(rest,'e');const fs=F1+Fd;if(fs>0.004)food[t.id]=Math.round(fs*100)/100;keep(k1+Lft,t.id);return;}
+          eat(rest,'e');const fs=F1+Fd;if(fs>0.004)food[t.id]=Math.round(fs*100)/100;keep(k1+Lft,t.id,'ref');return;}
         deb=v;lb=Math.min(v,liabOf(t,M));
         if(fc)fd=foodOf(t,fc,M);}
       else if(t.kind==='transfer'){deb=v;}
@@ -5274,7 +5279,7 @@ function cardFifo(){
       else if(t.kind==='income'||t.kind==='yield'){eat(v);keep(Lft,t.id);return;}
       if(deb>0.004)push({d:t.date,l:lb,e:Math.round((deb-lb)*100)/100,f:Math.round(fd*100)/100,t:t.id});});
     Q[a.id]=q;CR[a.id]=r2(cr.reduce((x,c)=>x+c.v,0));});
-  return {paid,Q,food,fback,CR};
+  return {paid,Q,food,fback,CR,cpaid,cfood};
 }
 /* أول مرة بعد التحديث: يوم البداية النهارده، والفلوس اللي معاك قبله بتتقسم زي القاعدة */
 function psplitInit(){
@@ -5374,7 +5379,9 @@ function foodCalc(S,F){
   D.txns.forEach(t=>{if((t.book||'me')!=='me'||t.refWait||t.pending||!t.date||t.date>td||!P.inP(t))return;
     if(t.kind==='expense'&&liqAcc(A(t.account))){const f=foodOf(t,fc,M);if(f>0||back(t))used+=f;}
     else if(t.kind==='expense'&&isCreditAcc(t.account)&&(Number(t.amount)||0)<0)used+=(F.food[t.id]||0)-(back(t)?(F.fback[t.id]||0):0);
-    else if(t.kind==='transfer'&&liqAcc(A(t.account))&&isCreditAcc(t.to))used+=F.food[t.id]||0;});
+    else if(t.kind==='transfer'&&liqAcc(A(t.account))&&isCreditAcc(t.to))used+=F.food[t.id]||0;
+    /* سطر على الكارت اتغطى من رصيد زيادة عليه: يومه */
+    if(t.kind==='expense'&&isCreditAcc(t.account)&&(Number(t.amount)||0)>0)used+=F.cfood[t.id]||0;});
   used=Math.max(0,used);
   /* الأكل اللي في كشف الكارت اللي هتسدده قبل المرتب: محجوز في صف الكشف */
   let st=0;S.X.filter(i=>i.acct&&i.sd).forEach(i=>{const Q=(F.Q[i.acct]||[]).filter(it=>it.d<i.sd);
@@ -5415,6 +5422,8 @@ function partsCalc(o){
       /* أصل بتضيفه بإيدك: اللي بيجيبه كله للأصول، ومصاريفه «من دخله» من الأصول */
       if(t.kind==='yield'&&t.mas&&liq(t.account)){if(v>0)toA(v);else lowA(-v);return;}
       if(t.kind==='expense'&&liq(t.account)){const x=liabOf(t,M);if(x)l=Math.max(0,l-x);return;}
+      /* التزام على الكارت اتغطى من رصيد زيادة (سداد من فلوسك الجاهزة قبله): يومه */
+      if(t.kind==='expense'&&isCreditAcc(t.account)){const x=F.cpaid[t.id]||0;if(x)l=Math.max(0,l-x);return;}
       if(t.kind==='transfer'){
         if(liq(t.account)&&stash(t.to)){lowA(v);return;}
         if(liq(t.account)&&isCreditAcc(t.to)){const x=F.paid[t.id]||0;if(x)l=Math.max(0,l-x);return;}
