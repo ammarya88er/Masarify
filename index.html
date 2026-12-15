@@ -1643,8 +1643,9 @@ const arrEst=v=>Math.floor((Number(v)||0)*ARRRATE+1e-9)/100;
    - العائد نوع حركة لوحده (kind:'yield'): بيزود رصيد الوعاء، ومش داخل في «دخلك».
    - saveRates: [{from,rate}] — النسبة السنوية وتاريخ سريانها. كل يوم بنسبته.
    - saveFreq:
-       day   → تراكمي يومي، بيتقيّد سطر واحد آخر كل شهر خلص (saveBooked = آخر شهر).
-               الشهر الشغال بيبان في رصيد الوعاء من غير قيد (saveAccrued).
+       day   → تراكمي يومي. برّه حساب الاستثمار: بيتقيّد سطر واحد آخر كل شهر خلص (saveBooked = آخر شهر)،
+               والشهر الشغال بيبان في رصيد الوعاء من غير قيد (saveAccrued).
+               جوه حساب الاستثمار (isDayFund): مفيش قيد، القيمة من مراجعاتك (fundVal)، وsaveAccrued = القيمة − الرصيد.
        month → يوم saveDay من كل شهر: الرصيد × متوسط النسبة ÷ ١٢.
        year  → يوم saveYearDay (MM-DD) كل سنة: الرصيد × متوسط النسبة.
        saveLast = آخر يوم دفع (شهري/سنوي).
@@ -1770,8 +1771,13 @@ function saveMonthAcc(a,flows,from,to){
 }
 /* الصندوق اليومي: اللي اتجمع ومالوش سطر (القيمة دلوقتي − رصيده بالسطور) */
 function saveAccrued(a){
-  if(!isDayFund(a))return 0;
-  return r2i(fundVal(a,today())-(balances('me')[a.id]||0));
+  if(isDayFund(a))return r2i(fundVal(a,today())-(balances('me')[a.id]||0));
+  /* ادخار يومي برّه حساب الاستثمار: اللي اتجمع الشهر ده لحد إمبارح (بيتقيّد آخر الشهر) */
+  if(!isSave(a)||(a.saveFreq&&a.saveFreq!=='day')||!a.saveStart)return 0;
+  const td=today(),y=isoAdd(td,-1),cur=monthOf(td);
+  const from=(a.saveStart>cur+'-01')?a.saveStart:cur+'-01';
+  if(from>y)return 0;
+  return Math.round(saveMonthAcc(a,saveEarnFlows(a),from,y)*100)/100;
 }
 /* ==========================================================================
    الصندوق بيتعلم من مراجعاتك: النقط = بداية الصندوق (الرصيد الأولاني، بيكسب من يوم البداية) + كل مراجعة كتبت فيها رقمه
@@ -1818,7 +1824,9 @@ function saveLearnSpan(a,P,Q){
    سطور العائد القديمة (آخر كل شهر) بتفضل في الرصيد بس مابتظهرش لوحدها: الفرق بينها وبين القيمة هو saveAccrued.
    كله بيتحسب من الحركات والنقط وقت ما تحتاجه، فتعديل تحويل أو مسحه بيظبطه لوحده.
    ========================================================================== */
-const isDayFund=a=>!!a&&isSave(a)&&(!a.saveFreq||a.saveFreq==='day')&&!!a.saveStart;
+/* الصندوق اليومي جوه حساب استثمار بس (بتراجعه من شاشته). حساب الادخار اليومي اللي برّه (البنك) بيفضل زي ما هو:
+   سطر عائد آخر كل شهر بالقروش، والعائد بيدخل يكسب من الشهر اللي بعده */
+const isDayFund=a=>!!a&&isSave(a)&&!!a.inv&&(!a.saveFreq||a.saveFreq==='day')&&!!a.saveStart;
 /* حركات الصندوق: [يوم الحركة، يوم ما بتبدأ تكسب، المبلغ، ترتيب التسجيل] */
 function fundEv(a){
   const dl=saveDelay(a), ev=[];
@@ -2250,7 +2258,16 @@ function saveAccrueAll(){
         prev=p.pd;
       });
     }
-    /* اليومي مابيتقيّدش سطر كل شهر: العائد رقم واحد بيكبر كل يوم (fundRet)، والقيمة جوه رصيد الصندوق على طول */
+    /* الصندوق اليومي جوه حساب الاستثمار مابيتقيّدش سطر كل شهر: العائد رقم واحد بيكبر كل يوم (fundRet) */
+    else if(!isDayFund(a)){
+      const cur=monthOf(td);
+      let ym=a.saveBooked?nextMonth(a.saveBooked):monthOf(a.saveStart),g=0;
+      while(ym<cur&&g++<600){
+        const from=(a.saveStart>ym+'-01')?a.saveStart:ym+'-01';
+        push(Math.round(saveMonthAcc(a,saveEarnFlows(a),from,monthEnd(ym))*100)/100,monthEnd(ym),mLabel(ym));
+        a.saveBooked=ym;changed=true;ym=nextMonth(ym);
+      }
+    }
   });
   if(changed){sortTxns();save();}
 }
@@ -2286,11 +2303,12 @@ function saveGoalsHtml(a,bal){
     <span class="track" style="display:block;margin-top:5px;height:4px"><span class="fill" style="display:block;width:${g.target?Math.min(100,g.got/g.target*100):0}%;background:${g.got>=g.target?'var(--mint)':aColor(a.id)}"></span></span>`).join('');
 }
 function saveLine(a){
-  const r=saveRateOn(a,today()), earned=saveEarned(a);
+  const r=saveRateOn(a,today()), earned=saveEarned(a), acc=isDayFund(a)?0:saveAccrued(a);
   const parts=[r?('عائد '+fmt(r)+'٪ سنوي'):'من غير عائد'];
   parts.push(a.saveFreq==='month'?('شهري يوم '+(a.saveDay||1))
     :a.saveFreq==='year'?('سنوي يوم '+String(a.saveYearDay||'').split('-').reverse().join('/'))
     :'يومي');
+  if(acc>0)parts.push('اتضاف الشهر ده '+fmt(acc));
   if(earned>0)parts.push('إجمالي العائد '+fmt(earned));
   if(a.saveWithdraw)parts.push('سحب '+dLabel(a.saveWithdraw));
   return parts.join(' · ');
@@ -2306,7 +2324,7 @@ function saveFieldsHtml(o,sc){
     ${pickRow('svfreq'+sc,F.map(x=>({id:x[0],label:x[1]})),o.saveFreq||'day',"((v)=>app.svSet('"+sc+"','saveFreq',v,1))",1)}
     <div class="hint">${o.saveFreq==='month'?'بيتضاف مرة في الشهر على الرصيد في اليوم اللي تحدده.'
       :o.saveFreq==='year'?'بيتضاف مرة في السنة على الرصيد في التاريخ اللي تحدده.'
-      :'بيتحسب كل يوم ويبان في رصيد الوعاء على طول، وفي السجل سطر واحد للعائد بيكبر كل يوم.'}</div>
+      :'بيتحسب كل يوم تراكمي ويبان في رصيد الوعاء على طول، وبيتقيّد في السجل سطر واحد آخر كل شهر.'}</div>
     ${freqChanged?'<div class="note warn">الطريقة اتغيرت — هتبدأ فترة جديدة من النهارده، فاكتب النسبة الجديدة.</div>':''}
     <label class="f">العائد السنوي ٪</label>
     <input class="f" type="text" inputmode="decimal" value="${esc(o.saveRate||'')}" oninput="app.svSet('${sc}','saveRate',numFix(this,1))" onchange="app.svSet('${sc}','saveRate',this.value,1)">
@@ -2345,7 +2363,7 @@ function applySaveCfg(a,o){
     if((a.saveFreq||'day')==='day'){
       saveAccrueAll();
       const acc=saveAccrued(a);
-      if(acc>=0.01)D.txns.unshift({id:uid(),book:'me',kind:'yield',amount:acc,account:a.id,
+      if(Math.abs(acc)>=0.01)D.txns.unshift({id:uid(),book:'me',kind:'yield',amount:acc,account:a.id,
         date:isoAdd(td,-1),saveInt:true,note:'عائد '+a.name+' — لحد تغيير الطريقة'});
     }
     a.saveStart=td;delete a.saveBooked;delete a.saveLast;
@@ -5904,18 +5922,19 @@ function astChart(){
     const lv=t.insShare?tot:liabOf(t,M);
     if(Math.abs(lv)>0.004){
       const ins=t.insShare&&LC.insBy(t.insShare), K=t.insShare?['ins:'+t.insShare,ins?ins.name:(t.note||'قسط')]:LC.keyOf(t,0);
-      const r=t.insShare?t.id:LC.rootOf(t,0), main=r===t.id, g=grp(p.L,K[0],K[1]);
-      /* التصنيف اللي الالتزام ده بيقعد تحته في «مصاريفك»: تصنيف عمليته (القسط: تصنيف الحاجة اللي اشتريتها) */
-      if(main||!g.cat){const bd0=breakdown(t).filter(x=>Math.abs(x.amount)>0.004).sort((x,y)=>Math.abs(y.amount)-Math.abs(x.amount));
-        const c0=(bd0[0]&&bd0[0].cat)||t.cat||'other';if(main||!g.cat)g.cat=c0;}
-      p.lv+=lv;g.v+=lv;
+      const r=t.insShare?t.id:LC.rootOf(t,0), main=r===t.id;
+      p.lv+=lv;
       const w=t.insShare?'stmt':isCreditAcc(t.account)?'card':'liq';
-      let o=g.L.find(z=>z.r===r);
-      if(!o){o={d,v:0,r,w,m:0,f:0,ref:0,qn:''};g.L.push(o);}
-      o.v+=lv;if(o.w!==w)o.w='mix';
-      if(main){o.m=1;o.d=d;o.qn=qnOf(t);if(lv<0)o.ref=1;
-        /* قسط الكارت: بيتكتب بيوم الكشف نفسه (زي «الالتزامات اللي جاية»)، مش اليوم اللي قبله اللي بيتحسب فيه */
-        if(t.insShare){const ii=LC.insBy(t.insShare), e=ii&&insSchedule(ii).find(z=>z.k===t.insK);if(e&&e.date)o.sd=e.date;}}else if(isFeeLn(t)||t.arrFee)o.f=1;}
+      /* التصنيف اللي الالتزام ده بيقعد تحته في «مصاريفك»: تصنيفات عمليته (القسط: تصنيفات الحاجات اللي اشتريتها)،
+         ولو فيها كذا تصنيف بيتقسم عليهم زي «راح فين» — صف في كل تصنيف بنفس الاسم */
+      liabCatShares(main?t:(D.txns.find(x=>x.id===r)||t),M).forEach(([c,wt],i,A)=>{
+        const g=grp(p.L,A.length>1?K[0]+'|'+c:K[0],K[1]);g.cat=c;const v=lv*wt;g.v+=v;
+        let o=g.L.find(z=>z.r===r);
+        if(!o){o={d,v:0,r,w,m:0,f:0,ref:0,qn:''};g.L.push(o);}
+        o.v+=v;if(o.w!==w)o.w='mix';
+        if(main){o.m=1;o.d=d;o.qn=qnOf(t);if(lv<0)o.ref=1;
+          /* قسط الكارت: بيتكتب بيوم الكشف نفسه (زي «الالتزامات اللي جاية»)، مش اليوم اللي قبله اللي بيتحسب فيه */
+          if(t.insShare){const ii=LC.insBy(t.insShare), e=ii&&insSchedule(ii).find(z=>z.k===t.insK);if(e&&e.date)o.sd=e.date;}}else if(isFeeLn(t)||t.arrFee)o.f=1;});}
     const rest=tot-lv;if(!(Math.abs(rest)>0.004))return;
     let bd=breakdown(t).filter(x=>Math.abs(x.amount)>0.004);
     if(Math.abs(lv)>0.004){const b2=bd.filter(x=>LIAB_CATS.indexOf(x.cat)<0);if(b2.length)bd=b2;}
@@ -5932,6 +5951,16 @@ function astChart(){
   /* الفترة اللي شغالة بتفضل ظاهرة حتى لو لسه مفيش فيها حاجة (يوم المرتب) */
   const out=P.filter(p=>Math.abs(p.s)>0.004||Math.abs(p.a)>0.004||(p.run&&!p.cal&&P.some(z=>Math.abs(z.s)>0.004||Math.abs(z.a)>0.004)));
   return out.length?out:null;
+}
+/* تصنيفات الجزء اللي التزام من العملية [تصنيف، نسبته]: لو جزء بس منها التزام (صنف «فواتير» في فاتورة بقالة) تصنيفات الالتزام بس، وإلا كل تصنيفاتها */
+function liabCatShares(t,M){
+  let bd=breakdown(t).filter(x=>Math.abs(x.amount)>0.004);
+  const tot=mySpend(t), lv=t.insShare?tot:liabOf(t,M);
+  if(Math.abs(lv)<Math.abs(tot)-0.004){const L=bd.filter(x=>LIAB_CATS.indexOf(x.cat)>-1);if(L.length)bd=L;}
+  const by={};bd.forEach(x=>{by[x.cat]=(by[x.cat]||0)+x.amount;});
+  const s=Object.values(by).reduce((a,v)=>a+v,0);
+  if(Math.abs(s)<0.005)return [[t.cat||'other',1]];
+  return Object.keys(by).map(c=>[c,by[c]/s]).sort((a,b)=>b[1]-a[1]);
 }
 function astChartHtml(){
   const M=astChart();if(!M)return '';
@@ -6124,7 +6153,8 @@ function homeAcctRow(a,b){
 }
 /* آخر حاجات: كارت واحد فيه آخر 5 حركات، ولينك للسجل */
 /* صف واحد لكل عملية زي السجل */
-const recentRows=bk=>opRows(logSrc().filter(t=>(t.book||'me')===bk).slice(0,40)).slice(0,5);
+/* آخر حاجات سجلتها: من غير سطر عائد الصندوق (البرنامج اللي بيحسبه، مش حاجة انت سجلتها) */
+const recentRows=bk=>opRows(logSrc().filter(t=>!t._virt).filter(t=>(t.book||'me')===bk).slice(0,40)).slice(0,5);
 function recentHtml(bk){
   const l=recentRows(bk);
   return secHead('آخر حاجات','',l.length?`<button class="hlk" onclick="app.go('log')">السجل${chev('left')}</button>`:'')
@@ -8268,7 +8298,7 @@ function invForm(a,P){const f=invF, x=k=>esc(f[k]||''), inp=(k,ph,dec)=>`<input 
   if(f.k==='rev'){
     h=P.funds.map(z=>`<label class="f">${esc(z.a.name)}: الرقم اللي في ${esc(a.name)} دلوقتي</label>
         <input class="f" type="text" inputmode="decimal" value="${esc(f['v_'+z.a.id]!==undefined?f['v_'+z.a.id]:(isDayFund(z.a)?String(Math.round(z.v)):n2(z.v)))}" oninput="app.invSet('v_${z.a.id}',numFix(this,1))">
-        <div class="hint">البرنامج حاسبه <span class="n">${isDayFund(z.a)?fmtI(z.v):fmt(z.v)}</span>. اكتب الرقم اللي في تطبيق الصندوق: الفرق هيتسجل مكسب أو خسارة، والبرنامج بيتعلم منه النسبة اللي بتاخدها فعلًا.</div>`).join('')
+        <div class="hint">البرنامج حاسبه <span class="n">${isDayFund(z.a)?fmtI(z.v):fmt(z.v)}</span>. اكتب الرقم اللي في تطبيق الصندوق: ${isDayFund(z.a)?'البرنامج بياخد الرقم ده قيمة للصندوق ويحسب منه العائد':'البرنامج بيسجل الفرق مكسب أو خسارة'}، ويتعلم منه النسبة اللي بتاخدها فعلًا.</div>`).join('')
       +P.stocks.filter(z=>z.q>1e-9).map(z=>`<label class="f">سعر ${esc(z.a.name)} دلوقتي</label>
         <input class="f" type="text" inputmode="decimal" value="${esc(f['p_'+z.a.id]!==undefined?f['p_'+z.a.id]:String(z.a.price||''))}" oninput="app.invSet('p_${z.a.id}',numFix(this,1))">`).join('')
       +`<label class="f">رصيد ${esc(a.name)}</label>
