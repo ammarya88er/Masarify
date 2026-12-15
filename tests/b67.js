@@ -31,7 +31,7 @@ const {boot,seed,t,done}=require('./harness');
   const {run,V}=boot(seed({txns:[{id:'e',book:'me',kind:'expense',amount:1000,cat:'other',account:'card',date:'2026-09-20'}]}));
   run("app.go('wallet');app.setWtab('accounts');");
   const v=V();
-  t('«عليك 1,000» كبير و«متاح 41,000 من 42,000» صغير', /عليك <\/span>1,000<\/span>/.test(v)&&v.indexOf('متاح <span class="n">41,000</span> من <span class="n">42,000</span>')>-1);
+  t('«عليك 1,000» تحت الاسم و«سدد» على الشمال و«متاح 41,000 من 42,000» صغير', v.indexOf('<span class="owe2">عليك <b>1,000</b></span>')>-1&&v.indexOf("app.startPayCard('card')\">سدد</button>")>-1&&v.indexOf('سدد الكارت —')<0&&v.indexOf('متاح <span class="n">41,000</span> من <span class="n">42,000</span>')>-1);
   t('نصيب المكتب الصفر مش ظاهر', v.indexOf('عهدة')<0||v.indexOf('عهدة المكتب <span class="n">0</span>')<0);
   t('«ضيف حساب» زرار مقفول', v.indexOf("app.toggleAddAcc()")>-1&&v.indexOf('id="newacc"')<0);
   run("app.toggleAddAcc();");

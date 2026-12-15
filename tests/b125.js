@@ -110,7 +110,7 @@ const fuel=(d,a,id)=>({id:id||'f'+d,book:'me',kind:'expense',cat:'fuel',amount:a
   const fd="D.accounts.find(a=>a.id==='fd')", near=(x,y,e)=>Math.abs(x-y)<=(e||0.1);
   const A=JSON.parse(run("JSON.stringify("+fd+")"));
   // أول فتحة: نقطة من آخر مراجعة (21 أكتوبر) بالرقم اللي كان ظاهر، ومن بداية الصندوق: 10000 بتكسب من 3 أكتوبر لـ 20 أكتوبر
-  const sp=JSON.parse(run("JSON.stringify(saveLearnSpan("+fd+",{d:'2026-10-01',v:0,s:1},'2026-10-21',"+A.revPts[0].v+"))"));
+  const sp=JSON.parse(run("JSON.stringify(saveLearnSpan("+fd+",{d:'2026-10-01',v:0,s:1},{d:'2026-10-21',v:"+A.revPts[0].v+"}))"));
   t('أيام الفلوس من بعد يومين (18 يوم)', sp.bd===180000&&sp.days===20, JSON.stringify(sp));
   t('أول فتحة: نقطة واتعلّم نفس النسبة (20%)', A.revPts.length===1&&A.revPts[0].d==='2026-10-21'&&near(run("saveRateOn("+fd+",'2026-10-22')"),20), run("saveRateOn("+fd+",'2026-10-22')"));
   t('قبل المراجعة: النسبة المعلنة', run("saveRateOn("+fd+",'2026-10-20')")===20&&run("saveLearnedOn("+fd+",'2026-10-20')")===null);

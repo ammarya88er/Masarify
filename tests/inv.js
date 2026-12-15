@@ -72,12 +72,14 @@ const pick=a=>a[Math.floor(rnd()*a.length)];
   const all=JSON.parse(run("JSON.stringify(D.txns.map(t=>t.id))"));
   const bad=[];
   for(let i=0;i<60;i++){
-    const before=strip(run('JSON.stringify(D)'));
+    let before=strip(run('JSON.stringify(D)'));
     const what=i%3;
     if(what===0)run(`app.go('add');app.setKind('expense');app.setAccount('${pick(accs)}');app.setCat('other');app.dset('amount','${(i+1)*7}');app.saveEntry();`);
     else if(what===1){const id=pick(all);if(!run(`D.txns.some(t=>t.id==='${id}')`))continue;run(`app.delTxn({stopPropagation(){}},'${id}')`);}
     else{const id=pick(all);if(!run(`D.txns.some(t=>t.id==='${id}')`))continue;
       run(`app.startTxnEdit({stopPropagation(){}},'${id}')`);
+      /* فتح سطر قديم في شاشة العملية بيحوّل ربط الرسوم القديم (feeOf) لربط العملية مرة واحدة — ده قبل التعديل */
+      before=strip(run('JSON.stringify(D)'));
       if(run('editOp?1:0')){const f=run('D.ops[editOp].f');
         if(f==='entry')run("app.dset('note','تعديل');app.saveEntry()");else if(f==='office')run("app.oSet('onote','تعديل');app.oSave()");else run('app.saveReceipt()');}
       else{run("if(eTxn)eTxn.date='2026-01-01'");run(`app.saveTxnEdit('${id}')`);}}

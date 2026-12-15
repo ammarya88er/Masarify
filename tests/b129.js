@@ -1,5 +1,5 @@
 // تفاصيل الشهر في الرسم، الاختيار في كارت مصاريف الأصل، البنزين باللترات × سعر النهارده، والبنزين والصيانة مصاريف
-const {boot,seed,t,done,r2}=require('./harness');
+const {boot,seed,t,done,r2,chOpen}=require('./harness');
 const NOW=Date.UTC(2026,10,10,9);   // 10 نوفمبر
 const strip=h=>h.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
 const sal=(d,id)=>({id:id||'s'+d,book:'me',kind:'income',salary:true,icat:'salary',amount:9000,account:'cib',date:d,note:'مرتب'});
@@ -63,15 +63,12 @@ const add=(run,o)=>run(`D.txns.unshift(${JSON.stringify(o)});stampQ();save();`);
   t('رسوم في نفس اليوم: مرة واحدة مع عمليتها', T.l.find(g=>g.nm==='مية').L.length===1&&T.l.find(g=>g.nm==='مية').v===65, JSON.stringify(T.l));
   t('المجموع = عمود الشهر', r2(T.l.reduce((x,g)=>x+g.v,0))===T.p.lv&&r2(T.a.reduce((x,g)=>x+g.v,0))===T.p.a);
   run("app.go('assets');app.achSel('2026-10-01');");let v=V(), sv=strip(v);
-  t('الالتزامات مقفولة في الأول', sv.indexOf('كهربا')<0);
-  run("app.aTog('ac:2026-10-01:L');");v=V();sv=strip(v);
-  t('تحت الرسم: الشهادات والكهربا «مرتين»', sv.indexOf('شهادة 2')>-1&&/كهربا مرتين 200/.test(sv), sv.slice(sv.indexOf('أكتوبر 2026')));
+  t('التفاصيل مقفولة في الأول', sv.indexOf('كهربا')<0&&sv.indexOf('شهادة 2')<0&&v.indexOf('ach-d')<0);
+  chOpen(run,V);v=V();sv=strip(v);
+  t('تحت الرسم: الشهادات تحت «دخلك من أصولك»، والكهربا «مرتين» جوه «فواتير» (200 + 65 = 265)', /أصولك جابت 87% من مصاريفك 230 شهادة 2 عائد · يوم 7 أكتوبر 150 شهادة 1 عائد · يوم 7 أكتوبر 100 حساب CIB خسارة · يوم 30 أكتوبر -20 مصاريفك 265 فواتير حاجتين 265 كهربا مرتين 200/.test(sv), sv.slice(sv.indexOf('أكتوبر 2026')));
   t('اللي مرة واحدة بيقول هو إيه وتاريخه وفين نزل', /مية ومعاه رسوم · نزل على الكارت 21 أكتوبر 65/.test(sv), sv.slice(sv.indexOf('مية')-5,sv.indexOf('مية')+80));
   t('الخسارة بالأحمر', /color:var\(--clay\)">-?−?20/.test(v));
-  const key="ac:2026-10-01:l:"+k.k;
-  t('مقفول في الأول', v.indexOf('ach-d')<0);
-  run(`app.aTog('${key}');`);sv=strip(V());
-  t('فتحته: كل مرة بتاريخها', /دفعت 3 أكتوبر 120/.test(sv)&&/دفعت 18 أكتوبر 80/.test(sv)&&run("achM")==='2026-10-01');
+  t('فتحته: كل مرة بتاريخها', /كهربا مرتين 200 دفعت 3 أكتوبر 120 دفعت 18 أكتوبر 80/.test(sv)&&run("achM")==='2026-10-01');
   run("app.achSel('2026-11-01');");t('شهر تاني: مفيش تفاصيل مفتوحة', V().indexOf('ach-d')<0);
 }
 { // تفاصيل الشهر: دفعتين منفصلتين في نفس اليوم = مرتين، والمرتجع «مرتجع»، وشهادتين بنفس الاسم كل واحدة لوحدها
@@ -90,10 +87,9 @@ const add=(run,o)=>run(`D.txns.unshift(${JSON.stringify(o)});stampQ();save();`);
   const n=T.l.find(g=>g.nm==='نت');
   t('دفعتين نت في نفس اليوم: مرتين', n&&n.L.length===2&&n.v===80, JSON.stringify(T.l));
   t('شهادتين بنفس الاسم: كل واحدة في سطرها', T.a.length===2&&T.a.every(g=>g.v===100), JSON.stringify(T.a));
-  const m=T.l.find(g=>g.nm==='مية');
-  run("app.go('assets');app.achSel('2026-10-01');app.aTog('ac:2026-10-01:L');app.aTog('ac:2026-10-01:l:"+m.k+"');");
+  run("app.go('assets');app.achSel('2026-10-01');");chOpen(run,V);
   const sv=strip(V());
-  t('المرتجع: «مرتجع» بتاريخه مش «نزل على الكارت»', /مرتجع · 17 أكتوبر/.test(sv)&&/نزل على الكارت 13 أكتوبر 90/.test(sv), sv.slice(sv.indexOf('مية')));
+  t('المرتجع: «مرتجع» بتاريخه مش «نزل على الكارت»', /مرتجع · 17 أكتوبر/.test(sv)&&/مية مرتين 60 نزل على الكارت 13 أكتوبر 90 مرتجع · 17 أكتوبر -30/.test(sv), sv.slice(sv.indexOf('مية')));
 }
 { // بداية اتحسبت قبل كده (v:2) والبنزين كان جوه l0: بتتعاد مرة واحدة من غير البنزين، والـ sync بياخد الأحدث
   const tx=[Object.assign(sal('2026-10-20'),{_q:1}),Object.assign(fuel('2026-10-16',100),{_q:2}),Object.assign(fuel('2026-10-26',100),{_q:3}),Object.assign(fuel('2026-11-05',100),{_q:4})];

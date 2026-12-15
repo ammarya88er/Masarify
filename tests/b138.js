@@ -1,5 +1,5 @@
 // «فلوسك الفترة دي» صفحة لوحدها، الكارت الكبير الجديد، «التزاماتك» كل شهر، و«احفظ» في إعدادات الأرقام
-const {boot,seed,t,done,r2}=require('./harness');
+const {boot,seed,t,done,r2,chOpen}=require('./harness');
 const strip=h=>h.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
 const NOW=Date.UTC(2026,10,16,9);   // 16 نوفمبر — المرتب يوم 14
 const tx=o=>Object.assign({book:'me',kind:'expense',account:'cash',note:''},o);
@@ -78,10 +78,10 @@ const sal=(d,id,a)=>tx({id,kind:'income',salary:true,icat:'salary',amount:a||900
   const {run,V}=boot(seed({monthMode:'',salDay:14,txns:[sal('2026-10-14','s0'),sal('2026-11-14','s1'),
     tx({id:'ci',kind:'income',icat:'certint',amount:150,account:'cib',date:'2026-11-03',note:'شهادة — عائد'}),
     tx({id:'e1',cat:'other',amount:600,date:'2026-11-01'})]}),NOW);
-  run("app.go('assets');app.achSel('2026-10-14');");const sv=strip(V());
-  t('سطر الفترة لوحده تحت الرسم', /من 14 أكتوبر لـ 13 نوفمبر شهادة/.test(sv), sv.slice(sv.indexOf('من 14 أكتوبر'),sv.indexOf('من 14 أكتوبر')+120));
-  t('«دخلك من أصولك» بعد صف العائد ومعاه «أصولك جابت 25% من مصاريفك»', /شهادة عائد · يوم 3 نوفمبر 150 دخلك من أصولك أصولك جابت 25% من مصاريفك 150/.test(sv));
-  t('«مصاريفك 600» آخر حاجة بعد «باقي المصاريف»', /باقي المصاريف تصنيف واحد 600 مصاريفك 600 *$/.test(sv), sv.slice(sv.indexOf('باقي المصاريف')));
+  run("app.go('assets');app.achSel('2026-10-14');");let sv=strip(V());
+  t('مقفولين: سطر الفترة وتحته المجموعين بس', /من 14 أكتوبر لـ 13 نوفمبر دخلك من أصولك أصولك جابت 25% من مصاريفك 150 مصاريفك 600 *$/.test(sv), sv.slice(sv.indexOf('من 14 أكتوبر')));
+  chOpen(run,V);sv=strip(V());
+  t('مفتوحين: المجموع فوق وحاجاته تحته — الشهادة تحت «دخلك من أصولك»، والتصنيف تحت «مصاريفك»', /من 14 أكتوبر لـ 13 نوفمبر دخلك من أصولك أصولك جابت 25% من مصاريفك 150 شهادة عائد · يوم 3 نوفمبر 150 مصاريفك 600 حاجات تانية 600 *$/.test(sv), sv.slice(sv.indexOf('من 14 أكتوبر')));
 }
 { // إعدادات الأرقام: الكتابة مابتحفظش، «احفظ» بتحفظ
   const {run,els,V}=boot(seed({monthMode:''}),NOW);

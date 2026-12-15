@@ -1,5 +1,5 @@
 // الدفعة B: «فلوسك الفترة دي» الجديدة (مربع المصاريف، المحجوز لحد المرتب، واللي مش محجوز)، وكارت المكتب بيفتح «التقفيل»
-const {boot,seed,t,done,r2}=require('./harness');
+const {boot,seed,t,done,r2,chOpen}=require('./harness');
 const strip=h=>h.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
 const NOW=Date.UTC(2026,10,16,9);   // 16 نوفمبر — المرتب يوم 14
 const tx=o=>Object.assign({book:'me',kind:'expense',account:'cash',note:''},o);
@@ -84,12 +84,12 @@ const base=()=>{const s=seed({monthMode:'',salDay:14,txns:[sal('2026-10-14','s0'
   const M=JSON.parse(run("JSON.stringify(astChart())")), P=M.find(p=>p.k==='2026-10-14'), Q=M.find(p=>p.k==='2026-11-14');
   M.forEach(p=>{t('فترة '+p.k+': مصاريفك = ملخص الفترة = الالتزامات + باقي المصاريف', p.s===r2(run(`periodSummary('${p.from}','${p.to}').spent`))&&r2(p.lv+Object.values(p.C).reduce((x,v)=>x+v,0))===p.s, JSON.stringify(p.C));});
   t('الفاوتشر جوه مصاريفك', P.vch===50);
-  run("app.go('assets');app.achSel('2026-10-14');app.aTog('ac:2026-10-14:L');");let sv=strip(V());
+  run("app.go('assets');app.achSel('2026-10-14');");chOpen(run,V);let sv=strip(V());
   t('اشتراك صاحبك: التدبير بس «(بتاع وليد) — تدبير»', /موسيقى \(بتاع وليد\) — تدبير نزل على الكارت 20 أكتوبر 2\.37/.test(sv), sv.slice(sv.indexOf('ومصاريفك')));
   t('القسط: «قسط 3 من 10 · دفعت …»', /قسط 3 من 10 · دفعت 18 أكتوبر 500/.test(sv));
   t('الفاتورة ورسومها مرة واحدة: «ومعاه رسوم»', /كهربا ومعاه رسوم · دفعت 21 أكتوبر 300\.50/.test(sv));
   t('منها … غطّتها الفاوتشرات', /مصاريفك منها 50 غطّتها الفاوتشرات/.test(sv));
-  run("app.achSel('2026-11-14');app.aTog('ac:2026-11-14:L');");sv=strip(V());
+  run("app.achSel('2026-11-14');");chOpen(run,V);sv=strip(V());
   t('اشتراك قبل ما تدبيره ينزل: «اشتراك · نزل على الكارت …»', /نت اشتراك · نزل على الكارت إمبارح 100/.test(sv), sv.slice(sv.indexOf('ومصاريفك')));
   t('الفترة الجارية: «من 14 نوفمبر لحد النهارده»', sv.indexOf('من 14 نوفمبر لحد النهارده')>-1, sv.slice(sv.indexOf('ومصاريفك')));
 }
@@ -97,12 +97,12 @@ const base=()=>{const s=seed({monthMode:'',salDay:14,txns:[sal('2026-10-14','s0'
   const s=base();s.txns.push(tx({id:'ci',kind:'income',icat:'certint',amount:150,account:'cib',date:'2026-11-03',note:'شهادة — عائد'}));
   s.txns.push(tx({id:'cb',cat:'devices',amount:1200,account:'card',date:'2026-09-02',note:'جهاز',insBuy:'i1'}));
   const {run,V}=boot(s,NOW);
-  run("D.txns.unshift("+JSON.stringify(sal('2026-11-14','s1'))+");D.installments=[{id:'i1',name:'جهاز',mode:'bank',src:'card',principal:1200,months:6,monthly:210,rate:0.01,firstKey:'2026-09',buyDate:'2026-09-02',buyTxn:'cb',paid:0,payments:[]}];stampQ();save();app.go('assets');app.achSel('2026-10-14');");
+  run("D.txns.unshift("+JSON.stringify(sal('2026-11-14','s1'))+");D.installments=[{id:'i1',name:'جهاز',mode:'bank',src:'card',principal:1200,months:6,monthly:210,rate:0.01,firstKey:'2026-09',buyDate:'2026-09-02',buyTxn:'cb',paid:0,payments:[]}];stampQ();save();app.go('assets');app.achSel('2026-10-14');");chOpen(run,V);
   let sv=strip(V());
   t('العائد: «عائد · يوم 3 نوفمبر»', /عائد · يوم 3 نوفمبر 150/.test(sv), sv.slice(sv.indexOf('دخلك من أصولك'),sv.indexOf('دخلك من أصولك')+300));
   const sch=JSON.parse(run("JSON.stringify(insSchedule(D.installments[0]))")), e=sch.find(z=>z.bill>='2026-10-14'&&z.bill<='2026-11-13');
-  run("app.aTog('ac:2026-10-14:L');");sv=strip(V());
-  t('قسط الكارت في الرسم بيوم الكشف نفسه', !!e&&e.date!==e.bill&&sv.indexOf('نزل في الكشف '+run(`dLabel('${e.date}')`))>-1&&sv.indexOf('نزل في الكشف '+run(`dLabel('${e.bill}')`))<0, JSON.stringify(e)+' '+sv.slice(sv.indexOf('الالتزامات'),sv.indexOf('الالتزامات')+300));
+  sv=strip(V());
+  t('قسط الكارت في الرسم بيوم الكشف نفسه', !!e&&e.date!==e.bill&&sv.indexOf('نزل في الكشف '+run(`dLabel('${e.date}')`))>-1&&sv.indexOf('نزل في الكشف '+run(`dLabel('${e.bill}')`))<0, JSON.stringify(e)+' '+sv.slice(sv.indexOf('مصاريفك')));
 }
 { // يوم المرتب قبل ما تسجل حاجة: الفترة الجديدة ليها عمود
   const s=base();const {run}=boot(s,Date.UTC(2026,11,14,9));

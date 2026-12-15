@@ -50,4 +50,7 @@ function seed(o){
 let fails=0;
 const t=(l,c,x)=>{if(c)console.log('  ok   '+l);else{fails++;console.log(' FAIL  '+l+(x!==undefined?' :: '+x:''));}};
 const done=()=>{console.log(fails?('\n>>> '+fails+' فشل'):'\n>>> كله تمام');process.exitCode=fails?1:0;};
-module.exports={boot,seed,t,done,r2:x=>Math.round(x*100)/100};
+/* الرسم: بيفتح كل الصفوف اللي بتتفتح تحته (المجموعين، والتصنيفات، واللي حصل أكتر من مرة) */
+const chOpen=(run,V)=>{for(let k=0;k<4;k++){const K=(V().match(/app\.aTog\('(ac:[^']+)'\)/g)||[]).map(x=>x.slice(10,-2)).filter(x=>!run("aOpen['"+x+"']?1:0"));
+  if(!K.length)break;run(K.map(x=>"aOpen['"+x+"']=true;").join('')+"render();");}};
+module.exports={boot,seed,t,done,chOpen,r2:x=>Math.round(x*100)/100};

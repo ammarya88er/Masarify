@@ -26,7 +26,9 @@ run("app.go('assets');app.setAtab('inv');");
 go('fund',{name:'كلاودز',rate:'21'});run("app.invSave();");
 const fid=run("D.accounts.find(a=>a.inv&&a.atype==='save').id");
 t('الصندوق اتضاف ومش ظاهر في الحسابات', !!fid&&run("accountsFor('me').some(a=>a.id==='"+fid+"')")===false);
-go('tofund');run("app.invPick('fund','"+fid+"');");run("app.invSet('amt','20000');");
+go('tofund');run("app.invPick('fund','"+fid+"');");
+t('«تحط كام؟» لازم تتجاوب: «الرصيد كله (12,000)»', run("invOk()")===false&&V().indexOf('الرصيد كله (<span class="n">12,000</span>)')>-1);
+run("app.invAll('part');app.invSet('amt','20000');");
 t('أكتر من الرصيد: مقفول', run("invOk()")===false);
 run("app.invSet('amt','10000');app.invSave();");
 t('اتحط في الصندوق', B('me',fid)===10000&&B('me',id)===2000);
@@ -60,7 +62,8 @@ run("app.cancelTxnEdit();");
 run("app.go('assets');app.setAtab('inv');");
 const fv=run("invParts(D.accounts.find(a=>a.id==='"+id+"')).funds[0].v");
 go('rev');run("app.invSet('v_"+fid+"','"+(fv+35)+"');app.invSet('cash','"+(B('me',id)+12)+"');app.invSave();");
-t('المراجعة: فرق الصندوق والرصيد اتسجلوا عايد', run("D.txns.some(x=>x.kind==='yield'&&x.account==='"+fid+"'&&x.amount===35)")&&run("D.txns.some(x=>x.kind==='yield'&&x.account==='"+id+"'&&x.amount===12)"));
+// الصندوق اليومي: المراجعة مابتسجلش سطر، القيمة بتطلع من النقطة نفسها؛ فرق الرصيد بيتسجل عائد
+t('المراجعة: قيمة الصندوق بقت اللي كتبته من غير سطر، وفرق الرصيد اتسجل عائد', Math.round(run("fundVal(D.accounts.find(a=>a.id==='"+fid+"'),today())")*100)/100===Math.round((fv+35)*100)/100&&!run("D.txns.some(x=>x.kind==='yield'&&x.account==='"+fid+"'&&x.amount===35)")&&run("D.txns.some(x=>x.kind==='yield'&&x.account==='"+id+"'&&x.amount===12)"));
 t('المراجعة يوم ما الصندوق اتعمل: النقطة اتسجلت، والنسبة مااتغيرتش (المدة أقل من 3 أيام)', run("(function(){const a=D.accounts.find(a=>a.id==='"+fid+"'),r=a.saveRates[a.saveRates.length-1];return !r.learned&&r.rate===21&&(a.revPts||[]).length===1;})()"));
 t('آخر مراجعة اتسجلت', run("D.accounts.find(a=>a.id==='"+id+"').revLast")===run("today()"));
 // التراجع

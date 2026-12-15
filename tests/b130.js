@@ -1,5 +1,5 @@
 // رقم الشهادة (اختياري): في الإضافة و«عدّل»، تحت الاسم، وجنب سطور العائد في السجل وتفاصيل الشهر في الرسم
-const {boot,seed,t,done}=require('./harness');
+const {boot,seed,t,done,chOpen}=require('./harness');
 const NOW=Date.UTC(2026,10,10,9);   // 10 نوفمبر
 const per=(run,d)=>{const M=JSON.parse(run("JSON.stringify(astChart())"));return M&&M.find(p=>d>=p.from&&d<=p.to);};
 const grpOf=G=>Object.values(G||{}).sort((a,b)=>Math.abs(b.v)-Math.abs(a.v));
@@ -23,7 +23,8 @@ const strip=h=>h.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
   const g=grpOf(per(run,'2026-11-03').A);
   t('في تفاصيل الفترة', g.length===1&&g[0].no==='789XY', JSON.stringify(g));
   run("achM='2026-10-20';app.go('assets');");
-  t('ظاهر في الرسم', strip(V()).indexOf('رقم 789XY')>-1);
+  t('في الرسم: مستخبي لحد ما تفتح «دخلك من أصولك»', strip(V()).indexOf('رقم 789XY')<0);
+  chOpen(run,V);t('ظاهر في الرسم لما تفتحه', strip(V()).indexOf('رقم 789XY')>-1);
   // «عدّل»: تغيير ومسح
   run(`app.setAtab('certs');app.startCertEdit(D.certs[0].id);`);
   t('الحقل في «عدّل»', strip(V()).indexOf('رقم الشهادة (اختياري)')>-1);
