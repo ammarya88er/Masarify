@@ -246,6 +246,12 @@ Ideas from «الأب الغني والأب الفقير», personal book only. 
 ## Open items (keep this list current and commit it)
 - Batch E done (he said «نفّذ» on 14 Dec for the whole proposal of rounds 1–13, pictures `r12-1-home.png` / `r13-*.png` in the notes repo's `design/proto-parts/`): «فلوسك الفترة دي» on its own page, the home big card, «الأصول» with «أصولك» / «التزاماتك» kinds / the chart with totals under their items, the chevron next to the title, no fuel reserve, «احفظ» on the food money / salary day / transfer-difference settings (rules moved to the sections above). Waiting for his review with batches A–D.
 
+- New requests (15 Dec, after batch E; not approved yet — questions asked, waiting for his answers, then screenshots before «نفّذ»):
+  1. The investment fund's return is added every day (the app books it at month end: «مكسب الشهر ده … بيتضاف آخر الشهر»).
+  2. A transfer from the bank to the investment account offers «الأصول كلها (X)» like «المبلغ كله» in the card payment; the same kind of choice when moving money from the investment account into its fund.
+  3. The chart's details: the asset rows go inside a ⌄ on «دخلك من أصولك», and «الالتزامات» / «باقي المصاريف» go inside a ⌄ on «مصاريفك».
+  4. The card row in home «حساباتك»: «عليك X» above «سدد», so the text on the right («متاح X من Y») isn't squeezed.
+
 Next, in this order (all approved with «نفّذ»):
 1. Design direction picked: mockup 1 — big top card with the three parts, one central «+» button, roomier spacing; works in both light and dark. The mockups were layout directions, not a UX study, so stage 2 starts with one: count taps for his most common tasks in the current app (from his data: expenses are about three quarters of what he records, many come from receipts), then refine mockup 1 around that and show screenshots before code.
 2. Redesign plus a workflow review (slow, confusing or repeated steps) and the app's contradictions — one stage; a list where he approves each change on its own. Keep every feature and all data.
