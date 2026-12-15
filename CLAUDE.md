@@ -252,6 +252,7 @@ Ideas from «الأب الغني والأب الفقير», personal book only. 
   3. The chart's details: the asset rows go inside a ⌄ on «دخلك من أصولك», and «الالتزامات» / «باقي المصاريف» go inside a ⌄ on «مصاريفك».
   4. The card row in home «حساباتك»: «عليك X» above «سدد», so the text on the right («متاح X من Y») isn't squeezed.
   - His answers: (1) one log line per fund per month that grows every day («لحد النهارده») and closes at the month end; the return adds to the fund's own value, every day of the week. (2) «الأصول كلها (X)» or another amount for bank → investment / savings account; not when buying a certificate; investment account → its fund: «الرصيد كله (X)» (all the cash sitting in the investment account) or another amount. (3) yes: both rows start closed and open in place, the total on top with its items under it (only in the chart; «أصولك» / «التزاماتك» stay as they are). (4) in the wallet too — the card's number shows twice there («عليك X» and «سدد الكارت — عليك X»); make both screens the same.
+  - Pictures shown (notes repo `design/r15/`, 15 Dec); waiting for «نفّذ». Also proposed: a review corrects this month's return line (today it corrects the latest line, so a December review lands in November's).
   - The investment account's own balance shows rounded in its provider's app (piasters only when he transfers), so a review typed from that screen can be off by under a pound.
 
 Next, in this order (all approved with «نفّذ»):
