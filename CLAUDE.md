@@ -246,11 +246,13 @@ Ideas from «الأب الغني والأب الفقير», personal book only. 
 ## Open items (keep this list current and commit it)
 - Batch E done (he said «نفّذ» on 14 Dec for the whole proposal of rounds 1–13, pictures `r12-1-home.png` / `r13-*.png` in the notes repo's `design/proto-parts/`): «فلوسك الفترة دي» on its own page, the home big card, «الأصول» with «أصولك» / «التزاماتك» kinds / the chart with totals under their items, the chevron next to the title, no fuel reserve, «احفظ» on the food money / salary day / transfer-difference settings (rules moved to the sections above). Waiting for his review with batches A–D.
 
-- New requests (15 Dec, after batch E; not approved yet — questions asked, waiting for his answers, then screenshots before «نفّذ»):
+- New requests (15 Dec, after batch E; his answers below; next: screenshots, then wait for «نفّذ»):
   1. The investment fund's return is added every day (the app books it at month end: «مكسب الشهر ده … بيتضاف آخر الشهر»).
   2. A transfer from the bank to the investment account offers «الأصول كلها (X)» like «المبلغ كله» in the card payment; the same kind of choice when moving money from the investment account into its fund.
   3. The chart's details: the asset rows go inside a ⌄ on «دخلك من أصولك», and «الالتزامات» / «باقي المصاريف» go inside a ⌄ on «مصاريفك».
   4. The card row in home «حساباتك»: «عليك X» above «سدد», so the text on the right («متاح X من Y») isn't squeezed.
+  - His answers: (1) one log line per fund per month that grows every day («لحد النهارده») and closes at the month end; the return adds to the fund's own value, every day of the week. (2) «الأصول كلها (X)» or another amount for bank → investment / savings account; not when buying a certificate; investment account → its fund: «الرصيد كله (X)» (all the cash sitting in the investment account) or another amount. (3) yes: both rows start closed and open in place, the total on top with its items under it (only in the chart; «أصولك» / «التزاماتك» stay as they are). (4) in the wallet too — the card's number shows twice there («عليك X» and «سدد الكارت — عليك X»); make both screens the same.
+  - The investment account's own balance shows rounded in its provider's app (piasters only when he transfers), so a review typed from that screen can be off by under a pound.
 
 Next, in this order (all approved with «نفّذ»):
 1. Design direction picked: mockup 1 — big top card with the three parts, one central «+» button, roomier spacing; works in both light and dark. The mockups were layout directions, not a UX study, so stage 2 starts with one: count taps for his most common tasks in the current app (from his data: expenses are about three quarters of what he records, many come from receipts), then refine mockup 1 around that and show screenshots before code.
