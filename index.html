@@ -116,8 +116,8 @@ header{padding:calc(18px + env(safe-area-inset-top)) 16px 0;
 .hacc .sub{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;}
 .hacc .v{flex:none;}
 /* الكارت: «عليك» تحت اسمه، و«سدد» لوحده على الشمال (زي المحفظة) */
-.owe2{display:block;color:var(--clay);font-size:12.5px;margin-top:4px;}
-.owe2 b{font-family:var(--f-num);font-size:14px;font-weight:600;}
+.owe2{display:block;color:var(--clay);font-size:11.5px;margin-top:4px;}
+.owe2 b{font-family:var(--f-num);font-size:12.5px;font-weight:600;}
 .cbar{display:block;height:5px;border-radius:3px;background:var(--surf2);margin-top:8px;overflow:hidden;}
 .cbar i{display:block;height:100%;border-radius:3px;}
 .txgrp{background:var(--surf);border:1px solid var(--line);border-radius:20px;padding:0 14px;}
@@ -486,6 +486,8 @@ nav .fab svg{width:28px;height:28px;stroke-width:2;}
 
 .alert{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line);}
 .alert:last-child{border-bottom:0;}
+.alert.neg{background:rgba(214,69,54,.10);background:color-mix(in srgb,var(--clay) 10%,transparent);}
+.alert.neg .t{color:var(--clay);}
 /* عمود الشمال: المبلغ فوق والزراير تحته، كلهم بنفس العرض */
 .alert .side{flex:none;display:flex;flex-direction:column;align-items:stretch;gap:6px;width:96px;max-width:48%;}
 /* لون التنبيه نقطة جنب العنوان، والزراير كلها بإطار بنفس المقاس */
@@ -4344,8 +4346,10 @@ function acctRow(a,b,hl,attrs){
   const lim=Number(a.limit)||0;
   /* الكارت واحد عند البنك: اللي عليك ومتاحه من الدفترين مع بعض */
   const v=(a.credit&&lim)?availOf(a.id):(b[a.id]||0)+(isSave(a)&&book==='me'?saveAccrued(a):0),left=Math.max(0,Math.min(v,lim));
+  /* الكارت في «فلوسي» (زي الرئيسية، بحد أو من غيره): «متاح» تحت اسمه لو ليه حد، بعده «عليك»، بعدهم الشريط، و«سدد» على الشمال */
+  const cMe=a.credit&&book==='me', owe=cMe?cardDebt(a):0;
   let split='';
-  if(!(a.credit&&lim)){
+  if(!(a.credit&&lim)&&!cMe){
     const bm=balances('me')[a.id]||0, bo=balances('office')[a.id]||0;
     /* نصيب الدفتر التاني صفر: مفيش داعي للسطرين (ولو حساب شخصي شايل فلوس المكتب، أو العكس، بيبان في الدفترين) */
     if(Math.abs(book==='me'?bo:bm)>=0.005)split=`<span style="display:block;font-size:11px;color:var(--muted);margin-top:6px;line-height:1.7">
@@ -4358,14 +4362,13 @@ function acctRow(a,b,hl,attrs){
     const L=(tk>0.005?[['معاك انت',tk]]:[]).concat(hl.map(h=>['مع <bdi>'+esc(h.who)+'</bdi>',holderBal(h.id)]));
     if(L.length)miss=`<span style="display:block;font-size:11px;color:var(--muted);margin-top:6px;line-height:1.7">${L.map(x=>`<span style="display:block">ناقص <span class="n">${fmt(x[1])}</span> — ${x[0]}</span>`).join('')}</span>`;
     return Math.round((v-tk)*100)/100;})():v;
-  /* الكارت في «فلوسي»: «عليك» تحت اسمه و«سدد» على الشمال (زي الرئيسية) */
-  const cMe=a.credit&&lim&&book==='me', owe=cMe?cardDebt(a):0;
+  const avl=lim?`<span style="display:block;font-size:11px;color:var(--muted);margin-top:6px">متاح <span class="n">${fmt(Math.max(0,v))}</span> من <span class="n">${fmt(lim)}</span></span>`:'';
   return `<div class="arow" ${attrs||''}>
     <span class="rail" style="background:${aColor(a.id)}"></span>
-    <span class="nm">${aNm(esc(a.name),hl||'')}${owe>0.005?`<span class="owe2">عليك <b>${fmt(owe)}</b></span>`:''}${split}${miss}
+    <span class="nm">${aNm(esc(a.name),hl||'')}${cMe?avl:''}${owe>0.005?`<span class="owe2">عليك <b>${fmt(owe)}</b></span>`:''}${split}${miss}
       ${isSave(a)?`<span style="display:block;font-size:11px;color:var(--muted);margin-top:6px;line-height:1.7">${saveLine(a)}</span>${saveGoalsHtml(a,v)}`:''}
       ${isFxAcc(a.id)?`<span style="display:block;font-size:11px;color:var(--muted);margin-top:6px">ب${esc(fxDef(accCur(a.id)))} · تقريبًا <span class="n">${fmt(Math.round(v*fxRate(accCur(a.id))*100)/100)}</span> جنيه</span>`:''}
-      ${lim?`<span style="display:block;font-size:11px;color:var(--muted);margin-top:6px">متاح <span class="n">${fmt(Math.max(0,v))}</span> من <span class="n">${fmt(lim)}</span></span>
+      ${lim?`${cMe?'':avl}
       <span class="track" style="display:block;margin-top:6px;height:4px"><span class="fill" style="display:block;width:${lim?left/lim*100:0}%;background:${aColor(a.id)}"></span></span>`:''}
     </span>
     ${cMe?`<span class="vl">${owe>0.005?(payCard.id===a.id?'':`<button class="obtn" style="font-family:var(--f-body)" onclick="event.stopPropagation();app.startPayCard('${a.id}')">سدد</button>`):'0'}</span>`
@@ -5631,7 +5634,7 @@ function spendHtml(){
     </div>
 `;
 }
-/* صفحة «فلوسك الفترة دي» (فلوسي): بتتفتح من الكارت الكبير ومن تنبيه «المصاريف خلصت»، والشريط اللي تحت على «الرئيسية».
+/* صفحة «فلوسك الفترة دي» (فلوسي): بتتفتح من الكارت الكبير، والشريط اللي تحت على «الرئيسية».
    بعد ما التقسيم يبدأ: مربع «المصاريف»، و«المحجوز لحد المرتب»، و«برا المحجوز» (splitPanel)؛ قبله تفاصيل «تقدر تصرف» (nowPanel) */
 function vPeriod(){
   if(book==='office'){tab='home';return vHome();}
@@ -6141,9 +6144,9 @@ const openLink=(open,fn)=>`<button class="hlk" onclick="${fn}">${open?'اقفل'
 /* حساب في الرئيسية: الاسم والرصيد بس. الحساب المشترك فيه نصيب الدفتر التاني، والكارت اللي عليك والمتاح تحت اسمه و«سدد» */
 function homeAcctRow(a,b){
   const lim=Number(a.limit)||0;
-  /* الكارت (بحد أو من غيره): اللي عليك و«سدد» زي المحفظة، والمتاح والشريط لو ليه حد */
+  /* الكارت (بحد أو من غيره): المتاح تحت الاسم لو ليه حد، بعده اللي عليك، بعدهم الشريط، و«سدد» زي المحفظة */
   if(a.credit){const owe=cardDebt(a), v=availOf(a.id);
-    return `<div class="hacc"><div class="hr"><span>${esc(a.name)}${owe>0.005?`<span class="owe2">عليك <b>${fmt(owe)}</b></span>`:''}${lim?`<span class="sub">متاح <span class="n">${fmt(Math.max(0,v))}</span> من <span class="n">${fmt(lim)}</span></span>`:''}</span>
+    return `<div class="hacc"><div class="hr"><span>${esc(a.name)}${lim?`<span class="sub">متاح <span class="n">${fmt(Math.max(0,v))}</span> من <span class="n">${fmt(lim)}</span></span>`:''}${owe>0.005?`<span class="owe2">عليك <b>${fmt(owe)}</b></span>`:''}</span>
       ${owe>0.005?`<button class="obtn" onclick="app.payCardGo('${a.id}')">سدد</button>`:'<span class="v">0</span>'}</div>
       ${lim?`<span class="cbar"><i style="width:${Math.max(0,Math.min(100,v/lim*100))}%;background:${aColor(a.id)}"></i></span>`:''}</div>`;}
   const v=(b[a.id]||0)+(isSave(a)?saveAccrued(a):0), other=balances(book==='me'?'office':'me')[a.id]||0;
@@ -6218,7 +6221,7 @@ function vHome(){
 /* خصم بالدولار لسه تقديري ومتسجلش محجوزه */
 const canHoldFix=t=>!!(t&&t.usd&&!t.hold&&isCreditAcc(t.account));
 /* لون خط التنبيه على حسب أهميته */
-const ALC={1:'var(--clay)',2:'#E8A03C',3:'#4F86C6',4:'#9AA3AE'};
+const ALC={0:'var(--clay)',1:'var(--clay)',2:'#E8A03C',3:'#4F86C6',4:'#9AA3AE'};
 const RAIL=(g,d)=>'<span class="rail" data-g="'+g+'" data-d="'+esc(String(d||''))+'" style="background:'+ALC[g]+'"></span>';
 function alertsPanel(){
   let rows=[];
@@ -6243,17 +6246,16 @@ function alertsPanel(){
         <span class="s" style="display:block"><span class="n">${fmt(v.P.a)}</span> لسه ماتحولش لحساب ادخار أو استثمار</span></span>
       <div class="side"><button class="chip sm" onclick="app.partsMove()">حوّل</button>${ciOnly?`<button class="chip sm" onclick="app.ciPost()">أجّلها</button>`:''}</div>
     </div>`);
-    if(v.e<-0.004)rows.push(`<div class="alert">
-      ${RAIL(3,'')}
+    /* جزء خلص: أول التنبيهات (مجموعة 0)، الصف كله بخلفية حمرا فاتحة والعنوان أحمر، ومن غير زرار (الكارت الكبير فوق بيفتح نفس الصفحة) */
+    if(v.e<-0.004)rows.push(`<div class="alert neg">
+      ${RAIL(0,'')}
       <span class="g"><span class="t">المصاريف خلصت</span>
         <span class="s" style="display:block">بالسالب <span class="n">${fmt(-v.e)}</span> لحد المرتب</span></span>
-      <div class="side"><button class="chip sm" onclick="app.partsGo()">شوف</button></div>
     </div>`);
-    if(v.P.l<=0.004&&v.C.liab>0.004)rows.push(`<div class="alert">
-      ${RAIL(3,'')}
+    if(v.P.l<=0.004&&v.C.liab>0.004)rows.push(`<div class="alert neg">
+      ${RAIL(0,'')}
       <span class="g"><span class="t">الالتزامات خلصت</span>
         <span class="s" style="display:block">جاي <span class="n">${fmt(v.C.liab)}</span> لحد المرتب، هيتاخد من المصاريف</span></span>
-      <div class="side"><button class="chip sm" onclick="app.partsGo()">شوف</button></div>
     </div>`);}}
   if(book==='me'){const n=catDupes().length;if(n)rows.push(`<div class="alert">
       ${RAIL(4,'')}
@@ -6490,7 +6492,8 @@ ${s.cycle==='trial'
   (function(){if(book!=='me')return;const bb=balances(book);
     accountsFor(book).forEach(a=>{
       const v=bb[a.id]||0;
-      if(v>=-0.01||isFxAcc(a.id))return;
+      /* كارت من غير حد: السالب هو اللي عليك، مش غلطة (الكارت اللي ليه حد بيبقى بالسالب لو عدّى الحد بس) */
+      if(v>=-0.01||isFxAcc(a.id)||(a.credit&&!(Number(a.limit)>0)))return;
       rows.push(`<div class="alert">
         ${RAIL(1,'')}
         <span class="g"><span class="t">${esc(a.name)} بالسالب</span>
@@ -6853,7 +6856,7 @@ ${s.cycle==='trial'
       <div class="side"><button class="chip sm" onclick="app.exportData()">اعملها</button></div>
     </div>`);
 
-  /* الترتيب بالأهمية: ١ مطلوب النهارده أو متأخر، ٢ محتاج تأكيد منك، ٣ فيه ميعاد جاي، ٤ أرصدة ومعلومات.
+  /* الترتيب بالأهمية: ٠ جزء من فلوسك خلص، ١ مطلوب النهارده أو متأخر، ٢ محتاج تأكيد منك، ٣ فيه ميعاد جاي، ٤ أرصدة ومعلومات.
      جوه كل مجموعة الأقرب في التاريخ فوق. كل تنبيه بياخد المجموعة والتاريخ من أول خط ملون فيه. */
   rows=rows.map((r,i)=>{const m=/data-g="(\d)" data-d="([^"]*)"/.exec(r);return {r,i,g:m?Number(m[1]):4,d:(m&&m[2])||'9999'};})
     .sort((a,b)=>a.g-b.g||(a.d<b.d?-1:a.d>b.d?1:0)||a.i-b.i).map(x=>x.r);
@@ -10612,7 +10615,7 @@ function render(){
   if(tab==='scan'||editInline)document.querySelectorAll('.rl .nm').forEach(fitNm);
   /* أرقام الكروت: لو الرقم أطول من الكارت الخط بيصغر لحد ما يدخل */
   document.querySelectorAll('.stat b').forEach(el=>{el.style.fontSize='';let f=19;while(el.scrollWidth>el.clientWidth+1&&f>11){f--;el.style.fontSize=f+'px';}});
-  [['.hero .pv',17,11],['.hero .pm',10.5,8],['.hero .hb',38,24],['.alert .side .vl',15,10],['.hacc .owe b',14,10]].forEach(([q,f0,mn])=>document.querySelectorAll(q).forEach(el=>{el.style.fontSize='';let f=f0;while(el.scrollWidth>el.clientWidth+1&&f>mn){f--;el.style.fontSize=f+'px';}}));
+  [['.hero .pv',17,11],['.hero .pm',10.5,8],['.hero .hb',38,24],['.alert .side .vl',15,10]].forEach(([q,f0,mn])=>document.querySelectorAll(q).forEach(el=>{el.style.fontSize='';let f=f0;while(el.scrollWidth>el.clientWidth+1&&f>mn){f--;el.style.fontSize=f+'px';}}));
   keepPills();
   navSlot();
   document.querySelectorAll('nav button:not(.fab)').forEach(x=>x.classList.toggle('on',x.dataset.tab===((tab==='month'||tab==='period')?'home':tab)));
@@ -12963,7 +12966,6 @@ const app=new Proxy({
   async doInstall(){if(!installEvt)return;const e=installEvt;installEvt=null;try{e.prompt();await e.userChoice;}catch(x){}render();},
   noInstall(){try{localStorage.setItem(KP+'noinstall',today());}catch(e){}render();},
   sumHide(k){D.sumSeen=k;sumNew=false;save();render();},
-  partsGo(){app.go('period');window.scrollTo(0,0);},
   /* «حوّل»: فورم تحويل بالمبلغ اللي لسه ماتحولش، لحساب الاستثمار (أو الادخار)، من الحساب الجاهز اللي فيه فلوس أكتر */
   partsMove(){const P=partsCalc();if(!P)return;
     const b=balances('me'), to=accountsFor('me').filter(a=>!a.closed&&isStash(a)&&!a.inv&&!isFxAcc(a.id)).sort((x,y)=>(y.atype==='invest')-(x.atype==='invest'))[0];

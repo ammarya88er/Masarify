@@ -28,7 +28,7 @@ t('مفيش الأخضر القديم للزراير', H.indexOf('#2E7D52')<0&&H
   run("app.go('wallet');");const w=V();
   t('محفظة فلوسي: مفيش الشهادات ولا الاستثمار', w.indexOf("app.setWtab('certs')")<0&&w.indexOf("app.setWtab('inv')")<0&&w.indexOf("app.setWtab('subs')")>-1);
   run("app.setBook('office');app.go('home');app.goClose();");t('«قفّل الفترة» من رئيسية المكتب بيروح للتقفيل', run("tab")==='close');
-  run("app.setBook('me');app.partsGo();");t('«شوف» في التنبيه بيفتح «فلوسك الفترة دي»، والرئيسية منوّرة تحت', run("tab")==='period'&&/فلوسك الفترة دي/.test(strip(V())));
+  run("app.setBook('me');app.go('period');");t('«فلوسك الفترة دي» بتتفتح، والرئيسية منوّرة تحت', run("tab")==='period'&&/فلوسك الفترة دي/.test(strip(V())));
   run("app.setBook('office');");t('«فلوسك الفترة دي» مش في المكتب: بترجع الرئيسية', run("tab")==='home');
 }
 
