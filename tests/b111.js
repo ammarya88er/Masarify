@@ -54,10 +54,10 @@ const scanX=(replies)=>{const x=boot(seed(),NOW);
   const q1=x.run("__reqs[0].messages[0].content[0].text");
   t('أول دفعة 40 صنف متمرقمين والرد أرقام', (q1.match(/^\d+\. صنف/gm)||[]).length===40&&q1.indexOf('{"unhealthy":[1,2]}')>-1&&x.run("__reqs[0].max_tokens")===1000);
   t('الدفعة التانية وقفت: رسالة بتقولك تعمل إيه', x.run("__toast")==='النت بطيء أو الرد اتقطع — دوس اقترح تاني يكمّل',x.run("__toast"));
-  t('اللي خلص اتحفظ (أول 40)', x.run("Object.keys(D.lvSugSeen).length")===40&&x.run("D.cutItem[lvKey('صنف 10')]")==='less'&&x.run("D.cutItem[lvKey('صنف 11')]")===undefined&&!x.run("D.lvSugDone"));
+  t('اللي خلص اتحفظ (أول 40)', x.run("Object.keys(D.lvSugSeen).length")===40&&x.run("D.cutSug[lvKey('صنف 10')].s")==='less'&&x.run("D.cutSug[lvKey('صنف 11')]")===undefined&&!x.run("D.lvSugDone"));
   x.run("__fail=0;__reqs=[];app.lvSuggestOld()");await ticks();
   t('«اقترح» تاني بيكمّل الـ50 الباقيين بس', x.run("__reqs.length")===2&&x.run("__reqs[0].messages[0].content[0].text").indexOf('1. صنف 40')>-1);
-  t('خلص: الأرقام اتحولت لأسامي صح', x.run("D.cutItem[lvKey('صنف 80')]")==='less'&&x.run("D.cutItem[lvKey('صنف 81')]")===undefined&&x.run("Object.values(D.cutItem).filter(v=>v==='less').length")===9);
+  t('خلص: الأرقام اتحولت لأسامي صح', x.run("D.cutSug[lvKey('صنف 80')].s")==='less'&&x.run("D.cutSug[lvKey('صنف 81')]")===undefined&&x.run("Object.values(D.cutSug).filter(v=>v.s==='less').length")===9&&!x.run("lvOn()"));
   t('خلص: الزرار اختفى ومفيش بقايا', x.run("D.lvSugDone")===true&&x.run("D.lvSugSeen")===undefined&&x.V().indexOf('app.lvSuggestOld()')<0);}
 {const x=boot(seed(),NOW);
   t('«قسّمه» اتشالت من رسايل الغلط', x.run("aiErrMsg({code:'long'})").indexOf('الرسايل')>-1&&x.run("aiErrMsg({code:'slow'})").length>0);}

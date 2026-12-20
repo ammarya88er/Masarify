@@ -29,7 +29,7 @@ const read=async(x,j)=>{x.run(reply(j)+"app.go('scan');app.pickFile({files:[{}],
   x.run("app.iset(0,'name','ريد بول');app.setItemCat(0,'stimulants');app.iset(1,'name','كفتة');app.scanAccount('cash');app.saveReceipt();");
   t('اتعلّم: الكلام المطبوع ← الاسم والتصنيف بتوعك', x.run("JSON.stringify(D.scanLearn['rb zero 250'])")==='{"n":"ريد بول","c":"stimulants"}',x.run("JSON.stringify(D.scanLearn)"));
   t('الكلام المطبوع مش متسجل في الفاتورة ولا في العملية', x.run("JSON.stringify(D.txns[0].items)").indexOf('raw')<0&&x.run("JSON.stringify(D.ops)").indexOf('RB ZERO')<0);
-  t('اقتراح «أقلله» للصنف اللي مش صحي', x.run("D.cutItem[lvKey('ريد بول')]")==='less'&&x.run("D.cutItem[lvKey('كفتة')]")===undefined);
+  t('اقتراح «أقلله» للصنف اللي مش صحي: مستني رأيك ومش متحسب', x.run("D.cutSug[lvKey('ريد بول')].s")==='less'&&x.run("(D.cutPick||{})[lvKey('ريد بول')]")===undefined&&x.run("D.cutSug[lvKey('كفتة')]")===undefined&&!x.run("lvOn()"));
   await read(x,{merchant:'بقالة',items:[{raw:'RB ZERO 250',name:'ريدبول زيرو',qty:1,amount:50,cat:'drinks'}]});
   t('المرة الجاية: بييجي بالاسم والتصنيف بتوعك على طول', x.run("scan.items[0].name")==='ريد بول'&&x.run("scan.items[0].cat")==='stimulants');
   // ضيف صورة كمان: الأصناف الجديدة بس
@@ -78,13 +78,13 @@ const read=async(x,j)=>{x.run(reply(j)+"app.go('scan');app.pickFile({files:[{}],
   const h=txt(x.run("cheapSumHtml({from:'2026-11-01',to:'2026-11-30'})"));t('الملخص: «كان ممكن توفر 10»', h.indexOf('كان ممكن توفر 10')>-1,h);}
 // --- أقلله / أبطّله
 {const x=mk({cutCat:{snacks:'harm'},cutLv:[{id:'harm',label:'مضر'}],cutItem:{x:'harm'}});
-  t('الدرجات القديمة اتشالت', x.run("D.cutCat")===undefined&&x.run("D.cutLv")===undefined&&x.run("JSON.stringify(D.cutItem)")==='{}');
+  t('الدرجات القديمة اتشالت', x.run("D.cutCat")===undefined&&x.run("D.cutLv")===undefined&&x.run("D.cutItem")===undefined&&x.run("JSON.stringify(D.cutPick||{})")==='{}'&&x.run("JSON.stringify(D.cutSug||{})")==='{}');
   x.run("app.lvSetItem('ريد بول','less');app.lvSetItem('شيبسي','quit');app.go('home');render();");const v=txt(x.V());
   t('الرئيسية: «أقلله» بالمرات والأعمدة', v.indexOf('الحاجات اللي بتقللها')>-1&&v.indexOf('أقلله')>-1&&/aria-label="آخر /.test(x.V()));
   t('«أبطّله»: بقالك كام يوم من غيره وأطول مدة', v.indexOf('شيبسي')>-1&&v.indexOf('بقالك 57 يوم من غيره')>-1,v.slice(v.indexOf('شيبسي'),v.indexOf('شيبسي')+80));
-  x.run("app.lvSetItem('ريد بول','')");t('«ولا حاجة»: مابيتقترحش تاني', x.run("D.cutItem[lvKey('ريد بول')]")==='none'&&(x.run("lvSuggest('ريد بول')"),x.run("D.cutItem[lvKey('ريد بول')]"))==='none');
-  x.run("app.goCut();");t('الإعدادات: القايمة بـ«أقلله / أبطّله / ولا حاجة»', x.V().indexOf('الحاجات اللي بتقللها')>-1&&x.V().indexOf('>ولا حاجة<')>-1);
-  x.run("fetch=async(u,o)=>{const tx=JSON.parse(o.body).messages[0].content[0].text, m=/(\\d+)\\. شيبسي/.exec(tx);return {status:200,json:async()=>({stop_reason:'end_turn',content:[{type:'text',text:JSON.stringify({unhealthy:m?[Number(m[1])]:[]})}]})};};D.cutItem={};app.lvSuggestOld()");for(let i=0;i<10;i++)await tick();
-  t('«اقترح» من الأصناف القديمة', x.run("D.cutItem[lvKey('شيبسي')]")==='less'&&x.run("D.lvSugDone")===true);}
+  x.run("app.lvSetItem('ريد بول','')");t('«لأ»: مابيتقترحش تاني', x.run("D.cutPick[lvKey('ريد بول')]")==='none'&&(x.run("lvSuggest('ريد بول')"),x.run("D.cutPick[lvKey('ريد بول')]"))==='none'&&!x.run("(D.cutSug||{})[lvKey('ريد بول')]"));
+  x.run("app.goCut();");t('الإعدادات: القايمة بـ«أقلله / أبطّله / لأ»', x.V().indexOf('الحاجات اللي بتقللها')>-1&&x.V().indexOf('>لأ<')>-1&&x.V().indexOf('ولا حاجة')<0);
+  x.run("fetch=async(u,o)=>{const tx=JSON.parse(o.body).messages[0].content[0].text, m=/(\\d+)\\. شيبسي/.exec(tx);return {status:200,json:async()=>({stop_reason:'end_turn',content:[{type:'text',text:JSON.stringify({unhealthy:m?[Number(m[1])]:[]})}]})};};D.cutPick={};D.cutSug={};app.lvSuggestOld()");for(let i=0;i<10;i++)await tick();
+  t('«اقترح» من الأصناف القديمة: اقتراح مستني رأيك', x.run("D.cutSug[lvKey('شيبسي')].s")==='less'&&x.run("D.cutPick[lvKey('شيبسي')]")===undefined&&x.run("D.lvSugDone")===true);}
 done();
 })();

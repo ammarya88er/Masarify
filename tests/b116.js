@@ -82,7 +82,7 @@ const ex=(id,amt,acc,d,o)=>Object.assign({id,book:'me',kind:'expense',amount:amt
   t('صفوف الرئيسية مش بتستعمل كلاس «rt» بتاع الفاتورة', !/class="crow rt"|<span class="rt">/.test(src)&&html.indexOf('.crow .rt')<0);
   t('«سدد» وزراير «محتاج انتباهك» نفس العرض', /\.obtn\{[^}]*width:96px/.test(html)&&/\.alert \.side\{[^}]*width:96px/.test(html));
 }
-{const x=boot(seed({cutItem:{'شيبسي':'less'},txns:[ex('a',20,'cash','2026-12-01',{items:[{name:'شيبسي',amount:20,cat:'grocery'}]})]}),NOW);
+{const x=boot(seed({cutPick:{'شيبسي':'less'},txns:[ex('a',20,'cash','2026-12-01',{items:[{name:'شيبسي',amount:20,cat:'grocery'}]})]}),NOW);
   x.run("app.go('home');");const on=x.run("lvOn()");
   t('«الحاجات اللي بتقللها» ظاهرة عادي', !on||x.V().indexOf('الحاجات اللي بتقللها')>-1);
   x.run("app.toggleTxn('a');app.startTxnEdit({stopPropagation(){}},'a');");
