@@ -1253,7 +1253,20 @@ function normalizeData(){
       else if(v==='quit'||v==='none')D.cutPick[k]=v;});
     delete D.cutItem;}
   ['cutPick','cutPickCat'].forEach(f=>{if(D[f])Object.keys(D[f]).forEach(k=>{if(['less','quit','none'].indexOf(D[f][k])<0)delete D[f][k];});});
+  /* الصنف بقى بيتعرف من غير الحجم: اللي متسجل بمفتاح فيه حجم بيتنقل لمفتاحه الجديد (كل مرة بتفتح، عشان نسخة قديمة في المزامنة).
+     لو اتنين بقوا صنف واحد (حتى لو واحد فيهم كان من غير حجم أصلًا): الاختيار الأقوى بيكسب (أبطّله ثم أقلله ثم لأ)،
+     والاقتراح نفس الكلام (ويتراجع تاني لو واحد فيهم ماتراجعش) */
+  {const R={quit:3,less:2,none:1,no:1};
+    ['cutPick','cutSug','cutQ','cutSent'].forEach(f=>{const o=D[f];if(!o||typeof o!=='object'||Array.isArray(o))return;
+      Object.keys(o).forEach(k=>{const k2=lvKey(k);if(!k2||k2===k)return;const a=o[k], b=o[k2];
+        if(b===undefined)o[k2]=a;
+        else if(f==='cutPick'){if((R[a]||0)>(R[b]||0))o[k2]=a;}
+        else if(f==='cutSug'&&a&&b){const w=Object.assign({},(R[a.s]||0)>(R[b.s]||0)?a:b);if(a.old||b.old)w.old=1;if(!(a.rv&&b.rv))delete w.rv;o[k2]=w;}
+        delete o[k];});});}
   if(D.cutSug)Object.keys(D.cutSug).forEach(k=>{const x=D.cutSug[k];if(!x||['less','quit','no'].indexOf(x.s)<0||(D.cutPick&&D.cutPick[k]!==undefined))delete D.cutSug[k];});
+  /* اللي مستني يتبعت وبقى ليه اقتراح أو اختيار مابقاش مستني. والاقتراح القديم (مرة واحدة بالقواعد القديمة) اتشال: كل حاجة بتتراجع بالجديدة */
+  ['cutQ','cutSent'].forEach(f=>{if(D[f])Object.keys(D[f]).forEach(k=>{if((D.cutPick||{})[k]!==undefined||(D.cutSug||{})[k]||(f==='cutQ'&&!(D.cutQ[k]&&D.cutQ[k].n)))delete D[f][k];});});
+  delete D.lvSugDone;delete D.lvSugSeen;
   (D.lines||[]).forEach(l=>{delete l.snooze;});
   if(!D._insCat1){
     const tgt=D.cats.some(c=>c.id==='devices')?'devices':'other', payOf={};
@@ -4018,7 +4031,7 @@ function promptText(prev,same){
   '  الحاجات المعبأة اللي الماركة والحجم بيفرقوا فيها: النوع + الماركة + الحجم، والحجم بالأرقام العادية وبعده الوحدة بالعربي (لتر، مل، كيلو، جرام)، زي ملح كوكس 200 جرام.\n'+
   '- لو الاسم في الفاتورة مختصر أو رموز، استنتج المنتج من السياق.\n'+
   '- qty: عدد الوحدات اللي اتشرت من الصنف (1 لو مش مكتوب).\n'+
-  '- unhealthy: true لو الصنف أكل أو شرب مش صحي (مقلي أو مجهز ومجمد للقلي، حلويات وسناكس، مشروبات محلاة أو غازية، مشروبات طاقة)، وإلا false.\n'+
+  '- cut: رأيك لو عايز يقلل الحاجات المضرة ويبطّل شوية منها (quit أو less أو no):\n'+LV_RULES+
   (scanKnownPairs().length?'- دي أصناف اشتريتها قبل كده بالاسم والتصنيف اللي بستخدمهم. لو الصنف هو نفس المنتج استخدم نفس الاسم حرف بحرف ونفس التصنيف، وامشي على نفس طريقة التسمية في الأصناف الجديدة:\n'+scanKnownPairs().join('\n')+'\n':'')+
   '- لو فيه خصم على الفاتورة كلها، اكتبه في discount كرقم موجب، ومتحطوش صنف.\n'+
   '- لو فيه ضريبة أو خدمة حطها صنف مستقل بتصنيف fees.\n'+
@@ -4029,7 +4042,7 @@ function promptText(prev,same){
   'رجّع JSON بس من غير أي كلام تاني ومن غير علامات كود:\n'+
   '- date: اكتب تاريخ الشراء زي ما هو مكتوب في الفاتورة بالظبط بأرقامه وعلاماته، من غير ما تغيّر ترتيبه. ولو مش مكتوب اكتب null.\n\n'+
   '- اكتب الخانات بنفس الترتيب ده (الإجمالي والخصم قبل الأصناف).\n\n'+
-  '{"merchant":"اسم المحل أو null","date":"التاريخ زي ما هو مكتوب أو null","total":0,"discount":0,"count":null,"points":0,"items":[{"raw":"الكلام المطبوع","name":"اسم الصنف","qty":1,"amount":0,"cat":"id","unhealthy":false}]}';
+  '{"merchant":"اسم المحل أو null","date":"التاريخ زي ما هو مكتوب أو null","total":0,"discount":0,"count":null,"points":0,"items":[{"raw":"الكلام المطبوع","name":"اسم الصنف","qty":1,"amount":0,"cat":"id","cut":"no"}]}';
 }
 /* أصنافك القديمة بتصنيفاتها (آخر تصنيف لكل اسم) — للقراءة تمشي على نفس طريقتك */
 function scanKnownPairs(){
@@ -4050,7 +4063,7 @@ function scanLearnSave(items){
     if(!D.scanLearn)D.scanLearn={};delete D.scanLearn[k];D.scanLearn[k]={n:cleanNm(i.name),c:i.cat||''};});
   const ks=Object.keys(D.scanLearn||{});if(ks.length>1500)ks.slice(0,ks.length-1500).forEach(k=>{delete D.scanLearn[k];});
   /* الكلام المطبوع مابيتحفظش في الفاتورة نفسها */
-  items.forEach(i=>{delete i.raw;delete i.learned;delete i.unh;delete i.catPick;});
+  items.forEach(i=>{delete i.raw;delete i.learned;delete i.unh;delete i.cs;delete i.catPick;});
 }
 /* الصورة للقراءة: الموديل بيصغّر أي صورة لحد ~1568 بكسل في الطول، فالفاتورة الطويلة بتتقسم أجزاء
    ورا بعض (وفيه جزء متكرر بين كل جزء واللي بعده) عشان الحروف تفضل واضحة */
@@ -4194,7 +4207,7 @@ async function readReceiptAll(tiles,prev,onMore){
 function scanItemsFrom(r){
   const items=(r.items||[]).map(i=>{const q=Number(i.qty)||1;
     return {name:String(i.name||'صنف'),amount:Number(i.amount)||0,cat:catOf(i.cat).id,qty:q>1?q:undefined,
-      raw:String(i.raw||'').trim()||undefined,unh:i.unhealthy===true?true:undefined};});
+      raw:String(i.raw||'').trim()||undefined,cs:LV_S.indexOf(String(i.cut||''))>-1?String(i.cut):undefined};});
   scanApplyLearn(items);return items;
 }
 /* --- قراءة رسايل البنك --- */
@@ -4933,15 +4946,22 @@ function itemParts(t){
 const LV_DEF=[{id:'less',label:'أقلله',color:'#E8A03C'},{id:'quit',label:'أبطّله',color:'#E5484D'}];
 const lvList=()=>LV_DEF;
 const lvById=id=>lvList().find(l=>l.id===id)||null;
-const lvKey=n=>pk(cleanNm(n));
+/* الصنف بيتعرف باسمه من غير الحجم: «… 1 كيلو» و«… 500 جرام» نفس الصنف (والاسم اللي بيظهر من غير الحجم كمان) */
+const LV_SIZE=/(^|[\s(+/])\d+(?:[.,/]\d+)?(?:\s*[x×*]\s*\d+(?:[.,]\d+)?)?\s*(?:كيلو(?:جرام)?|كجم|كغ|جرام(?:ات)?|جم|غرام|غم|لتر(?:ات)?|ل|مل|ملي|مللي|ميلي|قطع[ةه]?|بيض(?:ات|[ةه])|أكياس|اكياس|كيس|عبو[ةه]|عبوات|علب[ةه]?|kg|gm?|grs?|ml|ltr|l|oz|pcs?)(?=$|[\s+،,)\-/.])/gi;
+const LV_HALF=/(^|\s)(?:نص|نصف|ربع)\s+(?:كيلو|لتر)(?=$|\s)/g;
+const lvName=n=>{const c=cleanNm(n), x=c.replace(LV_SIZE,'$1').replace(LV_HALF,'$1').replace(/\(\s*[/.]?\s*\)|\s[/.](?=\s|$)|^[/.]\s/g,' ').replace(/\s+/g,' ').replace(/^[\s+]+|[\s+]+$/g,'').trim();return x||c;};
+const lvKey=n=>pk(lvName(n));
 function lvOf(cat,name){const k=lvKey(name), it=k&&D.cutPick?D.cutPick[k]:undefined;
   if(it)return lvById(it);const c=cat&&D.cutPickCat?D.cutPickCat[cat]:undefined;return c?lvById(c):null;}
 const lvPicks=()=>Object.values(D.cutPick||{}).concat(Object.keys(D.cutPickCat||{}).filter(c=>(D.cats||[]).some(x=>x.id===c)).map(c=>D.cutPickCat[c]));
 const lvOn=()=>lvPicks().some(v=>lvById(v));
 const lvHasLess=()=>lvPicks().indexOf('less')>-1;
-/* اقتراح لصنف لسه مالوش رأي منك: بيستنى في القايمة لحد ما تختار */
-function lvSuggest(name,s){const k=lvKey(name);if(!k)return;if(!D.cutPick)D.cutPick={};if(!D.cutSug)D.cutSug={};
-  if(D.cutPick[k]!==undefined||D.cutSug[k])return;D.cutSug[k]={s:s||'less'};}
+/* اقتراح لصنف لسه مالوش اختيار منك: بيستنى في القايمة لحد ما تختار. rv = اتعمل بالقواعد الجديدة،
+   فاقتراح قديم من غير rv (كان على «أقلله»، أو من القواعد القديمة) بيتبدل بالجديد ويفضل مكتوب عليه «كانت على «أقلله»» */
+const LV_S=['quit','less','no'];
+function lvSuggest(name,s){const k=lvKey(name);if(!k||LV_S.indexOf(s)<0)return;if(!D.cutSug)D.cutSug={};
+  if((D.cutPick||{})[k]!==undefined)return;const x=D.cutSug[k];if(x&&x.rv)return;
+  D.cutSug[k]=x&&x.old?{s,rv:1,old:1}:{s,rv:1};if(D.cutQ)delete D.cutQ[k];if(D.cutSent)delete D.cutSent[k];}
 /* تصنيفات ليها صف لوحدها في الاقتراحات (التصنيف كله)، لو موجودة وفيها مشتريات */
 const CUT_CAT_SUG={eatout:'less',snacks:'quit'};
 /* أصنافك (فلوسي): الاسم زي ما اتكتب آخر مرة، وتصنيفه آخر مرة، وكام مرة اشتريته (المرة = حركة).
@@ -4950,9 +4970,9 @@ function lvNames(){
   const out={};
   const one=(k,n,cat,t)=>{if(!k)return;const o=out[k]||(out[k]={n,cat,c:0,d:'',seen:{}});
     if(!o.seen[t.id]){o.seen[t.id]=1;o.c++;}if(t.date>=o.d){o.d=t.date;o.n=n;o.cat=cat;}};
-  D.txns.forEach(t=>{if((t.book||'me')!=='me'||t.kind!=='expense'||t.partOf)return;
-    if((t.items||[]).length)t.items.forEach(i=>{if(i.who||i.off)return;const n=cleanNm(i.name);one(lvKey(n),n,i.cat||t.cat,t);});
-    else if(t.note){const n=cleanNm(t.note);one(lvKey(n),n,t.cat,t);}});
+  D.txns.forEach(t=>{if((t.book||'me')!=='me'||t.kind!=='expense'||t.partOf||t.retOf)return;
+    if((t.items||[]).length)t.items.forEach(i=>{if(i.who||i.off)return;const n=lvName(i.name);one(lvKey(n),n,i.cat||t.cat,t);});
+    else if(t.note){const n=lvName(t.note);one(lvKey(n),n,t.cat,t);}});
   return out;
 }
 /* كام مرة اشتريت من تصنيف (حركة فيها حاجة منه) */
@@ -4998,9 +5018,9 @@ function lvQuitStats(){
   cs.forEach(c=>out['cat:'+c]={name:'كل «'+catOf(c).label+'»',dates:[]});
   const inCat=(cat,nm)=>{const p=(D.cutPick||{})[lvKey(nm)];return out['cat:'+cat]&&(!p||p==='quit')?out['cat:'+cat]:null;};
   D.txns.forEach(t=>{if((t.book||'me')!=='me'||t.kind!=='expense')return;(t.items||[]).forEach(i=>{if(i.who||i.off)return;const k=lvKey(i.name);
-    if(out[k]){out[k].name=cleanNm(i.name);out[k].dates.push(t.date);}
+    if(out[k]){out[k].name=lvName(i.name);out[k].dates.push(t.date);}
     const c=inCat(i.cat||t.cat,i.name);if(c)c.dates.push(t.date);});
-    if(!(t.items||[]).length){const k=lvKey(t.note||'');if(out[k]){out[k].name=cleanNm(t.note);out[k].dates.push(t.date);}
+    if(!(t.items||[]).length){const k=lvKey(t.note||'');if(out[k]){out[k].name=lvName(t.note);out[k].dates.push(t.date);}
       const c=inCat(t.cat,t.note||'');if(c)c.dates.push(t.date);}});
   return ks.concat(cs.map(c=>'cat:'+c)).map(k=>{const x=out[k], ds=[...new Set(x.dates)].sort();
     const last=ds[ds.length-1]||'', now=last?-daysTo(last):null;let best=now||0;
@@ -5028,20 +5048,110 @@ function lvLiveLine(ids,add){
   const P=lvNow(), S=lvStats(P.from,P.to);add=add||{};
   return `<div class="hint">${L.map(l=>{const a=r2s(add[l.id]||0);return `${lvDot(l)} ${esc(l.label)} الشهر ده لحد دلوقتي <span class="n">${fmt(S[l.id].amount)}</span>${S[l.id].n?' ('+plural(S[l.id].n,'مرة','مرتين','مرات','مرة')+')':''}${a>0.004?' · ومع دي <span class="n">'+fmt(r2s(S[l.id].amount+a))+'</span>':''}`;}).join('<br>')}</div>`;
 }
-/* اقتراح من أصنافك القديمة (مرة واحدة، بمفتاح الفواتير): الأصناف اللي مش صحية بتاخد «أقلله» */
-function lvSugHtml(){
-  if(D.lvSugDone||!getKey())return '';
-  return `<div class="hint" style="margin-top:8px">البرنامج يقدر يقترح «أقلله» للأصناف اللي مش صحية من فواتيرك القديمة.
-    <button class="chip sm" style="margin-inline-start:6px" ${lvSugBusy?'disabled':''} onclick="app.lvSuggestOld()">${lvSugBusy?'بيقترح… <span class="n">'+lvSugBusy.i+'</span> من <span class="n">'+lvSugBusy.n+'</span>':'اقترح'}</button></div>`;
+/* ---- الاقتراح بالذكاء الاصطناعي (بمفتاح الفواتير) ----
+   بيتبعت اسم الصنف (من غير الحجم) وتصنيفه، والرد لكل واحد: quit «أبطّله» / less «أقلله» / no «لأ».
+   D.cutQ = أسامي اتسجلت ولسه ماتبعتتش: بتتبعت لوحدها بعد الحفظ (من غير نت بتستنى وتروح مع اللي بعدها).
+   D.cutSent = أسامي اتبعتت والرد مارجعش عليها برأي: ماتتبعتش تاني.
+   «اقترح» بيبعت الباقي كله (أصنافك القديمة واللي كتبته بإيدك). الدفعات صغيرة، والدفعة بتتعاد لوحدها لو النت قطع،
+   وكل دفعة بتتحفظ أول ما ترجع، فلو وقف «اقترح» تاني بيكمّل من مكان ما وقف.
+   الاقتراحات القديمة اللي لسه ماتراجعتش بالقواعد الجديدة (من غير rv) بتتبعت الأول، ومعاها اللي مستني بعد الحفظ */
+const CUT_NO=['bills','fees','lentcat','subs','fuel','donation'];
+const LV_CHUNK=15, LV_MS=45000, LV_TRY=3;
+const LV_RULES='- quit («أبطّله»): الأضر، وحاجة ممكن يسيبها خالص: مشروبات الطاقة، المشروبات الغازية، الشيبسي والسناكس المقلية، النودلز سريعة التحضير.\n'
+  +'- less («أقلله»): المقلي أو المجهز والمجمد للقلي (بطاطس مجمدة، فراخ بانيه أو ستريبس أو تندرز)، الحلويات والشوكولاتة والبسكويت والكيك والآيس كريم، المشروبات اللي فيها سكر، الصوصات الجاهزة (مايونيز، كاتشب، باربيكيو، رانش، شيدر، ماسترد)، وأكل المطاعم والوجبات الجاهزة.\n'
+  +'- no («لأ»): أي حاجة تانية: الأكل العادي (لحمة وفراخ وسمك مش مقليين، خضار وفاكهة، ألبان وبيض، رز ومكرونة وبقول، عيش، توابل، طحينة، صلصة طماطم للطبيخ)، العصير (بيشتريه طبيعي من غير سكر)، المنظفات وحاجات البيت والعناية، الأجهزة والهدوم، والحاجات اللي مش حاجة بتتبطّل (رسوم، مواصلات، دوا، صيانة).\n';
+/* حركة ينفع ناخد منها أسامي: مصروف في فلوسي سجلته انت (مش جزء من حساب تاني، ولا مرتجع، ولا العربية) */
+const lvTxnOk=t=>(t.book||'me')==='me'&&t.kind==='expense'&&!t.partOf&&!t.refundOf&&!t.retOf&&!t.veh;
+/* أسامي الحركة (من غير الحجم): أصنافك فيها، أو الملاحظة لو مفيش أصناف. الرسوم والاشتراكات والفواتير والبنزين وفلوس الناس والتبرعات لأ */
+function lvTxnNames(t,out){if(!lvTxnOk(t))return;
+  if((t.items||[]).length)t.items.forEach(i=>{if(i.who||i.off)return;const c=i.cat||t.cat;if(CUT_NO.indexOf(c)>-1)return;const n=lvName(i.name);if(n)out.push({n,c});});
+  else if(t.note&&CUT_NO.indexOf(t.cat)<0){const n=lvName(t.note);if(n)out.push({n,c:t.cat});}}
+const lvNeeds=k=>!!k&&(D.cutPick||{})[k]===undefined&&!(D.cutSug||{})[k]&&!(D.cutSent||{})[k];
+/* اللي لسه هيتبعت: الاقتراحات اللي لسه ماتراجعتش (rv) الأول، وبعدها اللي مستني بعد الحفظ، ومع «اقترح» كل الباقي */
+function lvPending(all){
+  const out=[], seen={}, N=lvNames();
+  const add=(k,n,c,rv)=>{if(!k||seen[k])return;seen[k]=1;out.push({k,n,c,rv});};
+  Object.keys(D.cutSug||{}).forEach(k=>{const x=D.cutSug[k], nm=N[k];if(x.rv||x.nr||!nm||(D.cutPick||{})[k]!==undefined)return;add(k,nm.n,nm.cat,1);});
+  Object.keys(D.cutQ||{}).forEach(k=>{const q=D.cutQ[k];if(lvNeeds(k)&&q&&q.n)add(k,q.n,q.c||'');});
+  if(all)D.txns.forEach(t=>{const L=[];lvTxnNames(t,L);L.forEach(x=>{const k=lvKey(x.n);if(lvNeeds(k))add(k,x.n,x.c);});});
+  return out;
 }
-let lvSugBusy=false;
-const LV_SUG_CHUNK=40, LV_SUG_MS=60000;
-/* أصنافك (فلوسي) اللي لسه مالهاش درجة ولسه ماتبعتتش للاقتراح */
-function lvSugNames(){
-  const seen={},names=[],done=D.lvSugSeen||{};
-  D.txns.forEach(t=>{if((t.book||'me')!=='me')return;(t.items||[]).forEach(i=>{if(i.who||i.off)return;const n=cleanNm(i.name),k=lvKey(n);
-    if(n&&k&&!seen[k]&&!done[k]&&(D.cutPick||{})[k]===undefined&&!(D.cutSug||{})[k]){seen[k]=1;names.push(n);}});});
-  return names;
+/* بعد الحفظ: أسامي العملية اللي لسه مالهاش اقتراح ولا اختيار بتستنى تتبعت.
+   في التعديل: الأسامي الجديدة بس (اللي ماكانتش في العملية قبل التعديل) — التعديل من غير تغيير مابيغيّرش حاجة */
+function lvQueueOp(id,old){lvQueueTxns(D.txns.filter(t=>t.op===id),old);}
+function lvQueueTxns(now,old){const L=[], was={};(old||[]).forEach(t=>{const W=[];lvTxnNames(t,W);W.forEach(x=>{was[lvKey(x.n)]=1;});});
+  now.forEach(t=>lvTxnNames(t,L));
+  L.forEach(x=>{const k=lvKey(x.n);if(was[k]||!lvNeeds(k))return;if(!D.cutQ)D.cutQ={};if(!D.cutQ[k])D.cutQ[k]={n:x.n,c:x.c||''};});}
+const lvPrompt=part=>'دي أسامي حاجات اشتريتها، كل واحدة برقمها وتصنيفها. أنا عايز أقلل الحاجات المضرة وأبطّل شوية منها. لكل واحدة اختار واحد من دول:\n'+LV_RULES
+  +'\nرجّع JSON بس، لكل رقم quit أو less أو no، زي: {"1":"no","2":"less"}\n\n'
+  +part.map((x,i)=>(i+1)+'. '+x.n+(x.c?' — '+catOf(x.c).label:'')).join('\n');
+let lvWait=ms=>new Promise(r=>setTimeout(r,ms));
+/* الدفعة بتتعاد لوحدها لو النت قطع أو الرد اتأخر أو الخدمة زحمة (لحد 3 مرات) */
+async function lvAsk(part){
+  let last=null;
+  for(let a=0;a<LV_TRY;a++){
+    try{const r=await aiCall([{type:'text',text:lvPrompt(part)}],800,LV_MS);
+      /* رد مش بالشكل المطلوب (مش أرقام وآراء): زي الرد الغلط (بيتعاد، ومفيش حاجة بتتعلّم إنها اتبعتت).
+         رد بالشكل الصح ونسي رقم: الرقم ده بس اللي بيتعلّم */
+      if(!(Array.isArray(r)||(r&&typeof r==='object'&&Object.keys(r).every(k=>/^\d+$/.test(k)))))throw aiErr('json','bad');
+      return r;}
+    catch(e){last=e;const c=String((e&&e.code)||'');
+      if(['net','slow','busy','bad','overloaded_error','rate_limit_error','api_error'].indexOf(c)<0)throw e;
+      if(a<LV_TRY-1)await lvWait(a?6000:2000);}
+  }
+  throw last;
+}
+/* الرد: لكل رقم رأي. اللي مارجعش عليه رأي بيتعلّم إنه اتبعت (cutSent)، والاقتراح القديم بيفضل زي ما هو وعليه nr عشان مايتبعتش تاني */
+const lvAns=(r,i)=>{const v=Array.isArray(r)?r[i]:r&&typeof r==='object'?(r[i+1]!==undefined?r[i+1]:r[String(i+1)]):undefined;
+  const s=String(v||'').trim().toLowerCase();return s==='none'?'no':s;};
+function lvApply(part,r){
+  let n=0;
+  part.forEach((x,i)=>{const v=lvAns(r,i);
+    if(LV_S.indexOf(v)>-1){lvSuggest(x.n,v);n++;}
+    else if(x.rv){const o=(D.cutSug||{})[x.k];if(o)o.nr=1;}
+    else{if(!D.cutSent)D.cutSent={};D.cutSent[x.k]=1;if(D.cutQ)delete D.cutQ[x.k];}});
+  return n;
+}
+let lvSugBusy=false, lvRunning=false, lvAll=false;
+/* all: «اقترح» (كل اللي لسه ماتبعتش، وبيبيّن «بيقترح… 1 من N»). من غير all: بعد الحفظ، من غير ما يبان */
+async function lvRun(all){
+  if(all)lvAll=true;
+  if(lvRunning||!getKey())return;
+  lvRunning=true;
+  const tried={};let k=0, got=0, err=null;
+  try{
+    for(let guard=0;guard<500;guard++){
+      const P=lvPending(lvAll).filter(x=>!tried[x.k]);
+      if(!P.length)break;
+      if(lvAll){lvSugBusy={i:k+1,n:k+Math.ceil(P.length/LV_CHUNK)};bgRender();}
+      const part=P.slice(0,LV_CHUNK);part.forEach(x=>{tried[x.k]=1;});
+      const r=await lvAsk(part);
+      got+=lvApply(part,r);k++;save();
+    }
+  }catch(e){err=e;}
+  const man=lvAll;lvRunning=false;lvAll=false;lvSugBusy=false;
+  if(man){const c=String((err&&err.code)||'');
+    app.toast(err?((c==='slow'||c==='long'||c==='net')?'النت بطيء أو الرد اتقطع — دوس «اقترح» تاني يكمّل من مكان ما وقف':(aiErrMsg(err)||'مقدرتش أقترح دلوقتي. دوس «اقترح» تاني بعد شوية.'))
+      :got?'اقترحت — راجع القايمة':'مفيش أصناف جديدة');}
+  bgRender();
+}
+/* بعد الحفظ (ولما النت يرجع، ولما البرنامج يفتح): اللي مستني بيتبعت لوحده. من غير نت بيستنى */
+function lvAutoSoon(ms){
+  if(!getKey()||(typeof navigator!=='undefined'&&navigator&&navigator.onLine===false))return;
+  if(!lvPending(false).length)return;
+  setTimeout(()=>{lvRun(false);},ms||400);
+}
+/* «اقترح»: لأصنافك اللي البرنامج لسه ماقالش رأيه فيها */
+function lvSugHtml(){
+  if(!getKey())return '';
+  const P=lvSugBusy?[]:lvPending(true);
+  if(!lvSugBusy&&!P.length)return '';
+  const rv=P.filter(x=>x.rv).length, nw=P.length-rv;
+  const txt=lvSugBusy?'البرنامج بيقترح دلوقتي، وكل اللي بيخلص بيظهر في القايمة.'
+    :[nw?'فيه '+plural(nw,'حاجة واحدة','حاجتين','حاجات','حاجة')+' اشتريتها والبرنامج لسه ماقالش رأيه فيها.':'',
+      rv?plural(rv,'حاجة واحدة','حاجتين','حاجات','حاجة')+(rv>1?' كانوا على «أقلله» والبرنامج لسه هيراجعهم.':' كانت على «أقلله» والبرنامج لسه هيراجعها.'):''].filter(Boolean).join(' ');
+  return `<div class="hint" style="margin-top:8px">${txt}
+    <button class="chip sm" style="margin-inline-start:6px" ${lvSugBusy?'disabled':''} onclick="app.lvSugGo()">${lvSugBusy?'بيقترح… <span class="n">'+lvSugBusy.i+'</span> من <span class="n">'+lvSugBusy.n+'</span>':'اقترح'}</button></div>`;
 }
 /* الفترات اللي قبل فترة: من المرتب لو متسجل، وإلا شهور التقويم */
 function prevPeriods(P,n){
@@ -11084,7 +11194,7 @@ function opWrap(o,f,k,args){
   delete spec.catPicked;delete spec.catAuto;delete spec.ocatPicked;delete spec.ocatAuto;delete spec.feeAuto;
   /* الصور والكلام المطبوع ونتايج المراجعة مش جزء من العملية */
   ['imgs','readTot','readCnt','points','busy','cut','more','extra','noteOn','dpOpen'].forEach(k=>{delete spec[k];});
-  if(Array.isArray(spec.items))spec.items.forEach(i=>{if(i){delete i.raw;delete i.learned;delete i.unh;delete i.catPick;}});
+  if(Array.isArray(spec.items))spec.items.forEach(i=>{if(i){delete i.raw;delete i.learned;delete i.unh;delete i.cs;delete i.catPick;}});
   const inl=editInline, inlNm=inlineFocusName();
   /* عملية مكتب قديمة: نوع الدخل اللي اتملى من الدخل الموجود مش تغيير */
   if(form==='office'&&editOp&&D.ops&&D.ops[editOp]&&D.ops[editOp].d&&D.ops[editOp].d.toMeIcat===undefined&&spec.toMeIcat){
@@ -11135,8 +11245,11 @@ function opWrap(o,f,k,args){
     if(b){tab=b.tab;wtab=b.wtab;atab=b.atab||'';book=b.book;openTxn=b.openTxn;_backY=b.y;}
     _lastToast='اتعدلت';
   }
+  /* الأسامي الجديدة في العملية بتستنى تتبعت للاقتراح، وبتتبعت على طول لو فيه نت */
+  if(form!=='office')lvQueueOp(id,gone&&gone.all_txns);
   sortTxns();save();render();
   if(inl&&!editOp)inlineDone(id,inl,inlNm);
+  if(form!=='office')lvAutoSoon();
   return r;
 }
 function wrapAct(o,f,k){
@@ -11767,7 +11880,9 @@ const app=new Proxy({
     if(t.link)linkSync(t,old,same);
     /* حركة من حركات اشتراك المكتب اتعدلت: سطور المكتب بتتبني من جديد */
     if(t.sofP||t.sof)subOffAll();
-    sortTxns();eTxn=null;save();render();app.toast('اتعدلت');
+    /* اسم اتغيّر هنا: بيستنى يتبعت للاقتراح زي التعديل من الفورم */
+    lvQueueTxns([t],[old]);
+    sortTxns();eTxn=null;save();render();app.toast('اتعدلت');lvAutoSoon();
   },
   delTxn(e,id){e.stopPropagation();
     const t=D.txns.find(x=>x.id===id);if(!t)return;
@@ -12568,28 +12683,10 @@ const app=new Proxy({
   lvMore(s){lvMoreT[s]=!lvMoreT[s];render();},
   lvItemFor(id,k){const key=id+':'+k;lvItem=lvItem===key?'':key;render();},
   goCut(){tab='settings';setsOpen={cutlv:1};lvMoreT={};render();window.scrollTo(0,0);},
-  /* الأصناف بتتبعت ٤٠ ٤٠، والرد أرقامها بس. كل دفعة بتتحفظ أول ما ترجع (اللي اتشاف بيتعلّم في lvSugSeen)،
-     فلو حاجة وقفت، «اقترح» تاني بيكمّل من مكان ما وقف */
-  async lvSuggestOld(){
-    if(lvSugBusy||!getKey())return;
-    const names=lvSugNames(), N=Math.ceil(names.length/LV_SUG_CHUNK);
-    if(!N){D.lvSugDone=true;save();render();app.toast('مفيش أصناف جديدة');return;}
-    lvSugBusy={i:1,n:N};render();
-    try{
-      for(let c=0;c<N;c++){
-        lvSugBusy={i:c+1,n:N};render();
-        const part=names.slice(c*LV_SUG_CHUNK,(c+1)*LV_SUG_CHUNK);
-        const r=await aiCall([{type:'text',text:'دي أسامي أصناف أكل وشرب وحاجات تانية اشتريتها، كل واحد برقمه. رجّع أرقام الأصناف اللي أكل أو شرب مش صحي (مقلي أو مجهز ومجمد للقلي، حلويات وسناكس، مشروبات محلاة أو غازية، مشروبات طاقة).\nرجّع JSON بس: {"unhealthy":[1,2]}\n\n'
-          +part.map((n,i)=>(i+1)+'. '+n).join('\n')}],1000,LV_SUG_MS);
-        (Array.isArray(r.unhealthy)?r.unhealthy:[]).forEach(x=>{const n=part[Number(x)-1];if(n)lvSuggest(n);});
-        if(!D.lvSugSeen)D.lvSugSeen={};
-        part.forEach(n=>{D.lvSugSeen[lvKey(n)]=1;});
-        save();
-      }
-      D.lvSugDone=true;delete D.lvSugSeen;save();app.toast('اقترحت — راجع القايمة');}
-    catch(e){const c=String((e&&e.code)||'');
-      app.toast((c==='slow'||c==='long'||c==='net')?'النت بطيء أو الرد اتقطع — دوس اقترح تاني يكمّل':(aiErrMsg(e)||'مقدرتش أقترح دلوقتي. دوس اقترح تاني بعد شوية.'));}
-    lvSugBusy=false;render();},
+  /* «اقترح»: بيبعت كل اللي لسه ماتبعتش (ولو فيه إرسال شغال بعد الحفظ، بيكمّل عليه) */
+  lvSugGo(){if(lvSugBusy||!getKey())return;
+    const n=Math.ceil(lvPending(true).length/LV_CHUNK);if(!n){render();app.toast('مفيش أصناف جديدة');return;}
+    lvSugBusy={i:1,n};render();lvRun(true);},
   placeGroupPick(k,n){const g=plGrp(k);if(!g)return;plSel[g.key]=n;render();},
   placeGroupCustom(k,v){const g=plGrp(k);if(g)plCustom[g.key]=v;},
   /* بيغيّر اسم المكان في كل الحركات (والعمليات عشان التعديل بعدين): المكان واسم المحل، والملاحظة لو كانت هي اسم المكان */
@@ -12622,6 +12719,8 @@ const app=new Proxy({
     it[f]=f==='amount'?(Number(onlyNum(v))||0):f==='qty'?((Number(onlyNum(v))||1)>1?Number(onlyNum(v)):undefined):v;
     /* وانت بتكتب الاسم: التصنيف من آخر مرة واسم شبهه بيظهروا على طول، من غير ما تسيب الخانة */
     if(f==='name'&&!it.cat&&!it.catPick){const g=itemCatSuggest(cleanNm(v));if(g)it.cat=g;}
+    /* الاسم اتغيّر بإيدك: رأي القراءة كان على الاسم القديم، فالجديد بيتبعت لوحده بعد الحفظ */
+    if(f==='name')delete it.cs;
     const sb=document.getElementById('rsub'+k);if(sb)sb.innerHTML=itemSubHtml(it,k);
     const sh=document.getElementById('rsim'+k);if(sh)sh.innerHTML=itemHints(it,k);
     scanTotalsLive();
@@ -12777,8 +12876,9 @@ const app=new Proxy({
     if(!scanSaveOk())return;
     scan.items=(scan.items||[]).filter(i=>!itemBlank(i));
     scan.items.forEach(i=>{if(typeof i.name==='string')i.name=cleanNm(i.name);});
-    /* اقتراح «أقلله» من القراءة (للأصناف اللي لسه مالهاش رأي منك)، والتعلّم من الاسم والتصنيف */
-    if(book!=='office')scan.items.forEach(i=>{if(i.unh&&!i.who&&!i.off)lvSuggest(i.name);});
+    /* الاقتراح من القراءة («أبطّله / أقلله / لأ») بيروح القايمة للأصناف اللي لسه مالهاش رأي منك.
+       صنف من غير رأي من القراءة (ضفته أو غيّرت اسمه بإيدك) بيتبعت لوحده بعد الحفظ */
+    if(book!=='office')scan.items.forEach(i=>{if(i.cs&&!i.who&&!i.off&&CUT_NO.indexOf(i.cat)<0)lvSuggest(i.name,i.cs);});
     const scanImgs=(scan.imgs||[]).slice();
     scanLearnSave(scan.items);
     const items=scan.items;
@@ -14670,6 +14770,9 @@ if(document.addEventListener)document.addEventListener('visibilitychange',()=>{i
 runAuto();
 render();
 fxFetch();
+/* اقتراحات «أقلله / أبطّله» اللي مستنية تتبعت: بعد ما البرنامج يفتح بشوية، ولما النت يرجع */
+lvAutoSoon(8000);
+if(window.addEventListener)window.addEventListener('online',()=>lvAutoSoon(1500));
 </script>
 </body>
 </html>

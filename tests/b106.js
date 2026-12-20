@@ -16,11 +16,11 @@ const read=async(x,j)=>{x.run(reply(j)+"app.go('scan');app.pickFile({files:[{}],
 {const x=mk();const P=x.run("promptText()");
   t('التعليمات: الاسم البسيط والماركة والحجم بس لو فارقين', P.indexOf('الأصل الاسم البسيط')>-1&&P.indexOf('شيبسي، بسكويت، كفتة، طماطم')>-1);
   t('التعليمات: أصنافك القديمة بتصنيفاتها', P.indexOf('شيبسي = snacks')>-1);
-  t('التعليمات: raw و unhealthy و total و count و points', ['raw','unhealthy','"total"','"count"','"points"'].every(k=>P.indexOf(k)>-1));
+  t('التعليمات: raw و cut و total و count و points', ['raw','"cut"','"total"','"count"','"points"'].every(k=>P.indexOf(k)>-1));
   t('التعليمات للصورة الزيادة: الأصناف اللي اتقرت قبل كده', x.run("promptText(['ريد بول — 50'])").indexOf('ريد بول — 50')>-1);
 }
 {const x=mk();
-  await read(x,{merchant:'كارفور',date:'29/11/2026',items:[{raw:'RB ZERO 250',name:'ريدبول زيرو 250 مل',qty:1,amount:55,cat:'drinks',unhealthy:true},{raw:'KOFTA',name:'كفتة بقري',qty:1,amount:200,cat:'meat',unhealthy:false}],total:300,count:3,points:100});
+  await read(x,{merchant:'كارفور',date:'29/11/2026',items:[{raw:'RB ZERO 250',name:'ريدبول زيرو 250 مل',qty:1,amount:55,cat:'drinks',cut:'quit'},{raw:'KOFTA',name:'كفتة بقري',qty:1,amount:200,cat:'meat',cut:'no'}],total:300,count:3,points:100});
   t('اتقرت بالكلام المطبوع', x.run("scan.items[0].raw")==='RB ZERO 250'&&x.run("scan.readTot")===300);
   const c=txt(x.run("scanCheckHtml()"));
   t('مراجعة الإجمالي: فيه صنف ناقص والفرق', c.indexOf('الفرق 45')>-1,c);
@@ -29,7 +29,7 @@ const read=async(x,j)=>{x.run(reply(j)+"app.go('scan');app.pickFile({files:[{}],
   x.run("app.iset(0,'name','ريد بول');app.setItemCat(0,'stimulants');app.iset(1,'name','كفتة');app.scanAccount('cash');app.saveReceipt();");
   t('اتعلّم: الكلام المطبوع ← الاسم والتصنيف بتوعك', x.run("JSON.stringify(D.scanLearn['rb zero 250'])")==='{"n":"ريد بول","c":"stimulants"}',x.run("JSON.stringify(D.scanLearn)"));
   t('الكلام المطبوع مش متسجل في الفاتورة ولا في العملية', x.run("JSON.stringify(D.txns[0].items)").indexOf('raw')<0&&x.run("JSON.stringify(D.ops)").indexOf('RB ZERO')<0);
-  t('اقتراح «أقلله» للصنف اللي مش صحي: مستني رأيك ومش متحسب', x.run("D.cutSug[lvKey('ريد بول')].s")==='less'&&x.run("(D.cutPick||{})[lvKey('ريد بول')]")===undefined&&x.run("D.cutSug[lvKey('كفتة')]")===undefined&&!x.run("lvOn()"));
+  t('غيّرت اسم الصنفين بإيدك: رأي القراءة اتشال والاسمين مستنيين يتبعتوا للاقتراح، ومفيش حاجة اتحسبت', x.run("(D.cutSug||{})[lvKey('ريد بول')]")===undefined&&x.run("D.cutQ[lvKey('ريد بول')].n")==='ريد بول'&&x.run("D.cutQ[lvKey('كفتة')].n")==='كفتة'&&!x.run("lvOn()"));
   await read(x,{merchant:'بقالة',items:[{raw:'RB ZERO 250',name:'ريدبول زيرو',qty:1,amount:50,cat:'drinks'}]});
   t('المرة الجاية: بييجي بالاسم والتصنيف بتوعك على طول', x.run("scan.items[0].name")==='ريد بول'&&x.run("scan.items[0].cat")==='stimulants');
   // ضيف صورة كمان: الأصناف الجديدة بس
@@ -84,7 +84,7 @@ const read=async(x,j)=>{x.run(reply(j)+"app.go('scan');app.pickFile({files:[{}],
   t('«أبطّله»: بقالك كام يوم من غيره وأطول مدة', v.indexOf('شيبسي')>-1&&v.indexOf('بقالك 57 يوم من غيره')>-1,v.slice(v.indexOf('شيبسي'),v.indexOf('شيبسي')+80));
   x.run("app.lvSetItem('ريد بول','')");t('«لأ»: مابيتقترحش تاني', x.run("D.cutPick[lvKey('ريد بول')]")==='none'&&(x.run("lvSuggest('ريد بول')"),x.run("D.cutPick[lvKey('ريد بول')]"))==='none'&&!x.run("(D.cutSug||{})[lvKey('ريد بول')]"));
   x.run("app.goCut();");t('الإعدادات: القايمة بـ«أقلله / أبطّله / لأ»', x.V().indexOf('الحاجات اللي بتقللها')>-1&&x.V().indexOf('>لأ<')>-1&&x.V().indexOf('ولا حاجة')<0);
-  x.run("fetch=async(u,o)=>{const tx=JSON.parse(o.body).messages[0].content[0].text, m=/(\\d+)\\. شيبسي/.exec(tx);return {status:200,json:async()=>({stop_reason:'end_turn',content:[{type:'text',text:JSON.stringify({unhealthy:m?[Number(m[1])]:[]})}]})};};D.cutPick={};D.cutSug={};app.lvSuggestOld()");for(let i=0;i<10;i++)await tick();
-  t('«اقترح» من الأصناف القديمة: اقتراح مستني رأيك', x.run("D.cutSug[lvKey('شيبسي')].s")==='less'&&x.run("D.cutPick[lvKey('شيبسي')]")===undefined&&x.run("D.lvSugDone")===true);}
+  x.run("fetch=async(u,o)=>{const tx=JSON.parse(o.body).messages[0].content[0].text, m=/(\\d+)\\. شيبسي/.exec(tx);return {status:200,json:async()=>({stop_reason:'end_turn',content:[{type:'text',text:JSON.stringify(m?{[m[1]]:'quit'}:{})}]})};};D.cutPick={};D.cutSug={};app.lvSugGo()");for(let i=0;i<10;i++)await tick();
+  t('«اقترح» من الأصناف القديمة: اقتراح مستني رأيك', x.run("D.cutSug[lvKey('شيبسي')].s")==='quit'&&x.run("D.cutPick[lvKey('شيبسي')]")===undefined);}
 done();
 })();

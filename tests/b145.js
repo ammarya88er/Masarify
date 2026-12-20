@@ -51,7 +51,7 @@ const K=(run,n)=>run(`lvKey(${JSON.stringify(n)})`);
 }
 { // --- القايمة في الإعدادات
   const {run,V}=boot(S({cutSug:{}}));
-  ['مشروب أزرق','مشروب أحمر','مقرمشات','رز'].forEach(n=>run(`lvSuggest(${JSON.stringify(n)})`));
+  ['مشروب أزرق','مشروب أحمر','مقرمشات','رز'].forEach(n=>run(`lvSuggest(${JSON.stringify(n)},'less')`));
   run("D.cutSug[lvKey('رز')].s='no';D.cutSug[lvKey('مشروب أحمر')].s='quit';");
   const L=JSON.parse(run("JSON.stringify(lvSugList())"));
   t('صفوف التصنيف كله الأول: «كل «أكل من بره»» أقلله و«كل «سناكس وحلويات»» أبطّله', L[0].cat&&L[1].cat&&L.some(r=>r.n==='كل «سناكس وحلويات»'&&r.s==='quit'&&r.c===2)&&L.some(r=>r.n==='كل «أكل من بره»'&&r.s==='less'&&r.c===1), JSON.stringify(L));
@@ -86,7 +86,7 @@ const K=(run,n)=>run(`lvKey(${JSON.stringify(n)})`);
 }
 { // --- أكتر من 8: «كمان N»
   const tx=[];for(let i=1;i<=11;i++)tx.push(ex('m'+i,'2026-09-0'+(1+i%8),10,{cat:'drinks',items:[{name:'صنف رقم '+i,amount:10,cat:'drinks'}]}));
-  const {run,V}=boot(seed({txns:tx}));for(let i=1;i<=11;i++)run(`lvSuggest('صنف رقم ${i}')`);
+  const {run,V}=boot(seed({txns:tx}));for(let i=1;i<=11;i++)run(`lvSuggest('صنف رقم ${i}','less')`);
   run("app.goCut();");let v=V();
   t('8 صفوف و«كمان 3»', (v.match(/<span class="lvb">/g)||[]).length===8&&strip(v).indexOf('كمان 3')>-1);
   run("app.lvMore('less');");t('«كمان»: الـ11 كلهم', (V().match(/<span class="lvb">/g)||[]).length===11);
@@ -94,7 +94,7 @@ const K=(run,n)=>run(`lvKey(${JSON.stringify(n)})`);
   run("app.lvMore('less');app.go('home');render();app.go('settings');setsOpen={cutlv:1};render();");t('رجعت من الترس (مش «راجعها»): مقفولة برضو على 8', (V().match(/<span class="lvb">/g)||[]).length===8);
 }
 { // --- التنبيه وصف الرئيسية
-  const {run,V}=boot(S({cutSug:{}}));run("lvSuggest('مشروب أزرق');");
+  const {run,V}=boot(S({cutSug:{}}));run("lvSuggest('مشروب أزرق','less');");
   run("app.go('home');alertsOpen=true;render();");let s=strip(V());
   t('تنبيه «اقتراحات مستنية رأيك» بالعدد: 3 حاجات', /اقتراحات مستنية رأيك 3 حاجات — أقلله، أبطّله، ولا لأ؟ راجعها/.test(s), s.slice(s.indexOf('محتاج انتباهك'),s.indexOf('محتاج انتباهك')+400));
   t('صف «الحاجات اللي بتقللها» مستخبي لحد أول اختيار', V().indexOf('class="crow" onclick="app.goCut()"')<0&&s.indexOf('أقلله · ')<0);
@@ -114,7 +114,7 @@ const K=(run,n)=>run(`lvKey(${JSON.stringify(n)})`);
   run("app.go('add');app.setKind('expense');app.setCat('snacks');app.dset('note','بسكوت');app.lvEntryToggle();render();");
   t('التسجيل: «لأ» في الاختيارات', /app\.lvEntrySet\('none'\)">لأ</.test(V()));
   run("app.lvSetCat('snacks','quit');render();");t('التسجيل: التصنيف كله على «أبطّله» بيتقال جنب الاختيارات', strip(V()).indexOf('«كل «سناكس وحلويات»» على «أبطّله». اختار للصنف ده لوحده لو عايز')>-1);
-  run("scan={stage:'review',items:[{name:'شيبس جديد',amount:15,cat:'snacks',unh:true}],merchant:'م',date:'2026-09-20',account:'cash',err:''};app.saveReceipt();");
+  run("scan={stage:'review',items:[{name:'شيبس جديد',amount:15,cat:'snacks',cs:'less'}],merchant:'م',date:'2026-09-20',account:'cash',err:''};app.saveReceipt();");
   t('قراءة الفاتورة: «مش صحي» بقى اقتراح، مش اختيار', run("D.cutSug[lvKey('شيبس جديد')].s")==='less'&&run("(D.cutPick||{})[lvKey('شيبس جديد')]")===undefined);
 }
 done();
