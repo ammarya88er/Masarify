@@ -82,5 +82,12 @@ const same=(A,B)=>JSON.stringify(canon(A.J('D')))===JSON.stringify(canon(B.J('D'
   const [A,B]=await pair(seed({txns:[{id:'f1',book:'me',kind:'expense',amount:2,cat:'fees',account:'cib',date:'2026-09-20',note:'رسوم',feeOf:'x1',_q:2},{id:'x1',book:'me',kind:'expense',amount:50,cat:'repair',account:'cib',date:'2026-09-20',note:'شاي',_q:1}]}));
   B.tick();B.run(`app.startTxnEdit(${E},'x1')`);A.tick();A.run(`app.startTxnEdit(${E},'x1');app.dset('amount','80');app.dset('feeAmt','4');app.saveEntry()`);await A.sync();await B.sync();t('الفورم اتقفل وقالك', !B.run('editOp')&&/جهاز تاني/.test(B.run('_lastToast')));await fin(B,A);
   t('تعديل الجهاز التاني والرسوم الجديدة بيفضلوا', A.amts()==='4,80'&&same(A,B)&&B.J('D.txns.every(t=>t.op&&D.ops[t.op])'), A.amts()+'|'+B.amts()); }
+{ // 10: بعد المزامنة رصيد العهدة بيتظبط في ساعتها (من غير ما يستنى حفظ)
+  const s=seed();s.accounts.forEach(a=>{if(a.openingOffice)a.openingOffice=0;});
+  s.txns=[{id:'fl',book:'office',kind:'float',amount:3000,account:'ocash',date:'2026-09-20'}];const [A,B]=await pair(s);
+  const mine=(x,v)=>{x.tick();x.run(`app.setBook('me');app.go('add');app.setKind('expense');app.setAccount('cash');app.setCat('repair');app.dset('amount','${v}');app.setFromFloat(true);app.dset('floatAmt','${v}');draft.floatAcct='ocash';app.saveEntry();`);};
+  mine(A,60);mine(A,40);A.tick();A.run("app.setBook('office');app.go('home');app.goLoans();app.flPaySet_from('cash');app.flPaySet_to('ocash');");A.doc.getElementById('loanin').value='100';A.run('app.settleLoan()');await fin(A,B);
+  const del=(x,v)=>{x.tick();x.run(`app.delTxn(${E},D.txns.find(t=>t.kind==='expense'&&t.amount===${v}).id)`);};const o=x=>x.J("balances('office').ocash");
+  t('قبلها: 3000 على الاتنين', o(A)===3000&&o(B)===3000, o(A)+'|'+o(B));del(A,60);del(B,60);await fin(A,B);t('اتمسح على الجهازين: 3060', o(A)===3060&&o(B)===3060&&same(A,B)&&A.J('D.txns.filter(t=>t.bx).length')===1, o(A)+'|'+o(B)); }
 done();
 })();

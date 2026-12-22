@@ -1233,6 +1233,7 @@ function normalizeData(){
   (D.txns||[]).forEach(t=>{if(!t.partOf||!t.refundSince)return;const m=D.txns.find(x=>x.id===t.partOf);if(!m)return;
     if(!m.refundSince||m.refundSince>t.refundSince)m.refundSince=t.refundSince;delete t.refundSince;});
   legStrip(D,editOp);
+  backsAl();
   /* عمليات اتمسحت كل سطورها بأي طريقة: بنشيل خاناتها */
   if(D.ops){const live={};OPCOLS.forEach(c=>(D[c]||[]).forEach(x=>{if(x&&x.op)live[x.op]=1;}));
     Object.keys(D.ops).forEach(k=>{if(!live[k])delete D.ops[k];});}
@@ -2282,6 +2283,15 @@ function takesNet(v,to){
 }
 /* فلوس خدتها من العهدة في مصروف ليك، ورجّعتها (al) أو اتخصمت من اللي ليك (nets)، وبعدها المصروف اتمسح أو قلّ:
    يبقى الفلوس دي ماخرجتش من حساب العهدة أصلًا، فبترجع تدخله بسطر (bx) بيزيد ويقلّ لوحده */
+/* فلوس رجّعتها للعهدة قبل ما يتسجل رجعت لأنهي حساب (al): بتتوزع على اللي خدته بنفس ترتيب takesOutstanding، بس لو كلها ليها أصل */
+function backsAl(){
+  const B=(D.floatLoans||[]).filter(l=>l.dir==='back'&&l.acct&&!l.al&&(Number(l.amount)||0)>0.004);if(!B.length)return;
+  const r=x=>Math.round(x*100)/100;B.sort((a,b)=>(a.date||'')<(b.date||'')?-1:(a.date||'')>(b.date||'')?1:0);
+  B.forEach(l=>{l.al=[];});const T=takesOutstanding();
+  if(r(B.reduce((a,l)=>a+l.amount*1,0)-T.reduce((a,t)=>a+t.rem,0))>0.004){B.forEach(l=>{delete l.al;});return;}
+  B.forEach(l=>{let v=r(Number(l.amount)||0);T.forEach(t=>{const u=r(Math.min(v,t.rem));if(u<=0.004)return;t.rem=r(t.rem-u);v=r(v-u);
+    const e=l.al.find(n=>n.a===t.acct);if(e)e.v=r(e.v+u);else l.al.push({a:t.acct,v:u});});});
+}
 function takesFit(){
   const r=x=>Math.round(x*100)/100, used={}, lines=D.txns.filter(t=>t.bx);
   (D.floatLoans||[]).forEach(l=>{if(!l.al)return;
@@ -2302,31 +2312,24 @@ function takesFit(){
     o.dir=want>0?'in':'out';o.amount=Math.abs(want);if(!op[0])D.txns.unshift(o);});
   if(ch)sortTxns();
 }
-/* فلوسك اللي وصلتك واتسجلت بعد يوم التقفيل (أو اتسجلت على تقفيل اتلغى): بتتحسب على التقفيل اللي عليه الفلوس دي */
+/* «خدتها» على تقفيل اتلغى: بقت رجوع فلوس عادي بتاريخها */
+function clLoose(live){(D.floatLoans||[]).forEach(l=>{if(l.dir!=='take'||!l.oldCl||!l.acct||live(l.oldCl))return;const id=l.oldCl;delete l.oldCl;
+  const o=D.txns.find(t=>t.id===l.srcTxn);D.txns.forEach(t=>{if(t===o||(o&&o.link&&t.link===o.link&&t.oldCl===id))delete t.oldCl;});});}
+/* فلوسك اللي وصلتك قبل ما تقفل. بتتحسب أرقام على التقفيل نفسه، والسطور مابتتغيرش (عشان جهازين يقفلوا من غير نت مايكررروهاش):
+   ownGot: اللي خرج من العهدة ليك بعد يوم التقفيل (خدته، أو اتخصم من اللي عليك)، وown بيبقى اللي لسه فعلًا.
+   got: «وصل» على تقفيل اتلغى (الفلوس جت من برّه العهدة) */
 function clAttach(cl){
-  let own=Number(cl.own)||0;const r=x=>Math.round(x*100)/100, live=id=>(D.closings||[]).some(c=>c.id===id)||id===cl.id;
-  const grp=l=>{const o=D.txns.find(t=>t.id===l.srcTxn);return o?D.txns.filter(t=>t===o||(o.link&&t.link===o.link)):[];};
-  const L=(D.floatLoans||[]).filter(l=>l.dir==='take'&&loanPaid(l)&&(l.oldCl?!live(l.oldCl):(l.date||'')>cl.to)&&!(l.clFrom&&l.clFrom>cl.to))
-    .sort((a,b)=>(b.oldCl?1:0)-(a.oldCl?1:0)||((a.date||'')<(b.date||'')?-1:(a.date||'')>(b.date||'')?1:0));
-  L.forEach(l=>{const g=grp(l), v=Number(l.amount)||0, late=!l.oldCl;
-    if(own<=0.004){
-      /* خدتها جوه الفترة نفسها: بقت رجوع فلوس عادي */
-      if(!late&&l.acct&&(l.date||'')<=cl.to)[l].concat(g).forEach(x=>{delete x.oldCl;delete x.clFrom;});
-      return;}
-    if(late&&!(g.length&&g.every(t=>t.flBack)&&!l.rnd))return;
-    let G=[l].concat(g);
-    if(v>own+0.005){
-      if(l.rnd||l.nets||!g.every(t=>Math.abs((Number(t.amount)||0)-v)<0.005))return;
-      /* المبلغ أكبر من اللي على التقفيل ده: بيتقسم سطرين، والباقي بيفضل زي ما هو */
-      const L2=uid(), ids={}, n2=g.map(t=>{const c=JSON.parse(JSON.stringify(t));c.id=ids[t.id]=uid();if(c.link)c.link=L2;c.amount=r(v-own);return c;});
-      const l2=Object.assign(JSON.parse(JSON.stringify(l)),{id:uid(),amount:r(v-own),srcTxn:ids[l.srcTxn]});
-      n2.forEach(c=>D.txns.unshift(c));D.floatLoans.push(l2);G.forEach(x=>x.amount=r(own));}
-    own=r(own-(Number(l.amount)||0));
-    G.forEach(x=>{if(x===l||x.flBack){if(!x.clBack)x.oldCl=cl.id;}if(x.clBack)x.clBack=cl.id;delete x.clFrom;if(late)x.clLate=1;});});
-  sortTxns();
+  const r=x=>Math.round(x*100)/100, live=id=>(D.closings||[]).some(c=>c.id===id);
+  clLoose(live);let own=Number(cl.own)||0;if(!(own>0.005))return;
+  const L=D.txns.filter(t=>t.book==='office'&&t.kind==='settle'&&t.flBack&&!t.oldCl&&!t.clIn&&effD(t)>cl.to);
+  const g=r(Math.min(own,L.reduce((a,t)=>a+(t.dir==='in'?-1:1)*(Number(t.amount)||0),0)));
+  if(g>0.005){own=r(own-g);cl.ownGot=g;cl.gotOn=L.filter(t=>t.dir!=='in').map(t=>t.date||'').sort().slice(-1)[0]||today();if(own>0.005)cl.own=own;else delete cl.own;}
+  const used=id=>(D.closings||[]).reduce((a,c)=>a+(c.got||[]).reduce((x,e)=>x+(e.l===id?e.v:0),0),0);
+  (D.floatLoans||[]).forEach(l=>{if(l.dir!=='take'||!l.oldCl||l.acct||live(l.oldCl)||own<=0.005)return;
+    const v=r(Math.min(own,(Number(l.amount)||0)-used(l.id)));if(!(v>0.005))return;own=r(own-v);(cl.got=cl.got||[]).push({l:l.id,v});});
 }
 const takesSum=to=>Math.round(takesOutstanding(to).reduce((a,t)=>a+t.rem,0)*100)/100;
-const netLine=(n,dt,L)=>({id:uid(),book:'office',kind:'settle',dir:'out',amount:n.v,account:n.a,date:dt,flBack:true,link:L,note:'رجعلي من فلوسي — خدتها قبل كده'});
+const netLine=(n,dt,L)=>({id:uid(),book:'office',kind:'settle',dir:'out',amount:n.v,account:n.a,date:dt,flBack:true,net:1,link:L,note:'رجعلي من فلوسي — خدتها قبل كده'});
 /* تبديل بيني وبين العهدة: حركتين مربوطين في الدفترين والتعويض في الحساب المشترك */
 function doSwap(dir,offAcc,myAcc,shared,amt,dt){
   const L=uid(),nt='تبديل مع العهدة';
@@ -3002,12 +3005,13 @@ function officeReport(from,to){
 }
 /* فلوسك اللي فضلت على تقفيل قديم: اتسدد منها كام وإمتى (من «وصل» أو «خدتها» على التقفيل ده) */
 function clOwnPaid(c){
-  const L=(D.floatLoans||[]).filter(l=>l.oldCl===c.id&&l.dir==='take');
-  return {paid:Math.round(L.reduce((a,l)=>a+(Number(l.amount)||0),0)*100)/100,date:L.map(l=>l.date||'').sort().slice(-1)[0]||''};
+  const F=(D.floatLoans||[]).filter(l=>l.dir==='take'), L=F.filter(l=>l.oldCl===c.id).map(l=>({v:Number(l.amount)||0,d:l.date||''}))
+    .concat((c.got||[]).map(e=>{const l=F.find(x=>x.id===e.l);return l&&{v:Math.min(e.v,Number(l.amount)||0),d:l.date||''};}).filter(Boolean));
+  return {paid:Math.round(L.reduce((a,l)=>a+l.v,0)*100)/100,date:L.map(l=>l.d).concat(c.gotOn||[]).sort().slice(-1)[0]||''};
 }
 function clOwnState(from,to){
-  const c=(D.closings||[]).find(x=>x.from===from&&x.to===to&&Number(x.own)>0);if(!c)return null;
-  const p=clOwnPaid(c);return {own:Number(c.own),paid:p.paid,date:p.date,done:p.paid>=Number(c.own)-0.005};
+  const c=(D.closings||[]).find(x=>x.from===from&&x.to===to&&(Number(x.own)>0||x.ownGot>0));if(!c)return null;
+  const p=clOwnPaid(c), g=Number(c.ownGot)||0, own=Number(c.own)||0;return {own:Math.round((own+g)*100)/100,paid:Math.round((p.paid+g)*100)/100,date:p.date,done:p.paid>=own-0.005};
 }
 /* اللي لسه فاضل لك من التقفيلات القديمة (الأقدم الأول) */
 function oldOwed(){
@@ -4068,7 +4072,7 @@ async function ghSyncOnce(opt){
       else if(!base)merged=(local._sv||0)>(remote._sv||0)?local:remote;
       else merged=syncMerge(base,local,remote);
       /* بنظبط النسخة المدموجة بنفس الطريقة اللي البرنامج بيحمّل بيها، عشان الأساس يطابقها بالظبط */
-      {const keep=D;D=merged;try{normalizeData();sortTxns();merged=JSON.parse(JSON.stringify(D));}finally{D=keep;}}
+      {const keep=D;D=merged;try{normalizeData();takesFit();sortTxns();merged=JSON.parse(JSON.stringify(D));}finally{D=keep;}}
       /* لو حفظت حاجة وإحنا بنزامن: نعيد بالنسخة الجديدة */
       if(JSON.stringify(D)!==before)continue;
       const mStr=JSON.stringify(Object.assign({},merged,{ghLastSync:''}));
@@ -7418,6 +7422,7 @@ function txnRow(t,noDate,grp){
       const locked=txnLock(t);
       if(locked)return icq+`<div class="hint">${locked==='set'?'دي حركة من التقفيل.':'الحركة دي جوه فترة متقفلة.'} عشان تعدلها اتراجع عن التقفيل الأول.</div>`;
       if(qstFor===t.id&&canQst(t))return qstForm(t);
+      if(t.bx)return '<div class="hint">السطر ده بيتظبط لوحده مع المصاريف اللي خدتها من العهدة.</div>';
       return eTxn&&eTxn.id===t.id?txnEditForm(t):icq+`<div class="chips" style="margin-top:10px">
         <button class="chip sm" onclick="app.startTxnEdit(event,'${t.id}')">عدّل</button>
         ${rcImgOf(t)?`<button class="chip sm" onclick="event.stopPropagation();app.imgOpen('${t.id}')">صورة الفاتورة</button>`:''}
@@ -7465,13 +7470,14 @@ function extraMiss(f){
   if(f==='scan'?d.stage!=='review':d.kind!=='expense'||(f==='entry'&&saleK()))return '';
   const xo=(f==='entry'?extraOpts():f==='office'?oExtraOpts():scanExtraOpts()).filter(o=>o[2]);
   /* الناس: كل سطر فيه حاجة لازم اسمه ونصيبه، و«كلها ليا عند حد» الاسم كفاية */
-  const ppl=(L,lent)=>{const R=(L||[]).filter(p=>txt(p.name)||num(p.amount)>0);return !!R.length&&R.every(p=>txt(p.name)&&(lent||num(p.amount)>0));};
+  const ppl=(L,lent)=>{const R=(L||[]).filter(p=>txt(p.name)||num(p.amount)>0);return (!!R.length||(lent&&!!editOp))&&R.every(p=>(txt(p.name)||editOp)&&(lent||num(p.amount)>0));};
   const ok={disc:()=>num(d.discAmt)>0,note:()=>txt(f==='office'?d.onote:d.note),float:()=>num(d.floatAmt)>0,
     owed:()=>!d.owedKind||ppl(d.owedPeople,d.owedKind==='lent'),split:()=>ppl(d.people),part:()=>!!d.partAcc&&num(d.partAmt)>0,
     tome:()=>!!d.to,mine:()=>!!oMineSel()&&!!d.mineFrom&&(oMineSel()!=='part'||num(d.mineAmt)>0||oPaidShort())};
   const L=xo.filter(o=>!ok[o[0]]()).map(o=>o[1]);
   if(L.length)return 'فاضل تكمّل: '+L.join('، ');
   const on=k=>xo.some(o=>o[0]===k), A=f==='scan'?scanSums().net:num(d.amount);
+  if(editOp)return '';
   if(f==='scan'&&A>0&&on('float')&&num(d.floatAmt)>A+0.005)return 'اللي من العهدة أكبر من المبلغ — قلّله';
   if(f==='entry'&&A>0){
     if(on('disc')&&num(d.discAmt)>A+0.005)return 'الخصم أكبر من المبلغ — قلّله';
@@ -7865,7 +7871,8 @@ function oOk0(){oFixKinds();const k=draftO.kind;
 /* الحركات المربوطة (زي مصروف المكتب بالكارت) لو مبالغها مختلفة، المبلغ مايتعدلش من حركة واحدة */
 function linkSame(t){
   if(!t.link)return true;
-  const g=D.txns.filter(x=>x.link===t.link);
+  if(t.net)return false;
+  const g=D.txns.filter(x=>x.link===t.link&&!x.net);
   return g.every(x=>Math.abs((Number(x.amount)||0)-(Number(t.amount)||0))<0.005);
 }
 function txnEditForm(t){
@@ -9066,12 +9073,12 @@ function sendHtml(from,to){
 /* سطر التقفيل القديم: صرفت كام، وفضل إيه وراح فين */
 function closeLine(c){
   /* نفس رقم تقريره (المحفوظ result هو اللي في حسابات الدفتر، ومنه فلوسك own اللي فضلت على المكتب) */
-  const own=Number(c.own)>0?Number(c.own):0, rr=Math.round(((Number(c.result)||0)-own)*100)/100, n=x=>'<span class="n">'+fmt(x)+'</span>';
+  const own=Number(c.own)>0?Number(c.own):0, rr=Math.round(((Number(c.result)||0)-own-(Number(c.ownGot)||0))*100)/100, n=x=>'<span class="n">'+fmt(x)+'</span>';
   /* فلوسك بتتسدد بـ«وصل / خدتها» بس (مش بسداد التقفيل) */
-  const ownOk=!own||clOwnPaid(c).paid>=own-0.005, actOk=c.settled||(Number(c.result)||0)>-0.005;
+  const ownLeft=Math.round((own-clOwnPaid(c).paid)*100)/100, ownOk=ownLeft<=0.005, actOk=c.settled||(Number(c.result)||0)>-0.005;
   let st='خلصت بالظبط';
   const hv=Number(c.held)||0;
-  if(rr>0.004)st='فضل معاك '+n(rr)+' · '+(c.settled?(hv?(Math.abs(rr-hv)<0.005?'كلهم لسه مع <bdi>'+esc(c.heldWho||'')+'</bdi>':'اتسدد منهم '+n(rr-hv)+(hv>0?'، و'+n(hv)+' لسه مع <bdi>'+esc(c.heldWho||'')+'</bdi>':'، ولسه '+n(-hv)+' <bdi>'+esc(toName(c.heldWho||''))+'</bdi>')):'اتسدد'):'اتنقل')+(ownOk?'':' · وفلوسك '+n(own)+' لسه ماوصلتكش');
+  if(rr>0.004)st='فضل معاك '+n(rr)+' · '+(c.settled?(hv?(Math.abs(rr-hv)<0.005?'كلهم لسه مع <bdi>'+esc(c.heldWho||'')+'</bdi>':'اتسدد منهم '+n(rr-hv)+(hv>0?'، و'+n(hv)+' لسه مع <bdi>'+esc(c.heldWho||'')+'</bdi>':'، ولسه '+n(-hv)+' <bdi>'+esc(toName(c.heldWho||''))+'</bdi>')):'اتسدد'):'اتنقل')+(ownOk?'':' · وفلوسك '+n(ownLeft)+' لسه ماوصلتكش');
   else if(rr<-0.004)st='كانت عليها ليك '+n(-rr)+' · '+(!ownOk?'لسه ماوصلتكش':actOk?'اتسدد':'اتنقل');
   return 'صرفت '+n(c.spent)+' · '+st;
 }
@@ -11461,7 +11468,7 @@ function linkSync(t,old,same){
         if(nn.startsWith(pre)&&nn.endsWith(suf)&&nn.length>pre.length+suf.length)I2=normItem(nn.slice(pre.length,nn.length-suf.length));}}
   }
   grp.forEach(p=>{
-    if(same&&old.amount!==t.amount)p.amount=Math.sign(Number(p.amount)||1)*Math.abs(Number(t.amount));
+    if(same&&!p.net&&old.amount!==t.amount)p.amount=Math.sign(Number(p.amount)||1)*Math.abs(Number(t.amount));
     if(old.date!==t.date&&!(t.sofP&&(p.sofP===t.sofP||p.sof===t.sofP)))p.date=t.date;
     if(I&&I2&&I2!==I){
       if(p.book==='office'){if(p.item===I)p.item=I2;if(p.note===I)p.note=I2;}
@@ -11606,7 +11613,10 @@ function opWrap(o,f,k,args){
       if(form==='receipt'&&was){it=its.find(i=>i.ret===r.id);
         if(!it||it.who||it.off&&src.book!=='office'){retLost='«'+(r.retName||'صنف')+'» رجع وفلوسه رجعت — امسح مرتجعه الأول';return;}
         if((Number(it.amount)||0)<(Number(was.amount)||0)-0.005){retLost='«'+(r.retName||'صنف')+'» رجع بسعره القديم — امسح مرتجعه الأول لو هتقلّله';return;}
-        r.retName=it.name;}
+        /* خصم زاد على الفاتورة: مايخلّيش نصيب الصنف أقل من اللي رجع عنه */
+        const dsc=Number(src.discount)||0, raw=its.reduce((a,x)=>a+(Number(x.amount)||0),0);
+        if(dsc>(Number(old.discount)||0)+0.005&&raw>0&&(Number(it.amount)||0)*(1-dsc/raw)<-(Number(r.amount)||0)-0.005){retLost='«'+(r.retName||'صنف')+'» رجع بسعره قبل الخصم — امسح مرتجعه الأول';return;}
+        r.retName=it.name;if(r.cat===was.cat&&it.cat)r.cat=it.cat;}
       else{it=its[r.retIx];if(r.retName!==undefined&&(!it||it.name!==r.retName))it=its.find(i=>i.name===r.retName&&!i.returned);}
       if(it){r.retIx=its.indexOf(it);it.returned=true;it.returnedOn=it.returnedOn||r.date;}});
     /* المبلغ كله قلّ عن الأصناف اللي رجعت منه */
@@ -11989,7 +11999,7 @@ const app=new Proxy({
     D.closings.pop();
     D.txns.forEach(t=>{if(t.clIn===c.id)delete t.clIn;});
     /* فلوسك اللي كانت عليه ووصلتلك خلاص: بتستنى التقفيل الجديد عشان ماترجعش عليه تاني */
-    (D.floatLoans||[]).concat(D.txns).forEach(x=>{if(x.oldCl!==c.id&&x.clBack!==c.id)return;if(x.clLate){delete x.oldCl;delete x.clLate;}else x.clFrom=c.from;});
+    clLoose(id=>D.closings.some(x=>x.id===id));
     D.lastClose=D.closings.length?D.closings[D.closings.length-1].to:'';
     closeTo=today();confirmKey='';save();render();app.toast('التقفيل اتلغى');
   },

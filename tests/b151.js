@@ -85,4 +85,16 @@ const undoOk=(x,act)=>{const b=clean(x.run('JSON.stringify(D)'));act();const c=c
   x.run(`app.startTxnEdit(${E},'${id}');scan.merchant='محل';app.saveReceipt()`);t('وبعد التعديل لسه 360', v()==='me360'&&x.J('D.txns.find(t=>t.items).items.length')===2, v()); }
 { // كل اللي معاك مع حد وقت السداد
   const x=W();x.flt(300);x.run("app.setBook('office');app.go('home');app.hdOpen('new','give');app.hdSet('who','عادل');app.hdAcc('ocash');app.hdDate('2026-09-21');app.hdSet('amt','300');app.hdGiveSave();");x.close('2026-09-22','settle');t('السطر مابيقولش «اتسدد منهم 0»', /كلهم لسه مع عادل/.test(x.line())&&!/اتسدد/.test(x.line()), x.line()); }
+{ // جهازين قفلوا نفس الفترة، والفلوس متخدة قبلها: السطور مابتتقسمش ومابتتغيرش، والرقم على التقفيل نفسه
+  const x=W();x.flt(3000);x.exp(100,'2026-09-21',true);x.exp(50,'2026-09-24',true);x.loan(150,"app.flPaySet_bfrom('ocash');");const L=x.run('JSON.stringify(D.txns.map(t=>[t.id,t.amount]).sort())');x.close('2026-09-22');
+  t('السطور زي ما هي بعد التقفيل', x.run('JSON.stringify(D.txns.map(t=>[t.id,t.amount]).sort())')===L&&x.b()==='5000,10000,2850,0'&&x.J('loanNow()')===0&&x.J('oldOwed().length')===0, x.b());
+  const y=W();y.flt(3000);y.exp(100,'2026-09-21',true);y.mine(20);y.exp(50,'2026-09-24',true);y.loan(130,"app.flPaySet_bfrom('ocash');");y.close('2026-09-22');t('وجزء منها كان متخصم من اللي عليك', y.J('loanNow()')===0&&y.J('oldOwed().length')===0&&y.b()==='4980,10000,2850,0', y.b()+' '+y.J('loanNow()')); }
+{ // تعديل مبلغ «رجعلي» و«سداد»: السطر اللي اتخصم مابيتغيرش معاه
+  const ed=(x,q,v)=>x.run(`(()=>{const i=D.txns.find(t=>${q}).id;app.startTxnEdit(${E},i);eTxn.amount='${v}';app.saveTxnEdit(i);})()`);
+  { const x=W();x.flt(3000);x.exp(50,'',true);x.mine(100);x.loan(50,"app.flPaySet_from('cash');app.flPaySet_to('ocash');");const o=x.J("balances('office').ocash");ed(x,"t.note==='سداد للعهدة'",20);t('السداد بقى 20: عليك 30 وكاش العهدة زي ما هو', o===2950&&x.J("balances('office').ocash")===2950&&x.J('loanNow()')===30, x.b()); }
+  { const x=W();x.flt(3000);x.exp(100,'',true);x.mine(50);x.loan(50,"app.flPaySet_bfrom('ocash');");ed(x,"t.book==='me'&&t.kind==='settle'&&t.dir==='in'&&!/من العهدة/.test(t.note)",20);t('خدت 20 بدل 50: ليك 30 والعهدة 2930', x.J('loanNow()')===-30&&x.b()==='4920,10000,2930,0', x.b()); } }
+{ // رجوع متسجل من نسخة قديمة (من غير al)
+  const x=W();x.flt(3000);x.mine(100);x.loan(100,"app.flPaySet_from('cash');app.flPaySet_to('ocash');");const y=W(JSON.parse(x.run("D.floatLoans.forEach(l=>{delete l.al;});JSON.stringify(D)")));y.run(`app.delTxn(${E},D.txns.find(t=>t.cat==='repair').id)`);
+  t('مسحت المصروف: الـ100 بترجع للعهدة', y.b()==='4900,10000,3100,0'&&y.J('loanNow()')===-100, y.b());
+  y.run("app.setBook('office');app.go('log')");const bx=y.run("D.txns.find(t=>t.bx).id");y.run(`openTxn='${bx}';render()`);t('السطر اللي بيتظبط لوحده مالوش عدّل ولا امسح', y.V().includes('السطر ده بيتظبط لوحده')&&!y.V().includes(`startTxnEdit(event,'${bx}')`)&&!y.V().includes(`delTxn(event,'${bx}')`)); }
 done();
