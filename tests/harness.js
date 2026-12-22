@@ -1,9 +1,20 @@
 // بيشغّل البرنامج من غير متصفح، بساعة ثابتة وبيانات تجريبية
+if(process.argv[2]==='idb')process.env.MASARIFY_IDB='1';
 const fs=require('fs'), vm=require('vm'), path=require('path');
 /* الكود بيتقري من index.html نفسه كل مرة، فمفيش اختبار يشتغل على نسخة قديمة */
 const HTML=process.env.MASARIFY_HTML||path.join(__dirname,'../index.html');
 const srcOf=h=>h.slice(h.lastIndexOf('<script>')+8,h.lastIndexOf('</script>'));
 function mkEl(){return {style:{},dataset:{},classList:{add(){},remove(){},toggle(){}},value:'',textContent:'',innerHTML:'',disabled:false,files:[],appendChild(){},remove(){},focus(){},select(){},setAttribute(){},getAttribute(){return null;},addEventListener(){},scrollIntoView(){},querySelector(){return mkEl();},querySelectorAll(){return [];}};}
+/* المساحة الكبيرة (IndexedDB) مقلّدة: بتشتغل مع MASARIFY_IDB=1 أو boot.idb، ومخزنها ماشي مع store، فبيفضل بعد القفل والفتح.
+   boot.idbFail(mode) بترجّع true لو العملية المفروض تفشل */
+const IDB=Symbol('idb');
+function mkIdb(store){
+  if(!store[IDB])store[IDB]={};const S=store[IDB], C=v=>v===undefined?undefined:JSON.parse(JSON.stringify(v)), soon=f=>Promise.resolve().then(f);
+  return {open(){const r={readyState:'pending'};soon(()=>{const db={createObjectStore(){},close(){},transaction(n,mode){
+      const tx={}, ops=[], q=f=>{const o={};ops.push(()=>{o.result=f();});return o;};
+      tx.objectStore=()=>({get:k=>q(()=>C(S[k])),put:(v,k)=>q(()=>{S[k]=C(v);}),delete:k=>q(()=>{delete S[k];}),clear:()=>q(()=>{Object.keys(S).forEach(k=>delete S[k]);}),getAllKeys:()=>q(()=>Object.keys(S))});
+      soon(()=>soon(()=>{if(boot.idbFail&&boot.idbFail(mode)){tx.error=new Error('idb');return tx.onabort&&tx.onabort();}ops.forEach(f=>f());tx.oncomplete&&tx.oncomplete();}));return tx;}};
+    r.readyState='done';r.result=db;r.onupgradeneeded&&r.onupgradeneeded();r.onsuccess&&r.onsuccess();});return r;}};}
 function boot(seed,nowUtc){
   const src=srcOf(fs.readFileSync(HTML,'utf8'));
   let NOW=nowUtc||Date.UTC(2026,8,25,12,0,0);
@@ -15,6 +26,7 @@ function boot(seed,nowUtc){
   const G={Date:FakeDate,document:doc,localStorage:ls,navigator:{storage:null},window:{addEventListener(){},scrollTo(){}},alert(){},confirm(){return true;},prompt(){return '';},fetch(){return Promise.reject(new Error('x'));},FileReader:function(){},TextEncoder,TextDecoder,btoa,atob,Image:function(){},setTimeout(){return 0;},clearTimeout(){},setInterval(){return 0;},clearInterval(){},requestAnimationFrame(){return 0;}};
   if(seed)store['masarify:v3']=JSON.stringify(seed);
   if(boot.raw){Object.assign(store,boot.raw);boot.raw=null;}
+  if(process.env.MASARIFY_IDB||boot.idb)G.indexedDB=mkIdb(store);
   if(boot.lsHook){boot.lsHook(ls,store);boot.lsHook=null;}
   const ctx=vm.createContext(G); G.globalThis=ctx;
   vm.runInContext(src,ctx,{filename:'app.js'});
@@ -55,4 +67,4 @@ const done=()=>{console.log(fails?('\n>>> '+fails+' فشل'):'\n>>> كله تم�
 /* الرسم: بيفتح كل الصفوف اللي بتتفتح تحته (المجموعين، والتصنيفات، واللي حصل أكتر من مرة) */
 const chOpen=(run,V)=>{for(let k=0;k<4;k++){const K=(V().match(/app\.aTog\('(ac:[^']+)'\)/g)||[]).map(x=>x.slice(10,-2)).filter(x=>!run("aOpen['"+x+"']?1:0"));
   if(!K.length)break;run(K.map(x=>"aOpen['"+x+"']=true;").join('')+"render();");}};
-module.exports={boot,seed,t,done,chOpen,r2:x=>Math.round(x*100)/100};
+module.exports={IDB,boot,seed,t,done,chOpen,r2:x=>Math.round(x*100)/100};

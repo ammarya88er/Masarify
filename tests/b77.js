@@ -34,13 +34,14 @@ const ids=s=>JSON.parse(s).txns.map(x=>x.id).sort().join(',');
     t('ووصلت GitHub', ids(gist.content).indexOf('mid')>-1, ids(gist.content));
   }
   { // ٢ الأساس بيفضل لو فصلت ورجعت نفس الحساب، ومايتاخدش مع حساب تاني
-    const {run}=boot(seed(),NOW);
-    run("ghGist='g1';ghSetBase({txns:[{id:'x'}]});");
-    t('الأساس متخزن', run("ghBase()&&ghBase().txns[0].id")==='x');
-    run("ghGist='g2';");t('حساب تاني: مفيش أساس', run("ghBase()")===null);
-    run("ghGist='g1';");t('رجعت نفس الحساب: الأساس رجع', run("ghBase()&&ghBase().txns[0].id")==='x');
+    const {run,store}=boot(seed(),NOW), id=async()=>JSON.parse(await run("ghBase().then(b=>JSON.stringify(b&&b.txns[0].id))"));
+    await run("ghGist='g1';ghSetBase({txns:[{id:'x'}]});");
+    for(const m of ['وهو مفتوح','بعد ما اتفتح من جديد']){run("ghGist='g1'");
+      t('الأساس متخزن — '+m, await id()==='x');
+      run("ghGist='g2';");t('حساب تاني: مفيش أساس — '+m, await id()===null);
+      run("ghGist='g1';");t('رجعت نفس الحساب: الأساس رجع — '+m, await id()==='x');run("baseMem=null");}
     run("localStorage.setItem(BASEKEY,JSON.stringify({txns:[{id:'old'}]}));");
-    t('الأساس القديم (من غير حساب) لسه بيتقري', run("ghBase().txns[0].id")==='old');
+    t('الأساس القديم (من غير حساب) لسه بيتقري', await id()==='old');
   }
   { // ٣ أول توصيل من غير أساس: كل القوايم بتتدمج مش الحركات بس
     const {run}=boot(seed(),NOW);

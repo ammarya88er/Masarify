@@ -657,7 +657,7 @@ function lsMigrate(ls){
        في الناحية التانية ولسه ماتزامنش بيتضاف، عشان مايضيعش */
     if(og('v3')!==null&&ng('v3')!==null){
       const o=P(og('v3'))||{},n=P(ng('v3'))||{},ob=og('ghbase'),nb=ng('ghbase');
-      /* الأحدث يكسب، إلا لو مالوش أساس والتاني له: من غير أساس المزامنة بتاخد نسخة كاملة وتسيب التانية */
+      /* الأحدث يكسب، إلا لو مالوش أساس والتاني له: من غير أساس المزامنة مابتعرفش إيه اللي اتمسح */
       const oldWins=(ob!==null)===(nb!==null)?(o._sv||0)>(n._sv||0):ob!==null;
       const win=oldWins?o:n,lose=oldWins?n:o;
       /* اللي كان معروف قبل كده: أساس الناحية اللي خسرت، ولو مالهاش فأساس اللي كسبت */
@@ -1302,6 +1302,10 @@ function normalizeData(){
 const saveErrTxt=e=>e&&(/quota/i.test(String(e.name||''))||e.code===22||e.code===1014)
   ?'المساحة اللي الموبايل بيديها للبرنامج خلصت، وآخر حاجة عملتها ماتحفظتش عليه. '+(ghOn()?'ماتقفلش البرنامج غير لما المزامنة تخلص: آخر نسخة هتبقى على GitHub.':'نزّل نسخة من بياناتك دلوقتي من الإعدادات قبل ما تقفل البرنامج.')
   :'مقدرتش أحفظ. لو الصفحة مفتوحة في تصفح خاص، اقفلها وافتحها عادي.';
+/* المساحة الصغيرة اللي الموبايل بيديها للبرنامج (بياناتك جواها): الآيفون بيدي حوالي 2.5 مليون حرف، وغيره أكتر */
+const LS_MAX=2500000, LS_WARN=0.8;
+function lsUse(){let n=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);n+=k.length+(localStorage.getItem(k)||'').length;}}catch(e){}return n/LS_MAX;}
+const lsPct=()=>{const p=Math.round(lsUse()*100);return p<1?'أقل من 1%':p+'%';};
 function save(){takesFit();refOweFit();_pIx=null;_lrC=null;
   D._sv=Date.now();_nmIdx=null;
   try{localStorage.setItem(SKEY,JSON.stringify(D));}
@@ -4086,10 +4090,43 @@ function syncFixClose(m,base,local,remote){
     if(notes.length)m.clNotes=(m.clNotes||[]).filter(n=>!notes.some(x=>x.id===n.id)).concat(notes);
   }finally{D=keepD;}
 }
-/* الأساس متعلّم بالـgist بتاعه: بيفضل لو فصلت ورجعت وصلت نفس الحساب، ومايتاخدش لو gist تاني */
-const ghBase=()=>{try{const s=localStorage.getItem(BASEKEY);if(!s)return null;const o=JSON.parse(s);
-  if(o&&o.__g!==undefined&&o.d!==undefined)return (o.__g===ghSyncId())?o.d:null;return o;}catch(e){return null;}};
-const ghSetBase=o=>{try{localStorage.setItem(BASEKEY,JSON.stringify({__g:ghSyncId(),d:o}));localStorage.removeItem(PENDKEY);}catch(e){}};
+/* الأساس بيتخزن في مساحة الموبايل الكبيرة (IndexedDB)، ومكانه هنا مؤشر صغير بس، فالمساحة الصغيرة بتفضل لبياناتك.
+   المؤشر مابيتحركش غير بعد ما النسخة الجديدة تتكتب، والقديمة بتتشال بعد ما المزامنة تخلص. لو المساحة الكبيرة مش
+   شغالة بيتخزن هنا زي الأول، ولو النسخة ضاعت المزامنة بتجمع الناحيتين ومابتمسحش حاجة.
+   متعلّم بالحساب بتاعه: بيفضل لو فصلت ورجعت وصلت نفس الحساب، ومايتاخدش لو حساب تاني */
+let _idbP=null, baseMem=null;
+const idbOpen=()=>_idbP||(_idbP=new Promise(ok=>{let r;const no=()=>{_idbP=null;ok(null);};
+  try{r=indexedDB.open(KP+'db',1);}catch(e){return no();}
+  r.onupgradeneeded=()=>{r.result.createObjectStore('kv');};
+  r.onsuccess=()=>{r.result.onclose=r.result.onversionchange=()=>{_idbP=null;};ok(r.result);};
+  r.onerror=r.onblocked=no;setTimeout(()=>{if(r.readyState!=='done')no();},4000);}));
+/* عملية واحدة على المخزن: بترجّع {v: النتيجة}، أو null لو مانفعتش (بتتجرب مرتين: iOS بيقفل المخزن والبرنامج في الخلفية) */
+async function idbTx(mode,fn){
+  for(let i=0;i<2;i++){const db=await idbOpen();if(!db)continue;
+    try{return await new Promise((ok,no)=>{const tx=db.transaction('kv',mode), q=fn(tx.objectStore('kv'));
+      tx.oncomplete=()=>ok({v:q?q.result:undefined});tx.onerror=tx.onabort=()=>no(tx.error||new Error('idb'));setTimeout(()=>no(new Error('idb')),6000);});}
+    catch(e){_idbP=null;try{db.close();}catch(x){}}}
+  return null;}
+const basePtr=()=>{try{return JSON.parse(lsGet(BASEKEY)||'null');}catch(e){return null;}};
+async function ghBase(){
+  const g=ghSyncId();if(baseMem&&baseMem.g===g)return JSON.parse(baseMem.s);
+  const o=basePtr();if(!o)return null;
+  if(o.__i){if(o.__g!==g)return null;const r=await idbTx('readonly',s=>s.get(o.__i));
+    try{return r&&r.v?JSON.parse(r.v):null;}catch(e){return null;}}
+  if(o.__g!==undefined&&o.d!==undefined)return o.__g===g?o.d:null;
+  return o;}
+/* saved: بياناتك نفسها اتحفظت على الموبايل قبله. لو لأ، الأساس الجديد بيفضل في الذاكرة بس: لو اتخزن مع بيانات أقدم منه
+   المزامنة هتفتكر إن اللي ناقص اتمسح */
+async function ghSetBase(o,saved,keepPend){
+  const g=ghSyncId(), s=JSON.stringify(o);baseMem={g,s};if(saved===false)return;
+  const me=baseMem, i=uid()+Date.now().toString(36), r=await idbTx('readwrite',st=>{st.put(s,i);});
+  if(baseMem!==me||ghSyncId()!==g)return;
+  try{localStorage.setItem(BASEKEY,JSON.stringify(r?{__g:g,__i:i}:{__g:g,d:o}));if(!keepPend)localStorage.removeItem(PENDKEY);}catch(e){}}
+/* النسخ اللي المؤشر سابها */
+async function baseSweep(){
+  const r=await idbTx('readonly',s=>s.getAllKeys());if(!r||!r.v||r.v.length<2)return;
+  const p=basePtr()||{};await idbTx('readwrite',s=>{r.v.forEach(k=>{if(k!==p.__i)s.delete(k);});});}
+function baseDrop(){baseMem=null;lsDel(BASEKEY);lsDel(PENDKEY);idbTx('readwrite',s=>{s.clear();});}
 /* بصمة آخر نسخة بعتناها، وأرقام الحاجات الجديدة اللي فيها: لو الرد ضاع (أو الأساس مااتحفظش) واللي على GitHub هو نفسه
    اللي بعتناه، يبقى هو الأساس. ولو جهاز تاني رفع بعده، الحاجات دي بتتحسب إنها كانت وصلت — فاللي مسحته بعدها مايرجعش */
 const PENDKEY=KP+'ghpend';
@@ -4217,6 +4254,7 @@ function ghSync(opt){
   });
   return ghBusyP;
 }
+const putD=s=>{try{localStorage.setItem(SKEY,s);return true;}catch(e){return false;}};
 async function ghSyncOnce(opt){
   ghState.busy=true;
   if(tab==='settings')bgRender();
@@ -4226,8 +4264,8 @@ async function ghSyncOnce(opt){
       const before=JSON.stringify(D);
       const remote=await ghGetRemoteAny();
       const local=JSON.parse(before), mk=legMarks(D);legStrip(local,null);
-      let merged;
-      const base0=lsGet(BASEKEY), pend0=lsGet(PENDKEY), base=remote&&pendIs(remote)?remote:pendBase(ghBase(),remote);
+      let merged, saved=true;
+      const base0=lsGet(BASEKEY), mem0=baseMem, pend0=lsGet(PENDKEY), base=remote&&pendIs(remote)?remote:pendBase(await ghBase(),remote);
       if(!remote)merged=local;
       else if(opt.takeRemote)merged=remote;
       else if(opt.connect&&!base){
@@ -4235,9 +4273,8 @@ async function ghSyncOnce(opt){
            ولو نفس الحاجة مختلفة بتكسب اللي على GitHub */
         merged=syncMerge(null,Object.assign({},local,{_sv:0}),remote);
       }
-      /* أول مزامنة من غير أساس (أول مرة بعد التحديث): النسخة الأحدث كلها، زي الأول */
-      else if(!base)merged=(local._sv||0)>(remote._sv||0)?local:remote;
-      else merged=syncMerge(base,local,remote);
+      /* الأساس مش موجود (ضاع من الموبايل): الناحيتين بيتجمعوا ومفيش حاجة بتتمسح، ولو نفس الحاجة مختلفة بتكسب الأحدث */
+      else merged=syncMerge(base||null,local,remote);
       /* بنظبط النسخة المدموجة بنفس الطريقة اللي البرنامج بيحمّل بيها، عشان الأساس يطابقها بالظبط */
       {const keep=D;D=merged;try{normalizeData();takesFit();refOweFit();sortTxns();merged=JSON.parse(JSON.stringify(D));}finally{D=keep;}}
       /* لو حفظت حاجة وإحنا بنزامن: نعيد بالنسخة الجديدة */
@@ -4249,24 +4286,28 @@ async function ghSyncOnce(opt){
         /* حد تاني (جهاز تاني) رفع وإحنا بندمج: نعيد من الأول بالنسخة الجديدة */
         /* النسخة المدموجة بتبقى بتاعتك قبل ما تترفع: لو الرد ضاع، المزامنة الجاية تعرف إن اللي على GitHub هو اللي بعتناه */
         const up=JSON.stringify(merged);
-        /* واللي على GitHub بقى جواها، فهو الأساس من دلوقتي (لو مسحت حاجة جت منه والرفع وقف، ماترجعش) */
-        const pk=pendGet().slice(2);if(remote){ghSetBase(remote);if(pk.length&&!pendIs(remote))try{localStorage.setItem(PENDKEY,[ghSyncId(),'0'].concat(pk).join('|'));}catch(e){}}
-        pendSet(up,merged,remote);D=JSON.parse(up);legApply(D,mk);
-        const sent=JSON.stringify(D);try{localStorage.setItem(SKEY,sent);}catch(e){}
+        D=JSON.parse(up);legApply(D,mk);
+        const sent=JSON.stringify(D);saved=putD(sent);
+        if(saved)pendSet(up,merged,remote);
+        /* واللي على GitHub بقى جواها، فهو الأساس من دلوقتي (لو مسحت حاجة جت منه والرفع وقف، ماترجعش).
+           بيتكتب بعد بياناتك مش قبلها: لو البرنامج اتقفل في النص، اللي جه من GitHub مايتحسبش إنه اتمسح */
+        if(remote)await ghSetBase(remote,saved,true);
         try{await ghPutAny(up);}catch(e){
           /* رد واضح إنها ماترفعتش: ترجع زي ما كانت */
           if(e.status>=400&&e.status<500){lsDel(PENDKEY);
-            if(JSON.stringify(D)===sent){D=JSON.parse(before);try{localStorage.setItem(SKEY,before);[[BASEKEY,base0],[PENDKEY,pend0]].forEach(([k,v])=>{if(v)localStorage.setItem(k,v);else localStorage.removeItem(k);});}catch(x){}}
+            if(JSON.stringify(D)===sent){D=JSON.parse(before);baseMem=mem0;
+              try{if(base0)localStorage.setItem(BASEKEY,base0);else lsDel(BASEKEY);if(pend0)localStorage.setItem(PENDKEY,pend0);}catch(x){lsDel(BASEKEY);}
+              putD(before);}
             if((e.status===409||e.status===422)&&ghRepo&&tries<2)continue;}
           throw e;}
         /* حفظت حاجة وإحنا بنرفع: اللي رفعناه بقى الأساس، وتعديلك الجديد يترفع بعده */
-        if(JSON.stringify(D)!==sent){ghSetBase(merged);continue;}
+        if(JSON.stringify(D)!==sent){await ghSetBase(merged,saved);continue;}
       }
       changed=!jeq(Object.assign({},merged,{ghLastSync:'',_sv:0}),Object.assign({},local,{ghLastSync:'',_sv:0}));
-      ghSetBase(merged);
       D=JSON.parse(JSON.stringify(merged));legApply(D,mk);
       D.ghLastSync=new Date().toISOString();
-      try{localStorage.setItem(SKEY,JSON.stringify(D));}catch(e){}
+      saved=putD(JSON.stringify(D));
+      await ghSetBase(merged,saved);await baseSweep();
       ghState.msg='';ghState.failSaid='';
       try{await imgUpload();await imgSweep();}catch(e){}
       break;
@@ -4326,7 +4367,7 @@ async function ghMove(){
     if(!cur)repoSha=await repoPut(REPO_FILE,JSON.stringify(D),'','أول نسخة — اتنقلت من الـgist');
     ghGist='';
     try{localStorage.setItem(GKEY,ghToken);localStorage.setItem(GREPOKEY,ghRepo);localStorage.removeItem(GIDKEY);localStorage.setItem(GOLDKEY,oldTok);}catch(e){}
-    if(!cur)ghSetBase(JSON.parse(JSON.stringify(D)));
+    if(!cur)await ghSetBase(JSON.parse(JSON.stringify(D)));
     /* صور الفواتير القديمة */
     let left=0;
     for(const e of (D.rcImgs||[])){
@@ -7515,6 +7556,13 @@ ${s.cycle==='trial'
         <button class="chip sm" onclick="app.fuelSeen('${v.id}')">شفتها</button></div>
     </div>`);
   });
+  if(lsUse()>=LS_WARN)rows.push(`
+    <div class="alert">
+      ${RAIL(2,'')}
+      <span class="g"><span class="t">المساحة على الموبايل قربت تخلص</span>
+        <span class="s" style="display:block">بياناتك واخدة <span class="n">${lsPct()}</span> من المساحة اللي الموبايل بيديها للبرنامج. نزّل نسخة منها، واطلب من Claude ينقلها لمساحة أكبر</span></span>
+      <div class="side"><button class="chip sm" onclick="app.exportData()">نزّل نسخة</button></div>
+    </div>`);
   if(book==='me'&&(!D.lastBackup||daysTo(D.lastBackup)<-30))rows.push(`
     <div class="alert">
       ${RAIL(4,'')}
@@ -11165,6 +11213,7 @@ function vSettings(){
     <label class="f" style="margin-top:22px">النسخة الاحتياطية</label>
       <p class="hint" style="margin-top:0">اعمل نسخة كل شوية. لو مسحت بيانات المتصفح، الأرقام بتروح.</p>
       <div class="note ${(D.lastBackup&&daysTo(D.lastBackup)>=-30)?'ok':'warn'}" style="margin-top:12px">${D.lastBackup?'آخر نسخة: '+dayLabel(D.lastBackup):'معملتش نسخة لسه'}</div>
+      <div class="hint">بياناتك واخدة <b class="n">${lsPct()}</b> من المساحة اللي الموبايل بيديها للبرنامج.${lsUse()>=LS_WARN?' قربت تخلص: لازم تتنقل لمساحة أكبر.':''}</div>
       <button class="btn ghost" onclick="app.exportData()">شارك أو نزّل نسخة من بياناتي</button>
       <button class="btn ghost" onclick="document.getElementById('imp').click()">ارفع نسخة محفوظة</button>
       <input type="file" id="imp" accept="application/json,.json" style="display:none" onchange="app.importData(this)">
@@ -15367,7 +15416,7 @@ const app=new Proxy({
       const pre=JSON.stringify(D), ui=uiSnap();
       D=d;editOp=null;editBack=null;editInline=null;eTxn=null;normalizeData();sortTxns();balances('me');balances('office');vHome();
       /* المزامنة مفصولة: لما تتوصل تاني، الناحيتين بيتجمعوا زي أول ربط (اللي على GitHub مايتمسحش من غير ما تعرف) */
-      if(!ghOn()){lsDel(BASEKEY);lsDel(PENDKEY);}
+      if(!ghOn())baseDrop();
       _svDay='';save();msg='البيانات رجعت.';
       lastUndo=null;_undoLbl='رجّعت نسخة قديمة';undoRecord('',pre,ui);_undoLbl='';render();}
       catch(e){D=keep;render();alert('الملف مش سليم، وبياناتك زي ما هي.');}};
@@ -15376,7 +15425,8 @@ const app=new Proxy({
   wipe(){
     /* المسح للموبايل ده بس: المزامنة بتتفصل الأول عشان GitHub وباقي الأجهزة مايتمسحوش */
     clearTimeout(ghPushTimer);ghToken='';ghGist='';ghRepo='';
-    try{localStorage.removeItem(GKEY);localStorage.removeItem(GIDKEY);localStorage.removeItem(GREPOKEY);localStorage.removeItem(GOLDKEY);localStorage.removeItem(BASEKEY);localStorage.removeItem(PENDKEY);}catch(e){}
+    try{localStorage.removeItem(GKEY);localStorage.removeItem(GIDKEY);localStorage.removeItem(GREPOKEY);localStorage.removeItem(GOLDKEY);}catch(e){}
+    baseDrop();
     try{localStorage.removeItem(SKEY);}catch(e){}
     D=JSON.parse(JSON.stringify(DEFAULT));
     D.certs=[];D.subs=[];D.installments=[];D.vouchers=[];D.closings=[];
