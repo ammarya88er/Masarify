@@ -36,7 +36,7 @@ const W={id:'vc',name:'فودافون كاش',atype:'wallet',scope:'me',opening:
   run("app.setAccount('vc');");
   t('غيّرت الحساب للمحفظة: 1 جنيه', run('draft.feeAmt')==='1');
   // خصم
-  run("app.setAccount('cib');app.setHasDisc&&app.setHasDisc(true);draft.hasDisc=true;app.dset('discAmt','1000');");
+  run("app.setAccount('cib');draft.hasDisc=true;app.dset('discAmt','1000');");
   t('الرسوم على المبلغ بعد الخصم', run('draft.feeAmt')==='2');
 }
 { // التحويل: سحب من المحفظة، والمكنة، ومن البنك للمحفظة

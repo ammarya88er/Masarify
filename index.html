@@ -786,12 +786,6 @@ const monthOf=d=>(d||'').slice(0,7);
 const mLabel=m=>{const p=m.split('-');return MONTHS[Number(p[1])-1]+' '+p[0];};
 const dayLabel=d=>{const p=d.split('-');return Number(p[2])+' '+MONTHS[Number(p[1])-1]+' '+p[0];};
 const localDay=iso=>{const d=new Date(iso);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());};
-function hhmm(t){
-  const p=String(t||'').split(':');
-  let hh=Number(p[0])||0; const mm=Number(p[1])||0;
-  const ap=hh<12?'ص':'م'; hh=hh%12; if(hh===0)hh=12;
-  return hh+':'+pad(mm)+' '+ap;
-}
 const localTime=iso=>{const d=new Date(iso);let hh=d.getHours();const ap=hh<12?'ص':'م';
   hh=hh%12; if(hh===0)hh=12;
   return hh+':'+pad(d.getMinutes())+' '+ap;};
@@ -849,7 +843,7 @@ const newDraftO=()=>{const d=draftODef();YN_OFFICE.forEach(k=>{d[k]=undefined;})
 let draft=newDraft();
 let book=(function(){try{return localStorage.getItem(BKEY)==='office'?'office':'me';}catch(e){return 'me';}})();
 let draftO=newDraftO();
-let closeTo=today(), closeMode='carry', closeAcct='', ocatDraft='';
+let closeTo=today(), closeMode='carry', closeAcct='';
 /* سداد التقفيل: العمولة (لسه ماتجاوبتش = undefined)، والحساب المشترك، وكاشك، والتقفيل القديم المفتوح */
 let closeFee, closeFeeAmt='', closeShared='', closeCash='', viewClose='';
 const insNew=()=>({name:'',total:'',monthly:'',months:'',paid:'0',day:'',account:'',src:''});
@@ -879,13 +873,13 @@ let vchDraft={code:'',amount:'',expiry:''}, showVch=false, copied='', giveFor=nu
 let editVch=null, eDraft={code:'',amount:'',expiry:''};
 let ghToken=ghGetToken(), ghGist=ghGetGistId(), ghRepo=lsGet(GREPOKEY);
 let ghState={busy:false,msg:''}, showGhHelp=false, showKeyEdit=false;
-let paySubFor=null, paySubDate=today(), dueFor=null, dueAcct='';
+let paySubFor=null, paySubDate=today();
 let ownerFor=null;
 let needsTxn=null;
 let vehTab='', showVeh=false, vehRename=null, vehDraft={kind:'سكوتر',name:''}, mLogFor=null, mLogDraft={}, mCfgOpen=false;
 let retFor=null, retAcct='', retDate=today();
 let fixMode='final', feeMode='final', feeEd=null, feeAsk=null;
-let feeFor=null, loanFor=false, refundFor=null, refundAcct='', refundTo='', certEdit=null, certEarly=null;
+let feeFor=null, loanFor=false, refundFor=null, refundTo='', certEdit=null, certEarly=null;
 let ofeeFor=false, ofeeMode='full', ofeeAcct='', ofeeTo='', grpEdit=null;
 let owedOpen=false, catsOpen=false, incsOpen=false;
 /* تفاصيل كل شخص لما يبقى فيه أكتر من شخص (gid → مفتوح) */
@@ -1299,10 +1293,14 @@ function normalizeData(){
   /* سطور الرسوم القديمة اللي اتسجلت لوحدها بتتربط بعمليتها (مرة واحدة، بعد ترتيب التسجيل) */
   if(!D._feeLink1){stampQ();feeLinkOld();D._feeLink1=1;}
 }
+/* الحفظ على الموبايل مانفعش: المساحة خلصت، ولا الصفحة في تصفح خاص */
+const saveErrTxt=e=>e&&(/quota/i.test(String(e.name||''))||e.code===22||e.code===1014)
+  ?'المساحة اللي الموبايل بيديها للبرنامج خلصت، وآخر حاجة عملتها ماتحفظتش عليه. '+(ghOn()?'ماتقفلش البرنامج غير لما المزامنة تخلص: آخر نسخة هتبقى على GitHub.':'نزّل نسخة من بياناتك دلوقتي من الإعدادات قبل ما تقفل البرنامج.')
+  :'مقدرتش أحفظ. لو الصفحة مفتوحة في تصفح خاص، اقفلها وافتحها عادي.';
 function save(){_pIx=null;_lrC=null;
   D._sv=Date.now();_nmIdx=null;
   try{localStorage.setItem(SKEY,JSON.stringify(D));}
-  catch(e){alert('مقدرتش أحفظ. لو الصفحة مفتوحة في تصفح خاص، اقفلها وافتحها عادي.');}
+  catch(e){alert(saveErrTxt(e));}
   scheduleGhPush();
 }
 const getKey=()=>{try{return localStorage.getItem(AKEY)||'';}catch(e){return '';}};
@@ -1350,10 +1348,12 @@ const openSales=()=>(D.sales||[]).filter(s=>!s.closed&&saleLeft(s)>0.005);
    - السداد: settle خارج (debtPay). اللي عليك = السلف ناقص السداد، بيتحسب من
      الحركات نفسها، فالتعديل والمسح بيظبطوا نفسهم.
    ========================================================================== */
-const normTxt=x=>toEn(String(x||'')).toLowerCase()
+/* تنضيف الأسامي بيتنادى آلاف المرات في كل رسمة على نفس الأسامي: النتيجة بتتحفظ (الدالة بتاخد نص بس وبترجّع نص) */
+const memoTxt=f=>{let m=new Map();return x=>{const k=String(x==null?'':x);let v=m.get(k);if(v===undefined){v=f(k);if(m.size>=5000)m=new Map();m.set(k,v);}return v;};};
+const normTxt=memoTxt(x=>toEn(x).toLowerCase()
   .replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي')
   .replace(/چ/g,'ج').replace(/ڤ/g,'ف').replace(/پ/g,'ب').replace(/گ/g,'ك').replace(/ژ/g,'ز').replace(/ؤ/g,'و').replace(/ئ/g,'ي')
-  .replace(/[\u064B-\u0652\u0640]/g,'');
+  .replace(/[\u064B-\u0652\u0640]/g,''));
 /* مفتاح الاسم: «أحمد» و«احمد» نفس الشخص */
 const pk=w=>normTxt(String(w||'').trim());
 const debtTx=()=>D.txns.filter(t=>(t.book||'me')==='me'&&t.kind==='settle'&&(t.debt||t.debtPay));
@@ -2933,7 +2933,6 @@ function txnLock(t){
   if(D.lastClose&&g.some(offClosed))return 'period';
   return '';
 }
-const LOCK_MSG='الحركة دي جوه فترة متقفلة. عشان تعدلها اتراجع عن التقفيل الأول.';
 /* تاريخ حركة جديدة في الدفتر: يوم التقفيل نفسه مسموح (بيروح للفترة الجديدة) */
 const closedDay=d=>!!(D.lastClose&&d&&d<D.lastClose);
 const vchLive=v=>!v.used&&!v.given&&(!v.expiry||v.expiry>=today());
@@ -3486,7 +3485,6 @@ function subFeeAt(s,price){
 /* تكلفة دفعة واحدة بالجنيه بسعر معين */
 /* تدبير اشتراك المكتب على المكتب، فمش من تكلفتك */
 const subPayCost=(s,price)=>(s.cur==='USD'?subMineAt(s,price)*D.rate:subMineAt(s,price))+(subOwner(s)==='office'?0:subFeeAt(s,price));
-const subNowPrice=s=>s.cycle==='trial'?(Number(s.amount)||0):subPrice(s);
 /* المتوسط في الشهر = اللي هيتدفع في السنة ÷ 12 */
 function subMonthly(s){return yearly(s)/12;}
 /* اللي هيتدفع في السنة الجاية: عدد الدفعات في السنة (الأسبوعي على 52 أسبوع)، الدفعات اللي بالسعر المخفض بسعرها والباقي بالعادي */
@@ -4574,7 +4572,6 @@ function fuelPair(id){
    آخر مرة بتيجي من مصاريف «صيانة وإصلاح» (الكلام في الملاحظة أو الأصناف)، أو من «عدّل» ← «سجّل مرة جديدة».
    العداد من المصروف، ولو مش مكتوب بيتقدّر من تعبئات البنزين اللي قبله وبعده.
    الجاي = آخر مرة مقرّبة لأقرب ١٠٠ + كل كام كيلو. الفلتر ممكن يمشي مع الزيت: مرة تغيير ومرة تنضيف. */
-const MPARTS=[['oil','زيت الموتور'],['gear','زيت الفتيس'],['filter','فلتر الهوا']];
 const mDef=()=>({oil:800,gear:3000,filter:'oil',filterKm:'',warn:100});
 const vehMcfg=v=>Object.assign(mDef(),v&&v.maint||{});
 function maintParts(txt){
@@ -4949,7 +4946,7 @@ const lvById=id=>lvList().find(l=>l.id===id)||null;
 /* الصنف بيتعرف باسمه من غير الحجم: «… 1 كيلو» و«… 500 جرام» نفس الصنف (والاسم اللي بيظهر من غير الحجم كمان) */
 const LV_SIZE=/(^|[\s(+/])\d+(?:[.,/]\d+)?(?:\s*[x×*]\s*\d+(?:[.,]\d+)?)?\s*(?:كيلو(?:جرام)?|كجم|كغ|جرام(?:ات)?|جم|غرام|غم|لتر(?:ات)?|ل|مل|ملي|مللي|ميلي|قطع[ةه]?|بيض(?:ات|[ةه])|أكياس|اكياس|كيس|عبو[ةه]|عبوات|علب[ةه]?|kg|gm?|grs?|ml|ltr|l|oz|pcs?)(?=$|[\s+،,)\-/.])/gi;
 const LV_HALF=/(^|\s)(?:نص|نصف|ربع)\s+(?:كيلو|لتر)(?=$|\s)/g;
-const lvName=n=>{const c=cleanNm(n), x=c.replace(LV_SIZE,'$1').replace(LV_HALF,'$1').replace(/\(\s*[/.]?\s*\)|\s[/.](?=\s|$)|^[/.]\s/g,' ').replace(/\s+/g,' ').replace(/^[\s+]+|[\s+]+$/g,'').trim();return x||c;};
+const lvName=memoTxt(n=>{const c=cleanNm(n), x=c.replace(LV_SIZE,'$1').replace(LV_HALF,'$1').replace(/\(\s*[/.]?\s*\)|\s[/.](?=\s|$)|^[/.]\s/g,' ').replace(/\s+/g,' ').replace(/^[\s+]+|[\s+]+$/g,'').trim();return x||c;});
 const lvKey=n=>pk(lvName(n));
 function lvOf(cat,name){const k=lvKey(name), it=k&&D.cutPick?D.cutPick[k]:undefined;
   if(it)return lvById(it);const c=cat&&D.cutPickCat?D.cutPickCat[cat]:undefined;return c?lvById(c):null;}
@@ -8040,7 +8037,7 @@ function catSuggest(note,place){
    حجمين مختلفين (١٠٠ جرام و٢٠٠ جرام) مش شبه بعض عشان مقارنة الأسعار.
    الاقتراح بيوحّد على الأكتر تكرار، ولو واحد فيه الحجم والتاني لأ فعلى اللي فيه الحجم. */
 /* اسم الصنف من غير حروف مخفية ولا مسافات زيادة، وأرقامه إنجليزي — شكله زي ما هو */
-const cleanNm=x=>toEn(String(x==null?'':x)).replace(/[\u200B-\u200F\u202A-\u202E\u2060\u2066-\u2069\uFEFF\u0640\u061C\u00AD]/g,'').replace(/[\s\u00A0]+/g,' ').trim();
+const cleanNm=memoTxt(x=>toEn(x).replace(/[\u200B-\u200F\u202A-\u202E\u2060\u2066-\u2069\uFEFF\u0640\u061C\u00AD]/g,'').replace(/[\s\u00A0]+/g,' ').trim());
 const NM_UNITS=['جرام','جم','جرامات','كيلو','كجم','لتر','مل','ملي','kg','g','gm','ml','l','بيضات','بيضه','قطعه','قطع'];
 const NM_UNIT1={'جم':'جرام','جرامات':'جرام','g':'جرام','gm':'جرام','كجم':'كيلو','kg':'كيلو','ملي':'مل','ml':'مل','l':'لتر','بيضه':'بيضات','قطع':'قطعه'};
 const NM_GEN=['مشروب','طاقه'];
@@ -8135,9 +8132,14 @@ function placeIndex(){
     if(!m[n])m[n]={name:n,n:0,last:''};m[n].n++;if(t.date>m[n].last)m[n].last=t.date;});});
   _plIdx=m;_plKey=key;return m;
 }
-let plSel={}, plCustom={};
+let plSel={}, plCustom={}, _pgIx=null, _pgR=null;
+/* مقارنة كل الأماكن ببعض بتتعمل مرة لكل نسخة من البيانات (مش مع كل رسمة) */
 function placeGroups(){
-  const L=Object.values(placeIndex()), par={};
+  const ix=placeIndex();if(_pgIx!==ix||!_pgR){_pgR=placeGroups0(ix);_pgIx=ix;}
+  return _pgR;
+}
+function placeGroups0(ix){
+  const L=Object.values(ix), par={};
   const f=x=>{while(par[x]&&par[x]!==x)x=par[x];return x;};
   for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j];
     if(plIsNo(a.name,b.name)||!plSimilar(a.name,b.name))continue;
@@ -9183,7 +9185,7 @@ function lineCard(l){
       ${dateField(lineDraft.date,'app.lineDate')}
       <label class="f">رصيدك بقى كام؟</label>
       <input class="f" id="linebal" type="text" inputmode="decimal" placeholder="${esc(n2(lineChargeEst(l)))}" value="${esc(lineDraft.bal||'')}" oninput="app.lineSet('bal',numFix(this,1))">
-      <div class="hint">سيبها فاضية ونحسبها تقدير (<span id="lineest">${fmt(lineChargeEst(l))}</span>)، أو اكتب الرقم اللي في رسالة فودافون.</div>
+      <div class="hint">سيبها فاضية ونحسبها تقدير (<span id="lineest">${fmt(lineChargeEst(l))}</span>)، أو اكتب الرقم اللي في رسالة الشركة.</div>
       <button class="btn" id="linesave" ${lineOk()?'':'disabled'} onclick="app.lineCharge('${l.id}')">احفظ</button>
       <button class="btn ghost" onclick="app.lineOpen('','')">إلغاء</button></div>`:''}
     ${open&&lineMode==='renew'?`<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px">
@@ -9191,7 +9193,7 @@ function lineCard(l){
       ${dateField(lineDraft.date,'app.lineDate')}
       <label class="f">التجديد الجاي</label>
       <input class="f" type="date" value="${esc(lineDraft.next||'')}" onchange="app.lineSet('next',this.value,1)">
-      <div class="hint">محسوب بعد ${plural(Number(l.period)||30,'يوم','يومين','أيام','يوم')} — غيّره لو «أنا فودافون» قال غير كده.</div>
+      <div class="hint">محسوب بعد ${plural(Number(l.period)||30,'يوم','يومين','أيام','يوم')} — غيّره لو تطبيق الشركة قال غير كده.</div>
       <label class="f">رصيدك بقى كام؟</label>
       <input class="f" type="text" inputmode="decimal" placeholder="${esc(n2(Math.max(0,r2s(b-lineCost(l)))))}" value="${esc(lineDraft.bal||'')}" oninput="app.lineSet('bal',numFix(this,1))">
       <div class="hint">${b<(Number(l.price)||0)-0.004?'الرصيد اللي متسجل أقل من سعر الباقة — لو شحنت قبلها سجّل الشحنة الأول، أو اكتب رصيدك هنا.':'سيبها فاضية ونخصم سعر الباقة'+(lineExtra(l)>0.004?' ومتوسط الدمغة والرسوم (<span class="n">'+fmt(lineExtra(l))+'</span>)':'')+': <span class="n">'+fmt(Math.max(0,r2s(b-lineCost(l))))+'</span> تقريبًا.'}</div>
@@ -9199,7 +9201,7 @@ function lineCard(l){
       <button class="btn ghost" onclick="app.lineOpen('','')">إلغاء</button></div>`:''}
     ${open&&lineMode==='set'?`<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px">
       ${f('bal','الرصيد دلوقتي كام؟',lineDraft.bal||'')}
-      <div class="hint">من «أنا فودافون». مش بيتسجل مصروف — بيظبط الرصيد بس.</div>
+      <div class="hint">من تطبيق الشركة. مش بيتسجل مصروف — بيظبط الرصيد بس.</div>
       <button class="btn" id="linesave" ${lineOk()?'':'disabled'} onclick="app.lineSetBal('${l.id}')">احفظ</button>
       <button class="btn ghost" onclick="app.lineOpen('','')">إلغاء</button></div>`:''}
     ${open&&lineMode==='edit'?`<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px">
@@ -12126,7 +12128,6 @@ const app=new Proxy({
     else if(!draft.feeAmt){draft.feeAuto=true;draft.feeAmt=feeStr(autoFee(feeAccE(),feeBaseE()));}
     render();},
   xfeeSet(k,v){const n=Number(onlyNum(v));if(!(n>=0))return;D.xferFee=Object.assign(xfeeCfg(),{[k]:n});save();},
-  setHasDisc(v){draft.hasDisc=v;if(!v)draft.discAmt='';render();},
   setVeh(id){draft.veh=id;render();},
   setFuelType(f){draft.fuelType=f;render();},
   /* «فيها حاجة تانية؟»: «لأ» بتشيل كل اللي كان متعلّم، و«أيوه» بتفتح الاختيارات (كلها مقفولة لحد ما تختار) */
@@ -13658,10 +13659,9 @@ const app=new Proxy({
       if(n>0&&P.indexOf(n)>-1){d[ok]=false;const x=cycNorm(top,n);d[ck]=x.cycle;d[ek]=x.every?String(x.every):'';}
       else return;}
     render();},
+  /* promoFields بتركّب الاسم: pickFn+"_on" */
   subPick_on(v){subDraft.promo=!!v;render();},
   sdPick_on(v){sDraft.promo=!!v;render();},
-  subSetAt(v){subDraft.at=v;},
-  sdSetAt(v){sDraft.at=v;},
   addSub(){
     if(!subOk())return;
     D.subs.push({id:uid(),name:subDraft.name.trim(),
@@ -14365,7 +14365,6 @@ const app=new Proxy({
   },
   startCertEdit(id){certEdit=certEdit===id?null:id;certEarly=null;certWsv={};render();},
   cancelCertEdit(){certEdit=null;certEarly=null;certWsv={};render();},
-  certEarlyYN(v){certEarly=v?certEdit:null;render();},
   certPayOpen(id,force){certEarly=(certEarly===id&&!force)?null:id;certEdit=null;tab='assets';atab='certs';render();},
   confirmCertEarly(cid){
     const c=(D.certs||[]).find(x=>x.id===cid);if(!certEarlyOk(c))return;

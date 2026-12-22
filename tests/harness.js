@@ -1,9 +1,11 @@
 // بيشغّل البرنامج من غير متصفح، بساعة ثابتة وبيانات تجريبية
 const fs=require('fs'), vm=require('vm'), path=require('path');
-const SRC=path.join(__dirname,'s0.js');
+/* الكود بيتقري من index.html نفسه كل مرة، فمفيش اختبار يشتغل على نسخة قديمة */
+const HTML=process.env.MASARIFY_HTML||path.join(__dirname,'../index.html');
+const srcOf=h=>h.slice(h.lastIndexOf('<script>')+8,h.lastIndexOf('</script>'));
 function mkEl(){return {style:{},dataset:{},classList:{add(){},remove(){},toggle(){}},value:'',textContent:'',innerHTML:'',disabled:false,files:[],appendChild(){},remove(){},focus(){},select(){},setAttribute(){},getAttribute(){return null;},addEventListener(){},scrollIntoView(){},querySelector(){return mkEl();},querySelectorAll(){return [];}};}
 function boot(seed,nowUtc){
-  const src=fs.readFileSync(SRC,'utf8');
+  const src=srcOf(fs.readFileSync(HTML,'utf8'));
   const NOW=nowUtc||Date.UTC(2026,8,25,12,0,0);
   class FakeDate extends Date{constructor(...a){if(a.length===0)super(NOW);else super(...a);} static now(){return NOW;}}
   const els={};

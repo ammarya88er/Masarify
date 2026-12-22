@@ -25,17 +25,17 @@ self.addEventListener('fetch', e => {
   const fonts = url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
   if (url.origin !== self.location.origin && !fonts) return;
 
-  // صفحة البرنامج: هات من الشبكة وحدّث النسخة، ولو مفيش نت هات المحفوظة
+  // صفحة البرنامج: هات من الشبكة وحدّث النسخة، ولو مفيش نت هات المحفوظة.
+  // ولو النت ضعيف ومارَدّش في 4 ثواني، افتح المحفوظة على طول (والجديدة بتتحفظ للمرة الجاية أول ما توصل)
   if (req.mode === 'navigate' || url.pathname.endsWith('index.html')) {
-    e.respondWith(
-      fetch(req)
-        .then(res => {
-          /* بنحفظ النسخة بس لو الصفحة جت سليمة */
-          if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put('./index.html', copy)); }
-          return res;
-        })
-        .catch(() => caches.match('./index.html').then(r => r || caches.match('./')))
-    );
+    const saved = () => caches.match('./index.html').then(r => r || caches.match('./'));
+    const net = fetch(req);
+    /* بنحفظ النسخة بس لو الصفحة جت سليمة */
+    e.waitUntil(net.then(res => {
+      if (res && res.ok) { const copy = res.clone(); return caches.open(CACHE).then(c => c.put('./index.html', copy)); }
+    }).catch(() => {}));
+    const slow = new Promise(ok => setTimeout(ok, 4000)).then(saved).then(r => r || net);
+    e.respondWith(Promise.race([net, slow]).catch(saved));
     return;
   }
 

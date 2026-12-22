@@ -2,7 +2,10 @@
 // ١) تعديل أي حركة من غير ما تغيّر حاجة مايغيّرش أي رقم
 // ٢) عمليات عشوائية كتير (تسجيل ثم مسح) بترجّع البيانات والأرصدة زي ما كانت
 // ٣) مفيش حاجات بتشاور على حركات مش موجودة أكتر من اللي كان
+// بيتشغّل كله مع بعض، أو جزء لوحده عشان الأجزاء تشتغل مع بعض في نفس الوقت:
+//   node inv.js edit 0/3   (التعديل: كل تالت حركة)   ·   node inv.js rand   ·   node inv.js undo
 const {boot,t,done}=require('./harness');
+const PART=process.argv[2]||'', [SH,OF]=(process.argv[3]||'0/1').split('/').map(Number);
 const fs=require('fs');
 const NOW=Date.UTC(2026,9,15,9,0,0);
 /* فلوس الأكل شغالة في الاختبار (لو مفيش مبلغ في بياناتك) عشان حسبتها تتفحص هي كمان */
@@ -11,7 +14,7 @@ const data=()=>{const d=JSON.parse(fs.readFileSync(__dirname+'/backup.json','utf
 const canon=v=>Array.isArray(v)?v.map(canon):(v&&typeof v==='object')?Object.keys(v).filter(k=>k!=='op'&&v[k]!==undefined&&v[k]!==null&&v[k]!=='').sort().reduce((o,k)=>{o[k]=canon(v[k]);return o;},{}):v;
 const strip=s=>{const o=JSON.parse(s);delete o._sv;delete o.ghLastSync;delete o.ops;return JSON.stringify(canon(o));};
 /* التعديل: لو اتفتحت شاشة العملية بنحفظها زي ما هي، ولو اتفتح التعديل الصغير بنحفظه */
-const editSave=(run,id)=>{run(`app.startTxnEdit({stopPropagation(){}},'${id}')`);
+const editSave=(run,id,opened)=>{run(`app.startTxnEdit({stopPropagation(){}},'${id}')`);if(opened)opened();
   const f=run("editOp&&D.ops[editOp]?D.ops[editOp].f:''");
   if(f==='entry')run('app.saveEntry()');else if(f==='office')run('app.oSave()');else if(f==='receipt')run('app.saveReceipt()');
   else run(`app.saveTxnEdit('${id}')`);
@@ -29,20 +32,22 @@ const parts=run=>run("(()=>{const v=partsView();return JSON.stringify(v?[v.e,v.P
 let seedN=7;const rnd=()=>{seedN=(seedN*48271)%2147483647;return seedN/2147483647;};
 const pick=a=>a[Math.floor(rnd()*a.length)];
 
-{ // ١) تعديل من غير تغيير
+if(!PART||PART==='edit'){ // ١) تعديل من غير تغيير
   const {run}=boot(data(),NOW);run('render();');
-  const ids=JSON.parse(run("JSON.stringify(D.txns.map(t=>t.id))"));
+  const ids=JSON.parse(run("JSON.stringify(D.txns.map(t=>t.id))")).filter((x,i)=>i%OF===SH);
   const bad=[];
   ids.forEach(id=>{
-    const before=strip(run('JSON.stringify(D)'));
-    editSave(run,id);
+    /* الفتح لوحده مسموحله بحاجة واحدة: يحوّل ربط الرسوم القديم (feeOf) لربط العملية. أي حاجة غير كده غلط، والحفظ بعد الفتح مايغيّرش حاجة خالص */
+    const noFee=s=>s.replace(/"feeOf":"[^"]*",/g,''), raw=strip(run('JSON.stringify(D)'));
+    let before=raw;
+    editSave(run,id,()=>{before=strip(run('JSON.stringify(D)'));if(noFee(raw)!==noFee(before))bad.push(id+':open');});
     if(run('editOp?1:0')){bad.push(id+':stuck');run('app.cancelEditOp()');}
     const after=strip(run('JSON.stringify(D)'));
     if(before!==after)bad.push(id);
   });
   t('تعديل من غير تغيير مايغيّرش حاجة ('+ids.length+' حركة)', bad.length===0, bad.slice(0,5).join(','));
 }
-{ // ٢ و٣) عمليات عشوائية وبعدين مسحها
+if(!PART||PART==='rand'){ // ٢ و٣) عمليات عشوائية وبعدين مسحها
   const {run}=boot(data(),NOW);run('render();');
   const b0=bal(run), o0=orphans(run), n0=run('D.txns.length'), p0=parts(run);
   t('فلوس الأكل شغالة في الاختبار', run('!!foodSet()'));
@@ -66,7 +71,7 @@ const pick=a=>a[Math.floor(rnd()*a.length)];
   t('بعد المسح الأجزاء وفلوس الأكل رجعوا بالظبط', parts(run)===p0, parts(run)+' vs '+p0);
   t('مفيش حاجات معلقة زيادة بعد المسح', orphans(run)<=o0);
 }
-{ // ٤) التراجع: أي تسجيل أو تعديل أو مسح وبعده «تراجع» بيرجّع البيانات زي ما كانت بالظبط
+if(!PART||PART==='undo'){ // ٤) التراجع: أي تسجيل أو تعديل أو مسح وبعده «تراجع» بيرجّع البيانات زي ما كانت بالظبط
   const {run}=boot(data(),NOW);run('render();');
   const accs=JSON.parse(run("JSON.stringify(accountsFor('me').filter(a=>!a.closed&&!isFxAcc(a.id)&&!isSave(a)&&!a.credit).map(a=>a.id))"));
   const all=JSON.parse(run("JSON.stringify(D.txns.map(t=>t.id))"));

@@ -8,13 +8,19 @@ if(U&&!(Number((U.data||U).foodAmt)>0))(U.data||U).foodAmt=4000;
 let n=0;
 for(const [nm,data] of [['تجريبي',seed()]].concat(U?[['حقيقي',U]]:[])){
   const {run,V}=boot(data);const err=[];
-  const chk=l=>{n++;const v=V().replace(/="undefined"/g,'');if(/NaN|undefined</.test(v))err.push(l+': '+(v.match(/.{40}(NaN|undefined<).{20}/)||[''])[0]);};
+  /* كل زرار أو خانة في الشاشة بينادي حاجة موجودة في app (فيه أسامي بتتركّب وقت الرسم) */
+  const seen={};
+  const chk=l=>{n++;const v=V().replace(/="undefined"/g,'');
+    for(const m of v.matchAll(/\bapp\.([\w$]+)/g)){if(seen[m[1]])continue;seen[m[1]]=1;if(run(`typeof app['${m[1]}']`)==='undefined')err.push(l+': app.'+m[1]+' مش موجودة');}if(/NaN|undefined</.test(v))err.push(l+': '+(v.match(/.{40}(NaN|undefined<).{20}/)||[''])[0]);};
   for(const bk of ['me','office']){
     for(const tb of ['home','add','scan','log','settings']){try{run(`app.setBook('${bk}');app.go('${tb}');alertsOpen=true;render();`);chk(bk+tb);}catch(e){err.push(bk+tb+' '+e.message);}}
     const w=bk==='me'?['accounts','vouchers','subs','ins','gam','certs','veh']:['accounts','close'];
     for(const x of w){try{run(`app.setBook('${bk}');app.go('wallet');app.setWtab('${x}');`);chk(bk+x);}catch(e){err.push(bk+x+' '+e.message);}}
   }
   for(const s of ['accs','daftar','cats','month','prices','fx','data','app','theme','wipe']){try{run(`app.setBook('me');app.go('settings');app.toggleSet('${s}');`);chk('set-'+s);}catch(e){err.push(s+' '+e.message);}}
+  /* فورمات بتتفتح جوه الشاشات */
+  for(const [l,c] of [['sub-new',"app.setBook('me');app.go('wallet');app.setWtab('subs');showSub=true;subDraft.name='س';subDraft.owner='me';render();"],
+    ['sub-edit',"if(D.subs.length){app.startSubEdit(D.subs[0].id);}"]]){try{run(c);chk(l);}catch(e){err.push(l+' '+e.message);}}
   for(const k of ['expense','income','transfer']){try{run(`app.go('add');app.setKind('${k}');`);chk('add-'+k);}catch(e){err.push(k+e.message);}}
   t('كل الشاشات ('+nm+')', err.length===0, err.join(' | '));
 }
