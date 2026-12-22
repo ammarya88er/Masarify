@@ -110,6 +110,7 @@ Each line: what went wrong → why → what to do every time. When a new mistake
 62. Two tests seeded a held refund as a positive amount, a shape the app never creates, so they passed on a wrong rule → build test records through the app's own actions, or copy the exact shape the app writes.
 63. Deleting an expense followed only some of its links (`partOf`, `feeOf`) and left its refunds (`refundOf`) and arrangement fee (`arrOf`, a payment's `feeTxn`), so money appeared → when deleting or refunding, list every link field first and handle each one.
 64. Fixed refunds case by case (two accounts, an item return, an edit after a refund) and tested each alone, so the reviewer found money appearing where two of them meet → when a fix touches several cases of the same thing, test every pair of them (and delete / undo after each), and make one function answer «what's still left» for all of them.
+65. An operation with two lines kept its state («رجعت») on each line alone, so the lines disagreed after an edit or a delete → keep an operation's state on the whole operation (`opMain` / `opLines` / `refundsOf`), and let any of its lines lead to the main one.
 
 
 
@@ -365,18 +366,7 @@ Scope:
 
 **Progress of the full review:**
 - «Long run» part done (faster names, saved copy opens on a slow network, clear storage-full message, unused code out, faster tests).
-- Stage 1a («فلوسي» figures): 13 fixes written with tests (`tests/b148.js`, `tests/b149.js`), the whole suite passes, **not on `main` yet**: the reviewer found problems where the cases combine (two accounts + item returns + edits). They are on the branch `claude/dreamy-gauss-yc1k1s`. **Next step: reproduce and fix these (scripts in the notes repo, `review/stage1a/`), add the combined cases to the tests, run the reviewer again, then push to `main`:**
-  1. `refundLeft` / `confirmRefundBack` on the «باقي الدفع» row ignore item returns (they carry the main line's id), so money comes back twice. Always work from the main line.
-  2. A full refund when nothing is left on the main line doesn't mark it `refundDone`, so an item can be returned again; and `owedBack` then sits on the part's refund, so a later edit can bring the friend's debt back.
-  3. Editing a refunded payment from two accounts to one leaves the part's refund alone (deleting the expense leaves it too); editing one account to two offers a refund again on the new part.
-  4. Deleting an item return after the full refund keeps that item spent, with no way to refund it.
-  5. `liabOf` for a refund uses the operation's whole share, not what was left after item returns; on the card (`cardFifo`) it has no cap.
-  6. The «مستني مرتجع» alert shows the line's amount, not the sum of `refundLeft`; and it stays after every item was returned one by one.
-  7. The matured certificate still shows its monthly interest on top of «الشهادات»; and the new condition turns true before maturity once the last interest is recorded.
-  8. `owedBack` is a frozen copy: deleting the friend's collection, or editing the subscription payment's amount (`_reprice`), doesn't update it.
-  9. `dayRoll` during an edit skips all three forms but moves `_dayNow`, so the other forms keep the old day; skip only the form being edited.
-  10. `dayRoll` changes the subscription payment's date when it was opened on its due day (it's the due date, not an untouched «النهارده»).
-  11. Older than this work: a held refund after an item return makes the card statement too low until «وصل» (`refHeldOrig` + `cardStmtLeft`).
+- Stage 1a («فلوسي» figures): done (`tests/b148.js`, `b149.js`, `b150.js`; the reviewer's 11 findings reproduced and fixed). How refunds work now: a refund belongs to the whole operation (its main line and «باقي الدفع»), one refund line per account, deleted together; `refundLeft` is what's still to come back (paid − items returned alone) and is the only source for the refund, the «مستني مرتجع» alert and the item return; an item return can't be deleted alone after the rest was refunded (delete the refund first); the statement leaves out only the held part (`heldV`); a refunded liability gives back to the liabilities part only what it took from it (`took`, card payments through `cardFifo().cov` / `back`).
 - **Next: stage 1b (the office book and the data).** The agent finished; nothing reproduced by Claude or fixed yet (except the storage message). Its scripts are in the notes repo, `review/stage1b/` (run them from there with node; they load this repo's current `index.html`). Reproduce each one first, then fix the clear ones with tests:
   1. Restoring an old backup with sync on wipes newer data from GitHub and the other device; undo after a restore does nothing (`importData`, `ghSyncOnce`'s no-base branch; `rs1`, `rs2`). Fix idea: confirm first, keep a copy from before the restore, merge record by record.
   2. Two devices adding to the same record's `payments` / `gotTxns`: one side is lost (`merge3`; `sy2`, `fz3`). Merge `payments` by `t`/`d`, union `gotTxns`, recompute `gotAmount` / `amount`.
