@@ -107,6 +107,9 @@ Each line: what went wrong → why → what to do every time. When a new mistake
 59. A test ran his real data with a fixed clock older than his latest entries, so a card installment that landed after that date was taken back and the test failed on correct code → any test that loads `backup.json` sets its clock to the data's last save (`_sv`), never a fixed date.
 60. Removed handlers that looked unused (`subPick_on`) though a form builds their name at render time (`pickFn+"_on"`) → searched for the whole name only. Before removing a handler, also grep for its ending and for names built from parts; `sweep.js` now fails when any button on a screen calls something missing from `app`.
 61. The «edit without change» check passed only because it ran over all entries in one order; run in parts, it showed the old fee link (`feeOf`) turning into an operation link on opening (intended) → a check must not depend on what ran before it. `inv.js` now runs in independent parts and compares right after opening.
+62. Two tests seeded a held refund as a positive amount, a shape the app never creates, so they passed on a wrong rule → build test records through the app's own actions, or copy the exact shape the app writes.
+63. Deleting an expense followed only some of its links (`partOf`, `feeOf`) and left its refunds (`refundOf`) and arrangement fee (`arrOf`, a payment's `feeTxn`), so money appeared → when deleting or refunding, list every link field first and handle each one.
+64. Fixed refunds case by case (two accounts, an item return, an edit after a refund) and tested each alone, so the reviewer found money appearing where two of them meet → when a fix touches several cases of the same thing, test every pair of them (and delete / undo after each), and make one function answer «what's still left» for all of them.
 
 
 
@@ -346,7 +349,7 @@ Next, in this order (all approved with «نفّذ»):
 
 5. AI suggestions for «الحاجات اللي بتقللها» — built in batch 3 of the 15 Dec requests (rules in «Cutting down»).
 
-After that: the full review of the app (he agreed on the scope 22 Dec). **Don't start it until he says so.** Both books. Clear bugs get fixed; anything that needs his opinion goes into one list he approves item by item. Order: logic first, then behavior, then UI/UX.
+After that: the full review of the app (he agreed on the scope 22 Dec). He started it on 22 Dec (progress below). Both books. Clear bugs get fixed; anything that needs his opinion goes into one list he approves item by item. Order: logic first, then behavior, then UI/UX.
 How it runs (he agreed 22 Dec): 4 specialized agents, no more, in 3 stages. They only report and never edit; Claude reproduces every finding before fixing it or bringing it to him.
 1. Stage 1, two agents together, then fix: (a) «فلوسي» figures — balances, the three parts, liabilities, assets, card, vouchers, food money; (b) the office book and the data — float, closings, operations between the two books, edit / delete / undo, sync, restoring an old backup.
 2. Stage 2, one agent, then fix: entry forms in every state, alerts, buttons, and when things go wrong (connection, misread receipt, failed sync).
@@ -359,5 +362,43 @@ Scope:
 - **When things go wrong:** connection drops, the AI fails or misreads, sync fails, the phone's storage fills up, pressing save twice, leaving in the middle of an entry (what he typed isn't lost) — and every message says plainly what to do.
 - **Long run:** speed and storage as the data grows, unused code, hard-coded specifics, tests that can't fail, and the safety of the keys and his data.
 - Out: the dollar part and the certificate interest rule (both under «Postponed and parked»).
+
+**Progress of the full review:**
+- «Long run» part done (faster names, saved copy opens on a slow network, clear storage-full message, unused code out, faster tests).
+- Stage 1a («فلوسي» figures): 13 fixes written with tests (`tests/b148.js`, `tests/b149.js`), the whole suite passes, **not on `main` yet**: the reviewer found problems where the cases combine (two accounts + item returns + edits). They are on the branch `claude/dreamy-gauss-yc1k1s`. **Next step: reproduce and fix these (scripts in the notes repo, `review/stage1a/`), add the combined cases to the tests, run the reviewer again, then push to `main`:**
+  1. `refundLeft` / `confirmRefundBack` on the «باقي الدفع» row ignore item returns (they carry the main line's id), so money comes back twice. Always work from the main line.
+  2. A full refund when nothing is left on the main line doesn't mark it `refundDone`, so an item can be returned again; and `owedBack` then sits on the part's refund, so a later edit can bring the friend's debt back.
+  3. Editing a refunded payment from two accounts to one leaves the part's refund alone (deleting the expense leaves it too); editing one account to two offers a refund again on the new part.
+  4. Deleting an item return after the full refund keeps that item spent, with no way to refund it.
+  5. `liabOf` for a refund uses the operation's whole share, not what was left after item returns; on the card (`cardFifo`) it has no cap.
+  6. The «مستني مرتجع» alert shows the line's amount, not the sum of `refundLeft`; and it stays after every item was returned one by one.
+  7. The matured certificate still shows its monthly interest on top of «الشهادات»; and the new condition turns true before maturity once the last interest is recorded.
+  8. `owedBack` is a frozen copy: deleting the friend's collection, or editing the subscription payment's amount (`_reprice`), doesn't update it.
+  9. `dayRoll` during an edit skips all three forms but moves `_dayNow`, so the other forms keep the old day; skip only the form being edited.
+  10. `dayRoll` changes the subscription payment's date when it was opened on its due day (it's the due date, not an untouched «النهارده»).
+  11. Older than this work: a held refund after an item return makes the card statement too low until «وصل» (`refHeldOrig` + `cardStmtLeft`).
+- **Next: stage 1b (the office book and the data).** The agent finished; nothing reproduced by Claude or fixed yet (except the storage message). Its scripts are in the notes repo, `review/stage1b/` (run them from there with node; they load this repo's current `index.html`). Reproduce each one first, then fix the clear ones with tests:
+  1. Restoring an old backup with sync on wipes newer data from GitHub and the other device; undo after a restore does nothing (`importData`, `ghSyncOnce`'s no-base branch; `rs1`, `rs2`). Fix idea: confirm first, keep a copy from before the restore, merge record by record.
+  2. Two devices adding to the same record's `payments` / `gotTxns`: one side is lost (`merge3`; `sy2`, `fz3`). Merge `payments` by `t`/`d`, union `gotTxns`, recompute `gotAmount` / `amount`.
+  3. Two devices closing with different end dates: both settlements stay (`syncFixGroups`; `sy3` case c).
+  4. Office items inside a personal receipt never reach «العهدة عليها ليك», and closing carries his money as the office's (`saveReceipt`; `s13`, `s14`). It replaces the «استردها» flow: tell him first.
+  5. Undoing a closing whose own-money debt was already paid, then closing again, brings the debt back twice (`undoClose`, `closePeriod`, `clOwnPaid`; `s2`, `s3`).
+  6. Office cash he took while the office owes him is never taken off the office account (`takesOutstanding`, `settleLoan`; `s1`).
+  7. A just-added entry that he deletes can come back after a lost upload reply, or when `ghSetBase` fails (`sy4`). Store a pending base before uploading; don't swallow the error.
+  8. An offline entry dated inside a period the other device closed slips in silently (`syncMerge`, `syncFixGroups`, `closeLine`; `sy3` cases a, d).
+  9. Records left behind when a money-back line is edited or deleted, five cases (`takeOfee`, `settleLoan`, `saveTxnEdit`, `doRefund`; `s4`, `s5`, `s6`).
+  10. Moving a receipt item to the office after saving ignores the discount (`eItemOffice`; `s12`).
+  11. Opening an old entry without saving can bring it back after the other device deleted it (`openOp`, `legacyOp`; `rs2`). Write the mark only on save.
+  12. Closing with «سدّدت الباقي» while someone holds float gives wrong text (`closeSettleForm`, `closeLine`; `s9`).
+  13. Deleting an office account empties closed reports (`delAccount`; `s8`).
+  14. Rounding up to 5 per charge is automatic only for office subscriptions (`ceil5`; `s15`).
+- **Opinion list** (not sent to him yet; send it as one list once 1b's findings are reproduced, he approves item by item):
+  - A friend already paid his share and then the thing was refunded: does he now owe the friend that money («فلوس عليك»)?
+  - Refunding a payment from two accounts returns each part to its own account: does it suit him?
+  - Editing an expense after its refund: suggested — a refund still «محجوز» follows the new amount, one that arrived stays.
+  - Refunding a card installment purchase leaves its installments running: suggested — ask «البنك لغى التقسيط؟».
+  - From 1b: 1 (what to offer when restoring an old backup), 3 (which closing wins), 5 (entries recorded after the closing but dated its day, when he closes again), 8 (where such an entry goes), 10 (the voucher-covered part), 12 (settling before «صفّي»), 13 (deleting an office account), 14 (round up every charge by itself).
+  - The phone's storage fills up in the long run (estimate in `NOTES.md`): moving to a bigger storage, later.
+- Then stage 2 (start with «فيها حاجة تانية؟ أيوه» with nothing picked: `draft.extra`, `draftO.extra`, `scan.extra`, `extraHtml`, `entryOk`, `oOk`, `scanExtraOpts`), then stage 3.
 
 Waiting for his review: see `NOTES.md` (it has the real amounts and dates).
