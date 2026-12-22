@@ -390,15 +390,15 @@ Scope:
 - Stages 1a and 1b are on `main` (22 Dec, reviewed twice more by the reviewer).
 - **Opinion list** (sent to him 22 Dec with these numbers; build only what he approves, item by item):
   1. A friend already paid his share, then the thing was refunded: today the refund comes to him in full and the app doesn't say he owes the friend. Suggested: the friend's share shows under «فلوس عليك» once the refund arrives, until he pays it back.
-  2. Refunding a payment from two accounts returns each part to its own account (built). Suggested: keep.
-  3. Editing an expense's amount after its refund: suggested — a refund still «محجوز» follows the new amount, one that arrived stays.
-  4. Refunding a card installment purchase leaves its installments running. Suggested: ask «البنك لغى التقسيط؟ لأ / أيوه»; «أيوه» stops the coming ones.
+  2. Refunding a payment from two accounts returns each part to its own account (built). He asked for a choice (22 Dec). New proposal, waiting for «نفّذ»: the whole-operation refund asks «رجعت على أنهي حساب؟» like the item return already does, one per part, starting on the account it was paid from.
+  3. Editing an expense's amount after its refund: suggested — a refund still «محجوز» follows the new amount, one that arrived stays. He didn't understand it (22 Dec); explained with an example, waiting for his answer.
+  4. Refunding a card installment purchase leaves its installments running. He thinks the installments go on (22 Dec), and he's right: banks' terms say a refund doesn't cancel the plan, the customer has to ask the bank, sometimes with a cancellation fee. New proposal, waiting for his answer: nothing is asked at the refund, the installments go on and a line says so; a button on the installment «البنك لغى التقسيط» for when he really cancels it (stops the coming ones; what's left lands on the card, with the fee if any).
   5. Office items inside a personal receipt go to a separate «دفعت من فلوسك» / «استردها» (`saveReceipt`; `s13`, `s14`), and closing before taking them carries his money as the office's; an item a voucher covered adds cash he doesn't have when it moves to the office. Suggested: they go into «العهدة عليها ليك» like everything he pays for the office, and «استردها» goes away.
   6. Rounding up to 5 is automatic only for office subscriptions (`ceil5`; `s15`). Suggested: every charge he paid for the office is rounded by itself when he takes it (999 → 1,000).
   7. Entries dated the closing day and recorded after it, when he undoes the closing and closes again the same day: suggested — they stay out of it, in the new period.
   8. Two devices offline: both close with different end dates (both settlements stay, `sy3` case c), or one closes while the other records inside that period (`sy3` cases a, d). Suggested: the closing made first stays and the other is cancelled by itself; the late entry goes to the new period with its own date; an alert says so in both cases.
   9. «سدّدت الباقي» while someone still holds float: suggested — warn before closing, don't block.
-  10. The phone's storage fills up in the long run (estimate in `NOTES.md`). Suggested: move to the phone's bigger storage as its own batch after the review.
+  10. The phone's storage fills up in the long run (estimate in `NOTES.md`). Suggested: move to the phone's bigger storage as its own batch after the review. He asked whether the app stores on the phone at all; explained 22 Dec, waiting for his answer.
 - Stage 2: «فيها حاجة تانية؟» done (`tests/b153.js`, `extraMiss`): a picked thing left empty keeps save closed and a line above the button says what's missing (each person needs a name and an amount; «كلها ليا عند حد» only the name). Next: the stage 2 agent, then stage 3.
 
 Waiting for his review: see `NOTES.md` (it has the real amounts and dates).
