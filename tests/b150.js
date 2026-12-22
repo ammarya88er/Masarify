@@ -132,6 +132,34 @@ const CLEAR='5000,10030,42000';
   x.run(`app.startTxnEdit(${E},'${id}');scan.items[0].name='اسم تاني';app.saveReceipt()`);t('تغيير اسمه عادي ويفضل متعلّم', !x.run('editOp')&&x.J(`D.txns.find(t=>t.id==='${id}').items[0]`).returned===true&&x.bal()===b);
   x.run(`app.startTxnEdit(${E},'${id}');app.delItem(1);app.saveReceipt()`);t('وصنف تاني غيره بيتشال عادي', !x.run('editOp')&&x.J(`D.txns.find(t=>t.id==='${id}').items`).filter(i=>i.returned).length===1); }
 
+{ // 17: عملية من حساب واحد رجعت، وبعدها اتعدلت من السجل وبقت من حسابين
+  for(const acc of ['cib','card'])for(const hold of [0,1]){const x=world(), id=x.exp({acc,amt:300});x.refund(id,hold);x.run("app.go('log')");x.edit(id,TWO);const n=()=>x.J("D.txns.filter(t=>t.id!=='sal0').reduce((a,t)=>a+t.amount,0)");
+    t('السطرين راجعين ومفيش «مستني مرتجع» ('+acc+(hold?' محجوز':'')+')', !x.chip(id)&&x.J("D.txns.filter(t=>t.refundDone).length")===2&&n()===0, x.run('JSON.stringify(D.txns)'));x.run(`app.confirmRefundBack('${id}')`);t('ومرتجع تاني مابيتسجلش', n()===0, n()); } }
+{ // 18: الصنف اللي رجع وسط تعديلات الفاتورة
+  const go=(items,ret,js)=>{const x=world(), id=x.rec(items.map(([n,v])=>({name:n,amount:v,cat:'grocery'})));x.ret(id,ret);x.arr();x.run("app.go('log')");
+    return [].concat(js).map(j=>{x.run(`app.startTxnEdit(${E},'${id}');${j};app.saveReceipt()`);const bl=!!x.run('editOp');if(bl)x.run('app.cancelEditOp()');return (bl?'لأ ':'')+x.J(`D.txns.find(t=>t.id==='${id}').items`).map(i=>i.name+i.amount+(i.returned?'*':'')).join();}).join(' | ');};
+  const C="scan.items.push({name:'c',amount:50,cat:'grocery'})", A=[['a',500],['b',100]];
+  const is=(l,a,b)=>t(l,a===b,a);
+  is('اتشال واتضاف غيره: مابيتحفظش', go(A,0,'app.delItem(0);'+C), 'لأ a500*,b100');is('صنفين بنفس الاسم واتشال اللي رجع', go([['x',500],['x',100]],0,'app.delItem(0)'), 'لأ x500*,x100');
+  is('سعره قلّ', go(A,0,'scan.items[0].amount=50'), 'لأ a500*,b100');is('بقى بتاع حد', go(A,0,"scan.items[0].who='زيزو'"), 'لأ a500*,b100');
+  is('اسمه اتغير واتضاف غيره', go(A,0,"scan.items[0].name='a2';"+C), 'a2500*,b100,c50');is('اسمه اتغير واتشال غيره', go([['a',500],['b',100],['c',50]],1,"scan.items[1].name='b2';app.delItem(0)"), 'b2100*,c50');
+  is('اتشال اللي قبله، وبعدها اسمه اتغير', go([['a',500],['b',100],['c',50]],1,['app.delItem(0)',"scan.items[0].name='b2'"]), 'b100*,c50 | b2100*,c50');is('الترتيب اتقلب', go([['x',500],['x',100]],0,'scan.items.reverse()'), 'x100,x500*');
+  const x=world(), id=x.rec(ITS);x.ret(id,0);x.arr();x.run("D.txns.forEach(t=>(t.items||[]).forEach(i=>{if(i.name==='أ')i.name='أأ';}));Object.values(D.ops).forEach(o=>(o.d.items||[]).forEach(i=>{if(i.name==='أ')i.name='أأ';}));save();");x.run(`app.startTxnEdit(${E},'${id}');scan.merchant='م';app.saveReceipt()`);
+  t('اسمه اتغير من «أسامي الأصناف»: لسه متعلّم', x.J(`D.txns.find(t=>t.id==='${id}').items[0]`).returned===true);t('علامة الفورم مابتتحفظش في البيانات', !/"ret":/.test(x.run('JSON.stringify(D)'))); }
+{ // 19: الرجوع على الكارت: بيرجّع لجزء الالتزامات اللي اتاخد من فلوسك الجاهزة بس
+  const go=f=>{const y=world();y.run("D.psplit={start:'2026-11-23',q:0,a0:0,l0:5000,m0:15000,v:4};D.txns.forEach(t=>{t.spl=undefined;t._q=0;});save();");y.pay=a=>y.run(`D.txns.unshift({id:uid(),book:'me',kind:'transfer',account:'cib',to:'card',amount:${a},date:today()});stampQ();save();`);
+    y.back=a=>y.run(`D.txns.unshift({id:uid(),book:'me',kind:'income',account:'card',amount:${a},date:today()});stampQ();save();`);y.B=(a,c)=>y.exp({acc:'card',cat:c||'bills',amt:a});f(y);return y.J('partsCalc().l');};
+  const is=(l,a,b)=>t(l+': '+b,a===b,a);
+  is('كاش باك غطّى فاتورة رجعت وبعدها غيرها', go(y=>{y.back(400);const a=y.B(400);y.refund(a);y.B(400);}), 5000);
+  is('أكل اتسدد ورجع، غطّى فاتورة رجعت وبعدها غيرها', go(y=>{const f=y.B(400,'eatout');y.pay(400);y.refund(f);const a=y.B(400);y.refund(a);y.B(400);}), 5000);
+  is('فاتورة من قبل التقسيم رجعت بعده', go(y=>{y.run("D.txns.push({id:'p1',book:'me',date:'2026-11-22',_q:0,kind:'expense',cat:'bills',amount:400,account:'card'},{id:'p2',book:'me',date:'2026-11-22',_q:0,kind:'transfer',account:'cib',to:'card',amount:400});save();");y.B(400);y.refund('p1');}), 5000);
+  is('سداد، ورجوع، وفاتورة، ورجوعها، وفاتورة', go(y=>{const a=y.B(400);y.pay(400);y.refund(a);const b=y.B(400);y.refund(b);y.B(400);}), 4600);
+  const two=(rest)=>go(y=>{const id=y.rec([{name:'a',amount:400,cat:'bills'},{name:'b',amount:100,cat:'bills'}],{acc:'card',more:",partOn:true,partAcc:'cib',partAmt:'400'"});y.pay(100);y.ret(id,0);y.arr();if(rest)y.refund(id);});
+  is('من حسابين، والصنف الـ400 رجع على الكارت', two(0), 4900);is('والباقي رجع', two(1), 5000);
+  /* التدبير: مايرجعش أكتر من اللي الكارت دفعه */
+  const y=world(), id=y.rec([{name:'a',amount:400,cat:'home'},{name:'b',amount:100,cat:'home'}],{acc:'card',more:",partOn:true,partAcc:'cib',partAmt:'300'"});y.run(`D.txns.unshift({id:'ar',book:'me',kind:'expense',cat:'fees',arrFee:true,arrOf:'${id}',amount:6,account:'card',date:today(),note:'تدبير'});stampQ();save();`);
+  y.ret(id,0);y.arr();y.refund(id);t('التدبير 6 ورجع منه 6 بس', y.J("D.txns.filter(t=>t.arrFee||t.refFee).reduce((a,t)=>a+t.amount,0)")===0, y.run("JSON.stringify(D.txns.filter(t=>t.arrFee||t.refFee))")); }
+
 /* كل الحالات مع بعض بالعشوائي (نفس الأرقام كل مرة): الفلوس ماتزيدش، والمسح بيرجّع كل حاجة، والتراجع بالظبط، والتعديل من غير تغيير مابيغيرش */
 { let s=7;const rnd=()=>{s=(s*1103515245+12345)&0x7fffffff;return s/0x7fffffff;}, R=n=>Math.floor(rnd()*n), P=a=>a[R(a.length)];
   const bad={}, seen={}, hit=(k,l)=>{if(!bad[k])bad[k]=JSON.stringify(l);};
@@ -142,7 +170,7 @@ const CLEAR='5000,10030,42000';
     else id=x.exp({acc,amt:300.55,cat:P(['eatout','bills']),pre:(two||fr?'app.setExtra(true);':'')+(two?`app.partOn('entry');app.partAcc('entry','${o2}');app.partSetAmt('entry','100.25');`:'')+(fr?"app.setOwed(true);app.setOwedKind('share');app.owedPerson(0,'name','زيزو');app.owedPerson(0,'amount','77')":'')});
     if(!id){hit('nosave',[acc,two,items,fr]);continue;}
     log.push([acc,two,items,fr]);
-    const snap=()=>clean(x.run('JSON.stringify(D)')), open=()=>x.run(`app.startTxnEdit(${E},'${id}')`), sv=items?'app.saveReceipt()':'app.saveEntry()';
+    const snap=()=>clean(x.run('JSON.stringify(D)')), open=()=>x.run(`app.go('${rnd()<.5?'log':'home'}');app.startTxnEdit(${E},'${id}')`), sv=items?'app.saveReceipt()':'app.saveEntry()';
     for(let k=0;k<7;k++){const a=R(7);let nm='';
       if(a===0&&items){const n=x.J(`D.txns.find(t=>t.id==='${id}').items.length`);x.ret(id,R(n),rnd()<.3?o2:'');nm='صنف';}
       if(a===1){x.run(`app.confirmRefundBack('${two&&rnd()<.5?(x.part()||id):id}')`);nm='مرتجع';}

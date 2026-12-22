@@ -1743,7 +1743,8 @@ function saveAvgRate(a,from,to){
 function retItem(src,r){
   const its=(src&&src.items)||[];const at=its[r.retIx];
   if(at&&(r.retName===undefined||at.name===r.retName))return at;
-  return its.find(i=>i.name===r.retName&&i.returned)||its.find(i=>i.name===r.retName)||null;
+  /* اسمه اتغير في «أسامي الأصناف»: مكانه لسه زي ما هو ومتعلّم إنه رجع */
+  return its.find(i=>i.name===r.retName&&i.returned)||its.find(i=>i.name===r.retName)||(at&&at.returned?at:null);
 }
 /* الحركة دي كان عليها مصاريف تدبير؟ (لو أيوه، أي مرتجع منها بيرجّع تدبيره بنفس النسبة) */
 function txnHasArr(src){
@@ -1753,8 +1754,13 @@ function txnHasArr(src){
   return (D.subs||[]).some(su=>(su.payments||[]).some(p=>p.t===src.id&&((Number(p.fee)||0)>0||p.feeTxn)));
 }
 /* التدبير الراجع: سطر محجوز مربوط بالمرتجع، بيوصل معاه */
-function addFeeBack(ref,label){
-  const v=arrEst(Math.abs(Number(ref.amount)||0));if(!(v>0))return;
+function addFeeBack(ref,label,base){
+  let v=arrEst(base===undefined?Math.abs(Number(ref.amount)||0):base);
+  /* مايرجعش أكتر من التدبير اللي اتخصم فعلًا (لو اتأكد) */
+  const src=ref.refundOf||ref.retOf, su=(D.subs||[]).reduce((a,x)=>a||(x.payments||[]).find(p=>p.t===src&&p.feeTxn),null);
+  const f=D.txns.find(x=>(x.arrFee&&x.arrOf===src)||(su&&x.id===su.feeTxn));
+  if(f){const ids=D.txns.filter(x=>x!==ref&&(x.refundOf===src||x.retOf===src)).map(x=>x.id);
+    v=Math.min(v,Math.max(0,Math.round(((Number(f.amount)||0)+D.txns.reduce((a,x)=>a+(x.refFee&&ids.indexOf(x.refFee)>-1?Number(x.amount)||0:0),0))*100)/100));}if(!(v>0))return;
   D.txns.unshift({id:uid(),book:'me',kind:'expense',amount:-v,cat:'fees',account:ref.account,date:ref.date,
     note:'تدبير راجع — '+label,refWait:true,refFee:ref.id});
 }
@@ -5702,6 +5708,11 @@ function refSrc(){
    وطابور كل كارت (اللي لسه عليه) */
 function cardFifo(){
   const M=liabMaps(), paid={}, Q={}, food={}, fback={}, CR={}, cpaid={}, cfood={}, cov={}, back={}, fc=foodSet(), RS=refSrc();
+  /* كل التزام اتدفع منه كام من فلوسك الجاهزة من ساعة التقسيم (الكارت: اللي سدادك غطّاه، والحساب الجاهز: كله).
+     المرتجع على الكارت بيرجّع لجزء الالتزامات ده بس؛ اللي اتغطى من كاش باك أو من قبل البداية مش منه */
+  const pc={};
+  const pcOf=id=>{if(pc[id]===undefined){const s=RS.tid[id];pc[id]=s&&splNew(s)&&liqAcc((D.accounts||[]).find(x=>x.id===s.account))?Math.max(0,liabOf(s,M)):0;}return pc[id];};
+  const pcAdd=(id,v)=>{pc[id]=pcOf(id)+v;};
   (D.accounts||[]).filter(a=>a.credit&&!isFxAcc(a.id)).forEach(a=>{
     /* قسط كارت بنظام البنك: الأصل كله على الكارت، بس كل قسط بيدخل الطابور يوم ما بيتحسب في كشفه */
     const ish=[];
@@ -5711,7 +5722,7 @@ function cardFifo(){
       .sort((x,y)=>x.date!==y.date?(x.date<y.date?-1:1):(x._q||0)-(y._q||0));
     const o=Math.round(((Number(a.limit)||0)-(Number(a.opening)||0))*100)/100;
     /* رصيد زيادة على الكارت (سداد أكتر من اللي عليه، أو مرتجع والكارت فاضي): بيفضل يغطي اللي بعده (cr).
-       اللي بيغطيه بيتحسب يوم السطر نفسه (cpaid / cfood بالسطر): السداد من فلوسك الجاهزة بيقلل الالتزامات وفلوس الأكل، والمرتجع فلوس الأكل بس؛
+       اللي بيغطيه بيتحسب يوم السطر نفسه (cpaid / cfood بالسطر): السداد من فلوسك الجاهزة بيقلل الالتزامات وفلوس الأكل، ومرتجع التزام كان مدفوع منها زيه (refL)، وأي مرتجع تاني فلوس الأكل بس؛
        الدخل اللي نزل على الكارت (كاش باك مثلًا) مالوش دعوة بالأجزاء (زي ما كان)؛
        وسداد قبل بداية التقسيم (pay0) فلوسه خرجت قبل البداية، فمابيقللش الالتزامات (بس فلوس الأكل) */
     const cr=[];
@@ -5735,28 +5746,32 @@ function cardFifo(){
     /* سطر جديد على الكارت والرصيد الزيادة لسه موجود: بيتغطى منه على طول */
     const push=it=>{q.push(it);
       while(cr.length&&q.length){const c=cr[0], L=eat(c.v);
-        if(c.k){if(it.t){if((c.k==='pay'||c.k==='refL')&&L>0.004)cpaid[it.t]=r2((cpaid[it.t]||0)+L);if(Fd>0.004)cfood[it.t]=r2((cfood[it.t]||0)+Fd);}
+        if(c.k){if(it.t){if((c.k==='pay'||c.k==='refL')&&L>0.004){cpaid[it.t]=r2((cpaid[it.t]||0)+L);pcAdd(it.t,L);}if(Fd>0.004)cfood[it.t]=r2((cfood[it.t]||0)+Fd);}
           /* قسط الكارت مالوش سطر: بيتحسب على السداد زي ما كان */
           else if((c.k==='pay'||c.k==='pay0'||c.k==='refL')&&L>0.004)paid[c.src]=r2((paid[c.src]||0)+L);}
         c.v=Lft;if(!(c.v>0.004))cr.shift();}};
     ev.forEach(t=>{const v=Number(t.amount)||0;
       if(t._ish){if(v>0.004)push({d:t.date,l:v,e:0,ish:t.ins,k:t.k,n:t.n,sd:t.sd});return;}
-      if(t.to===a.id&&t.kind==='transfer'){paid[t.id]=eat(inAmt(t));if(Cv.length)cov[t.id]=Cv;if(Fd>0.004)food[t.id]=Math.round(Fd*100)/100;keep(Lft,t.id,liqAcc((D.accounts||[]).find(x=>x.id===t.account))?(splNew(t)?'pay':'pay0'):'');return;}
+      if(t.to===a.id&&t.kind==='transfer'){const k=liqAcc((D.accounts||[]).find(x=>x.id===t.account))?(splNew(t)?'pay':'pay0'):'';
+        paid[t.id]=eat(inAmt(t));if(Cv.length)cov[t.id]=Cv;if(k==='pay')Cv.forEach(([id,c])=>pcAdd(id,c));if(Fd>0.004)food[t.id]=Math.round(Fd*100)/100;keep(Lft,t.id,k);return;}
       if(t.account!==a.id)return;
       let deb=0,lb=0,fd=0;
       if(t.kind==='expense'){if(v<0){const x=-liabOf(t,M);
-          /* التزام رجع: بيتشال من سطره لو لسه على الكارت. واللي كان اتسدد منه بيرجع على الكارت ويغطي حاجات تانية:
-             v اللي رجع، وL اللي غطّاه من التزامات (cv)، والزيادة (refL) بتغطي اللي بعده */
-          let p=x>0.004?x:0;{const o=p&&q.find(it=>it.t===RS.of(t));if(o){const c=Math.min(p,o.l);o.l=r2(o.l-c);p=r2(p-c);if(o.l<0.005&&o.e<0.005)q.splice(q.indexOf(o),1);}}
-          {const L=eat(p,'l');if(p>0.004)back[t.id]={v:p,L,cv:Cv};}
-          const F1=Fd, k1=Lft;let rest=Math.round((-v-x)*100)/100;
+          /* التزام رجع: بيتشال من سطره لو لسه على الكارت. واللي كان مدفوع منه بيبقى رصيد على الكارت يغطي حاجات تانية.
+             اللي كان من فلوسك الجاهزة (from: من أنهي سطر): L اللي غطّاه من التزامات (cv)، والزيادة (refL) بتغطي اللي بعده */
+          let p=x>0.004?x:0, F1=0, k1=0, kr=0;const so=p?RS.of(t):'';
+          if(so){const o=q.find(it=>it.t===so);if(o){const c=Math.min(p,o.l);o.l=r2(o.l-c);p=r2(p-c);if(o.l<0.005&&o.e<0.005)q.splice(q.indexOf(o),1);}}
+          {const from=[];let g=p;(so?[so].concat(t.refFee||t.refundOf||!RS.tid[so]?[]:opLines(RS.tid[so]).map(y=>y.id).filter(y=>y!==so)):[]).forEach(id=>{const c=r2(Math.min(g,pcOf(id)));if(c>0.004){pc[id]=r2(pc[id]-c);g=r2(g-c);from.push([id,c]);}});
+            const own=r2(p-g);if(own>0.004){const L=eat(own,'l');Cv.forEach(([id,c])=>pcAdd(id,c));F1+=Fd;k1=Lft;back[t.id]={from,L,cv:Cv};}
+            if(g>0.004){eat(g,'l');F1+=Fd;kr=Lft;}}
+          let rest=Math.round((-v-x)*100)/100;
           let rf=fc?Math.min(rest,-foodOf(t,fc,M)):0;
           const ro=t.refundOf||t.retOf, own=rf>0.004&&ro?q.find(it=>it.t===ro):null;
           if(own){const c=Math.min(rf,own.f||0,own.e);own.f=Math.round((own.f-c)*100)/100;own.e=Math.round((own.e-c)*100)/100;rf-=c;rest-=c;
             if(own.l<0.005&&own.e<0.005)q.splice(q.indexOf(own),1);}
           if(rf>0.004)fback[t.id]=Math.round(rf*100)/100;
           for(const it of q){if(!(rest>0.004))break;const c=Math.min(rest,Math.max(0,it.e-(it.f||0)));it.e=Math.round((it.e-c)*100)/100;rest-=c;}
-          eat(rest,'e');const fs=F1+Fd;if(fs>0.004)food[t.id]=Math.round(fs*100)/100;keep(k1,t.id,'refL');keep(Lft,t.id,'ref');return;}
+          eat(rest,'e');const fs=F1+Fd;if(fs>0.004)food[t.id]=Math.round(fs*100)/100;keep(k1,t.id,'refL');keep(kr+Lft,t.id,'ref');return;}
         deb=v;lb=Math.min(v,liabOf(t,M));
         if(fc)fd=foodOf(t,fc,M);}
       else if(t.kind==='transfer'){deb=v;}
@@ -5898,7 +5913,7 @@ function partsCalc(o){
       /* التزام على الكارت اتغطى من رصيد زيادة (سداد من فلوسك الجاهزة قبله): يومه */
       if(t.kind==='expense'&&isCreditAcc(t.account)){const x=F.cpaid[t.id]||0;if(x)payC(x,[[t.id,x]]);
         /* التزام اتسدد ورجع على الكارت: اللي اتاخد من الجزء بيرجعله، واللي الرجوع ده غطّاه من التزامات تانية بيتاخد منه */
-        const p=F.back[t.id], o=p&&srcOf(t);if(p){if(o&&took[o]!==undefined){const c=Math.min(p.v,took[o]);took[o]-=c;l+=c;}
+        const p=F.back[t.id];if(p){p.from.forEach(([o,v])=>{const c=Math.min(v,took[o]||0);if(c>0){took[o]-=c;l+=c;}});
           if(p.L>0.004)payC(p.L,p.cv);}
         if(F.paid[t.id])payC(F.paid[t.id],[]);
         return;}
@@ -11263,7 +11278,8 @@ function openOp(id){
     book='office';tab='add';}
   else{if(d.match&&d.matchYes===undefined)d.matchYes=false;
     scan=Object.assign({stage:'review',items:[],merchant:'',date:today(),account:'',err:'',voucherId:'',voucherAmt:'',oitem:'',ocat:'',disc:'',split:false,hasFee:false,fromFloat:false,people:[{name:'',amount:''}]},d);if(scan.ocat)scan.ocatPicked=true;book=op.b||'me';tab='scan';
-    if(scan.extra===undefined)scan.extra=!!(scan.split||scan.fromFloat||scan.partOn);}
+    if(scan.extra===undefined)scan.extra=!!(scan.split||scan.fromFloat||scan.partOn);
+    scanRetMarks(id);}
   /* من السجل: الفورم بيفتح تحت الحركة نفسها، والشاشة ماتتحركش */
   if(inl){tab=t0;editInline=inl;render();return true;}
   render();window.scrollTo(0,0);
@@ -11306,7 +11322,15 @@ let editInline=null, scanFocusK=null, _inlNext=false;
 function opIds(){const m={};OPCOLS.forEach(c=>{m[c]={};(D[c]||[]).forEach(x=>{if(x&&x.id)m[c][x.id]=1;});});return m;}
 /* الخانات الفاضية مابتتحفظش */
 /* التاريخ بيتحفظ دايمًا: الافتراضي بتاعه «النهارده» بيتغير كل يوم */
-const opPrune=(d,def)=>{const o={};def=def||{};Object.keys(d||{}).forEach(k=>{let v=d[k];if(typeof v==='string')v=v.trim();
+/* الصنف اللي رجع بيتعلّم جوه الفورم (ret = رقم حركة المرتجع)، فبيتعرف حتى لو اسمه أو مكانه اتغير. العلامة دي للفورم بس */
+const noRet=L=>L.map(i=>{if(!i||i.ret===undefined)return i;i=Object.assign({},i);delete i.ret;return i;});
+function scanRetMarks(id){
+  D.txns.forEach(r=>{if(!r.retOf)return;const t=D.txns.find(x=>x.id===r.retOf&&x.op===id);if(!t)return;
+    const it=retItem(t,r), k=it?t.items.indexOf(it):-1;if(k<0)return;
+    const off=t.book==='office'&&book!=='office', L=(scan.items||[]).filter(i=>!!i.off===off);
+    const f=L.length===t.items.length?L[k]:L.find(i=>i.name===it.name&&!i.ret);if(f)f.ret=r.id;});
+}
+const opPrune=(d,def)=>{if(d&&Array.isArray(d.items))d=Object.assign({},d,{items:noRet(d.items)});const o={};def=def||{};Object.keys(d||{}).forEach(k=>{let v=d[k];if(typeof v==='string')v=v.trim();
   if(k==='date'&&v){o[k]=v;return;}
   if(k in def?jeq(v,def[k]):(v===''||v===false||v===null||v===undefined))return;o[k]=v;});return o;};
 function opRemove(id){
@@ -11356,6 +11380,8 @@ function opKeepIds(id,gone,oldSpec,spec){
   const sig=(c,x)=>c==='txns'?[x.book||'me',x.kind,x.dir||'',x.flIn?1:0,x.ocard?1:0,x.omine?1:0,x.debt?1:0,x.icat==='diff'?1:0,x.partOf?1:0].join('|')
     :c==='owed'?pk(x.who):c==='floatLoans'?(x.dir||''):'';
   const map={}, links={};
+  /* الأرقام القديمة بترجع هنا، ففهرس «باقي الدفع» (partIx) اللي اتبنى على المؤقتة مابقاش صح */
+  _pIx=null;
   OPCOLS.forEach(c=>{
     /* القديم بترتيب إنشائه */
     const old=(gone['all_'+c]||[]).slice();
@@ -11471,18 +11497,26 @@ function opWrap(o,f,k,args){
     return r;
   }
   if(gone){opKeepIds(id,gone,oldSpec,spec);if(!D.txns.some(t=>t.op===id&&(t._q||0)>q0))D._qmax=q0;
-    /* أصناف كانت مترجّعة قبل التعديل: تفضل متعلّمة */
-    D.txns.forEach(r=>{if(!r.retOf)return;const src=D.txns.find(x=>x.id===r.retOf&&x.op===id);if(!src)return;
-      const its=src.items||[], was=((gone.all_txns||[]).find(x=>x.id===r.retOf)||{}).items||[];let it=its[r.retIx];
-      if(r.retName!==undefined&&(!it||it.name!==r.retName))it=its.find(i=>i.name===r.retName&&!i.returned)
-        /* نفس الصنف واسمه اتغير */
-        ||(its.length===was.length&&it&&!it.returned&&was[r.retIx]&&was[r.retIx].name===r.retName?(r.retName=it.name,it):null);
-      if(it&&!it.returned){it.returned=true;it.returnedOn=r.date;}
-      else if(!it&&was.some(i=>i.returned&&i.name===r.retName))retLost=r.retName||'صنف';});
-    /* صنف رجعت فلوسه واتشال من الفاتورة: الفلوس اللي رجعت تفضل من غير صنف */
+    /* أصناف كانت مترجّعة قبل التعديل: تفضل متعلّمة. في الفاتورة بنمشي ورا الصنف نفسه (ret)، وفي غيرها بالاسم والمكان */
+    D.txns.forEach(r=>{if(!r.retOf||retLost)return;const src=D.txns.find(x=>x.id===r.retOf&&x.op===id), old=(gone.all_txns||[]).find(x=>x.id===r.retOf);if(!src&&!old)return;
+      const its=(src&&src.items)||[], was=old&&retItem(old,r);let it;
+      if(form==='receipt'&&was){it=its.find(i=>i.ret===r.id);
+        if(!it||it.who||it.off&&src.book!=='office'){retLost='«'+(r.retName||'صنف')+'» رجع وفلوسه رجعت — امسح مرتجعه الأول';return;}
+        if((Number(it.amount)||0)<(Number(was.amount)||0)-0.005){retLost='«'+(r.retName||'صنف')+'» رجع بسعره القديم — امسح مرتجعه الأول لو هتقلّله';return;}
+        r.retName=it.name;}
+      else{it=its[r.retIx];if(r.retName!==undefined&&(!it||it.name!==r.retName))it=its.find(i=>i.name===r.retName&&!i.returned);}
+      if(it){r.retIx=its.indexOf(it);it.returned=true;it.returnedOn=it.returnedOn||r.date;}});
+    /* المبلغ كله قلّ عن الأصناف اللي رجعت منه */
+    if(!retLost){const b={};D.txns.forEach(r=>{if(r.retOf&&r.kind==='expense')b[r.retOf]=(b[r.retOf]||0)-(Number(r.amount)||0);});
+      Object.keys(b).forEach(k=>{const m=D.txns.find(x=>x.id===k&&x.op===id);if(!m)return;const sum=L=>L.reduce((a,x)=>a+(Number(x.amount)||0),0);
+        const o=(gone.all_txns||[]).find(x=>x.id===k);if(!o)return;
+        const now=sum([m].concat(partKids(m))), was=sum([o].concat(gone.all_txns.filter(x=>x.partOf===k)));
+        if(now<was-0.005&&b[k]>now+0.02)retLost='الأصناف اللي رجعت أكتر من المبلغ ده — امسح مرتجعها الأول';});}
+    /* صنف رجعت فلوسه واتشال أو قلّ سعره: مابيتحفظش، وإلا الفلوس اللي رجعت هتبقى من غير صنف */
     if(retLost){D=JSON.parse(pre);save();
       Object.keys(uiKeep).forEach(k=>{if(uiKeep[k]!==undefined)spec[k]=uiKeep[k];});if(form==='entry')draft=spec;else if(form==='office')draftO=spec;else scan=spec;
-      render();app.toast('«'+retLost+'» رجع وفلوسه رجعت — امسح مرتجعه الأول');return r;}}
+      render();app.toast(retLost);return r;}}
+  D.txns.forEach(t=>{if(t.op===id&&t.items&&t.items.some(i=>i&&i.ret!==undefined))t.items=noRet(t.items);});
   if(!D.ops)D.ops={};
   D.ops[id]={f:form,b:book,d:opPrune(spec,defs())};if(v2&&form!=='receipt')D.ops[id].v=2;
   if(gone){
@@ -11491,6 +11525,7 @@ function opWrap(o,f,k,args){
       Object.keys(uiKeep).forEach(k=>{if(uiKeep[k]!==undefined)spec[k]=uiKeep[k];});if(form==='entry')draft=spec;else if(form==='office')draftO=spec;else scan=spec;
       render();app.toast(err);return r;}
     /* الحاجة كانت رجعت: نصيب الناس اللي اتشال بسبب المرتجع مايرجعش مع التعديل، وبيفضل محفوظ (بمبلغه الجديد) لو المرتجع اتمسح */
+    _pIx=null;
     {const ol=(gone.all_txns||[]).filter(x=>(x.book||'me')==='me'&&x.kind==='expense'), om=ol.find(x=>x.refundDone||x.partOf), mid0=om&&(om.partOf||om.id);
     const os=ol.filter(x=>x.id===mid0||x.partOf===mid0), all=os.length>0&&os.every(x=>x.refundDone), some=os.some(x=>x.refundDone);
     const m0=some&&D.txns.find(x=>x.op===id&&x.kind==='expense'&&(x.book||'me')==='me'&&(x.id===mid0||x.partOf||x.refundDone)), m=m0&&opMain(m0);
@@ -12013,7 +12048,10 @@ const app=new Proxy({
       item:(t.book==='office')?normItem(it.name||'مرتجع'):undefined,
       account:acct,date:retDate,note:'مرتجع — '+(it.name||t.merchant||''),
       place:t.merchant||t.place||undefined,retOf:t.id,retIx:ix,retName:it.name,refWait:(t.book==='office')?undefined:true});
-    if(t.book!=='office'&&acct===t.account&&isCreditAcc(acct)&&txnHasArr(t))addFeeBack(D.txns[0],it.name||t.merchant||'');
+    /* التدبير بيرجع على اللي الكارت دفعه بس (الباقي كان من حساب تاني من غير تدبير) */
+    if(t.book!=='office'&&acct===t.account&&isCreditAcc(acct)&&txnHasArr(t)){
+      const bf=D.txns.filter(x=>x.retOf===t.id&&x!==D.txns[0]&&x.account===acct).reduce((a,x)=>a-(Number(x.amount)||0),0);
+      addFeeBack(D.txns[0],it.name||t.merchant||'',Math.max(0,Math.min(amt,(Number(t.amount)||0)-bf)));}
     retFor=null;retAcct='';sortTxns();save();render();app.toast('رجعت');
   },
   eItemOffice(id,ix){
