@@ -387,13 +387,18 @@ Scope:
   - Settling a closing while someone holds float says how much is still with them (`cl.held`, `cl.heldWho`). An office account with lines in a closed period can't be deleted.
   - A receipt item moved to the office goes at its price after the discount (`itemCut`), and the saved operation changes with it (`opItemOut` / `opItemIn`), so editing the receipt doesn't bring it back.
   - Left for the opinion list: closings on two devices with different end dates, office items in a personal receipt, an offline entry dated in a closed period, rounding up.
-- **Opinion list** (not sent to him yet; send it as one list once 1b's findings are reproduced, he approves item by item):
-  - A friend already paid his share and then the thing was refunded: does he now owe the friend that money («فلوس عليك»)?
-  - Refunding a payment from two accounts returns each part to its own account: does it suit him?
-  - Editing an expense after its refund: suggested — a refund still «محجوز» follows the new amount, one that arrived stays.
-  - Refunding a card installment purchase leaves its installments running: suggested — ask «البنك لغى التقسيط؟».
-  - From 1b: 1 (what to offer when restoring an old backup), 3 (which closing wins), 5 (entries recorded after the closing but dated its day, when he closes again), 8 (where such an entry goes), 10 (the voucher-covered part), 12 (settling before «صفّي»), 13 (deleting an office account), 14 (round up every charge by itself).
-  - The phone's storage fills up in the long run (estimate in `NOTES.md`): moving to a bigger storage, later.
+- Stages 1a and 1b are on `main` (22 Dec, reviewed twice more by the reviewer).
+- **Opinion list** (sent to him 22 Dec with these numbers; build only what he approves, item by item):
+  1. A friend already paid his share, then the thing was refunded: today the refund comes to him in full and the app doesn't say he owes the friend. Suggested: the friend's share shows under «فلوس عليك» once the refund arrives, until he pays it back.
+  2. Refunding a payment from two accounts returns each part to its own account (built). Suggested: keep.
+  3. Editing an expense's amount after its refund: suggested — a refund still «محجوز» follows the new amount, one that arrived stays.
+  4. Refunding a card installment purchase leaves its installments running. Suggested: ask «البنك لغى التقسيط؟ لأ / أيوه»; «أيوه» stops the coming ones.
+  5. Office items inside a personal receipt go to a separate «دفعت من فلوسك» / «استردها» (`saveReceipt`; `s13`, `s14`), and closing before taking them carries his money as the office's; an item a voucher covered adds cash he doesn't have when it moves to the office. Suggested: they go into «العهدة عليها ليك» like everything he pays for the office, and «استردها» goes away.
+  6. Rounding up to 5 is automatic only for office subscriptions (`ceil5`; `s15`). Suggested: every charge he paid for the office is rounded by itself when he takes it (999 → 1,000).
+  7. Entries dated the closing day and recorded after it, when he undoes the closing and closes again the same day: suggested — they stay out of it, in the new period.
+  8. Two devices offline: both close with different end dates (both settlements stay, `sy3` case c), or one closes while the other records inside that period (`sy3` cases a, d). Suggested: the closing made first stays and the other is cancelled by itself; the late entry goes to the new period with its own date; an alert says so in both cases.
+  9. «سدّدت الباقي» while someone still holds float: suggested — warn before closing, don't block.
+  10. The phone's storage fills up in the long run (estimate in `NOTES.md`). Suggested: move to the phone's bigger storage as its own batch after the review.
 - Stage 2: «فيها حاجة تانية؟» done (`tests/b153.js`, `extraMiss`): a picked thing left empty keeps save closed and a line above the button says what's missing (each person needs a name and an amount; «كلها ليا عند حد» only the name). Next: the stage 2 agent, then stage 3.
 
 Waiting for his review: see `NOTES.md` (it has the real amounts and dates).
