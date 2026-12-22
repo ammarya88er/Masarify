@@ -881,7 +881,7 @@ let needsTxn=null;
 let vehTab='', showVeh=false, vehRename=null, vehDraft={kind:'سكوتر',name:''}, mLogFor=null, mLogDraft={}, mCfgOpen=false;
 let retFor=null, retAcct='', retDate=today();
 let fixMode='final', feeMode='final', feeEd=null, feeAsk=null;
-let feeFor=null, loanFor=false, refundFor=null, refundTo='', certEdit=null, certEarly=null;
+let feeFor=null, loanFor=false, negFor=null, negTo='', certEdit=null, certEarly=null;
 let ofeeFor=false, ofeeMode='full', ofeeAcct='', ofeeTo='', grpEdit=null;
 let owedOpen=false, catsOpen=false, incsOpen=false;
 /* تفاصيل كل شخص لما يبقى فيه أكتر من شخص (gid → مفتوح) */
@@ -911,8 +911,6 @@ let welSkipped=false;
 let wel={accs:[],salary:'',salaryDate:today(),salaryAcc:0,office:false,monthMode:'salary',veh:false,vehKind:'سكوتر',vehName:'',fx:false,fxCurs:[]};
 
 let needsFor=null, nd={mode:'one',name:'',cat:'',acct:''};
-let refundParts={};
-const refundTotal=()=>Math.round(Object.keys(refundParts).reduce((a,k)=>a+(Number(onlyNum(refundParts[k]))||0),0)*100)/100;
 let repFor=null, repDate=today();
 let upFor=null, upDraft={amount:'',refund:'',acct:'',date:today()};
 /* «رجّع التجديد»: الميعاد الجاي (من النهارده) والمبلغ والدورة */
@@ -3491,6 +3489,23 @@ function autoTrials(){
    ========================================================================== */
 const ceil5=x=>{const c=Math.round((Number(x)||0)*100);return c<=0?c/100:Math.ceil(c/500)*5;};
 const r2s=x=>Math.round((Number(x)||0)*100)/100;
+/* أي حاجة دفعتها للمكتب من فلوسك: بتتحسب عليه لأقرب 5 لفوق، كل خصم لوحده. العمليات اللي اتسجلت قبل القاعدة دي
+   (من غير r5) بتفضل زي ما هي لو اتعدلت */
+const r5On=()=>!editOp||!!((D.ops||{})[editOp]||{}).r5;
+const off5=x=>r5On()?ceil5(x):r2s(x);
+const off5Hint=x=>{x=r2s(x);const a=off5(x);return a-x>0.004?` ${esc(bookName())} هيتسجل عليه <span class="n">${fmt(a)}</span> (لأقرب 5)، والفرق «باقي تقريب» ليك.`:'';};
+/* مصروف للمكتب من فلوسك: pay = [{a: حسابك، v}]. المكتب بيتسجل عليه ليك («العهدة عليها ليك»)، وحسابات المكتب مابتتأثرش */
+function offOwe(o,real,pay){
+  const L=uid(), A=off5(real), acc=officeCashId(), id=uid(), it=o.item, card=(pay.find(p=>isCreditAcc(p.a))||{}).a;
+  D.txns.unshift(Object.assign({id,book:'office',kind:'expense',amount:A,account:acc,link:L,real:A-real>0.004?r2s(real):undefined,ocard:card},o));
+  pay.forEach(p=>{if(!(p.v>0.004))return;const c=isCreditAcc(p.a);
+    D.txns.unshift({id:uid(),book:'me',kind:'settle',dir:'out',amount:r2s(p.v),account:p.a,date:o.date,ocard:c||undefined,omine:c?undefined:true,link:L,
+      note:c?'مصروف '+bookName()+' بالكارت — '+it:'حطيت في '+bookName()+' — '+it});});
+  D.txns.unshift({id:uid(),book:'office',kind:'float',amount:A,account:acc,date:o.date,link:L,note:'من فلوسي'+(card?' (الكارت)':'')+' — '+it});
+  if(!D.floatLoans)D.floatLoans=[];
+  D.floatLoans.push({id:uid(),dir:'back',amount:A,date:o.date,note:it,srcTxn:id,rnd:A-real>0.004?r2s(A-real):undefined});
+  return id;
+}
 function subOffSync(s,p){
   if(!p||!p.off)return;
   const key=p.off.k;if(!key)return;
@@ -3536,7 +3551,11 @@ function subOffSync(s,p){
 /* بعد أي تعديل أو مسح لحركة من حركات اشتراك المكتب: سطور المكتب بتتبني من جديد */
 function subOffAll(){(D.subs||[]).forEach(s=>(s.payments||[]).forEach(p=>{if(p.off)subOffSync(s,p);}));}
 /* فرق التقريب اللي لسه ماتاخدش (من «لسه»): بيتسجل «باقي تقريب» لما تاخد الفلوس */
-const loanRnd=()=>r2s((D.floatLoans||[]).reduce((a,l)=>a+(l.dir==='back'?1:-1)*(Number(l.rnd)||0),0));
+const loanRndAll=to=>r2s((D.floatLoans||[]).reduce((a,l)=>a+(l.dir==='back'?(to&&(l.date||'')>to?0:1):-1)*(Number(l.rnd)||0),0));
+/* فرق التقريب اللي جوه اللي فاضل ليك على تقفيل قديم (الأقدم الأول)، والباقي بتاع الفترة دي */
+const clRnd=x=>{const p=oldOwed().filter(o=>o.c.to<x.c.to).map(o=>o.c.to).sort().pop();
+  return r2s(Math.max(0,Math.min(x.rem,loanRndAll(x.c.to)-(p?Math.max(0,loanRndAll(p)):0))));};
+const loanRnd=()=>{const O=oldOwed();return O.length?Math.max(0,r2s(loanRndAll()-O.reduce((a,o)=>a+clRnd(o),0))):loanRndAll();};
 /* حركات خصم اشتراك المكتب في دفترك: نقل فلوس (ocard من الكارت، omine من حساب تاني) */
 function subOffMark(o,s,key,L){
   const card=isCreditAcc(o.account);
@@ -4714,11 +4733,8 @@ function kindPick(label,one,sel,fn,srcId,field,srcField){
   if(l.length===1&&sel===l[0].id)return `<div class="hint" style="margin-top:14px">${one} <b>${esc(l[0].name)}</b>.</div>`;
   return `<label class="f">${label} <b>*</b></label>`+pickRow('',l.map(a=>({id:a.id,label:esc(a.name)})),sel,fn);
 }
-/* الاسترداد: النوع من الحسابات اللي هتاخد منها (لو كلها نوع واحد) */
-function refundSrcKind(){
-  const ids=Object.keys(refundParts||{}), ks={};ids.forEach(id=>ks[moneyKind(D.accounts.find(a=>a.id===id))]=id);
-  const k=Object.keys(ks);return k.length===1?ks[k[0]]:'';
-}
+/* حساب المكتب بالسالب: حساباتك اللي ممكن تكون كمّلت منها (حسابك نفسه لو عليه سطر مكتب قديم) */
+const negList=id=>{const a=D.accounts.find(x=>x.id===id);return a&&a.scope!=='office'?[a]:myKindList(id).filter(x=>!x.credit);};
 /* الخانات دي بتتظبط قبل الرسم والحفظ: لو فيه حساب واحد مناسب بيتحط، ولو المختار مش من نفس النوع بيتشال */
 function oFixKinds(){
   const d=draftO, card=isCreditAcc(d.account), a=Number(onlyNum(d.amount))||0, p=Number(onlyNum(d.paid))||0;
@@ -7245,32 +7261,18 @@ ${s.cycle==='trial'
       if(v>=-0.01)return;
       rows.push(`<div class="alert">
         ${RAIL(2,'')}
-        <span class="g"><span class="t">دفعت من فلوسك — ${esc(a.name)}</span>
-          <span class="s" style="display:block">المبلغ ده ليك في العهدة</span></span>
-      <div class="side"><span class="vl" style="color:var(--mint);white-space:nowrap">${money(Math.abs(v),'EGP')}</span>
-        <button class="chip sm" onclick="app.startRefund('${a.id}')">${refundFor===a.id?'إخفاء':'استردها'}</button></div>
+        <span class="g"><span class="t">${esc(offAccLabel(a))} بالسالب</span>
+          <span class="s" style="display:block">صرفت منه أكتر من اللي فيه. لو كمّلت من فلوسك دوس «من فلوسي»، ولو وصلتك عهدة ومااتسجلتش سجّلها</span></span>
+      <div class="side"><span class="vl" style="color:var(--clay);white-space:nowrap">−${money(Math.abs(v),'EGP')}</span>
+        <button class="chip sm" onclick="app.negOpen('${a.id}')">${negFor===a.id?'إخفاء':'من فلوسي'}</button></div>
     </div>
-      ${refundFor===a.id?`<div class="inline">
-        <label class="f">تاخدها من أنهي حساب عهدة؟ <b>*</b></label>
-        ${(function(){const ob=balances('office');
-          const opts=D.accounts.filter(x=>x.id!==a.id&&!x.credit&&!isStash(x)&&!isFxAcc(x.id)&&(ob[x.id]||0)>0.01);
-          if(!opts.length)return '<div class="hint">مفيش رصيد عهدة في أي حساب دلوقتي — استناها لحد ما توصل عهدة جديدة.</div>';
-          return '<div class="chips">'+opts.map(x=>`<button class="chip sm${refundParts[x.id]!==undefined?' on':''}" onclick="app.toggleRefundPart('${x.id}',${Math.abs(v)})">${esc(x.name)} · <span class="n">${fmt(ob[x.id])}</span></button>`).join('')+'</div>'
-            +opts.filter(x=>refundParts[x.id]!==undefined).map(x=>`
-              <label class="f">هتاخد كام من ${esc(x.name)}؟</label>
-              <input class="f" type="text" inputmode="decimal" value="${esc(refundParts[x.id])}" oninput="app.setRefundPart('${x.id}',numFix(this,1))">`).join('')
-            +(Object.keys(refundParts).length>1?`<div class="hint">المجموع <span class="n" id="refsum">${fmt(refundTotal())}</span> من <span class="n">${fmt(Math.abs(v))}</span></div>`:'');})()}
-        ${(function(){const src=refundSrcKind();refundTo=kindVal(refundTo,src);
-          return kindPick('وتدخل على أنهي حساب من حساباتك؟','هتدخل على',refundTo,'app.setRefundTo',src);})()}
-        ${(function(){const need=Math.abs(v), got=refundTotal(), d=Math.round((got-need)*100)/100;
-          if(Math.abs(d)<0.005)return '';
-          return d>0
-            ? `<div class="hint">المستحق <span class="n">${fmt(need)}</span> · هتاخد <span class="n">${fmt(got)}</span> · الزيادة <span class="n">${fmt(d)}</span> هتتزود على نفس بند المصروف وتدخل رصيدك.</div>`
-            : `<div class="hint">المستحق <span class="n">${fmt(need)}</span> · هتاخد <span class="n">${fmt(got)}</span> · الباقي <span class="n">${fmt(-d)}</span> هيفضل ليك في العهدة.</div>`;})()}
-        <div class="hint">لو سيبتها من غير استرداد، هتتخصم لوحدها من العهدة الجاية.</div>
-        <button class="btn" ${refundTotal()>0&&refundTo?'':'disabled'} onclick="app.doRefund('${a.id}',${Math.abs(v)})">سجّل الاسترداد</button>
-        <button class="btn ghost" onclick="app.cancelRefund()">إلغاء</button>
-      </div>`:''}`);
+      ${negFor===a.id?(L=>`<div class="inline">
+        ${L.length>1?`<label class="f">طلعت من أنهي حساب عندك؟ <b>*</b></label>${pickRow('negacc',L.map(x=>({id:x.id,label:esc(x.name)})),pickIn(L,negTo),'app.negPick',1)}`
+          :L.length?`<div class="hint">هتطلع من <b>${esc(L[0].name)}</b>.</div>`:'<div class="note warn" style="margin-top:0">مفيش عندك حساب من نفس نوع الحساب ده.</div>'}
+        <div class="hint">الـ<span class="n">${fmt(-v)}</span> هتتخصم من حسابك، وتتسجل في «العهدة عليها ليك» لحد ما تاخدها.</div>
+        <button class="btn" ${L.length?'':'disabled'} onclick="app.negSave('${a.id}')">احفظ</button>
+        <button class="btn ghost" onclick="app.negOpen('${a.id}')">إلغاء</button>
+      </div>`)(negList(a.id)):''}`);
     });
   })();
 
@@ -7795,7 +7797,7 @@ function vAddOffice0(){
       ${(function(){const f=D.accounts.find(a=>a.id===draftO.cardFrom);
         return (f&&f.scope!=='both')?kindPick('ودخلت على أنهي حساب عندك؟','ودخلت على',draftO.cardTo,'app.oCardTo',draftO.cardFrom,'cardTo','cardFrom'):'';})()}
       <div class="hint">${draftO.cardFrom==='later'
-        ?'الكارت هيتخصم منه المبلغ، و'+esc(bookName())+' هيتسجل عليه ليك لحد ما تاخدها.'
+        ?'الكارت هيتخصم منه المبلغ، و'+esc(bookName())+' هيتسجل عليه ليك لحد ما تاخدها.'+'<span id="o5hint">'+o5Hint()+'</span>'
         :'الكارت هيتخصم منه المبلغ، والفلوس اللي خدتها من '+esc(bookName())+' هتدخل حسابك — ومش هيتحسب مصروف عليك.'}</div>`:''}</div>`}
 
     ${k==='xfer'?'':k==='loan'?`<div class="fcard">
@@ -7832,8 +7834,8 @@ function vAddOffice0(){
           ${oMineSel()==='part'?`<label class="f">كام منها من فلوسك؟</label>
           <input class="f" type="text" inputmode="decimal" value="${esc(draftO.mineAmt)}" oninput="app.oSet('mineAmt',numFix(this,1))">`:''}
           ${oMineSel()?`${kindPick('طلعت من أنهي حساب عندك؟','هتطلع من',draftO.mineFrom,'app.oMineFrom',oMineAll()?'':draftO.account,'mineFrom',oMineAll()?'':'account')}
-          <div class="hint">${oMineAll()?'المبلغ كله هيتخصم من حسابك ويتسجل إن '+esc(bookName())+' عليه ليك.'
-            :`هيتخصم من ${esc(bookName())} <span class="n" id="ominehint">${fmt(Math.max(0,(Number(onlyNum(draftO.amount))||0)-(Number(onlyNum(draftO.mineAmt))||0)))}</span> جنيه، والباقي هيتخصم من حسابك ويتسجل إن ${esc(bookName())} عليه ليك.`}</div>`:''}`:''}
+          <div class="hint">${oMineAll()?'المبلغ كله هيتخصم من حسابك ويتسجل إن '+esc(bookName())+' عليه ليك.<span id="o5hint">'+o5Hint()+'</span>'
+            :`هيتخصم من ${esc(bookName())} <span class="n" id="ominehint">${fmt(Math.max(0,(Number(onlyNum(draftO.amount))||0)-(Number(onlyNum(draftO.mineAmt))||0)))}</span> جنيه، والباقي هيتخصم من حسابك ويتسجل إن ${esc(bookName())} عليه ليك.<span id="o5hint">${o5Hint()}</span>`}</div>`:''}`:''}
         ${xon('part')?partHtml('office'):''}
         ${xon('note')?`<label class="f">ملاحظة</label>
           <input class="f" value="${esc(draftO.onote)}" oninput="app.oSet('onote',this.value)">`:''}
@@ -7879,10 +7881,14 @@ const oFeeBase=()=>{if(partUsed('office'))return partFeeBase('office',draftO.acc
 const oPaidShort=()=>{const a=Number(onlyNum(draftO.amount))||0,p=Number(onlyNum(draftO.paid))||0;return p>0&&p<a-0.005;};
 const oMineSel=()=>draftO.mineAll===true?'all':(draftO.mineAll===false||(draftO.mineAll===undefined&&(String(draftO.mineAmt||'').trim()||oPaidShort())))?'part':'';
 const oMineAll=()=>draftO.kind==='expense'&&!isCreditAcc(draftO.account)&&!!draftO.mine&&draftO.mineAll===true;
+/* اللي هيتسجل على المكتب ليك لأقرب 5 */
+function o5Hint(){const a=Number(onlyNum(draftO.amount))||0;if(!(a>0))return '';
+  return off5Hint(isCreditAcc(draftO.account)||oMineAll()?r2s(a-(partUsed('office')?Math.min(a,partAmt('office')):0)):Math.min(a,Number(onlyNum(draftO.mineAmt))||0));}
 /* شرح «اللي خرج من العهدة» وسؤال الفرق — بيتحدثوا وانت بتكتب */
 function oPaidInfo(){
   oFixKinds();
   const a=Number(onlyNum(draftO.amount))||0, p=Number(onlyNum(draftO.paid))||0, d=Math.round(Math.abs(p-a)*100)/100;
+  if(!p&&a&&isCreditAcc(draftO.account)&&off5(a)-a>0.004)return `<div class="hint">لو سيبتها فاضية هتتسجل <span class="n">${fmt(off5(a))}</span> (لأقرب 5)، والفرق «باقي تقريب» ليك.</div>`;
   if(!p||!a||d<0.005)return '<div class="hint">سيبها فاضية لو اللي خرج من العهدة هو نفس المصروف بالظبط.</div>';
   const bn=esc(bookName());
   if(isCreditAcc(draftO.account))return p>a
@@ -8187,7 +8193,7 @@ function partList(bk,main,sel){
   const od=editOp&&D.ops&&D.ops[editOp]&&D.ops[editOp].d;
   if(sel&&od&&od.partAcc===sel&&!L.some(a=>a.id===sel)){const c=D.accounts.find(a=>a.id===sel);if(c)L.push(c);}
   return L;}
-/* المبلغ اللي بيتقسم على الحسابين (بعد الخصم، ومن غير أصناف الدفتر التاني في الفاتورة) */
+/* المبلغ اللي بيتقسم على الحسابين (بعد الخصم والفاوتشرات) */
 function partTotal(f){
   const r2=x=>Math.round(x*100)/100;
   const vOf=ids=>(ids||[]).reduce((a,id)=>a+(Number(((D.vouchers||[]).find(v=>v.id===id)||{}).amount)||0),0);
@@ -8196,9 +8202,9 @@ function partTotal(f){
   const S=scanSums();if(book==='office')return S.net;
   const off=r2((scan.items||[]).filter(i=>i.off).reduce((a,i)=>a+(Number(i.amount)||0),0));
   const offDisc=S.raw>0?r2(S.disc*off/S.raw):0;
-  /* الفاوتشر بيغطي الفاتورة كلها (ونصيب العهدة كمان)، فاللي فاضل عليك = نصيبك − اللي زاد من الفاوتشر */
+  /* الفاوتشر بيغطي الفاتورة كلها (ونصيب العهدة كمان) */
   const mine=Math.max(0,r2(S.raw-off-(S.disc-offDisc))), offNet=Math.max(0,r2(off-offDisc));
-  return Math.max(0,r2(Math.min(mine,mine+offNet-vOf(scanVchs()))));
+  return Math.max(0,r2(mine+offNet-vOf(scanVchs())));
 }
 const partAmt=f=>{const d=partD(f);return d.partOn?Math.round((Number(onlyNum(d.partAmt))||0)*100)/100:0;};
 /* الزرار بيظهر بس لو فيه حساب تاني يتدفع منه */
@@ -8776,6 +8782,9 @@ function scanFee(lbl){
   D.txns.unshift(ft);
   if(book==='office'){if(!D.ofees)D.ofees=[];D.ofees.push({id:uid(),type:'fee',amount:fv,date:scan.date,note:lbl,srcTxn:ft.id});}
 }
+/* أصناف المكتب في فاتورتك بعد نصيبها من الخصم */
+function scanOffNet(){const s=f=>(scan.items||[]).filter(f).reduce((a,i)=>a+(Number(i.amount)||0),0), raw=s(()=>1), off=s(i=>i.off);
+  const d=Math.min(raw,Number(onlyNum(scan.disc||''))||0);return raw>0?Math.max(0,r2s(off-r2s(d*off/raw))):0;}
 /* الخصم بيتوزع على الأصناف بنسبتها، فنصيبك من الخصم على قد أصنافك بس */
 function scanMineNet(){
   const raw=(scan.items||[]).reduce((a,i)=>a+(Number(i.amount)||0),0);
@@ -8890,7 +8899,7 @@ function vScan0(){
         <input class="f" value="${esc(scan.oitem||scan.merchant||'')}" oninput="app.scanOItem(this.value)">
         <label class="f">التصنيف <b>*</b></label>
         <div id="socatrow1">${pickRow('socat',D.ocats.map(c=>({id:c.id,label:esc(c.label)})),scan.ocat,'app.scanOcat',1)}${ocatAutoHint(scan)}</div>
-        <div class="hint">الفاتورة كلها هتتخصم من الحساب اللي فوق، وأصناف العهدة هتتسجل إنها <b style="color:var(--mint)">ليك في العهدة</b> لحد ما تستردها.</div></div>
+        <div class="hint">الفاتورة كلها هتتخصم من الحساب اللي فوق، وأصناف العهدة هتتسجل في «العهدة عليها ليك» لحد ما تاخدها.${off5Hint(scanOffNet())}</div></div>
       `:''}
 
       ${book==='office'?`<div class="fcard">
@@ -11815,7 +11824,7 @@ function opWrap(o,f,k,args){
       render();app.toast(retLost);return r;}}
   D.txns.forEach(t=>{if(t.op===id&&t.items&&t.items.some(i=>i&&i.ret!==undefined))t.items=noRet(t.items);});
   if(!D.ops)D.ops={};
-  D.ops[id]={f:form,b:book,d:opPrune(spec,defs())};if(v2&&form!=='receipt')D.ops[id].v=2;
+  D.ops[id]={f:form,b:book,d:opPrune(spec,defs())};if(v2&&form!=='receipt')D.ops[id].v=2;if(!oldOp||oldOp.r5)D.ops[id].r5=1;
   if(gone){
     const err=opCarryOwed(id,gone,oldSpec&&String(oldSpec.note||'')===String(spec.note||''));
     if(err){D=JSON.parse(pre);save();
@@ -12049,15 +12058,20 @@ const app=new Proxy({
       /* جزء من حساب تاني في العهدة: بند لوحده بنفس الاسم، والباقي بيمشي زي ما هو */
       const partV=partUsed('office')?Math.min(partAmt('office'),amt):0, amtAll=amt;
       if(partV>0)amt=Math.round((amt-partV)*100)/100;
-      const paidOut=(later||oMineAll()||partV>0)?0:(Number(onlyNum(draftO.paid))||0);
+      const paidIn=(later||oMineAll()||partV>0)?0:(Number(onlyNum(draftO.paid))||0);
+      /* خدت الفلوس على طول ومحددتش كام: لأقرب 5 لفوق */
+      const paidOut=card&&!later&&!paidIn?off5(amt):paidIn;
       const extra=paidOut>amt+0.005?Math.round((paidOut-amt)*100)/100:0;
       let mine=(!card&&draftO.mine)?(oMineAll()?amt:(Number(onlyNum(draftO.mineAmt))||0)):0;
       if(!card&&paidOut>0&&paidOut<amt-0.005)mine=Math.max(mine,Math.round((amt-paidOut)*100)/100);
       if(mine>amt)mine=amt;
-      const oexp={id:uid(),book:'office',kind:'expense',amount:Math.round((amt+extra)*100)/100,
+      /* اللي على المكتب ليك (own) لأقرب 5 لفوق */
+      const own=later?amt:card&&paidOut<amt-0.005?r2s(amt-paidOut):mine;
+      const own5=card?(own>0?r2s(off5(amt)-(later?0:paidOut)):0):off5(own), rnd=r2s(own5-own);
+      const oexp={id:uid(),book:'office',kind:'expense',amount:r2s(amt+extra+rnd),
         account:offAcc,date:draftO.date,item:it,ocat:draftO.ocat,
         note:String(draftO.onote||'').trim()||it,
-        real:extra>0?amt:undefined,place:String(draftO.place||'').trim()||undefined};
+        real:extra+rnd>0.004?amt:undefined,place:String(draftO.place||'').trim()||undefined};
       D.txns.unshift(oexp);
       if(partV>0)partTxn('office',oexp,partV);
       if(card){
@@ -12065,14 +12079,14 @@ const app=new Proxy({
         D.txns.unshift({id:uid(),book:'me',kind:'settle',dir:'out',amount:amt,account:draftO.account,
           date:draftO.date,ocard:true,link:L,note:'مصروف '+bookName()+' بالكارت — '+it});
         if(later){
-          D.txns.unshift({id:uid(),book:'office',kind:'float',amount:amt,account:offAcc,date:draftO.date,
+          D.txns.unshift({id:uid(),book:'office',kind:'float',amount:own5,account:offAcc,date:draftO.date,
             link:L,note:'من فلوسي (الكارت) — '+it});
           if(!D.floatLoans)D.floatLoans=[];
-          D.floatLoans.push({id:uid(),dir:'back',amount:amt,date:draftO.date,note:it,srcTxn:oexp.id});
+          D.floatLoans.push({id:uid(),dir:'back',amount:own5,date:draftO.date,note:it,srcTxn:oexp.id,rnd:rnd>0?rnd:undefined});
         }else{
           const f=D.accounts.find(a=>a.id===offAcc);
           const tgt=(f&&f.scope==='both')?offAcc:draftO.cardTo;
-          const got=(paidOut>0&&paidOut<amt-0.005)?paidOut:amt, short=Math.round((amt-got)*100)/100;
+          const got=(paidOut>0&&paidOut<amt-0.005)?paidOut:amt, short=own5;
           D.txns.unshift({id:uid(),book:'me',kind:'settle',dir:'in',amount:got,account:tgt,
             date:draftO.date,ocard:true,link:L,note:'من '+bookName()+' — '+it});
           /* خدت أقل من المصروف: الباقي على الدفتر ليك */
@@ -12080,7 +12094,7 @@ const app=new Proxy({
             D.txns.unshift({id:uid(),book:'office',kind:'float',amount:short,account:offAcc,date:draftO.date,
               link:L,note:'من فلوسي (الكارت) — '+it});
             if(!D.floatLoans)D.floatLoans=[];
-            D.floatLoans.push({id:uid(),dir:'back',amount:short,date:draftO.date,note:it,srcTxn:oexp.id});
+            D.floatLoans.push({id:uid(),dir:'back',amount:short,date:draftO.date,note:it,srcTxn:oexp.id,rnd:rnd>0?rnd:undefined});
           }
           if(extra>0)D.txns.unshift({id:uid(),book:'me',kind:'income',amount:extra,account:tgt,
             date:draftO.date,link:L,note:'باقي تقريب — '+it,icat:'diff'});
@@ -12108,13 +12122,13 @@ const app=new Proxy({
       }
       if(mine>0){
         const L=oexp.link||uid();oexp.link=L;
-        D.txns.unshift({id:uid(),book:'office',kind:'float',amount:mine,account:draftO.account,
+        D.txns.unshift({id:uid(),book:'office',kind:'float',amount:own5,account:draftO.account,
           date:draftO.date,link:L,note:'من فلوسي — '+it});
         /* الفلوس بتطلع من حسابك انت */
         if(draftO.mineFrom)D.txns.unshift({id:uid(),book:'me',kind:'settle',dir:'out',amount:mine,account:draftO.mineFrom,
           date:draftO.date,omine:true,link:L,note:'حطيت في '+bookName()+' — '+it});
         if(!D.floatLoans)D.floatLoans=[];
-        D.floatLoans.push({id:uid(),dir:'back',amount:mine,date:draftO.date,note:it,srcTxn:oexp.id});
+        D.floatLoans.push({id:uid(),dir:'back',amount:own5,date:draftO.date,note:it,srcTxn:oexp.id,rnd:rnd>0?rnd:undefined});
       }
     }
     sortTxns();save();
@@ -12365,9 +12379,8 @@ const app=new Proxy({
     if(cut>0){t.discount=Math.round((disc-cut)*100)/100;if(!(t.discount>0))delete t.discount;}
     opItemOut(t,ix,cut);
     const oit=normItem(it.name||t.merchant||'بند');
-    D.txns.unshift({id:uid(),book:'office',kind:'expense',amount:amt,account:t.account,
-      date:t.date,item:oit,ocat:defOcat(),note:oit,
-      place:t.merchant||undefined,itemOf:t.id,itemBack:JSON.parse(JSON.stringify(it)),itemBackIx:ix,itemCut:cut>0?cut:undefined});
+    offOwe({date:t.date,item:oit,ocat:defOcat(),note:oit,
+      place:t.merchant||undefined,itemOf:t.id,itemBack:JSON.parse(JSON.stringify(it)),itemBackIx:ix,itemCut:cut>0?cut:undefined},amt,[{a:t.account,v:amt}]);
     eTxn=null;sortTxns();save();render();app.toast('اتحول '+toBook());
   },
   editOwedField(id,k,v){
@@ -12539,7 +12552,9 @@ const app=new Proxy({
     /* مرتجع عملية من حسابين: سطوره بتتمسح مع بعض */
     D.txns.filter(x=>x.refundOf&&ids.indexOf(x.id)>-1).forEach(x=>refundsOf(x).forEach(y=>{if(ids.indexOf(y.id)<0)ids.push(y.id);}));
     for(let n0=-1,g=0;n0!==ids.length&&g<6;g++){n0=ids.length;
-    D.txns.forEach(x=>{if((x.refundOf&&ids.indexOf(x.refundOf)>-1)||(x.arrOf&&ids.indexOf(x.arrOf)>-1)||(subFee[x.id]&&ids.indexOf(subFee[x.id])>-1)||(x.retOf&&ids.indexOf(x.retOf)>-1)||(x.itemOf&&ids.indexOf(x.itemOf)>-1)||(x.refFx&&ids.indexOf(x.refFx)>-1)||(x.refFee&&ids.indexOf(x.refFee)>-1)||(x.feeOf&&ids.indexOf(x.feeOf)>-1)){if(ids.indexOf(x.id)<0)ids.push(x.id);}});}
+    D.txns.forEach(x=>{if((x.refundOf&&ids.indexOf(x.refundOf)>-1)||(x.arrOf&&ids.indexOf(x.arrOf)>-1)||(subFee[x.id]&&ids.indexOf(subFee[x.id])>-1)||(x.retOf&&ids.indexOf(x.retOf)>-1)||(x.itemOf&&ids.indexOf(x.itemOf)>-1)||(x.refFx&&ids.indexOf(x.refFx)>-1)||(x.refFee&&ids.indexOf(x.refFee)>-1)||(x.feeOf&&ids.indexOf(x.feeOf)>-1)){if(ids.indexOf(x.id)<0)ids.push(x.id);
+      /* صنف اتحول للمكتب: سطوره في الدفترين مربوطة ببعض */
+      if(x.itemOf&&x.link)D.txns.forEach(y=>{if(y.link===x.link&&ids.indexOf(y.id)<0)ids.push(y.id);});}});}
     if(D.lastClose&&D.txns.some(x=>ids.indexOf(x.id)>-1&&(x.closeSet||offClosed(x)))){app.toast('اتراجع عن التقفيل الأول');return;}
     /* شراية بالتقسيط على الكارت: القسط وفوايده بيتمسحوا معاها (عملية واحدة) */
     {const buys=D.txns.filter(x=>ids.indexOf(x.id)>-1&&x.insBuy).map(x=>x.insBuy);
@@ -13553,11 +13568,15 @@ const app=new Proxy({
     const offRaw=sum(offItems);
     const offDisc=rawTotal>0?Math.round(sdisc*offRaw/rawTotal*100)/100:0;
     const offNet=Math.max(0,Math.round((offRaw-offDisc)*100)/100);
+    /* الأصناف بترتيبها زي ما هي في الفاتورة */
+    const myItems=items.filter(i=>!i.off);
+    /* الجزء اللي من حساب تاني بيغطي حاجة المكتب الأول، والباقي من حاجتك */
+    const v2=offItems.length&&partUsed('scan')?Math.min(offNet,partAmt('scan')):0;
     if(offItems.length){
       const oit=normItem(scan.oitem||scan.merchant||'فاتورة');
-      D.txns.unshift({id:uid(),book:'office',kind:'expense',amount:offNet,account:scan.account,
-        date:scan.date,item:oit,ocat:scan.ocat,note:oit,place:scan.merchant||undefined,discount:offDisc||undefined,
-        items:offItems.map(i=>({name:i.name,amount:i.amount,cat:i.cat,qty:i.qty}))});
+      offOwe({date:scan.date,item:oit,ocat:scan.ocat,note:oit,place:scan.merchant||undefined,discount:offDisc||undefined,
+        items:offItems.map(i=>({name:i.name,amount:i.amount,cat:i.cat,qty:i.qty}))},offNet,
+        [{a:scan.account,v:offNet-v2}].concat(v2>0?[{a:partD('scan').partAcc,v:v2}]:[]));
     }
 
     if(needsTxn&&editOp)needsTxn=null;
@@ -13583,14 +13602,12 @@ const app=new Proxy({
       }
       needsTxn=null;
     }
-    /* الأصناف بترتيبها زي ما هي في الفاتورة */
-    const myItems=items.filter(i=>!i.off);
     const myTotalRaw=sum(myItems);
     const myDisc=Math.round((sdisc-offDisc)*100)/100;
     const myTotal=Math.max(0,Math.round((myTotalRaw-myDisc)*100)/100);
     if(myItems.length||myDisc>0||(scanVchs().length&&offItems.length)){
-      /* الفاوتشر بيغطي الفاتورة كلها: اللي زاد عن نصيبك غطّى جزء من المكتب، فالمكتب دفع أقل
-         من الحساب، والفرق بيرجع لحسابك في حركتك (عشان رصيد الحساب يطلع صح) */
+      /* الفاوتشر بيغطي الفاتورة كلها: اللي زاد عن نصيبك غطّى جزء من المكتب، والمكتب عليه المبلغ كله ليك،
+         فالفرق بيرجع لحسابك في حركتك (عشان رصيد الحساب يطلع صح) */
       const whoNow=scanWho();
       let vLeft=Math.round((myTotal+offNet)*100)/100;const vUsed=[];
       scanVchs().forEach(id=>{const u=useVoucher(id,vLeft,scan.date);if(u){vUsed.push(u);vLeft=Math.round((vLeft-u.amount)*100)/100;}});
@@ -13605,8 +13622,8 @@ const app=new Proxy({
         place:scan.merchant||undefined,discount:myDisc||undefined,
         items:myItems,voucher:vch||undefined});
       /* جزء من حساب تاني */
-      {const m=D.txns.find(x=>x.id===txnId), v=partUsed('scan')?Math.min(partAmt('scan'),Number(m.amount)||0):0;
-        if(v>0){m.amount=Math.round((m.amount-v)*100)/100;partTxn('scan',m,v);}}
+      {const m=D.txns.find(x=>x.id===txnId), v=partUsed('scan')?Math.min(r2s(partAmt('scan')-v2),Number(m.amount)||0):0;
+        if(v>0.004){m.amount=Math.round((m.amount-v)*100)/100;partTxn('scan',m,v);}}
       /* جزء من كاش العهدة: زي «إضافة» بالظبط */
       {const m=D.txns.find(x=>x.id===txnId), fl=scan.fromFloat?Math.min(Number(onlyNum(scan.floatAmt))||0,Number(m.amount)||0):0;
         if(fl>0){if(!D.floatLoans)D.floatLoans=[];const L=m.link||uid();m.link=L;
@@ -13990,10 +14007,11 @@ const app=new Proxy({
   /* زميلك حوّلك فلوسك اللي فضلت على التقفيل القديم: بتدخل حسابك وتتقفل على التقفيل ده بس */
   clGot(id){
     const x=oldOwed().find(o=>o.c.id===id);if(!x)return;const to=clGotTo(flPay.how);if(!flPay.how||!to)return;
-    const td=flPay.date||today(), tid=uid();
-    D.txns.unshift({id:tid,book:'me',kind:'settle',dir:'in',amount:x.rem,account:to.id,date:td,clBack:id,
+    const td=flPay.date||today(), tid=uid(), rd=clRnd(x), L=rd>0?uid():undefined;
+    if(rd>0)D.txns.unshift({id:uid(),book:'me',kind:'income',amount:rd,account:to.id,date:td,link:L,icat:'diff',note:'باقي تقريب — '+bookName()});
+    D.txns.unshift({id:tid,book:'me',kind:'settle',dir:'in',amount:r2s(x.rem-rd),account:to.id,date:td,clBack:id,link:L,
       note:'وصلتني فلوسي من تقفيل '+bookName()+' ('+dayLabel(x.c.to)+')'});
-    D.floatLoans.push({id:uid(),dir:'take',amount:x.rem,date:td,note:'وصلت — تقفيل '+dayLabel(x.c.to),mig:1,oldCl:id,srcTxn:tid});
+    D.floatLoans.push({id:uid(),dir:'take',amount:x.rem,date:td,note:'وصلت — تقفيل '+dayLabel(x.c.to),mig:1,oldCl:id,srcTxn:tid,rnd:rd>0?rd:undefined});
     flPay={from:'',to:''};loanFor=false;_undoLbl='وصلت فلوسك من التقفيل القديم';sortTxns();save();render();app.toast('اتسجلت');},
   /* خدتها من فلوس الدفتر بدل التحويل: برضه بتتحسب على التقفيل القديم */
   clTake(id){
@@ -14001,10 +14019,11 @@ const app=new Proxy({
     const from=flPay.bfrom||officeCashId(), f=D.accounts.find(a=>a.id===from);
     const to=(f&&f.scope==='both')?from:pickIn(myKindList(from),flPay.bto);
     if(!from||!to){app.toast('اختار حساب من نفس النوع');return;}
-    const td=today(), L=uid(), oid=uid();
+    const td=today(), L=uid(), oid=uid(), rd=clRnd(x);
+    if(rd>0)D.txns.unshift({id:uid(),book:'me',kind:'income',amount:rd,account:to,date:td,link:L,icat:'diff',note:'باقي تقريب — '+bookName()});
     D.txns.unshift({id:oid,book:'office',kind:'settle',dir:'out',amount:x.rem,account:from,date:td,flBack:true,oldCl:id,link:L,note:'تقفيل '+dayLabel(x.c.to)});
-    D.txns.unshift({id:uid(),book:'me',kind:'settle',dir:'in',amount:x.rem,account:to,date:td,flBack:true,oldCl:id,link:L,note:'رجعلي من '+bookName()+' — تقفيل '+dayLabel(x.c.to)});
-    D.floatLoans.push({id:uid(),dir:'take',amount:x.rem,date:td,note:'تسوية — تقفيل '+dayLabel(x.c.to),mig:1,acct:from,oldCl:id,srcTxn:oid});
+    D.txns.unshift({id:uid(),book:'me',kind:'settle',dir:'in',amount:r2s(x.rem-rd),account:to,date:td,flBack:true,oldCl:id,link:L,note:'رجعلي من '+bookName()+' — تقفيل '+dayLabel(x.c.to)});
+    D.floatLoans.push({id:uid(),dir:'take',amount:x.rem,date:td,note:'تسوية — تقفيل '+dayLabel(x.c.to),mig:1,acct:from,oldCl:id,srcTxn:oid,rnd:rd>0?rd:undefined});
     flPay={from:'',to:''};loanFor=false;sortTxns();save();render();app.toast('اتسجلت');},
   cancelLoan(){loanFor=false;render();},
   flPaySet_from(v){flPay.from=v;flPay.to='';render();},
@@ -14046,69 +14065,31 @@ const app=new Proxy({
         const from=flPay.bfrom||officeCashId(), f=D.accounts.find(a=>a.id===from);
         const to=(f&&f.scope==='both')?from:pickIn(myKindList(from),flPay.bto);
         if(!to){app.toast('اختار حساب من نفس النوع');return;}
-        /* فرق تقريب اشتراكات المكتب: آخر حاجة بتتاخد، وبتدخل «باقي تقريب» مش رجوع فلوس */
+        /* فرق التقريب: آخر حاجة بتتاخد، وبتدخل «باقي تقريب» مش رجوع فلوس */
         const pr=loanRnd(), rd=r2s(Math.max(0,Math.min(pr,u-(Math.abs(loanNow())-pr))));
         const L=uid(), oid=uid(), nets=takesNet(takesSum());
         nets.forEach(n=>D.txns.unshift(netLine(n,td,L)));
         D.floatLoans.push({id:uid(),dir:'take',amount:u,date:td,note:'تسوية',mig:1,acct:from,rnd:rd>0?rd:undefined,srcTxn:from?oid:undefined,nets:nets.length?nets:undefined});
         if(from)D.txns.unshift({id:oid,book:'office',kind:'settle',dir:'out',amount:u,account:from,date:td,flBack:true,link:L,note:'رجعلي من فلوسي'});
         if(to&&u-rd>0.004)D.txns.unshift({id:uid(),book:'me',kind:'settle',dir:'in',amount:r2s(u-rd),account:to,date:td,flBack:true,link:L,note:'رجعلي من '+bookName()});
-        if(to&&rd>0)D.txns.unshift({id:uid(),book:'me',kind:'income',amount:rd,account:to,date:td,link:L,icat:'diff',note:'باقي تقريب — اشتراكات '+bookName()});
+        if(to&&rd>0)D.txns.unshift({id:uid(),book:'me',kind:'income',amount:rd,account:to,date:td,link:L,icat:'diff',note:'باقي تقريب — '+bookName()});
         sortTxns();
       }
       save();
     }
     flPay={from:'',to:''};loanFor=false;render();app.toast('اتسجلت');
   },
-  startRefund(id){refundFor=refundFor===id?null:id;refundParts={};refundTo='';render();},
-  toggleRefundPart(accId,need){
-    if(refundParts[accId]!==undefined){delete refundParts[accId];}
-    else{
-      const ob=balances('office')[accId]||0;
-      const left=Math.max(0,Math.round((need-refundTotal())*100)/100);
-      refundParts[accId]=String(Math.min(ob,left||ob));
-    }
-    render();
-  },
-  setRefundPart(accId,v){
-    refundParts[accId]=v;
-    setText('refsum',fmt(refundTotal()));
-  },
-  cancelRefund(){refundFor=null;refundParts={};render();},
-  setRefundTo(id){refundTo=id;render();},
-  doRefund(accId,need){
-    if(!refundTo||refundTotal()<=0)return;
-    if(closedDay(today())){app.toast('النهارده جوه فترة متقفلة — سجّلها بكره');return;}
-    const owed=Number(need)||0;
-    let left=Math.min(refundTotal(),owed);
-    Object.keys(refundParts).forEach(src=>{
-      const amt=Number(onlyNum(refundParts[src]))||0;
-      if(amt<=0)return;
-      // كل اللي خرج من العهدة بيتحرك من مصدر العهدة للحساب اللي دفعت منه (وكله عملية واحدة بتتمسح مع بعض)
-      const L=uid();
-      D.txns.unshift({id:uid(),book:'office',kind:'transfer',amount:amt,link:L,
-        account:src,to:accId,date:today(),note:'استرداد اللي دفعته من فلوسي'});
-      // اللي بيقفل المستحق بس هو اللي بيرجع لحسابك
-      const cover=Math.min(amt,left);
-      left=Math.round((left-cover)*100)/100;
-      if(cover>0.005)D.txns.unshift({id:uid(),book:'me',kind:'transfer',amount:cover,link:L,
-        account:accId,to:refundTo,date:today(),note:'استرداد من العهدة'});
-      // الزيادة: بتتزود على نفس بند المصروف وتدخل رصيدك
-      const over=Math.round((amt-cover)*100)/100;
-      if(over>0.005){
-        const target=D.txns.find(t=>t.book==='office'&&t.kind==='expense'&&t.account===accId&&!txnLock(t));
-        if(target){
-          target.real=target.real||target.amount;
-          target.amount=Math.round((Number(target.amount)+over)*100)/100;
-        }else{
-          D.txns.unshift({id:uid(),book:'office',kind:'expense',amount:over,account:accId,link:L,
-            date:today(),item:'تقريب',ocat:defOcat(),note:'تقريب'});
-        }
-        D.txns.unshift({id:uid(),book:'me',kind:'income',amount:over,account:refundTo,link:L,ovOf:target?target.id:undefined,
-          date:today(),note:'باقي تقريب من العهدة',icat:'diff'});
-      }
-    });
-    refundFor=null;refundParts={};refundTo='';sortTxns();save();render();app.toast('اتسجل');
+  /* حساب المكتب بالسالب واللي كمّلته من فلوسك: بيتسجل على المكتب ليك */
+  negOpen(id){negFor=negFor===id?null:id;negTo='';render();},
+  negPick(id){negTo=id;render();},
+  negSave(id){
+    const v=r2s(-(balances('office')[id]||0)), from=pickIn(negList(id),negTo);if(!(v>0.004)||!from)return;
+    const L=uid(), fid=uid(), dt=closedDay(today())?dayShift(D.lastClose,1):today(), nt='كمّلت '+accName(id);
+    D.txns.unshift({id:fid,book:'office',kind:'float',amount:v,account:id,date:dt,link:L,note:'من فلوسي — '+nt});
+    D.txns.unshift({id:uid(),book:'me',kind:'settle',dir:'out',amount:v,account:from,date:dt,omine:true,link:L,note:'حطيت في '+bookName()+' — '+nt});
+    if(!D.floatLoans)D.floatLoans=[];
+    D.floatLoans.push({id:uid(),dir:'back',amount:v,date:dt,note:nt,srcTxn:fid});
+    negFor=null;negTo='';sortTxns();save();render();app.toast('اتسجل');
   },
   goVouchers(){tab='wallet';wtab='vouchers';render();window.scrollTo(0,0);},
   goAccounts(){tab='wallet';wtab='accounts';render();window.scrollTo(0,0);},

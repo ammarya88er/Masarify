@@ -45,13 +45,13 @@ const undoOk=(x,act)=>{const b=clean(x.run('JSON.stringify(D)'));act();const c=c
   x.run("ofeeMode='full';app.setOfeeAcct('ocash');app.setOfeeTo('cash');app.takeOfee()");const b=x.b();t('خدتها', x.J('ofeeBalance()')===0);
   for(const bk of ['office','me']){const id=x.run(`D.txns.find(t=>t.book==='${bk}'&&(t.note||'').indexOf(t.book==='office'?'رسوم':'استرداد رسوم')===0).id`);t('مسح السطر من '+(bk==='me'?'فلوسي':'المكتب')+' وتراجع', undoOk(x,()=>{x.run(`app.delTxn(${E},'${id}')`);t('  الرسوم رجعت ليك والسطرين اتشالوا', x.J('ofeeBalance()')===20&&x.lone()===0&&x.J('D.txns.filter(t=>/^استرداد رسوم/.test(t.note||"")||(t.book==="office"&&/^رسوم/.test(t.note||""))).length')===0);}));}
   t('والأرصدة زي ما كانت', x.b()===b); }
-{ // 6: استرداد من العهدة
-  const x=W();x.of({kind:'float',amount:'1000',account:'cib',date:'2026-09-20'});x.exp(100);const b=x.b();x.run("app.go('home');alertsOpen=true;app.startRefund('ocash');app.toggleRefundPart('cib',100);app.setRefundTo('cash');app.doRefund('ocash',100)");
-  const id=x.run("(D.txns.find(t=>/^استرداد/.test(t.note||''))||{}).id");t('استردّيت 100', !!id&&x.b()!==b);x.run(`app.delTxn(${E},'${id}')`);t('مسح سطر بيشيل العملية كلها', x.b()===b&&x.lone()===0, x.b()+' '+b); }
+{ // 6: حساب المكتب بالسالب وكمّلته من فلوسك
+  const x=W();x.of({kind:'float',amount:'1000',account:'cib',date:'2026-09-20'});x.exp(100);const b=x.b(), of0=x.J("balances('office').ocash");x.run("app.go('home');alertsOpen=true;app.negOpen('ocash');app.negSave('ocash')");
+  const id=x.run("(D.txns.find(t=>/كمّلت/.test(t.note||''))||{}).id");t('اتسجل على المكتب ليك', of0<0&&!!id&&x.J("balances('office').ocash")===0&&x.J('loanBalance()')===of0, of0);x.run(`app.delTxn(${E},'${id}')`);t('مسح سطر بيشيل العملية كلها', x.b()===b&&x.lone()===0&&x.J('loanBalance()')===0, x.b()+' '+b); }
 { // 7: صنف من فاتورة عليها خصم اتنقل للمكتب
   const x=W(S({keep:1}));x.run(`app.go('scan');app.manualBill();scan.items=[{name:'شاي',amount:100,cat:'other'},{name:'ورق',amount:300,cat:'other'}];Object.assign(scan,{account:'cash',merchant:'محل',date:'2026-09-25',hasFee:false,discOn:true,disc:'40'});app.saveReceipt()`);
   const c=()=>x.J("balances('me').cash+(balances('office').cash||0)"), id=x.run("D.txns.find(t=>t.items).id"), b=c();t('دفعت 360', x.J(`D.txns.find(t=>t.id==='${id}').amount`)===360);x.run(`app.eItemOffice('${id}',1)`);
-  t('المكتب 270 وانت 90، ومجموع الكاش زي ما هو', x.J("D.txns.map(t=>t.amount).sort()").join()==='270,90'&&c()===b, x.run('JSON.stringify(D.txns)'));t('الخصم اللي فاضل عليك 10', x.J(`D.txns.find(t=>t.id==='${id}').discount`)==10);
+  t('المكتب 270 وانت 90، ومجموع الكاش زي ما هو', x.J("D.txns.filter(t=>t.kind==='expense').map(t=>t.amount).sort()").join()==='270,90'&&c()===b, x.run('JSON.stringify(D.txns)'));t('الخصم اللي فاضل عليك 10', x.J(`D.txns.find(t=>t.id==='${id}').discount`)==10);
   x.run(`app.delTxn(${E},D.txns.find(t=>t.itemOf).id)`);t('مسح سطر المكتب: الفاتورة 360 وخصمها 40', x.J(`(t=>[t.amount,t.discount,t.items.length])(D.txns.find(t=>t.id==='${id}'))`).join()==='360,40,2'&&c()===b); }
 { // 8: قفلت بـ«سدّدت الباقي» ولسه في عهدة مع حد
   const x=W();x.flt(1000);x.exp(200);x.run("app.go('home');app.hdOpen('new','give');app.hdSet('who','عادل');app.hdAcc('ocash');app.hdDate('2026-09-21');app.hdSet('amt','300');app.hdGiveSave();");

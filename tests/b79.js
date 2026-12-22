@@ -74,7 +74,7 @@ const J=(run,x)=>JSON.parse(run("JSON.stringify("+x+")"));
   const c0=B('me','cib');
   run("app.eItemOffice('r1',1);app.startReturn('r1',0);app.doReturn('r1',0);");
   const rid=run("D.txns.find(x=>x.retOf==='r1').id");
-  t('المرتجع محجوز ومش في الرصيد', run("D.txns.find(x=>x.id==='"+rid+"').refWait")===true&&B('me','cib')===c0+50);
+  t('المرتجع محجوز ومش في الرصيد', run("D.txns.find(x=>x.id==='"+rid+"').refWait")===true&&B('me','cib')===c0);
   run("app.delTxn("+E+",'"+rid+"');");
   t('مسح المرتجع رجّع الصنف مش مترجّع', run("D.txns.find(x=>x.id==='r1').items[0].returned")===undefined);
   const oid=run("D.txns.find(x=>x.itemOf==='r1').id");

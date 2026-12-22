@@ -61,7 +61,7 @@ const offLines=(run,sid)=>JSON.parse(run("JSON.stringify(D.txns.filter(x=>x.book
   const o=owe(run), pr=run("loanRnd()");
   run("app.setBook('me');flPay={bfrom:'ocash',bto:'cash'};document.getElementById('loanin').value=String("+o+");app.settleLoan();");
   t('سوّها: مفيش حاجة على المكتب', Math.abs(owe(run))<0.01&&Math.abs(run("loanRnd()"))<0.01);
-  t('فرق التقريب اتسجل «باقي تقريب»', r2(run("D.txns.filter(x=>x.kind==='income'&&/باقي تقريب — اشتراكات/.test(x.note)).reduce((a,x)=>a+x.amount,0)"))===r2(pr), pr);
+  t('فرق التقريب اتسجل «باقي تقريب»', r2(run("D.txns.filter(x=>x.kind==='income'&&/^باقي تقريب — (?!اشتراك)/.test(x.note)).reduce((a,x)=>a+x.amount,0)"))===r2(pr), pr);
   // البناء من تاني مابيغيّرش حاجة
   const j=run("JSON.stringify(D)");run("subOffAll();");t('البناء من تاني نفس البيانات', run("JSON.stringify(D)")===j);
 }

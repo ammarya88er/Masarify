@@ -122,10 +122,10 @@ const E='({stopPropagation(){}})';
   run("month='2026-09';");t('الصرفة اتنقلت لأغسطس: سبتمبر مش بالسالب', run("monthStats().spent")===0);
   run("month='2026-08';");t('وأغسطس فيه الصرفة والتحصيل', run("monthStats().spent")===0);
 }
-{ // مراجعة: الاسترداد بنوع الحساب اللي هتاخد منه
+{ // مراجعة: حساب المكتب بالسالب: بيكمل من نصيبك في نفس الحساب
   const {run}=boot(seed({txns:[{id:'oe',book:'office',kind:'expense',amount:25000,account:'cib',date:'2026-10-10',item:'x',ocat:'c1'}]}),NOW);
-  run("app.setBook('office');app.go('home');alertsOpen=true;app.startRefund('cib');app.toggleRefundPart('ocash',5000);render();");
-  t('من كاش العهدة: بيدخل كاشك', run("refundTo")==='cash');
+  run("app.setBook('office');app.go('home');alertsOpen=true;app.negOpen('cib');");
+  t('الحساب المشترك: من نصيبك فيه', run("negList('cib').map(a=>a.id).join()")==='cib'&&run("negList('ocash').map(a=>a.id).join()")==='cash');
 }
 { // مراجعة: تغيير الحساب وقت تعديل عملية مايسيبش حساب من نوع تاني
   const S=seed();S.accounts.push({id:'cash2',name:'كاش البيت',opening:0,scope:'me',atype:'cash'});
