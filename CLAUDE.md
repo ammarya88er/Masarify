@@ -133,6 +133,8 @@ Each line: what went wrong → why → what to do every time. When a new mistake
 85. When each device changed the same operation differently, the merge mixed lines from both → the whole operation (its lines, what people owe, office loans, the form) comes from one device.
 86. Refused a too-big payment after the tap, though the app's own pattern for something missing or wrong is a closed «احفظ» with a line above it → before adding a check to a form, look at how the app already shows the same kind of problem and use that.
 87. A helper that takes «ok» got the opposite in one form (`setDisabled('debtsave', !ok)`), so while typing a right amount closed the button and a wrong one opened it; tests only looked after a redraw → test a button's state while typing too, not only after `render()`.
+88. The dry run of a save (`payTry`) put back only the screen state I listed by hand, and missed the installment form's date and mode, so the real payment was saved with today's date → when code runs an action and undoes it, find every variable it can change from the code itself (`b161.js` now follows every function a payment save calls and fails when one isn't in `PAYUI`), and test with values that aren't the default (yesterday, «دفعة زيادة»).
+89. The lock listened to typing in `<input>` only, but a receipt item's name is a `<textarea>` → before attaching a listener by tag, list the tags the app really uses.
 
 ## Privacy (public repo)
 - His real data never goes into the repo: `tests/backup.json`, any `masarify-*.json` or `masareef-*.json`, any uploaded backup under any name. These patterns are in `.gitignore`; keep them there, delete stray copies, and check `git status` before every push.

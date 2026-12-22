@@ -1306,7 +1306,7 @@ const saveErrTxt=e=>e&&(/quota/i.test(String(e.name||''))||e.code===22||e.code==
 const LS_MAX=2500000, LS_WARN=0.8;
 function lsUse(){let n=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);n+=k.length+(localStorage.getItem(k)||'').length;}}catch(e){}return n/LS_MAX;}
 const lsPct=()=>{const p=Math.round(lsUse()*100);return p<1?'أقل من <span class="n">1%</span>':'<span class="n">'+p+'%</span>';};
-/* تجربة الحفظ في السر (payTry): الحفظ والرسم والرسايل مابيعملوش حاجة */
+/* تجربة الحفظ في السر (payTry): الحفظ والرسم والرسايل مابيعملوش حاجة. القيمة: البيانات قبل التجربة كنص */
 let dryRun=false;
 function save(){insStopFit();takesFit();refOweFit();_pIx=null;_lrC=null;
   D._sv=Date.now();_nmIdx=null;if(dryRun)return;
@@ -11920,7 +11920,7 @@ function opWrap(o,f,k,args){
   /* عملية مكتب قديمة: نوع الدخل اللي اتملى من الدخل الموجود مش تغيير */
   if(form==='office'&&editOp&&D.ops&&D.ops[editOp]&&D.ops[editOp].d&&D.ops[editOp].d.toMeIcat===undefined&&spec.toMeIcat){
     const mi=D.txns.find(x=>x.op===editOp&&x.fromOffice&&x.kind==='income');if(mi&&icatOf(mi).id===spec.toMeIcat)delete spec.toMeIcat;}
-  const pre=JSON.stringify(D);
+  const pre=dryRun||JSON.stringify(D);
   const id=editOp||uid();
   const oldOp=editOp&&D.ops&&D.ops[editOp]?D.ops[editOp]:null, oldSpec=oldOp?oldOp.d:null;
   const v2=!oldOp||oldOp.v===2;
@@ -11929,7 +11929,7 @@ function opWrap(o,f,k,args){
   let gone=null;
   poEd=editOp?opPo(editOp):'';
   if(editOp)gone=opRemove(editOp);
-  const mid=JSON.stringify(D), before=opIds(), q0=D._qmax;
+  const mid=gone?JSON.stringify(D):pre, before=opIds(), q0=D._qmax;
   /* تعديل من غير ما يتغير ولا خانة: مفيش داعي نعيد بناء حاجة */
   if(gone&&oldSpec&&jeq(oldSpec,opPrune(spec,defs()))){
     D=JSON.parse(pre);const b=editBack;editOp=null;editBack=null;draft=newDraft();draftO=newDraftO();legStrip(D,null);
@@ -12028,34 +12028,36 @@ function opWrap(o,f,k,args){
    فالتعديل اللي مابيزودش السالب عادي، واللي مافيهوش دفع زيادة (دخل أو تحويل قلّ) عادي برضه. اللي البنك بيخصمه لوحده (تدبير، تأمين، دمغة، رسوم) مش هنا */
 const PAYSAVE={saveEntry:1,oSave:1,saveReceipt:1,saveTxnEdit:1,confirmPaySub:1,addRepeat:1,doUpgrade:1,confirmPay:1,confirmDebtPay:1,gamDo:1,lineCharge:1,doPayCard:1,
   addCert:1,addIns:1,invSave:1,closePeriod:1,hdGiveSave:1,hdSettleSave:1,hdPaySave:1,takeOfee:1,settleLoan:1,clTake:1,negSave:1,masSave:1,masDo:1};
-function overPay(pre,k){
+function overPay(old,k){
   const all=()=>({me:balances('me'),office:balances('office')}), keep=D;let a;
   const cards=(D.accounts||[]).filter(x=>x.credit).map(x=>x.id);
   const now=all();cards.forEach(id=>{now.me[id]=availOf(id);});
-  try{D=JSON.parse(pre);if(jeq(D.txns,keep.txns))return null;a=all();cards.forEach(id=>{a.me[id]=availOf(id);});}finally{D=keep;}
-  /* العمليات اللي اتغيرت: اللي فيها دفع من الحساب بتتحسب بصافي سطورها كلها (دفعت 500 منهم 400 من فلوسك = 100)،
-     واللي داخل منها بس (دخل أو عهدة أو تحويل قلّ) مش دفع */
-  const old=JSON.parse(pre).txns, ky=t=>t.op||t.link||t.id, ch={};
-  {const had={}, has={};old.forEach(t=>{had[t.id]=t;});D.txns.forEach(t=>{has[t.id]=t;if(!had[t.id]||!jeq(t,had[t.id]))ch[ky(t)]=1;});old.forEach(t=>{if(!has[t.id]||!jeq(t,has[t.id]))ch[ky(t)]=1;});}
-  const paid=(bk,id)=>{const G={}, L1=D.txns;try{D=Object.assign({},keep,{txns:[]});const z=balances(bk)[id]||0;
-      [[old,-1],[L1,1]].forEach(([L,s])=>L.forEach(t=>{const g=ky(t);if(!ch[g])return;D.txns=[t];const v=z-(balances(bk)[id]||0);const e=G[g]=G[g]||{n:0,out:0};e.n+=s*v;if(v>0.004)e.out=1;}));}finally{D=keep;}
-    return Object.keys(G).reduce((a,g)=>a+(G[g].out?G[g].n:0),0);};
+  try{D=old;a=all();cards.forEach(id=>{a.me[id]=availOf(id);});}finally{D=keep;}
   /* التقفيل: اللي بتحوّله بيطلع من نصيبك في الحساب المشترك بس، والباقي نقل بين حساباتك وحسابات الدفتر */
-  const only=k==='closePeriod'?((D.closings||[]).slice(-1)[0]||{}).shared||'-':'';
+  const only=k==='closePeriod'?((D.closings||[]).slice(-1)[0]||{}).shared||'-':'', over=[];
   for(const bk of (only?['me']:['me','office']))for(const x of D.accounts){
     if(only&&x.id!==only||isStash(x)||(bk==='office'?x.credit||x.scope==='me':x.scope==='office'))continue;
-    const n=now[bk][x.id]||0, o=a[bk][x.id]||0;if(n<-0.004&&n<o-0.004&&paid(bk,x.id)>0.004)return {x,bk,n,o};}
-  return null;}
+    const n=now[bk][x.id]||0, o=a[bk][x.id]||0;if(n<-0.004&&n<o-0.004)over.push({x,bk,n,o});}
+  if(!over.length||jeq(old.txns,D.txns))return null;
+  /* العمليات اللي اتغيرت: اللي فيها دفع من الحساب بتتحسب بصافي سطورها كلها (دفعت 500 منهم 400 من فلوسك = 100)،
+     واللي داخل منها بس (دخل أو عهدة أو تحويل قلّ) مش دفع */
+  const was=old.txns, ky=t=>t.op||t.link||t.id, ch={};
+  {const had={}, has={};was.forEach(t=>{had[t.id]=t;});D.txns.forEach(t=>{has[t.id]=t;if(!had[t.id]||!jeq(t,had[t.id]))ch[ky(t)]=1;});was.forEach(t=>{if(!has[t.id]||!jeq(t,has[t.id]))ch[ky(t)]=1;});}
+  const paid=(bk,id)=>{const G={}, L1=D.txns;try{D=Object.assign({},keep,{txns:[]});const z=balances(bk)[id]||0;
+      [[was,-1],[L1,1]].forEach(([L,s])=>L.forEach(t=>{const g=ky(t);if(!ch[g])return;D.txns=[t];const v=z-(balances(bk)[id]||0);const e=G[g]=G[g]||{n:0,out:0};e.n+=s*v;if(v>0.004)e.out=1;}));}finally{D=keep;}
+    return Object.keys(G).reduce((a,g)=>a+(G[g].out?G[g].n:0),0);};
+  return over.find(v=>paid(v.bk,v.x.id)>0.004)||null;}
 function overWhy(v,edit,html){
   const m=x=>(html?'<span class="n">'+fmt(x)+'</span>':fmt(x))+(isFxAcc(v.x.id)?' '+fxName(accCur(v.x.id)):''), n0=v.bk==='office'?offAccLabel(v.x):v.x.name, nm='«'+(html?'<bdi>'+esc(n0)+'</bdi>':n0)+'»';
   return edit?'كده '+nm+' هيبقى بالسالب ('+m(-v.n)+').':v.o<=0.004?nm+' مافيهوش فلوس'+(v.o<-0.004?' (بالسالب '+m(-v.o)+')':'')+'.':nm+(v.x.credit?' المتاح فيه ':' فيه ')+m(v.o)+' بس.';}
+/* النصيحة على قد اللي في الفورم: «حساب تاني» بس لو الفورم فيه «جزء من حساب تاني» */
 function overDo(v,k){
-  return k==='closePeriod'?'لو دخله فلوس ومااتسجلتش سجّلها الأول، أو اختار «الباقي ينتقل».'
-    :k==='hdSettleSave'?'اختار حساب تاني، أو اختار «لأ» في «اديتهوله دلوقتي؟» لحد ما توصلك عهدة.'
-    :k==='addIns'?'سدد من اللي على الكارت الأول، أو راجع المبلغ.'
-    :v.x.credit?'سدد من اللي على الكارت الأول، أو ادفع الباقي من حساب تاني.'
-    :v.bk==='office'?'لو كمّلت من فلوسك اختار «جزء من فلوسي»، ولو وصلتك عهدة ومااتسجلتش سجّلها الأول.'
-    :'لو دخله فلوس ومااتسجلتش سجّلها الأول، أو ادفع الباقي من حساب تاني.';}
+  const form=k==='oSave'||k==='saveReceipt'||(k==='saveEntry'&&draft.kind==='expense'), first=v.x.credit?'سدد من اللي على الكارت الأول':'لو دخله فلوس ومااتسجلتش سجّلها الأول';
+  if(k==='closePeriod')return first+'، أو اختار «الباقي ينتقل».';
+  if(k==='hdSettleSave')return 'اختار حساب تاني، أو اختار «لأ» في «اديتهوله دلوقتي؟» لحد ما توصلك عهدة.';
+  if(k==='addIns')return first+'، أو راجع المبلغ.';
+  if(v.bk==='office'&&!v.x.credit)return form&&k==='oSave'&&draftO.kind==='expense'?'لو كمّلت من فلوسك اختار «جزء من فلوسي»، ولو وصلتك عهدة ومااتسجلتش سجّلها الأول.':'لو وصلتك عهدة ومااتسجلتش سجّلها الأول.';
+  return first+(form?'، أو ادفع الباقي من حساب تاني.':/^(confirmPaySub|addRepeat|doUpgrade|negSave|takeOfee|clTake)$/.test(k)?'.':'، أو قلّل المبلغ.');}
 /* خانات الفورمات الصغيرة (دفع اشتراك، قسط، جمعية…) زي ما هي قبل الحفظ */
 const FORMV={openRow:[()=>openRow,v=>openRow=v],catAll:[()=>catAll,v=>catAll=v],confirmKey:[()=>confirmKey,v=>confirmKey=v],
   hdD:[()=>hdD,v=>hdD=v],hdFor:[()=>hdFor,v=>hdFor=v],hdMode:[()=>hdMode,v=>hdMode=v],owedFor:[()=>owedFor,v=>owedFor=v],owedAcct:[()=>owedAcct,v=>owedAcct=v],owedGot:[()=>owedGot,v=>owedGot=v],
@@ -12077,19 +12079,20 @@ function formBack(s){Object.keys(s.v).forEach(k=>{FORMV[k][1](s.v[k]===undefined
    PAYUI: باقي حالة الشاشة اللي الحفظ ممكن يغيّرها (الباقي في FORMV) */
 const PAYUI=Object.assign({},FORMV,{tab:[()=>tab,v=>tab=v],wtab:[()=>wtab,v=>wtab=v],atab:[()=>atab,v=>atab=v],book:[()=>book,v=>book=v],draft:[()=>draft,v=>draft=v],draftO:[()=>draftO,v=>draftO=v],
   scan:[()=>scan,v=>scan=v],eTxn:[()=>eTxn,v=>eTxn=v],openTxn:[()=>openTxn,v=>openTxn=v],editOp:[()=>editOp,v=>editOp=v],editBack:[()=>editBack,v=>editBack=v],needsTxn:[()=>needsTxn,v=>needsTxn=v],
-  editInline:[()=>editInline,v=>editInline=v],scanFocusK:[()=>scanFocusK,v=>scanFocusK=v],backY:[()=>_backY,v=>_backY=v],priceFor:[()=>priceFor,v=>priceFor=v],ownerFor:[()=>ownerFor,v=>ownerFor=v],
-  poEd:[()=>poEd,v=>poEd=v],svDay:[()=>_svDay,v=>_svDay=v],undoLbl:[()=>_undoLbl,v=>_undoLbl=v],ynOpen:[()=>ynOpen,v=>ynOpen=v],msg:[()=>msg,v=>msg=v]});
+  editInline:[()=>editInline,v=>editInline=v],scanFocusK:[()=>scanFocusK,v=>scanFocusK=v],_backY:[()=>_backY,v=>_backY=v],priceFor:[()=>priceFor,v=>priceFor=v],ownerFor:[()=>ownerFor,v=>ownerFor=v],
+  poEd:[()=>poEd,v=>poEd=v],_svDay:[()=>_svDay,v=>_svDay=v],_undoLbl:[()=>_undoLbl,v=>_undoLbl=v],payDate:[()=>payDate,v=>payDate=v],payMode:[()=>payMode,v=>payMode=v],closeDtOpen:[()=>closeDtOpen,v=>closeDtOpen=v],closeAcct:[()=>closeAcct,v=>closeAcct=v],_lastToast:[()=>_lastToast,v=>_lastToast=v],
+  ynOpen:[()=>ynOpen,v=>ynOpen=v],msg:[()=>msg,v=>msg=v]});
 const cpDeep=v=>Array.isArray(v)?v.map(x=>cpDeep(x)):v&&typeof v==='object'?Object.keys(v).reduce((a,k)=>{a[k]=cpDeep(v[k]);return a;},{}):v;
 function payTry(k,args){
   if(dryRun||!PAYSAVE[k])return null;
   const keep=D, pre=JSON.stringify(D), edit=!!editOp||k==='saveTxnEdit', N=Object.keys(PAYUI), was=N.map(n=>PAYUI[n][0]());let v=null;
-  dryRun=true;actDepth++;
+  dryRun=pre;actDepth++;
   try{D=JSON.parse(pre);
     /* صور الفاتورة مالهاش لازمة في التجربة */
     N.forEach((n,i)=>PAYUI[n][1](cpDeep(n==='scan'&&was[i]?Object.assign({},was[i],{imgs:[]}):was[i])));
     if(OPFORMS[k])opWrap(appRaw,appRaw[k],k,args);else appRaw[k].apply(appRaw,args);
     if(fxOn()&&fxSig(keep)!==fxSig(D))fxRecalc();
-    v=overPay(pre,k);}
+    v=overPay(keep,k);}
   catch(e){v=null;}
   finally{D=keep;N.forEach((n,i)=>PAYUI[n][1](was[i]));dryRun=false;actDepth--;_pIx=null;_lrC=null;_nmIdx=null;_plIdx=null;}
   return v&&{why:overWhy(v,edit,1),todo:overDo(v,k)};
@@ -12110,7 +12113,7 @@ function payLock(){
     if(H){if(H.innerHTML!==t)H.innerHTML=t;}else b.insertAdjacentHTML('beforebegin',`<div class="hint xmiss paymsg" role="status">${t}</div>`);
   });
 }
-if(document.addEventListener)document.addEventListener('input',e=>{if(e.target&&e.target.tagName==='INPUT'&&e.target.closest&&e.target.closest('#view'))payLock();});
+if(document.addEventListener)document.addEventListener('input',e=>{if(e.target&&/^(INPUT|TEXTAREA)$/.test(e.target.tagName)&&e.target.closest&&e.target.closest('#view'))payLock();});
 function wrapAct(o,f,k){
   return function(){
     if(actDepth>0)return f.apply(o,arguments);
@@ -12121,8 +12124,8 @@ function wrapAct(o,f,k){
     /* حركة على حساب بعملة تانية اتغيرت: التكلفة وفرق العملة يتحسبوا من جديد (التراجع بيرجّع زي ما كان بالظبط) */
     if(fxOn()&&k!=='undoLast'&&!(r&&typeof r.then==='function')){const s0=fxSig(JSON.parse(pre));
       if(s0!==fxSig(D)&&fxRecalc()){save();render();}}
-    if(fs&&!(r&&typeof r.then==='function')){const v=overPay(pre,k);
-      if(v){const m='مااتحفظتش: '+overWhy(v,!!JSON.parse(ui).editOp||k==='saveTxnEdit')+'\n\n'+overDo(v,k);D=JSON.parse(pre);uiRestore(ui);save();formBack(fs);app.toast('مااتحفظتش');_lastToast='';alert(m);return;}}
+    if(fs&&!(r&&typeof r.then==='function')){const v=overPay(JSON.parse(pre),k);
+      if(v){D=JSON.parse(pre);uiRestore(ui);const m='مااتحفظتش: '+overWhy(v,!!editOp||k==='saveTxnEdit')+'\n\n'+overDo(v,k);save();formBack(fs);app.toast('مااتحفظتش');_lastToast='';alert(m);return;}}
     /* عملية بتستنى (رسالة بنك): بتتسجل للتراجع بس لو محصلش حاجة تانية وهي مستنية */
     if(r&&typeof r.then==='function')return r.then(v=>{if(actSeq===my){undoRecord('',pre,ui);partsOutMsg(pre);}return v;});
     undoRecord('',pre,ui);

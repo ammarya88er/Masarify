@@ -6,7 +6,7 @@ const H=fs.readFileSync(process.env.MASARIFY_HTML||path.join(__dirname,'../index
 /* كل متغير في البرنامج بيتغير (let برا الدوال)، من غير الفهارس المؤقتة */
 const VARS=[];SRC.split('\n').forEach(l=>{if(!/^let /.test(l))return;let s=l.slice(4),d=0,q='',cur='',out=[];
   for(const c of s){if(q){if(c===q)q='';cur+=c;continue;}if(c==="'"||c==='"'||c==='`')q=c;if('([{'.includes(c))d++;if(')]}'.includes(c))d--;if(c===';'&&!d)break;if(c===','&&!d){out.push(cur);cur='';}else cur+=c;}
-  out.push(cur);out.forEach(x=>{const m=x.match(/^\s*(\w+)/);if(m&&!/^_(pIx|lrC|nmIdx|plIdx)/.test(m[1]))VARS.push(m[1]);});});
+  out.push(cur);out.forEach(x=>{const m=x.match(/^\s*(\w+)/);if(m&&!/^_(pIx|lrC|nmIdx|plIdx)/.test(m[1])&&m[1]!=='dryRun')VARS.push(m[1]);});});
 const SNAP='JSON.stringify(['+VARS.map(v=>`(typeof ${v}==='undefined'||${v}===undefined?null:${v})`).join(',')+'])';
 const S=o=>seed(Object.assign({txns:[
     {id:'dl',book:'me',kind:'settle',dir:'in',debt:true,from:'سمير',amount:8000,account:'cib',date:'2026-09-01',note:'سلفة'}],
@@ -83,4 +83,26 @@ chk('ادفعله','hdPaySave',{open:held+"hdD.payNow=false;hdD.lines=[{item:'ح
 { // كل زرار بيحفظ دفع ليه class="btn" عشان القفل يشوفه
   const K=JSON.parse(mk().run('JSON.stringify(Object.keys(PAYSAVE))')), miss=K.filter(k=>{const L=SRC.match(new RegExp('<button[^\\n]*?(?:\\n[^\\n]*?)?app\\.'+k+'\\(','g'))||[];return !L.length||!L.every(b=>/class="btn"/.test(b.slice(b.lastIndexOf('<button'))));});
   t('كل زراير الدفع القفل بيشوفها ('+K.length+')', !miss.length, miss.join()); }
+{ // كل متغير الحفظ ممكن يغيّره (هو أو أي دالة بيناديها) لازم يرجع بعد التجربة: PAYUI
+  const x=mk(), P=JSON.parse(x.run('JSON.stringify([Object.keys(PAYUI),Object.keys(PAYSAVE)])')), L=SRC.split('\n'), F={};
+  L.forEach((l,i)=>{let m=l.match(/^(?:async )?function (\w+)\(/);if(m){let j=i;while(!/\}\s*(\/\*.*)?$/.test(L[j])||(j===i?false:!/^\}/.test(L[j])&&!/^  .*\}$/.test(L[j]))||(j>i&&!/^\}/.test(L[j])&&!/^(function|const|let|\/\*)/.test(L[j+1]||'')))j++;F[m[1]]=L.slice(i,j+1).join('\n');}
+    else if((m=l.match(/^const (\w+)=.*=>/)))F[m[1]]=l;});
+  const a0=L.findIndex(l=>/^const appRaw=/.test(l));L.forEach((l,i)=>{const m=i>a0&&l.match(/^  (?:async )?(\w+)\(.*\)\s*\{/);if(!m)return;let j=i+1;while(j<L.length&&!/^  (?:async )?\w+\(.*\)\s*\{/.test(L[j])&&!/^\};/.test(L[j]))j++;F['app.'+m[1]]=L.slice(i,j).join('\n');});
+  /* مابتشتغلش في التجربة */
+  const STOP=['render','bgRender','imgUpload','app.toast','lvAutoSoon','inlineScroll','scheduleGhPush','payTry','payLock','ghSync'], seen={}, q=P[1].map(k=>'app.'+k).concat('opWrap');
+  const CACHE=/^_(pIx|pIxA|pIxN|lrC|lrA|lrN|nmIdx|nmKey|nmPairs|plIdx|plKey|pgIx|pgR|fsC|sdM|sdC|offOld)$/, bad={};
+  while(q.length){const f=q.pop();if(seen[f]||STOP.includes(f)||!F[f])continue;seen[f]=1;const b=F[f].replace(/\/\*[\s\S]*?\*\//g,'').replace(/'(?:\\.|[^'\\])*'/g,"''"), sg=b.slice(0,b.indexOf('{')+1);
+    VARS.concat('msg').forEach(v=>{if(new RegExp('(^|[^\\w.$])'+v+'(=(?![=>])|\\+\\+|[+-]=)').test(b)&&!new RegExp('\\b(const|let|var) [^;]*\\b'+v+'=').test(b)&&!new RegExp('\\b'+v+'\\b').test(sg)&&!P[0].includes(v)&&v!=='D'&&v!=='dryRun'&&!CACHE.test(v))bad[v]=f;});
+    (b.match(/\b(?:app\.)?\w+(?=\()/g)||[]).forEach(n=>q.push(n));}
+  t('التجربة بترجّع كل حاجة الحفظ بيغيّرها ('+Object.keys(seen).length+' دالة)', !Object.keys(bad).length&&Object.keys(seen).length>100, JSON.stringify(bad)); }
+{ // تاريخ ونوع دفعة القسط اللي اخترتهم بيتسجلوا زي ما هم
+  const go=js=>{const x=mk();x.run(js+"render();payLock();app.confirmPay('i1')");return x.J('[D.txns.find(t=>/كنبة/.test(t.note||"")).date,D.installments[0].paid,D.installments[0].payments[0].type||""]').join('|');};
+  t('قسط بتاريخ إمبارح', go("app.startPay('i1');app.setPayDate('2026-09-24');").startsWith('2026-09-24|1'), go("app.startPay('i1');app.setPayDate('2026-09-24');"));
+  t('دفعة زيادة بتفضل زيادة', go("app.startPay('i1','extra');app.payAmt('700');")==='2026-09-25|0|extra', go("app.startPay('i1','extra');app.payAmt('700');")); }
+{ // التقفيل: «غيّر» التاريخ بيفتح ويقفل
+  const x=mk();x.run(off.replace(/render\(\);$/,'')+"app.oSet('amount','100');render();app['oSave']();app.goClose();app.closeTog();app.closeDt()");const a=x.run('closeDtOpen');x.run('app.closeDt()');t('صف التاريخ في التقفيل بيقفل', a===true&&x.run('closeDtOpen')===false&&x.pay('closePeriod')==='', x.pay('closePeriod')); }
+{ // النصيحة على قد الفورم
+  const x=mk(), do_=(k,js)=>x.run(js+`;(payTry('${k}',[])||{}).todo`);
+  t('مصروف: حساب تاني', do_('saveEntry',entry+"app.dset('amount','6000')").includes('ادفع الباقي من حساب تاني'));
+  t('تحويل: قلّل المبلغ', do_('saveEntry',"app.setKind('transfer');app.setAccount('cash');app.setTo('cib');draft.swap=false;draft.svFee=false;draft.hasFee=false;app.dset('amount','6000');render()").includes('قلّل المبلغ')); }
 done('b161');
