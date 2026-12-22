@@ -30,7 +30,7 @@ const exp=(x,acc,amt,more)=>x.run(`app.setBook('me');app.go('add');app.setKind('
   const x=mk();exp(x,'cash','4000');x.run('app.saveEntry()');const id=x.J('D.txns[0].id');x.run("D.accounts.find(a=>a.id==='cash').opening=3000;save()");
   x.run(`app.go('log');app.startTxnEdit(${E},'${id}');app.dset('note','اسم');app.saveEntry()`);t('حساب بالسالب من قبل كده: تعديل الاسم عادي', !x.no()&&x.J('D.txns[0].note')==='اسم'&&x.B('me','cash')===-1000);
   x.run(`app.go('log');app.startTxnEdit(${E},'${id}');app.dset('amount','3500');app.saveEntry()`);t('وتقليل المبلغ عادي', !x.no()&&x.B('me','cash')===-500);
-  x.run(`app.go('log');app.startTxnEdit(${E},'${id}');app.dset('amount','3600');app.saveEntry()`);t('وزيادته اترفضت، والتعديل لسه مفتوح', /هيبقى بالسالب \(-600\)/.test(x.no().replace(/[−‎]/g,'-'))&&x.B('me','cash')===-500&&!!x.run('editOp')&&x.run('draft.amount')==='3600', x.run('draft.amount'));
+  x.run(`app.go('log');app.startTxnEdit(${E},'${id}');app.dset('amount','3600');app.saveEntry()`);t('وزيادته اترفضت، والتعديل لسه مفتوح', /هيبقى بالسالب \(600\)/.test(x.no().replace(/[−‎]/g,'-'))&&x.B('me','cash')===-500&&!!x.run('editOp')&&x.run('draft.amount')==='3600', x.run('draft.amount'));
   x.run("app.dset('amount','2000');app.saveEntry()");t('وصلّحها من نفس الفورم', !x.no()&&x.B('me','cash')===1000&&x.J('D.txns.length')===1); }
 { // الفورم الصغير، الاشتراك، القسط، الجمعية، سداد الكارت
   const o=mk({txns:[{id:'old',book:'me',kind:'expense',amount:100,cat:'repair',account:'cash',date:'2026-09-20',note:'قديم'}]});

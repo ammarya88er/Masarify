@@ -275,7 +275,7 @@ input[type=time].f::-webkit-datetime-edit{padding:0;line-height:1;}
 .btn.danger{background:transparent;border:1px solid var(--dgbd);color:var(--dgtx);margin-top:12px;font-weight:500;}
 .btn:disabled{opacity:.4;}
 .hint{font-size:11.5px;color:var(--muted);margin-top:8px;line-height:1.7;}
-.hint.xmiss{text-align:center;color:var(--clay);margin:14px 0 -6px;}.hint.xmiss:empty{display:none;}
+.hint.xmiss{text-align:center;color:var(--clay);margin:14px 0 -6px;}.hint.xmiss:empty{display:none;}.paymsg .do{display:block;color:var(--muted);margin-top:3px;}
 
 /* ---------- فورمات التسجيل في كروت (زي التصميم) ---------- */
 .fcard{background:var(--surf);border-radius:18px;padding:14px 16px;margin-top:10px;}
@@ -775,7 +775,7 @@ function setText(id,txt){const el=document.getElementById(id);if(el)el.textConte
 const plural=(n,w1,w2,w3,w11)=>n===1?w1:n===2?w2:(n>=3&&n<=10)?n+' '+w3:n+' '+w11;
 const nItems=n=>plural(n,'صنف واحد','صنفين','أصناف','صنف');
 const nTx=n=>plural(n,'حركة واحدة','حركتين','حركات','حركة');
-function setDisabled(id,ok){const b=document.getElementById(id);if(b)b.disabled=!ok;
+function setDisabled(id,ok){const b=document.getElementById(id);if(b){b.disabled=!ok;if(b.dataset)delete b.dataset.over;}
   const f=XBTN[id];if(f)setText('xmiss-'+f,ynLast?'':extraMiss(f));}
 const pad=n=>String(n).padStart(2,'0');
 /* رقم محسوب يتكتب جوه خانة: رقمين بعد العلامة من غير كسور زيادة */
@@ -1306,8 +1306,10 @@ const saveErrTxt=e=>e&&(/quota/i.test(String(e.name||''))||e.code===22||e.code==
 const LS_MAX=2500000, LS_WARN=0.8;
 function lsUse(){let n=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);n+=k.length+(localStorage.getItem(k)||'').length;}}catch(e){}return n/LS_MAX;}
 const lsPct=()=>{const p=Math.round(lsUse()*100);return p<1?'أقل من <span class="n">1%</span>':'<span class="n">'+p+'%</span>';};
+/* تجربة الحفظ في السر (payTry): الحفظ والرسم والرسايل مابيعملوش حاجة */
+let dryRun=false;
 function save(){insStopFit();takesFit();refOweFit();_pIx=null;_lrC=null;
-  D._sv=Date.now();_nmIdx=null;
+  D._sv=Date.now();_nmIdx=null;if(dryRun)return;
   try{localStorage.setItem(SKEY,JSON.stringify(D));}
   catch(e){alert(saveErrTxt(e));}
   scheduleGhPush();
@@ -5665,7 +5667,7 @@ async function lvRun(all){
 }
 /* بعد الحفظ (ولما النت يرجع، ولما البرنامج يفتح): اللي مستني بيتبعت لوحده. من غير نت بيستنى */
 function lvAutoSoon(ms){
-  if(!getKey()||(typeof navigator!=='undefined'&&navigator&&navigator.onLine===false))return;
+  if(dryRun||!getKey()||(typeof navigator!=='undefined'&&navigator&&navigator.onLine===false))return;
   if(!lvPending(false).length)return;
   setTimeout(()=>{lvRun(false);},ms||400);
 }
@@ -11413,7 +11415,7 @@ function keptVals(){
 function putVals(m){
   Object.keys(m||{}).forEach(id=>{const el=document.getElementById(id);if(el&&el.value!==m[id])el.value=m[id];});
 }
-function keepRender(){const m=keptVals();render();putVals(m);}
+function keepRender(){const m=keptVals();render();putVals(m);if(Object.keys(m).length)payLock();}
 function bgRender(){
   if(isTypingEl(document.activeElement)){renderPending=true;return;}
   keepRender();
@@ -11463,8 +11465,10 @@ function navSlot(){const b=document.getElementById('nav4');if(!b)return;
   b.dataset.tab=k;b.innerHTML='<svg viewBox="0 0 24 24">'+NAV4[k][1]+'</svg>'+NAV4[k][0];}
 const curY=()=>(window.scrollY||window.pageYOffset||0);
 function rememberY(){scrollMem[pageKey()]=curY();}
+const toTop=()=>{if(!dryRun)window.scrollTo(0,0);};
 function restoreY(){window.scrollTo(0,scrollMem[pageKey()]||0);}
 function render(){
+  if(dryRun)return;
   if(renderLock){renderPending=true;return;}
   renderPending=false;
   renderUndo();
@@ -11492,6 +11496,7 @@ function render(){
   if(_clPg!==pageKey()){closeOpen=false;closeDtOpen=false;closeMode='carry';closeAcct='';closeFee=undefined;closeFeeAmt='';closeShared='';closeCash='';closeTo=today();_clPg=pageKey();}
   const _ac=document.querySelector('.ach-sc'), _acx=(_ac&&_acPg===pageKey())?_ac.scrollLeft:null;
   document.getElementById('view').innerHTML=(showWel?vWelcome():views[tab]())+imgViewHtml();
+  payLock();
   if(Math.abs(curY()-_y)>1)window.scrollTo(0,_y);
   {const n=document.querySelector('.ach-sc');if(n&&_acx!==null&&_acx!==undefined)n.scrollLeft=_acx;_acPg=pageKey();}
   /* رجوع من تعديل عملية (حفظ أو إلغاء): نفس المكان اللي كنت فيه، مش أول الصفحة */
@@ -11739,6 +11744,7 @@ function inlineForm(){
 }
 /* بعد حفظ أو إلغاء التعديل في السجل: الحركة (أو الصنف اللي كنت بتعدله) قدامك */
 function inlineScroll(id,k){
+  if(dryRun)return;
   const row=document.getElementById('tx-'+id);if(!row)return;
   let el=row;
   if(k!==null&&k!==undefined&&row.parentNode&&row.parentNode.querySelector){const d=row.parentNode.querySelector('#tx-'+id+' ~ .detail [data-ik="'+k+'"]');if(d)el=d;}
@@ -11941,7 +11947,7 @@ function opWrap(o,f,k,args){
   if(poEd)D.txns.forEach(t=>{if(t.op===id&&t.book==='office'&&!t.po&&t.date<=poEd)t.po=poEd;});
   if(D.lastClose&&(D.txns.some(t=>t.op===id&&offClosed(t))
      ||(gone&&JSON.parse(pre).txns.some(t=>t.op===id&&(t.closeSet||offClosed(t)))))){
-    D=JSON.parse(pre);try{localStorage.setItem(SKEY,pre);}catch(e){}
+    D=JSON.parse(pre);if(!dryRun)try{localStorage.setItem(SKEY,pre);}catch(e){}
     Object.keys(uiKeep).forEach(k=>{if(uiKeep[k]!==undefined)spec[k]=uiKeep[k];});if(form==='entry')draft=spec;else if(form==='office')draftO=spec;else scan=spec;
     render();app.toast('التاريخ ده جوه فترة متقفلة — آخر تقفيل '+dayLabel(D.lastClose));return r;}
   if(!D.txns.some(t=>t.op===id)&&!(D.floatLoans||[]).some(l=>l.op===id)){
@@ -12040,15 +12046,16 @@ function overPay(pre,k){
     if(only&&x.id!==only||isStash(x)||(bk==='office'?x.credit||x.scope==='me':x.scope==='office'))continue;
     const n=now[bk][x.id]||0, o=a[bk][x.id]||0;if(n<-0.004&&n<o-0.004&&paid(bk,x.id)>0.004)return {x,bk,n,o};}
   return null;}
-function overTxt(v,edit,k){
-  const nm='«'+(v.bk==='office'?offAccLabel(v.x):v.x.name)+'»', cur=isFxAcc(v.x.id)?' '+fxName(accCur(v.x.id)):'';
-  const st=edit?'كده '+nm+' هيبقى بالسالب ('+fmt(v.n)+cur+').':v.o<=0.004?nm+' مافيهوش فلوس'+(v.o<-0.004?' (بالسالب '+fmt(v.o)+cur+')':'')+'.':nm+(v.x.credit?' المتاح فيه ':' فيه ')+fmt(v.o)+cur+' بس.';
-  return 'مااتحفظتش: '+st+'\n\n'+(k==='closePeriod'?'لو دخله فلوس ومااتسجلتش سجّلها الأول، أو اختار «الباقي ينتقل».'
+function overWhy(v,edit,html){
+  const m=x=>(html?'<span class="n">'+fmt(x)+'</span>':fmt(x))+(isFxAcc(v.x.id)?' '+fxName(accCur(v.x.id)):''), n0=v.bk==='office'?offAccLabel(v.x):v.x.name, nm='«'+(html?'<bdi>'+esc(n0)+'</bdi>':n0)+'»';
+  return edit?'كده '+nm+' هيبقى بالسالب ('+m(-v.n)+').':v.o<=0.004?nm+' مافيهوش فلوس'+(v.o<-0.004?' (بالسالب '+m(-v.o)+')':'')+'.':nm+(v.x.credit?' المتاح فيه ':' فيه ')+m(v.o)+' بس.';}
+function overDo(v,k){
+  return k==='closePeriod'?'لو دخله فلوس ومااتسجلتش سجّلها الأول، أو اختار «الباقي ينتقل».'
     :k==='hdSettleSave'?'اختار حساب تاني، أو اختار «لأ» في «اديتهوله دلوقتي؟» لحد ما توصلك عهدة.'
     :k==='addIns'?'سدد من اللي على الكارت الأول، أو راجع المبلغ.'
     :v.x.credit?'سدد من اللي على الكارت الأول، أو ادفع الباقي من حساب تاني.'
     :v.bk==='office'?'لو كمّلت من فلوسك اختار «جزء من فلوسي»، ولو وصلتك عهدة ومااتسجلتش سجّلها الأول.'
-    :'لو دخله فلوس ومااتسجلتش سجّلها الأول، أو ادفع الباقي من حساب تاني.');}
+    :'لو دخله فلوس ومااتسجلتش سجّلها الأول، أو ادفع الباقي من حساب تاني.';}
 /* خانات الفورمات الصغيرة (دفع اشتراك، قسط، جمعية…) زي ما هي قبل الحفظ */
 const FORMV={openRow:[()=>openRow,v=>openRow=v],catAll:[()=>catAll,v=>catAll=v],confirmKey:[()=>confirmKey,v=>confirmKey=v],
   hdD:[()=>hdD,v=>hdD=v],hdFor:[()=>hdFor,v=>hdFor=v],hdMode:[()=>hdMode,v=>hdMode=v],owedFor:[()=>owedFor,v=>owedFor=v],owedAcct:[()=>owedAcct,v=>owedAcct=v],owedGot:[()=>owedGot,v=>owedGot=v],
@@ -12065,6 +12072,45 @@ function formSnap(){const v={};Object.keys(FORMV).forEach(k=>{v[k]=JSON.stringif
 function formBack(s){Object.keys(s.v).forEach(k=>{FORMV[k][1](s.v[k]===undefined?undefined:JSON.parse(s.v[k]));});
   if(lsGet(IMGQ)!==s.imgs){try{if(s.imgs)localStorage.setItem(IMGQ,s.imgs);else lsDel(IMGQ);}catch(e){}}
   render();Object.keys(s.el).forEach(id=>{const e=document.getElementById(id);if(e)e.value=s.el[id];});window.scrollTo(0,s.y);}
+/* الحفظ مقفول لو المبلغ أكبر من اللي في الحساب: بنجرّب الحفظ نفسه على نسخة من البيانات من غير ما حاجة تتسجل أو تتغير على الشاشة،
+   ونسأل overPay، فالقفل والرفض وقت الحفظ بنفس الحساب بالظبط. كل زرار في PAYSAVE بيتقفل كده لوحده.
+   PAYUI: باقي حالة الشاشة اللي الحفظ ممكن يغيّرها (الباقي في FORMV) */
+const PAYUI=Object.assign({},FORMV,{tab:[()=>tab,v=>tab=v],wtab:[()=>wtab,v=>wtab=v],atab:[()=>atab,v=>atab=v],book:[()=>book,v=>book=v],draft:[()=>draft,v=>draft=v],draftO:[()=>draftO,v=>draftO=v],
+  scan:[()=>scan,v=>scan=v],eTxn:[()=>eTxn,v=>eTxn=v],openTxn:[()=>openTxn,v=>openTxn=v],editOp:[()=>editOp,v=>editOp=v],editBack:[()=>editBack,v=>editBack=v],needsTxn:[()=>needsTxn,v=>needsTxn=v],
+  editInline:[()=>editInline,v=>editInline=v],scanFocusK:[()=>scanFocusK,v=>scanFocusK=v],backY:[()=>_backY,v=>_backY=v],priceFor:[()=>priceFor,v=>priceFor=v],ownerFor:[()=>ownerFor,v=>ownerFor=v],
+  poEd:[()=>poEd,v=>poEd=v],svDay:[()=>_svDay,v=>_svDay=v],undoLbl:[()=>_undoLbl,v=>_undoLbl=v],ynOpen:[()=>ynOpen,v=>ynOpen=v],msg:[()=>msg,v=>msg=v]});
+const cpDeep=v=>Array.isArray(v)?v.map(x=>cpDeep(x)):v&&typeof v==='object'?Object.keys(v).reduce((a,k)=>{a[k]=cpDeep(v[k]);return a;},{}):v;
+function payTry(k,args){
+  if(dryRun||!PAYSAVE[k])return null;
+  const keep=D, pre=JSON.stringify(D), edit=!!editOp||k==='saveTxnEdit', N=Object.keys(PAYUI), was=N.map(n=>PAYUI[n][0]());let v=null;
+  dryRun=true;actDepth++;
+  try{D=JSON.parse(pre);
+    /* صور الفاتورة مالهاش لازمة في التجربة */
+    N.forEach((n,i)=>PAYUI[n][1](cpDeep(n==='scan'&&was[i]?Object.assign({},was[i],{imgs:[]}):was[i])));
+    if(OPFORMS[k])opWrap(appRaw,appRaw[k],k,args);else appRaw[k].apply(appRaw,args);
+    if(fxOn()&&fxSig(keep)!==fxSig(D))fxRecalc();
+    v=overPay(pre,k);}
+  catch(e){v=null;}
+  finally{D=keep;N.forEach((n,i)=>PAYUI[n][1](was[i]));dryRun=false;actDepth--;_pIx=null;_lrC=null;_nmIdx=null;_plIdx=null;}
+  return v&&{why:overWhy(v,edit,1),todo:overDo(v,k)};
+}
+const PAYRE=new RegExp('^app\\.('+Object.keys(PAYSAVE).join('|')+')\\((.*)\\)$');
+const payArgs=s=>(s.match(/'(?:\\.|[^'\\])*'|-?[\d.]+/g)||[]).map(x=>x[0]==="'"?x.slice(1,-1).replace(/\\(.)/g,(m,c)=>c==='n'?'\n':c):Number(x));
+/* بعد كل رسم وكل حرف بيتكتب: زرار الدفع بيتقفل وفوقه سطر بيقول الحساب فيه كام. الزرار المقفول لسبب تاني (حاجة ناقصة) مابنلمسوش */
+function payLock(){
+  document.querySelectorAll('#view button.btn[onclick]').forEach(b=>{
+    const m=PAYRE.exec(b.getAttribute('onclick')||'');if(!m)return;
+    const h=b.previousElementSibling, H=h&&h.classList.contains('paymsg')?h:null;
+    if(b.disabled&&!b.dataset.over){if(H)H.remove();return;}
+    const x=payTry(m[1],payArgs(m[2]));
+    b.disabled=!!x;
+    if(!x){delete b.dataset.over;if(H)H.remove();return;}
+    b.dataset.over='1';
+    const t=`${x.why}<span class="do">${esc(x.todo)}</span>`;
+    if(H){if(H.innerHTML!==t)H.innerHTML=t;}else b.insertAdjacentHTML('beforebegin',`<div class="hint xmiss paymsg" role="status">${t}</div>`);
+  });
+}
+if(document.addEventListener)document.addEventListener('input',e=>{if(e.target&&e.target.tagName==='INPUT'&&e.target.closest&&e.target.closest('#view'))payLock();});
 function wrapAct(o,f,k){
   return function(){
     if(actDepth>0)return f.apply(o,arguments);
@@ -12076,7 +12122,7 @@ function wrapAct(o,f,k){
     if(fxOn()&&k!=='undoLast'&&!(r&&typeof r.then==='function')){const s0=fxSig(JSON.parse(pre));
       if(s0!==fxSig(D)&&fxRecalc()){save();render();}}
     if(fs&&!(r&&typeof r.then==='function')){const v=overPay(pre,k);
-      if(v){const m=overTxt(v,!!JSON.parse(ui).editOp||k==='saveTxnEdit',k);D=JSON.parse(pre);uiRestore(ui);save();formBack(fs);app.toast('مااتحفظتش');_lastToast='';alert(m);return;}}
+      if(v){const m='مااتحفظتش: '+overWhy(v,!!JSON.parse(ui).editOp||k==='saveTxnEdit')+'\n\n'+overDo(v,k);D=JSON.parse(pre);uiRestore(ui);save();formBack(fs);app.toast('مااتحفظتش');_lastToast='';alert(m);return;}}
     /* عملية بتستنى (رسالة بنك): بتتسجل للتراجع بس لو محصلش حاجة تانية وهي مستنية */
     if(r&&typeof r.then==='function')return r.then(v=>{if(actSeq===my){undoRecord('',pre,ui);partsOutMsg(pre);}return v;});
     undoRecord('',pre,ui);
@@ -12117,7 +12163,7 @@ function renderUndo(){
     ?`<div class="up" role="status" aria-live="polite"><span class="lb">ترجّع «${esc(lastUndo.label)}»؟</span><button class="yes" id="undoyes" onclick="app.undoLast()">أيوه</button><button onclick="app.undoNo()">لأ</button></div>`
     :`<div class="up" role="status" aria-live="polite"><button class="x" onclick="app.undoHide()" aria-label="اقفل">✕</button><span class="lb">${esc(lastUndo.label)}</span><button class="go" onclick="app.undoAskOn()"><span aria-hidden="true">↶ </span>تراجع</button></div>`;
 }
-const app=new Proxy({
+const appRaw={
   cancelEditOp(){
     const inl=editInline, nm=inlineFocusName(), oid=editOp;
     const b=editBack;editOp=null;editBack=null;draft=newDraft();draftO=newDraftO();legStrip(D,null);
@@ -12228,7 +12274,7 @@ const app=new Proxy({
       }
       sortTxns();save();
       draftO=newDraftO();
-      render();window.scrollTo(0,0);app.toast('اتسجل');return;
+      render();toTop();app.toast('اتسجل');return;
     }
     if(draftO.kind==='xfer'&&(!draftO.to||draftO.to===draftO.account))return;
     const it=normItem(draftO.item);
@@ -12246,7 +12292,7 @@ const app=new Proxy({
       }
       sortTxns();save();
       draftO=newDraftO();
-      render();window.scrollTo(0,0);app.toast('اتحول');return;
+      render();toTop();app.toast('اتحول');return;
     }
     if(draftO.kind==='loan'){
       if(!D.floatLoans)D.floatLoans=[];
@@ -12254,7 +12300,7 @@ const app=new Proxy({
         date:draftO.date,note:String(draftO.note||'').trim()});
       save();
       draftO=newDraftO();
-      render();window.scrollTo(0,0);app.toast('اتسجلت');return;
+      render();toTop();app.toast('اتسجلت');return;
     }
     if(draftO.kind==='float'){
       D.txns.unshift({id:uid(),book:'office',kind:'float',amount:amt,account:draftO.account,
@@ -12341,7 +12387,7 @@ const app=new Proxy({
     }
     sortTxns();save();
     draftO=newDraftO();
-    render();window.scrollTo(0,0);app.toast('اتحفظت');
+    render();toTop();app.toast('اتحفظت');
   },
   setCloseTo(v){closeTo=v;closeFee=undefined;closeFeeAmt='';render();},
   setCloseMode(m){closeMode=m;closeFee=undefined;closeFeeAmt='';render();},
@@ -12396,7 +12442,7 @@ const app=new Proxy({
     D.closings.push(cl);
     D.lastClose=closeTo;
     closeMode='carry';closeAcct='';closeTo=today();closeFee=undefined;closeFeeAmt='';closeOpen=false;closeDtOpen=false;
-    save();render();window.scrollTo(0,0);
+    save();render();toTop();
   },
   undoClose(){
     if(!D.closings||!D.closings.length)return;
@@ -12435,6 +12481,7 @@ const app=new Proxy({
       D.txns.forEach(t=>{if(t.ocat===id)t.ocat=o.id;});}
     D.ocats=D.ocats.filter(c=>c.id!==id);confirmKey='';save();render();},
   toast(m){
+    if(dryRun)return;
     _lastToast=m;
     const t=document.getElementById('toast');
     if(!t)return;
@@ -13187,7 +13234,7 @@ const app=new Proxy({
   },
   cancelDebtPay(){debtFor=null;render();},
   setDebtAcct(id){debtAcct=id;render();},
-  setDebtAmt(gid,v){debtAmt=v;const x=peopleLedger().find(g=>'d_'+g.who===gid);setDisabled('debtsave',!(x&&debtOk(x)));},
+  setDebtAmt(gid,v){debtAmt=v;const x=peopleLedger().find(g=>'d_'+g.who===gid);setDisabled('debtsave',!!(x&&debtOk(x)));},
   confirmDebtPay(gid){
     const x=peopleLedger().find(g=>'d_'+g.who===gid);
     if(!x||!debtOk(x))return;
@@ -13231,7 +13278,7 @@ const app=new Proxy({
       if(!(a>0)||!draft.sMy||!draft.sOff||!sh)return;
       doSwap(draft.sdir||'take',draft.sOff,draft.sMy,sh,Math.round(a*100)/100,draft.date);save();
       draft=Object.assign(draft,{amount:'',note:'',swap:undefined,sdir:'take',sMy:'',sOff:'',sShared:''});
-      openRow={};render();window.scrollTo(0,0);app.toast('اتسجل');return;
+      openRow={};render();toTop();app.toast('اتسجل');return;
     }
     /* «حد دفعهالي»: المصروف بيتسجل على حساب داخلي ومعاه سلفة بنفس المبلغ */
     const payer=(draft.kind==='expense'&&draft.account==='__other__')?String(draft.from||'').trim():'';
@@ -13358,7 +13405,7 @@ const app=new Proxy({
     }
     sortTxns();save();
     draft=newDraft();
-    render();window.scrollTo(0,0);app.toast('اتحفظت');
+    render();toTop();app.toast('اتحفظت');
   },
   toggleRefundWait(e,id){
     if(e&&e.stopPropagation)e.stopPropagation();
@@ -13778,7 +13825,7 @@ const app=new Proxy({
       sortTxns();save();
       priceFor=null;scan={stage:'idle',items:[],merchant:'',date:today(),account:'',err:'',voucherId:'',voucherAmt:'',
         oitem:'',ocat:'',disc:'',split:false,people:[{name:'',amount:''}]};
-      ownerFor=null;render();window.scrollTo(0,0);app.toast('اتحفظت');return;
+      ownerFor=null;render();toTop();app.toast('اتحفظت');return;
     }
 
     /* الخصم بيتوزع على كل الأصناف (بتاعتك وبتاعة المكتب) بنسبة أسعارها */
@@ -13818,7 +13865,7 @@ const app=new Proxy({
         sortTxns();save();
         priceFor=null;scan={stage:'idle',items:[],merchant:'',date:today(),account:'',err:'',voucherId:'',voucherAmt:'',
           oitem:'',ocat:'',disc:'',split:false,people:[{name:'',amount:''}]};
-        render();window.scrollTo(0,0);
+        render();toTop();
         app.toast(t.needsDiff?'اتسجلت — فيه فرق راجعه':'اتسجلت');
         return;
       }
@@ -13874,7 +13921,7 @@ const app=new Proxy({
     priceFor=null;scan={stage:'idle',items:[],merchant:'',date:today(),account:'',err:'',voucherId:'',voucherAmt:'',
       oitem:'',ocat:'',disc:'',split:false,people:[{name:'',amount:''}]};
     ownerFor=null;
-    render();window.scrollTo(0,0);app.toast('اتحفظت');
+    render();toTop();app.toast('اتحفظت');
   },
   scanYn(k,v){scan[k]=v;if(k==='fromFloat'&&!v)scan.floatAmt='';if(k==='hasFee'&&!v){scan.feeAmt='';scan.feeAuto=false;}
     if(k==='hasFee'&&v&&!scan.feeAmt){scan.feeAuto=true;scan.feeAmt=feeStr(autoFee(feeAccS(),feeBaseS()));}
@@ -14121,7 +14168,7 @@ const app=new Proxy({
     render();
   },
   welDel(i){wel.accs.splice(i,1);if(wel.salaryAcc>=wel.accs.length)wel.salaryAcc=0;render();},
-  welSet(i,k,v){if(wel.accs[i])wel.accs[i][k]=v;if(k==='name')setDisabled('welstart',false);},
+  welSet(i,k,v){if(wel.accs[i])wel.accs[i][k]=v;},
   welSalary(k,v){wel.salary===undefined?0:0;wel[k]=v;if(k==='salaryAcc'||k==='salaryDate')render();},
   welOffice(v){wel.office=v;render();},
   welFx(v){wel.fx=v;if(!v)wel.fxCurs=[];render();},
@@ -15607,7 +15654,8 @@ const app=new Proxy({
     D.cats=JSON.parse(JSON.stringify(DEF_CATS));D.lastClose='';D.lastBackup='';
     load();confirmKey='';save();tab='home';book='me';render();
   }
-},{get(o,k){
+};
+const app=new Proxy(appRaw,{get(o,k){
   if(typeof k==='string'&&k.indexOf('setPayFrom_')===0){const id=k.slice(11);return v=>app.setPayFrom(id,v);}
   if(typeof k==='string'&&k.indexOf('certEditBank_')===0){const id=k.slice(13);return v=>app.certEditBank(id,v);}
   if(typeof k==='string'&&k.indexOf('certEditRet_')===0){const id=k.slice(12);return v=>app.certEditRet(id,v);}
