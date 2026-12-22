@@ -62,11 +62,13 @@ const newKeys=st=>Object.keys(st).filter(k=>k.indexOf('masarify:')===0);
 // --- بياناتك الحقيقية: تتنقل زي ما هي بالظبط
 {const f=path.join(__dirname,'backup.json');
   if(fs.existsSync(f)){let real=fs.readFileSync(f,'utf8');
+    /* الساعة = آخر حفظ للبيانات: ساعة أقدم بترجّع قسط نزل بعدها */
+    const RN=JSON.parse(real)._sv||NOW;
     /* تقسيم الدخل بيبدأ أول فتحة بعد التحديث (وبيتحفظ): النسخة اللي فيها البداية بتتنقل زي ما هي */
     {const o=JSON.parse(real);if(!o.psplit){o.psplit={start:'2026-01-01',a0:0,l0:0};}o.psplit.v=4;o._learn1=1;real=JSON.stringify(o);}
-    const a=boot(JSON.parse(real),NOW);const ref=a.run("JSON.stringify(D)");
+    const a=boot(JSON.parse(real),RN);const ref=a.run("JSON.stringify(D)");
     boot.raw={'masareef:v3':real,'masareef:ghbase':JSON.stringify({__g:'repo:x/y',d:JSON.parse(real)})};
-    const b=boot(null,NOW);
+    const b=boot(null,RN);
     t('حقيقي: اتنقلت حرف بحرف', b.store['masarify:v3']===real&&oldKeys(b.store).length===0);
     t('حقيقي: البرنامج حمّلها زي قبل النقل', b.run("JSON.stringify(D)")===ref);
     t('حقيقي: الأرصدة زي ما هي', a.run("JSON.stringify(balances('me'))")===b.run("JSON.stringify(balances('me'))")&&a.run("JSON.stringify(balances('office'))")===b.run("JSON.stringify(balances('office'))"));}

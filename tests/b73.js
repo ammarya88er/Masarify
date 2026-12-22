@@ -22,7 +22,7 @@ const S=()=>seed({txns:[
   t('سطر في «محتاج انتباهك»', V().indexOf('أسامي أصناف شبه بعض')>-1&&V().indexOf('app.goNames()')>-1);
   run("app.goNames();");
   t('الإعدادات: الاقتراحات بأزرارها', V().indexOf('يتوحّدوا على:')>-1&&V().indexOf('>اسم تاني<')>-1&&V().indexOf('دول مختلفين')>-1);
-  run("app.nameMerge('مونستر','مشروب طاقة مونستر');");
+  run("{const k=simGroups().findIndex(g=>g.cat==='stimulants'&&g.list.some(x=>x.name==='مونستر'));app.nameGroupPick(k,'مشروب طاقة مونستر');app.nameGroupMerge(k);}");
   t('اتغيّر في الفواتير القديمة', run("D.txns.find(x=>x.id==='c').items[0].name")==='مشروب طاقة مونستر'&&!run("simPairs().some(p=>p.from.name==='مونستر')"));
   run("app.nameNo('فلفل أخضر حار','فلفل حار اخضر');");
   t('«دول مختلفين» مايرجعش', !run("simPairs().some(p=>p.from.name.indexOf('فلفل')>-1)"));
@@ -45,9 +45,9 @@ const S=()=>seed({txns:[
   t('زبدة المراعي 100 و200 اتحسبوا مع بعض', h.some(x=>x.indexOf('زبدة المراعي')===0&&/:2$/.test(x)), h.join());
 }
 { // مراجعة: التوحيد في نفس التصنيف بس، والتراجع باسم العملية، والاسم اللي فيه سطر جديد
-  const s=S();s.txns.push(rc('h','2026-09-08',[{name:'مونستر',amount:30,cat:'other'}]));
+  const s=S();s.txns.push(rc('h','2026-09-08',[{name:'مونستر',amount:30,cat:'other'}]),rc('h2','2026-09-08',[{name:'مونستر',amount:60,cat:'stimulants'}]));
   const {run}=boot(s);
-  run("app.nameMerge('مونستر','مشروب طاقة مونستر','stimulants');");
+  run("{const k=simGroups().findIndex(g=>g.cat==='stimulants'&&g.list.some(x=>x.name==='مونستر'));app.nameGroupPick(k,'مشروب طاقة مونستر');app.nameGroupMerge(k);}");
   t('مونستر في تصنيف تاني ماتغيّرش', run("D.txns.find(x=>x.id==='h').items[0].name")==='مونستر'&&run("D.txns.find(x=>x.id==='c').items[0].name")==='مشروب طاقة مونستر');
   t('شريط التراجع باسم التوحيد', /وحّدت/.test(run("lastUndo&&lastUndo.label")||''), run("lastUndo&&lastUndo.label"));
   t('اسم فيه سطر جديد مابيكسرش الزرار', run("jsArg('زبدة\\nالمراعي')").indexOf('\n')<0);

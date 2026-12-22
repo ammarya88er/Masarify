@@ -4962,6 +4962,19 @@ const LV_S=['quit','less','no'];
 function lvSuggest(name,s){const k=lvKey(name);if(!k||LV_S.indexOf(s)<0)return;if(!D.cutSug)D.cutSug={};
   if((D.cutPick||{})[k]!==undefined)return;const x=D.cutSug[k];if(x&&x.rv)return;
   D.cutSug[k]=x&&x.old?{s,rv:1,old:1}:{s,rv:1};if(D.cutQ)delete D.cutQ[k];if(D.cutSent)delete D.cutSent[k];}
+/* توحيد أسامي («أسامي الأصناف»، بعد ما الأسامي اتغيرت): الاختيار أو الاقتراح اللي على الاسم القديم بينتقل للاسم الجديد.
+   لو على الاسمين اختيار: الأقوى بيكسب («أبطّله» ثم «أقلله» ثم «لأ»). اسم قديم لسه موجود في حركة تانية بيحتفظ باللي عليه كمان */
+function lvMoveNames(names,to){
+  const kt=lvKey(to), R={quit:3,less:2,none:1,no:1};if(!kt)return;
+  const N=lvNames(), ks=[...new Set(names.map(lvKey))].filter(k=>k&&k!==kt), P=D.cutPick||{}, S=D.cutSug||{}, Q=D.cutQ||{}, Z=D.cutSent||{};
+  const pick=ks.map(k=>P[k]).concat([P[kt]]).filter(Boolean).sort((a,b)=>R[b]-R[a])[0];
+  const L=ks.concat([kt]).map(k=>S[k]).filter(Boolean), sug=L.slice().sort((a,b)=>R[b.s]-R[a.s])[0];
+  const wait=ks.some(k=>Q[k]);
+  if(pick){if(!D.cutPick)D.cutPick={};D.cutPick[kt]=pick;[S,Q,Z].forEach(o=>{delete o[kt];});}
+  else if(sug){const w=Object.assign({},sug);if(L.some(x=>x.old))w.old=1;if(!L.every(x=>x.rv))delete w.rv;S[kt]=w;[Q,Z].forEach(o=>{delete o[kt];});}
+  else if(wait&&!Q[kt]&&!Z[kt])Q[kt]={n:lvName(to),c:(N[kt]&&N[kt].cat)||''};
+  ks.forEach(k=>{if(!N[k])[P,S,Q,Z].forEach(o=>{delete o[k];});});
+}
 /* تصنيفات ليها صف لوحدها في الاقتراحات (التصنيف كله)، لو موجودة وفيها مشتريات */
 const CUT_CAT_SUG={eatout:'less',snacks:'quit'};
 /* أصنافك (فلوسي): الاسم زي ما اتكتب آخر مرة، وتصنيفه آخر مرة، وكام مرة اشتريته (المرة = حركة).
@@ -5057,9 +5070,9 @@ function lvLiveLine(ids,add){
    الاقتراحات القديمة اللي لسه ماتراجعتش بالقواعد الجديدة (من غير rv) بتتبعت الأول، ومعاها اللي مستني بعد الحفظ */
 const CUT_NO=['bills','fees','lentcat','subs','fuel','donation'];
 const LV_CHUNK=15, LV_MS=45000, LV_TRY=3;
-const LV_RULES='- quit («أبطّله»): الأضر، وحاجة ممكن يسيبها خالص: مشروبات الطاقة، المشروبات الغازية، الشيبسي والسناكس المقلية، النودلز سريعة التحضير.\n'
-  +'- less («أقلله»): المقلي أو المجهز والمجمد للقلي (بطاطس مجمدة، فراخ بانيه أو ستريبس أو تندرز)، الحلويات والشوكولاتة والبسكويت والكيك والآيس كريم، المشروبات اللي فيها سكر، الصوصات الجاهزة (مايونيز، كاتشب، باربيكيو، رانش، شيدر، ماسترد)، وأكل المطاعم والوجبات الجاهزة.\n'
-  +'- no («لأ»): أي حاجة تانية: الأكل العادي (لحمة وفراخ وسمك مش مقليين، خضار وفاكهة، ألبان وبيض، رز ومكرونة وبقول، عيش، توابل، طحينة، صلصة طماطم للطبيخ)، العصير (بيشتريه طبيعي من غير سكر)، المنظفات وحاجات البيت والعناية، الأجهزة والهدوم، والحاجات اللي مش حاجة بتتبطّل (رسوم، مواصلات، دوا، صيانة).\n';
+const LV_RULES='- quit («أبطّله»): الأضر، وحاجة ممكن يسيبها خالص: مشروبات الطاقة، المشروبات الغازية، الشيبسي والسناكس المقلية، النودلز سريعة التحضير، اللحوم المصنّعة (لانشون، سوسيس، هوت دوج، سلامي، تركي مدخن).\n'
+  +'- less («أقلله»): المقلي أو المجهز والمجمد للقلي (بطاطس مجمدة، فراخ بانيه أو ستريبس أو تندرز)، الحلويات والشوكولاتة والبسكويت والكيك والآيس كريم، المشروبات اللي فيها سكر، الصوصات الجاهزة (مايونيز، كاتشب، باربيكيو، رانش، شيدر، ماسترد)، البسطرمة، وأكل المطاعم والوجبات الجاهزة.\n'
+  +'- no («لأ»): أي حاجة تانية: الأكل العادي (لحمة وفراخ وسمك مش مقليين ولا مصنّعين، وسجق الجزار، خضار وفاكهة، ألبان وبيض، رز ومكرونة وبقول، عيش، توابل، طحينة، صلصة طماطم للطبيخ)، العصير (بيشتريه طبيعي من غير سكر)، المنظفات وحاجات البيت والعناية، الأجهزة والهدوم، والحاجات اللي مش حاجة بتتبطّل (رسوم، مواصلات، دوا، صيانة).\n';
 /* حركة ينفع ناخد منها أسامي: مصروف في فلوسي سجلته انت (مش جزء من حساب تاني، ولا مرتجع، ولا العربية) */
 const lvTxnOk=t=>(t.book||'me')==='me'&&t.kind==='expense'&&!t.partOf&&!t.refundOf&&!t.retOf&&!t.veh;
 /* أسامي الحركة (من غير الحجم): أصنافك فيها، أو الملاحظة لو مفيش أصناف. الرسوم والاشتراكات والفواتير والبنزين وفلوس الناس والتبرعات لأ */
@@ -5173,9 +5186,11 @@ function lvSumHtml(P){
       <span class="vl n" style="margin-inline-start:12px">${fmt(v[v.length-1].amount)}</span></div></div>`;
 }
 /* الإعدادات: الاقتراحات في تلات مجموعات (على حسب اللي البرنامج اقترحه)، كل صف بـ«أقلله / أبطّله / لأ» ومفيش حاجة مختارة.
-   «أبطّله» و«أقلله» بيبان منهم 8 و«كمان N»، و«لأ» مقفولة لحد «افتح» */
+   كل مجموعة ليها «افتح / اقفل»: «أبطّله» و«أقلله» مفتوحين (بيبان منهم 8 و«كمان N»)، و«لأ» مقفولة لحد «افتح».
+   lvMoreT: «كمان» (less / quit)، المقفول من المفتوحين (xless / xquit)، والمفتوح من المقفولين (no / on / none) */
 let lvMoreT={}, _lvPg='';
 const LV_SHOW=8;
+const lvTog=(k,open)=>`<button class="hlk" onclick="app.lvMore('${k}')">${open?'اقفل'+chev('up'):'افتح'+chev('down')}</button>`;
 function lvSugRow(r){
   const fn=v=>r.item?`app.lvSetItem('${jsArg(r.n)}','${v}')`:`app.lvSetCat('${r.cat}','${v}')`;
   const sub=[plural(r.c,'مرة واحدة','مرتين','مرات','مرة')].concat(r.item?[esc(catOf(r.cat).label)]:['التصنيف كله']).join(' · ');
@@ -5189,14 +5204,15 @@ function lvSugListHtml(){
     +G.map(([s,t])=>{const R=L.filter(r=>r.s===s);if(!R.length)return '';
       const all=`<button class="chip sm" onclick="app.lvAcceptAll('${s}')">وافق على الكل</button>`;
       if(s==='no'){const on=!!lvMoreT.no;
-        return `<div class="lvh"><b>${t} <span class="mini">· ${R.length}</span></b><span style="display:flex;gap:6px;align-items:center">${all}<button class="hlk" onclick="app.lvMore('no')">${on?'اقفل'+chev('up'):'افتح'+chev('down')}</button></span></div>
+        return `<div class="lvh"><b>${t} <span class="mini">· ${R.length}</span></b><span style="display:flex;gap:6px;align-items:center">${all}${lvTog('no',on)}</span></div>
           <div class="hint" style="margin-top:2px">حاجات مش مضرة، أو مش حاجة بتبطّلها</div>${on?R.map(lvSugRow).join(''):''}`;}
       const more=R.length>LV_SHOW&&!lvMoreT[s];
-      return `<div class="lvh"><b>${t} <span class="mini">· ${R.length}</span></b>${all}</div>`
-        +(more?R.slice(0,LV_SHOW):R).map(lvSugRow).join('')
-        +(R.length>LV_SHOW?`<div style="padding:10px 0;border-bottom:1px solid var(--line)"><button class="hlk" onclick="app.lvMore('${s}')">${more?'كمان '+(R.length-LV_SHOW)+chev('down'):'اقفل'+chev('up')}</button></div>`:'');}).join('');
+      const open=!lvMoreT['x'+s], head=`<div class="lvh"><b>${t} <span class="mini">· ${R.length}</span></b><span style="display:flex;gap:6px;align-items:center">${all}${lvTog('x'+s,open)}</span></div>`;
+      if(!open)return head;
+      return head+(more?R.slice(0,LV_SHOW):R).map(lvSugRow).join('')
+        +(R.length>LV_SHOW?`<div style="padding:10px 0;border-bottom:1px solid var(--line)"><button class="hlk" onclick="app.lvMore('${s}')">${more?'كمان '+(R.length-LV_SHOW)+chev('down'):'أول '+LV_SHOW+' بس'+chev('up')}</button></div>`:'');}).join('');
 }
-/* «اخترتها»: اختياراتك («أبطّله» الأول، بعدها «أقلله»)، وتقدر تغيّر أي واحدة. اللي قلت عليها «لأ» مقفولة لحد «افتح» */
+/* «اخترتها»: اختياراتك («أبطّله» الأول، بعدها «أقلله»)، وتقدر تغيّر أي واحدة. هي واللي قلت عليها «لأ» مقفولين لحد «افتح» */
 function lvPickedHtml(){
   const N=lvNames(), P=D.cutPick||{}, C=D.cutPickCat||{};
   const rows=Object.keys(C).filter(c=>(D.cats||[]).some(x=>x.id===c)).map(c=>({cat:c,v:C[c],n:'كل «'+catOf(c).label+'»'}))
@@ -5204,9 +5220,9 @@ function lvPickedHtml(){
   const ord={quit:0,less:1,none:2}, on=rows.filter(r=>r.v!=='none').sort((a,b)=>ord[a.v]-ord[b.v]||(a.cat?0:1)-(b.cat?0:1)||(a.n<b.n?-1:1)), no=rows.filter(r=>r.v==='none');
   const row=r=>`<div style="margin:10px 0 12px"><div style="font-size:12.5px;margin-bottom:6px"><bdi dir="rtl">${esc(r.n)}</bdi></div>
     ${lvChips(r.v,r.cat?`((v)=>app.lvSetCat('${r.cat}',v))`:'((v)=>app.lvSetItem(\''+jsArg(r.n)+'\',v))','')}</div>`;
-  return `<div class="lvh"><b>اخترتها <span class="mini">· ${on.length}</span></b></div>`
-    +(on.length?on.map(row).join(''):'<div class="empty" style="padding:8px 0">لسه ماختارتش حاجة.</div>')
-    +(no.length?`<div class="lvh"><b>قلت عليها «لأ» <span class="mini">· ${no.length}</span></b><button class="hlk" onclick="app.lvMore('none')">${lvMoreT.none?'اقفل'+chev('up'):'افتح'+chev('down')}</button></div>${lvMoreT.none?no.map(row).join(''):''}`:'');
+  return `<div class="lvh"><b>اخترتها <span class="mini">· ${on.length}</span></b>${on.length?lvTog('on',!!lvMoreT.on):''}</div>`
+    +(on.length?(lvMoreT.on?on.map(row).join(''):''):'<div class="empty" style="padding:8px 0">لسه ماختارتش حاجة.</div>')
+    +(no.length?`<div class="lvh"><b>قلت عليها «لأ» <span class="mini">· ${no.length}</span></b>${lvTog('none',!!lvMoreT.none)}</div>${lvMoreT.none?no.map(row).join(''):''}`:'');
 }
 /* اختيار: «أقلله» · «أبطّله» · «لأ» */
 const lvChips=(sel,fn,key)=>pickRow(key,lvList().map(l=>({id:l.id,label:`${lvDot(l)} ${esc(l.label)}`})).concat([{id:'none',label:'لأ'}]),sel||'',fn,1);
@@ -12632,16 +12648,9 @@ const app=new Proxy({
     /* والعملية المتسجلة بتاعة الفاتورة (عشان «عدّل» بعد كده مايرجّعش القديم) */
     Object.values(D.ops||{}).forEach(o=>{if(o&&o.f==='receipt'&&o.d&&Array.isArray(o.d.items))o.d.items.forEach(i=>{if(i&&!i.who&&!i.off&&normTxt(cleanNm(i.name))===k)i.cat=cat;});});
     if(!catDupes().length)tab='home';save();render();app.toast('اتظبط');},
-  /* بيغيّر اسم الصنف في كل الفواتير القديمة (والعمليات عشان التعديل بعدين) */
-  nameMerge(from,to,cat){
-    const f=cleanNm(from);let c=0;
-    /* فلوسي بس، ونفس التصنيف بس */
-    const fix=i=>{if(i&&!i.off&&cleanNm(i.name)===f&&(!cat||(i.cat||'other')===cat)){i.name=to;c++;}};
-    D.txns.forEach(t=>{if((t.book||'me')==='me')(t.items||[]).forEach(fix);});
-    Object.values(D.ops||{}).forEach(o=>{if(o&&o.d&&(o.b||'me')==='me'&&Array.isArray(o.d.items))o.d.items.forEach(fix);});
-    _nmIdx=null;if(c)_undoLbl='وحّدت «'+f+'» على «'+to+'»';save();render();app.toast(c?'بقوا كلهم «'+to+'»':'مفيش حاجة اتغيّرت');},
   nameGroupPick(k,n){const g=grpOf(k);if(!g)return;nameSel[g.key]=n;render();},
   nameGroupCustom(k,v){const g=grpOf(k);if(g)nameCustom[g.key]=v;},
+  /* بيغيّر اسم الصنف في كل الفواتير القديمة (فلوسي بس، ونفس التصنيف بس)، والعمليات عشان التعديل بعدين */
   nameGroupMerge(k){
     const g=grpOf(k);if(!g)return;
     const sel=grpSel(g);
@@ -12652,7 +12661,10 @@ const app=new Proxy({
     const fix=i=>{if(i&&!i.off&&names.indexOf(cleanNm(i.name))>-1&&(i.cat||'other')===g.cat){i.name=to;c++;}};
     D.txns.forEach(t=>{if((t.book||'me')==='me')(t.items||[]).forEach(fix);});
     Object.values(D.ops||{}).forEach(o=>{if(o&&o.d&&(o.b||'me')==='me'&&Array.isArray(o.d.items))o.d.items.forEach(fix);});
+    /* واللي اتعلّمه من الفواتير: الفاتورة الجاية ماترجّعش الاسم القديم */
+    Object.values(D.scanLearn||{}).forEach(m=>{if(m&&names.indexOf(cleanNm(m.n))>-1&&(!m.c||m.c===g.cat))m.n=to;});
     delete nameSel[g.key];delete nameCustom[g.key];
+    if(c)lvMoveNames(names,to);
     _nmIdx=null;if(c)_undoLbl='وحّدت '+plural(g.list.length,'اسم','اسمين','أسامي','اسم')+' على «'+to+'»';
     save();render();app.toast(c?'بقوا كلهم «'+to+'»':'مفيش حاجة اتغيّرت');},
   /* «دول مختلفين»: كل اسم في الكارت مختلف عن الباقيين */
