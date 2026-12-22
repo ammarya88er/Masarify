@@ -1227,6 +1227,9 @@ function normalizeData(){
       if(p&&(!p.t||!ids[p.t])&&monthOf(p.due||p.d)===c.covered){ps.pop();c.covered=mAdd(c.covered,-1);}});
     D._certp1=1;
   }
+  /* «مستني مرتجع» للعملية كلها: على السطر الأساسي (كان بيتعلّم على «باقي الدفع» كمان) */
+  (D.txns||[]).forEach(t=>{if(!t.partOf||!t.refundSince)return;const m=D.txns.find(x=>x.id===t.partOf);if(!m)return;
+    if(!m.refundSince||m.refundSince>t.refundSince)m.refundSince=t.refundSince;delete t.refundSince;});
   /* عمليات اتمسحت كل سطورها بأي طريقة: بنشيل خاناتها */
   if(D.ops){const live={};OPCOLS.forEach(c=>(D[c]||[]).forEach(x=>{if(x&&x.op)live[x.op]=1;}));
     Object.keys(D.ops).forEach(k=>{if(!live[k])delete D.ops[k];});}
@@ -1760,7 +1763,7 @@ const refV=t=>t.kind==='settle'?(t.dir==='in'?1:-1)*(Number(t.amount)||0):-(Numb
 /* كام من كل حركة مستني يرجع: المرتجع المحجوز (بمبلغه)، أو اللي لسه يرجع من «مستني مرتجع» — الباقي منها محسوب في الكشف عادي */
 function refHeldOrig(){const o={}, add=(id,v)=>{o[id]=Math.round(((o[id]||0)+v)*100)/100;};
   D.txns.forEach(t=>{if(t.refWait&&t.refundOf)add(t.refundOf,-(Number(t.amount)||0));
-    if(t.refundSince&&!t.refundDone)refundLeft(t).forEach(e=>add(e.x.id,e.v));});return o;}
+    if(t.refundSince)refundLeft(t).forEach(e=>add(e.x.id,e.v));});return o;}
 const heldV=(t,HO)=>{const v=Number(t.amount)||0, h=HO[t.id];return h?Math.max(0,Math.round((v-h)*100)/100):v;};
 function saveFlows(a){
   const m={};
@@ -2786,16 +2789,18 @@ const opLines=t=>{const m=opMain(t);return m?[m].concat(partKids(m)):[];};
 const refundsOf=t=>{if(!t)return [];const o=t.refundOf?D.txns.find(x=>x.id===t.refundOf):t;if(!o)return t.refundOf?[t]:[];
   const L=opLines(o).map(x=>x.id);return D.txns.filter(x=>x.refundOf&&L.indexOf(x.refundOf)>-1);};
 /* اللي لسه يرجع من العملية: مبلغ كل حساب ناقص الأصناف اللي رجعت لوحدها.
-   الصنف اللي رجع بيتخصم من الحساب اللي رجع عليه الأول، وبعده من التاني */
+   الصنف اللي رجع بيتخصم من الحساب اللي رجع عليه الأول، وبعده من التاني.
+   كل سطر لوحده: ممكن حساب يكون رجع (refundDone) والتاني لسه (مرتجعات قديمة اتسجلت لحساب واحد بس) */
 function refundLeft(t){
-  const m=opMain(t);if(!m||m.refundDone)return [];
+  const m=opMain(t);if(!m)return [];
   const r2=x=>Math.round(x*100)/100, L=opLines(m).map(x=>({x,v:Number(x.amount)||0}));
+  L.forEach(e=>{D.txns.forEach(q=>{if(q.refundOf===e.x.id)e.v=r2(e.v+(Number(q.amount)||0));});if(e.x.refundDone||e.v<0)e.v=0;});
   D.txns.filter(x=>x.retOf===m.id).forEach(q=>{let v=-(Number(q.amount)||0);
     L.slice().sort((a,b)=>(b.x.account===q.account?1:0)-(a.x.account===q.account?1:0)).forEach(e=>{const c=Math.min(v,e.v);if(c>0){e.v=r2(e.v-c);v=r2(v-c);}});});
   return L.filter(e=>e.v>0.004);
 }
 /* مبلغ بالدولار لسه ماتعرفش بالجنيه: ينفع يترجع برضه (بيتكتب لما يوصل) */
-const refundOpen=t=>{const m=opMain(t);return !m.refundDone&&(refundLeft(m).length>0||(!!m.usd&&!Number(m.amount)));};
+const refundOpen=t=>{const m=opMain(t);return refundLeft(m).length>0||(!!m.usd&&!Number(m.amount)&&!m.refundDone);};
 /* الحاجة رجعت: نصيب الناس اللي لسه مادفعوهوش مابقاش عليهم. بيتحفظ جوه المرتجع عشان يرجع لو المرتجع اتمسح */
 function refundOwed(tid,rf){
   const out=[];
@@ -5608,10 +5613,16 @@ function liabOf(t,M,seen){
   if(!(lb>0.004)||!(all>0))return 0;
   return Math.round(v*Math.min(1,lb/all)*100)/100;
 }
+/* المرتجع (أو تدبيره الراجع) بتاع أنهي سطر */
+function refSrc(){
+  const tid={}, arrL={};D.txns.forEach(t=>{tid[t.id]=t;if(t.arrFee&&t.arrOf)arrL[t.arrOf]=t.id;});
+  (D.subs||[]).forEach(s=>(s.payments||[]).forEach(p=>{if(p.t&&p.feeTxn)arrL[p.t]=p.feeTxn;}));
+  return {tid,of:t=>{if(t.refFee){const rf=tid[t.refFee];return rf?arrL[rf.refundOf||rf.retOf]||'':'';}return t.refundOf||t.retOf||'';}};
+}
 /* الكارت: كل حاجة عليه في طابور (أقدم حاجة الأول)، والسداد بياكل منه. بيرجع كام من كل سداد كان التزامات،
    وطابور كل كارت (اللي لسه عليه) */
 function cardFifo(){
-  const M=liabMaps(), paid={}, Q={}, food={}, fback={}, CR={}, cpaid={}, cfood={}, cov={}, back={}, fc=foodSet();
+  const M=liabMaps(), paid={}, Q={}, food={}, fback={}, CR={}, cpaid={}, cfood={}, cov={}, back={}, fc=foodSet(), RS=refSrc();
   (D.accounts||[]).filter(a=>a.credit&&!isFxAcc(a.id)).forEach(a=>{
     /* قسط كارت بنظام البنك: الأصل كله على الكارت، بس كل قسط بيدخل الطابور يوم ما بيتحسب في كشفه */
     const ish=[];
@@ -5645,9 +5656,9 @@ function cardFifo(){
     /* سطر جديد على الكارت والرصيد الزيادة لسه موجود: بيتغطى منه على طول */
     const push=it=>{q.push(it);
       while(cr.length&&q.length){const c=cr[0], L=eat(c.v);
-        if(c.k){if(it.t){if(c.k==='pay'&&L>0.004)cpaid[it.t]=r2((cpaid[it.t]||0)+L);if(Fd>0.004)cfood[it.t]=r2((cfood[it.t]||0)+Fd);}
+        if(c.k){if(it.t){if((c.k==='pay'||c.k==='refL')&&L>0.004)cpaid[it.t]=r2((cpaid[it.t]||0)+L);if(Fd>0.004)cfood[it.t]=r2((cfood[it.t]||0)+Fd);}
           /* قسط الكارت مالوش سطر: بيتحسب على السداد زي ما كان */
-          else if((c.k==='pay'||c.k==='pay0')&&L>0.004)paid[c.src]=r2((paid[c.src]||0)+L);}
+          else if((c.k==='pay'||c.k==='pay0'||c.k==='refL')&&L>0.004)paid[c.src]=r2((paid[c.src]||0)+L);}
         c.v=Lft;if(!(c.v>0.004))cr.shift();}};
     ev.forEach(t=>{const v=Number(t.amount)||0;
       if(t._ish){if(v>0.004)push({d:t.date,l:v,e:0,ish:t.ins,k:t.k,n:t.n,sd:t.sd});return;}
@@ -5655,16 +5666,18 @@ function cardFifo(){
       if(t.account!==a.id)return;
       let deb=0,lb=0,fd=0;
       if(t.kind==='expense'){if(v<0){const x=-liabOf(t,M);
-          /* التزام رجع بعد ما اتسدد: partsCalc بيرجّع لجزء الالتزامات اللي اتاخد منه بس */
-          if(x>0.004){const o=q.find(it=>it.t===(t.refundOf||t.retOf)), p=r2(x-Math.min(x,o?o.l:0));if(p>0.004)back[t.id]=p;}
-          eat(x,'l');const F1=Fd, k1=Lft;let rest=Math.round((-v-x)*100)/100;
+          /* التزام رجع: بيتشال من سطره لو لسه على الكارت. واللي كان اتسدد منه بيرجع على الكارت ويغطي حاجات تانية:
+             v اللي رجع، وL اللي غطّاه من التزامات (cv)، والزيادة (refL) بتغطي اللي بعده */
+          let p=x>0.004?x:0;{const o=p&&q.find(it=>it.t===RS.of(t));if(o){const c=Math.min(p,o.l);o.l=r2(o.l-c);p=r2(p-c);if(o.l<0.005&&o.e<0.005)q.splice(q.indexOf(o),1);}}
+          {const L=eat(p,'l');if(p>0.004)back[t.id]={v:p,L,cv:Cv};}
+          const F1=Fd, k1=Lft;let rest=Math.round((-v-x)*100)/100;
           let rf=fc?Math.min(rest,-foodOf(t,fc,M)):0;
           const ro=t.refundOf||t.retOf, own=rf>0.004&&ro?q.find(it=>it.t===ro):null;
           if(own){const c=Math.min(rf,own.f||0,own.e);own.f=Math.round((own.f-c)*100)/100;own.e=Math.round((own.e-c)*100)/100;rf-=c;rest-=c;
             if(own.l<0.005&&own.e<0.005)q.splice(q.indexOf(own),1);}
           if(rf>0.004)fback[t.id]=Math.round(rf*100)/100;
           for(const it of q){if(!(rest>0.004))break;const c=Math.min(rest,Math.max(0,it.e-(it.f||0)));it.e=Math.round((it.e-c)*100)/100;rest-=c;}
-          eat(rest,'e');const fs=F1+Fd;if(fs>0.004)food[t.id]=Math.round(fs*100)/100;keep(k1+Lft,t.id,'ref');return;}
+          eat(rest,'e');const fs=F1+Fd;if(fs>0.004)food[t.id]=Math.round(fs*100)/100;keep(k1,t.id,'refL');keep(Lft,t.id,'ref');return;}
         deb=v;lb=Math.min(v,liabOf(t,M));
         if(fc)fd=foodOf(t,fc,M);}
       else if(t.kind==='transfer'){deb=v;}
@@ -5772,12 +5785,11 @@ function partsCalc(o){
   let aS=0, aC=Number(S0.a0)||0, l=Number(S0.l0)||0, addA=0, addL=0, inLiq=0;
   const back=[];
   /* كل مصروف خد كام فعلًا من جزء الالتزامات (الباقي طلع من المصاريف): مرتجعه مايرجّعش أكتر من كده */
-  const took={}, tid={}, arrL={};D.txns.forEach(t=>{tid[t.id]=t;if(t.arrFee&&t.arrOf)arrL[t.arrOf]=t.id;});
-  (D.subs||[]).forEach(s=>(s.payments||[]).forEach(p=>{if(p.t&&p.feeTxn)arrL[p.t]=p.feeTxn;}));
-  const srcOf=t=>{if(t.refFee){const rf=tid[t.refFee];return rf?arrL[rf.refundOf||rf.retOf]:'';}return t.refundOf||t.retOf||'';};
+  const took={}, RS=refSrc(), tid=RS.tid, srcOf=RS.of;
   const payL=(t,x)=>{if(x>0){const c=Math.min(l,x);took[t.id]=(took[t.id]||0)+c;l-=c;return;}
-    /* صنف من عملية من حسابين: من سطر الحساب اللي رجع عليه الأول، وبعده التاني */
-    const o=srcOf(t);let b=-x, L=[o];if(o&&t.retOf&&partKids(tid[o]).length)L=opLines(tid[o]).slice().sort((p,q)=>(q.account===t.account?1:0)-(p.account===t.account?1:0)).map(p=>p.id);
+    /* عملية من حسابين: من سطر المرتجع نفسه (أو الحساب اللي الصنف رجع عليه) الأول، وبعده التاني */
+    const o=srcOf(t);let b=-x, L=[o];if(o&&!t.refFee&&tid[o]&&opLines(tid[o]).length>1){const w=p=>t.refundOf?p.id===o:p.account===t.account;
+      L=opLines(tid[o]).slice().sort((p,q)=>(w(q)?1:0)-(w(p)?1:0)).map(p=>p.id);}
     let open=false;L.forEach(id=>{if(!id||took[id]===undefined){open=true;return;}const c=Math.min(b,took[id]);took[id]-=c;l+=c;b-=c;});
     if(open)l+=b;};
   /* سداد كارت (أو رصيد زيادة عليه) غطّى التزامات: كل سطر خد نصيبه من اللي اتشال من الجزء */
@@ -5806,8 +5818,10 @@ function partsCalc(o){
       if(t.kind==='expense'&&liq(t.account)){const x=liabOf(t,M);if(x)payL(t,x);return;}
       /* التزام على الكارت اتغطى من رصيد زيادة (سداد من فلوسك الجاهزة قبله): يومه */
       if(t.kind==='expense'&&isCreditAcc(t.account)){const x=F.cpaid[t.id]||0;if(x)payC(x,[[t.id,x]]);
-        /* التزام اتسدد ورجع على الكارت: الرجوع ده بيوفّر من التزامات جاية، فاللي كان من المصاريف بيرجعلها */
-        const p=F.back[t.id]||0, o=p&&srcOf(t);if(o&&took[o]!==undefined){const c=Math.min(p,took[o]);took[o]-=c;l=Math.max(0,l-(p-c));}
+        /* التزام اتسدد ورجع على الكارت: اللي اتاخد من الجزء بيرجعله، واللي الرجوع ده غطّاه من التزامات تانية بيتاخد منه */
+        const p=F.back[t.id], o=p&&srcOf(t);if(p){if(o&&took[o]!==undefined){const c=Math.min(p.v,took[o]);took[o]-=c;l+=c;}
+          if(p.L>0.004)payC(p.L,p.cv);}
+        if(F.paid[t.id])payC(F.paid[t.id],[]);
         return;}
       if(t.kind==='transfer'){
         if(liq(t.account)&&stash(t.to)){lowA(v);return;}
@@ -11341,6 +11355,7 @@ function opWrap(o,f,k,args){
     if(inl){inlineDone(id,inl,inlNm);return;}
     render();return;
   }
+  let retLost='';
   const r=f.apply(o,args);
   if(JSON.stringify(D)===mid){if(editOp){D=JSON.parse(pre);}return r;}   /* الحفظ ماتمّش */
   OPCOLS.forEach(c=>(D[c]||[]).forEach(x=>{if(x&&x.id&&!before[c][x.id])x.op=id;}));
@@ -11358,8 +11373,16 @@ function opWrap(o,f,k,args){
   if(gone){opKeepIds(id,gone,oldSpec,spec);if(!D.txns.some(t=>t.op===id&&(t._q||0)>q0))D._qmax=q0;
     /* أصناف كانت مترجّعة قبل التعديل: تفضل متعلّمة */
     D.txns.forEach(r=>{if(!r.retOf)return;const src=D.txns.find(x=>x.id===r.retOf&&x.op===id);if(!src)return;
-      const its=src.items||[];let it=its[r.retIx];if(r.retName!==undefined&&(!it||it.name!==r.retName))it=its.find(i=>i.name===r.retName&&!i.returned);
-      if(it&&!it.returned){it.returned=true;it.returnedOn=r.date;}});}
+      const its=src.items||[], was=((gone.all_txns||[]).find(x=>x.id===r.retOf)||{}).items||[];let it=its[r.retIx];
+      if(r.retName!==undefined&&(!it||it.name!==r.retName))it=its.find(i=>i.name===r.retName&&!i.returned)
+        /* نفس الصنف واسمه اتغير */
+        ||(its.length===was.length&&it&&!it.returned&&was[r.retIx]&&was[r.retIx].name===r.retName?(r.retName=it.name,it):null);
+      if(it&&!it.returned){it.returned=true;it.returnedOn=r.date;}
+      else if(!it&&was.some(i=>i.returned&&i.name===r.retName))retLost=r.retName||'صنف';});
+    /* صنف رجعت فلوسه واتشال من الفاتورة: الفلوس اللي رجعت تفضل من غير صنف */
+    if(retLost){D=JSON.parse(pre);save();
+      Object.keys(uiKeep).forEach(k=>{if(uiKeep[k]!==undefined)spec[k]=uiKeep[k];});if(form==='entry')draft=spec;else if(form==='office')draftO=spec;else scan=spec;
+      render();app.toast('«'+retLost+'» رجع وفلوسه رجعت — امسح مرتجعه الأول');return r;}}
   if(!D.ops)D.ops={};
   D.ops[id]={f:form,b:book,d:opPrune(spec,defs())};if(v2&&form!=='receipt')D.ops[id].v=2;
   if(gone){
@@ -11368,17 +11391,21 @@ function opWrap(o,f,k,args){
       Object.keys(uiKeep).forEach(k=>{if(uiKeep[k]!==undefined)spec[k]=uiKeep[k];});if(form==='entry')draft=spec;else if(form==='office')draftO=spec;else scan=spec;
       render();app.toast(err);return r;}
     /* الحاجة كانت رجعت: نصيب الناس اللي اتشال بسبب المرتجع مايرجعش مع التعديل، وبيفضل محفوظ (بمبلغه الجديد) لو المرتجع اتمسح */
-    {const dn=D.txns.find(x=>x.op===id&&x.refundDone), m=dn&&opMain(dn);
-    if(m){opLines(m).forEach(x=>{x.refundDone=true;});
+    {const ol=(gone.all_txns||[]).filter(x=>(x.book||'me')==='me'&&x.kind==='expense'), om=ol.find(x=>x.refundDone||x.partOf), mid0=om&&(om.partOf||om.id);
+    const os=ol.filter(x=>x.id===mid0||x.partOf===mid0), all=os.length>0&&os.every(x=>x.refundDone), some=os.some(x=>x.refundDone);
+    const m0=some&&D.txns.find(x=>x.op===id&&x.kind==='expense'&&(x.book||'me')==='me'&&(x.id===mid0||x.partOf||x.refundDone)), m=m0&&opMain(m0);
+    if(m){if(all)opLines(m).forEach(x=>{x.refundDone=true;});
       /* «باقي الدفع» اتشال من العملية بعد ما رجع: مرتجعه بيفضل مع السطر الأساسي */
       const was=(gone.all_txns||[]).map(x=>x.id);
       D.txns.forEach(x=>{if(x.refundOf&&was.indexOf(x.refundOf)>-1&&!D.txns.some(y=>y.id===x.refundOf))x.refundOf=m.id;});
-      const R=refundsOf(m), rf=R.find(y=>y.owedBack)||R[0];
+      const R=refundsOf(m), rf=R.find(y=>y.owedBack)||(all?R[0]:null);
+      /* حساب واحد بس كان رجع: كل سطر على حسب اللي رجعله */
+      if(!all)opLines(m).forEach(x=>{const b=R.reduce((a,y)=>a-(y.refundOf===x.id?Number(y.amount)||0:0),0);if(b>0.004&&b>=(Number(x.amount)||0)-0.005)x.refundDone=true;else delete x.refundDone;});
       if(rf){const old=(rf.owedBack||[]).filter(e=>!e.s);rf.owedBack=(rf.owedBack||[]).filter(e=>e.s);refundOwed(m.id,rf);
         /* نفس الشخص بيفضل بنفس سجله */
-        (rf.owedBack||[]).forEach(e=>{const w=!e.s&&old.find(z=>pk(z.o.who)===pk(e.o.who));if(w&&!(D.owed||[]).some(z=>z.id===e.o.id))e.o.id=w.o.id;});
-        old.forEach(e=>{if((rf.owedBack||[]).some(z=>z.o.id===e.o.id))return;
-          const n=(gone.dropOwed||[]).find(o=>pk(o.who)===pk(e.o.who));if(!n)return;
+        {const use=new Set();(rf.owedBack||[]).forEach(e=>{const w=!e.s&&old.find(z=>!use.has(z)&&pk(z.o.who)===pk(e.o.who));if(w&&!(D.owed||[]).some(z=>z.id===e.o.id)){use.add(w);e.o.id=w.o.id;}});}
+        const used=new Set();old.forEach(e=>{if((rf.owedBack||[]).some(z=>z.o.id===e.o.id))return;
+          const n=(gone.dropOwed||[]).find(o=>!used.has(o)&&pk(o.who)===pk(e.o.who));if(!n)return;used.add(n);
           rf.owedBack.push({o:Object.assign({},e.o,{amount:Math.max(0,Math.round(((Number(n.amount)||0)-(Number(e.o.gotAmount)||0))*100)/100)})});});
         if(!rf.owedBack.length)delete rf.owedBack;}}}
     const b=editBack;editOp=null;editBack=null;

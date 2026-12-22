@@ -17,6 +17,7 @@ function world(now,o){
   x.refund=(id,hold)=>{x.run(`app.confirmRefundBack('${id}')`);if(!hold)x.arr();};
   x.bal=()=>{const b=x.J("balances('me')");return [b.cash,b.cib,b.card].join();};x.del=id=>x.run(`app.delTxn(${E},'${id}')`);
   x.part=()=>x.run("(D.txns.find(t=>t.partOf)||{}).id");
+  x.edit=(id,js)=>x.run(`app.startTxnEdit(${E},'${id}');${js||''};app.saveEntry()`);
   x.chip=id=>/مستني مرتجع/.test(x.run(`openTxn='${id}';txnRow(D.txns.find(t=>t.id==='${id}'))`));
   x.cat=()=>{const m={};x.J("D.txns.filter(t=>t.kind==='expense').map(t=>breakdown(t))").forEach(P=>P.forEach(p=>{m[p.cat]=Math.round(((m[p.cat]||0)+p.amount)*100)/100;}));return m;};
   return x;
@@ -102,6 +103,34 @@ const CLEAR='5000,10030,42000';
   const s=()=>x.J("cardStmtLeft(D.accounts.find(a=>a.id==='card'),'2027-01')");t('الكشف 900', s()===900, s());x.ret(id,0);x.arr();t('صنف رجع: 800', s()===800, s());
   x.run(`app.toggleRefundWait(${E},'${id}')`);t('مستني مرتجع الباقي: 500', s()===500, s());x.refund(id,1);t('محجوز: 500', s()===500, s());x.arr();t('وصل: 500', s()===500, s());
   const y=world('2026-12-22'), i2=y.exp({acc:'cash',amt:300,pre:TWO.replace("'cash'","'cib'")});t('عملية من غير كارت مابتأثرش', y.J("cardStmtLeft(D.accounts.find(a=>a.id==='card'),'2027-01')")===0&&!!i2); }
+
+{ // 12: مرتجعات اتسجلت قبل التحديث لسطر واحد من عملية من حسابين
+  const old=(w,x,id)=>{const l=w==='part'?x.part():id;x.run(`(()=>{const l=D.txns.find(t=>t.id==='${l}');l.refundDone=true;D.txns.unshift({id:'or1',book:'me',kind:'expense',amount:-l.amount,account:l.account,cat:l.cat,date:today(),note:'مرتجع — قديم',refundOf:l.id});stampQ();save();})()`);};
+  const mk=w=>{const x=world(), id=x.exp({acc:'card',amt:300,pre:TWO});old(w,x,id);return [x,id];};
+  { const [x,id]=mk('part');t('الكاش كان رجع: لسه 200 على الكارت بس', x.J(`refundLeft(D.txns.find(t=>t.id==='${id}')).map(e=>[e.x.account,e.v])`).join()==='card,200');x.refund(id);t('والكاش مابيرجعش مرتين', x.bal()==='5000,10030,42000', x.bal()); }
+  { const [x,id]=mk('part');x.edit(id,"app.dset('note','ن')");t('تعديل الملاحظة: الـ200 لسه يرجعوا', x.chip(id));x.refund(id);t('ورجعوا مرة واحدة', x.bal()==='5000,10030,42000', x.bal()); }
+  { const [x,id]=mk('main');t('الكارت كان رجع: لسه 100 كاش', x.chip(id)&&x.J(`refundLeft(D.txns.find(t=>t.id==='${id}')).map(e=>[e.x.account,e.v])`).join()==='cash,100');x.refund(id);t('الكاش رجع', x.bal()==='5000,10030,42000', x.bal());
+    x.del('or1');t('المسح بيشيل المرتجعين مع بعض', x.bal()==='4900,10030,41800'&&x.J("D.txns.filter(t=>t.refundOf||t.refundDone).length")===0, x.bal()); }
+  { const [x,id]=mk('part');x.edit(id,"app.partOn('entry')");t('بقت من الكارت بس: لسه 200 من الـ300', x.J(`refundLeft(D.txns.find(t=>t.id==='${id}')).map(e=>e.v)`).join()==='200', x.run('JSON.stringify(D.txns)'));x.refund(id);t('والفلوس مابتزيدش', x.J("D.txns.filter(t=>t.id!=='sal0').reduce((a,t)=>a+t.amount,0)")===0); }
+  { const x=world(), id=x.rec(ITS,{acc:'card',more:R2});old('part',x,id);x.ret(id,1,'cash');x.arr();x.refund(id);t('الكاش كان رجع، وبعده صنف رجع كاش: المجموع 300 بس', x.J("D.txns.filter(t=>t.id!=='sal0').reduce((a,t)=>a+t.amount,0)")===0, x.bal()); }
+  { const x=world(), id=x.exp({acc:'card',amt:300,pre:TWO}), p=x.part();x.run(`D.txns.find(t=>t.id==='${p}').refundSince='2026-11-28';D.txns.find(t=>t.id==='${id}').refundSince='2026-11-30';normalizeData();save();`);
+    t('«مستني مرتجع» القديم على «باقي الدفع» بيبقى على العملية (الأقدم)', x.J("D.txns.filter(t=>t.refundSince).map(t=>[t.id,t.refundSince])").join()===id+',2026-11-28');x.run(`app.toggleRefundWait(${E},'${p}')`);t('ودوسة واحدة بتلغيه', x.J("D.txns.filter(t=>t.refundSince).length")===0); } }
+{ // 13: التزام اتسدد من الكارت ورجع عليه
+  const go=(l0,other,after)=>{const y=world();y.run(`D.psplit={start:'2026-11-23',q:0,a0:0,l0:${l0},m0:15000,v:4};D.txns.forEach(t=>{t.spl=undefined;t._q=0;});save();`);
+    const c=y.exp({acc:'card',cat:'bills',amt:400});y.run("D.txns.unshift({id:uid(),book:'me',kind:'transfer',account:'cib',to:'card',amount:400,date:today()});stampQ();save();");
+    y.run("D.txns.unshift({id:'sv',book:'me',kind:'income',amount:1500,spl:'n',sr:1,icat:'salary',account:'cib',date:today()});stampQ();save();");
+    if(other)y.exp({acc:'card',cat:other,amt:400});y.refund(c);if(after)y.exp({acc:'card',cat:after,amt:400});return y.J('partsCalc().l');};
+  t('الرجوع غطّى أكل: الـ100 بترجع (600)', go(100,'eatout')===600, go(100,'eatout'));t('الكارت كان فاضي: 600', go(100,'')===600);t('وبعده أكل على الكارت: 600', go(100,'','eatout')===600);
+  t('غطّى التزام تاني: 600 − 400 = 200', go(100,'bills')===200, go(100,'bills'));t('والتزام بعده غطّاه الرصيد: 200', go(100,'','bills')===200, go(100,'','bills'));t('الجزء كان فيه 1000: بترجع كلها (1500)', go(1000,'eatout')===1500, go(1000,'eatout')); }
+{ // 14: التزام رجع وبعده بقى من حسابين
+  const x=world();x.run("D.psplit={start:'2026-11-23',q:0,a0:0,l0:1000,m0:15000,v:4};D.txns.forEach(t=>{t.spl=undefined;t._q=0;});save();");const id=x.exp({acc:'cib',cat:'bills',amt:300});x.refund(id);x.edit(id,TWO);t('الالتزامات 1000', x.J('partsCalc().l')===1000, x.J('partsCalc().l')); }
+{ // 15: شخصين بنفس الاسم (أو من غير اسم)
+  for(const nm of [['زيزو','زيزو'],['','']]){const x=world(), id=x.exp({amt:300,pre:`app.setExtra(true);app.setOwed(true);app.setOwedKind('share');app.owedPerson(0,'name','${nm[0]}');app.owedPerson(0,'amount','50');app.owedPersonAdd();app.owedPerson(1,'name','${nm[1]}');app.owedPerson(1,'amount','70')`});
+    x.refund(id);x.edit(id,"app.dset('note','ن')");x.edit(id,"app.dset('note','ن2')");x.del(x.run("D.txns.find(t=>t.refundOf).id"));t('نصيب كل واحد رجع زي ما هو: '+(nm[0]||'من غير اسم'), x.J('openOwed().map(o=>o.amount)').join()==='50,70', x.J('openOwed().map(o=>o.amount)').join());} }
+{ // 16: صنف رجعت فلوسه واتشال من الفاتورة
+  const x=world(), id=x.rec(ITS);x.ret(id,0);x.arr();const b=x.bal();x.run(`app.startTxnEdit(${E},'${id}');app.delItem(0);app.saveReceipt()`);t('مابيتحفظش، والفلوس زي ما هي', x.bal()===b&&!!x.run('editOp')&&/رجع وفلوسه رجعت/.test(x.run('_lastToast')), x.bal()+' '+b);x.run('app.cancelEditOp()');
+  x.run(`app.startTxnEdit(${E},'${id}');scan.items[0].name='اسم تاني';app.saveReceipt()`);t('تغيير اسمه عادي ويفضل متعلّم', !x.run('editOp')&&x.J(`D.txns.find(t=>t.id==='${id}').items[0]`).returned===true&&x.bal()===b);
+  x.run(`app.startTxnEdit(${E},'${id}');app.delItem(1);app.saveReceipt()`);t('وصنف تاني غيره بيتشال عادي', !x.run('editOp')&&x.J(`D.txns.find(t=>t.id==='${id}').items`).filter(i=>i.returned).length===1); }
 
 /* كل الحالات مع بعض بالعشوائي (نفس الأرقام كل مرة): الفلوس ماتزيدش، والمسح بيرجّع كل حاجة، والتراجع بالظبط، والتعديل من غير تغيير مابيغيرش */
 { let s=7;const rnd=()=>{s=(s*1103515245+12345)&0x7fffffff;return s/0x7fffffff;}, R=n=>Math.floor(rnd()*n), P=a=>a[R(a.length)];
