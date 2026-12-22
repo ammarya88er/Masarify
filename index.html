@@ -8946,7 +8946,7 @@ function vScan0(){
         ${xon('part')?partHtml('scan'):''}</div>`:''}
 
       ${book!=='office'&&(scan.items||[]).some(i=>i.off)?`<div class="fcard">
-        <div class="note warn" style="margin-top:0">فيه <span class="n">${scan.items.filter(i=>i.off).length}</span> صنف متعلّم إنه للعهدة بإجمالي <span class="n">${fmt(scan.items.filter(i=>i.off).reduce((a,i)=>a+(Number(i.amount)||0),0))}</span> — هيتسجلوا في دفتر المكتب لوحدهم.</div>
+        <div class="note warn" style="margin-top:0">${nItems(scan.items.filter(i=>i.off).length)} للعهدة بإجمالي <span class="n">${fmt(scan.items.filter(i=>i.off).reduce((a,i)=>a+(Number(i.amount)||0),0))}</span> — هتتسجل في دفتر ${esc(bookName())} لوحدها.</div>
         <label class="f">اسم البند <b>*</b></label>
         <input class="f" value="${esc(scan.oitem||scan.merchant||'')}" oninput="app.scanOItem(this.value)">
         <label class="f">التصنيف <b>*</b></label>
