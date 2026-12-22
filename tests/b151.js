@@ -56,7 +56,7 @@ const undoOk=(x,act)=>{const b=clean(x.run('JSON.stringify(D)'));act();const c=c
 { // 8: قفلت بـ«سدّدت الباقي» ولسه في عهدة مع حد
   const x=W();x.flt(1000);x.exp(200);x.run("app.go('home');app.hdOpen('new','give');app.hdSet('who','عادل');app.hdAcc('ocash');app.hdDate('2026-09-21');app.hdSet('amt','300');app.hdGiveSave();");
   x.run("app.go('close');app.closeTog();app.setCloseTo('2026-09-22');app.setCloseMode('settle');app.setCloseCash('cash');app.setCloseFee(false);");
-  t('الفورم بيقول الـ300 لسه معاه', /فاضل 300 مع عادل لحد ما يصفّي/.test(x.txt()));x.run('app.closePeriod()');t('والتقفيل كمان', x.line()==='صرفت 200 · فضل معاك 800 · اتسدد منهم 500، و300 لسه مع عادل', x.line());t('ورصيده لسه 300', x.J("bookTotal('office')")===300);
+  t('الفورم بيقول الـ300 لسه معاه', /لسه 300 من العهدة مع عادل/.test(x.txt()));x.run('app.closePeriod()');t('والتقفيل كمان', x.line()==='صرفت 200 · فضل معاك 800 · اتسدد منهم 500، و300 لسه مع عادل', x.line());t('ورصيده لسه 300', x.J("bookTotal('office')")===300);
   const y=W();y.flt(1000);y.exp(200);y.close('2026-09-22','settle');t('من غير حد: «اتسدد» زي ما هي', y.line()==='صرفت 200 · فضل معاك 800 · اتسدد', y.line()); }
 { // 9: مسح حساب عليه حركات في تقفيل
   const s=S();s.accounts.push({id:'obank',name:'بنك العهدة',opening:0,openingOffice:0,scope:'office',atype:'bank'});const x=W(s);x.of({kind:'float',amount:'1000',account:'obank',date:'2026-09-20'});x.of({kind:'expense',item:'ورق',ocat:'c1',amount:'1000',account:'obank',date:'2026-09-21',hasFee:false});

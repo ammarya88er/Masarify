@@ -1552,7 +1552,7 @@ function balances(bk,upTo){
   bk=bk||book;
   const m={};D.accounts.forEach(a=>m[a.id]=(bk==='me'?(Number(a.opening)||0):(Number(a.openingOffice)||0)));
   /* مرتجع لسه محجوز: مش داخل الرصيد لحد ما يوصل */
-  D.txns.filter(t=>(t.book||'me')===bk&&!t.refWait&&(!upTo||t.date<=upTo)).forEach(t=>{const v=Number(t.amount)||0;
+  D.txns.filter(t=>(t.book||'me')===bk&&!t.refWait&&(!upTo||(bk==='office'?effD(t):t.date)<=upTo)).forEach(t=>{const v=Number(t.amount)||0;
     if(t.kind==='expense')m[t.account]=(m[t.account]||0)-v;
     else if(t.kind==='income'||t.kind==='float'||t.kind==='yield')m[t.account]=(m[t.account]||0)+v;
     else if(t.kind==='settle')m[t.account]=(m[t.account]||0)+(t.dir==='in'?v:-v);
@@ -2340,6 +2340,10 @@ function takesFit(){
 /* «خدتها» على تقفيل اتلغى: بقت رجوع فلوس عادي بتاريخها */
 function clLoose(live){(D.floatLoans||[]).forEach(l=>{if(l.dir!=='take'||!l.oldCl||!l.acct||live(l.oldCl))return;const id=l.oldCl;delete l.oldCl;
   const o=D.txns.find(t=>t.id===l.srcTxn);D.txns.forEach(t=>{if(t===o||(o&&o.link&&t.link===o.link&&t.oldCl===id))delete t.oldCl;});});}
+/* تقفيل اتلغى: اللي كان جواه بيتفتح، واللي اتسجل بعده في نفس يومه بيفضل للفترة الجديدة حتى لو قفلت تاني لنفس اليوم */
+function clOpen(c){D.txns.forEach(t=>{
+  if(t.book==='office'&&t.date===c.to&&!t.clIn&&!t.closeSet&&!(t.po>=c.to))t.po=c.to;
+  if(t.clIn===c.id)delete t.clIn;});}
 /* فلوسك اللي وصلتك قبل ما تقفل. بتتحسب أرقام على التقفيل نفسه، والسطور مابتتغيرش (عشان جهازين يقفلوا من غير نت مايكررروهاش):
    ownGot: اللي خرج من العهدة ليك بعد يوم التقفيل (خدته، أو اتخصم من اللي عليك)، وown بيبقى اللي لسه فعلًا.
    got: «وصل» على تقفيل اتلغى (الفلوس جت من برّه العهدة) */
@@ -3118,7 +3122,11 @@ const repSetLbl=r=>(r&&r.result<0&&r.clOwn&&r.clOwn.done&&r.clOwn.date)?' — ا
 /* أول يوم في الفترة: بعد آخر تقفيل، ولو مفيش تقفيل = يوم أول حركة في الدفتر */
 /* يوم التقفيل: اللي كان متسجل وقت التقفيل بيتعلّم (clIn) ويفضل جوه التقفيل.
    أي حاجة في الدفتر تتسجل بعد التقفيل بتاريخ يومه بتتحسب في الفترة الجديدة — كأنها في اليوم اللي بعده */
+/* po: حركة اتسجلت بعد تقفيل كان لحد اليوم ده (التقفيل اتلغى واتقفل تاني، أو اتسجلت من غير نت على جهاز تاني):
+   بتفضل بتاريخها، وبتتحسب في الفترة اللي بعد اليوم ده */
+const poD=(d,po)=>po&&d&&d<=po?dayShift(po,1):d;
 function effD(t){
+  if(t&&t.book==='office'&&t.po&&t.date<=t.po)return poD(t.date,t.po);
   if(t&&t.book==='office'&&!t.clIn&&(D.closings||[]).some(c=>c.to===t.date))return dayShift(t.date,1);
   return t?t.date:'';
 }
@@ -3150,7 +3158,8 @@ function txnLock(t){
   return '';
 }
 /* تاريخ حركة جديدة في الدفتر: يوم التقفيل نفسه مسموح (بيروح للفترة الجديدة) */
-const closedDay=d=>!!(D.lastClose&&d&&d<D.lastClose);
+let poEd='';  /* تعديل حركة بتاريخ جوه فترة متقفلة بس هي محسوبة في اللي بعدها (po) */
+const closedDay=(d,po)=>!!(D.lastClose&&d&&poD(d,po||poEd)<D.lastClose);
 const vchLive=v=>!v.used&&!v.given&&(!v.expiry||v.expiry>=today());
 /* الحسابات اللي ممكن الفاوتشرات تيجي منها */
 const vchBanks=()=>(D.accounts||[]).filter(a=>!a.closed&&a.atype==='bank'&&a.scope!=='office');
@@ -3928,8 +3937,12 @@ function insMergePays(out,b,l,r,has){
 function syncMerge(base,local,remote){
   const strip=o=>{const c=Object.assign({},o);Object.keys(SYNC_SKIP).forEach(k=>delete c[k]);return c;};
   const lNew=(local._sv||0)>=(remote._sv||0);
-  const m=merge3(base?strip(base):undefined,strip(local),strip(remote),lNew);
+  /* علامة التقفيل (clIn) لوحدها مش تعديل: حركة اتمسحت على الجهاز التاني بتتمسح */
+  const noCl=(S,O)=>{const o=strip(S);if(!base||!Array.isArray(o.txns))return o;const b={},h={};(base.txns||[]).forEach(t=>{b[t.id]=t;});((O&&O.txns)||[]).forEach(t=>{h[t.id]=1;});
+    o.txns=o.txns.map(t=>{if(!t.clIn||h[t.id]||!b[t.id]||b[t.id].clIn)return t;const c=Object.assign({},t);delete c.clIn;return jeq(c,b[t.id])?c:t;});return o;};
+  const m=merge3(base?strip(base):undefined,noCl(local,remote),noCl(remote,local),lNew);
   syncFixGroups(m,local,remote);
+  syncFixClose(m,base,local,remote);
   syncFixGot(m,base,local,remote);
   /* بداية تقسيم الدخل: الأقدم (الجهاز التاني اتفتح بعد التحديث متأخر) */
   {const a=local.psplit,b=remote.psplit;
@@ -3998,14 +4011,61 @@ function syncFixGroups(m,local,remote){
       Object.keys(addOps).forEach(k=>{if(S.ops&&S.ops[k]&&!(m.ops&&m.ops[k])){if(!m.ops)m.ops={};m.ops[k]=JSON.parse(JSON.stringify(S.ops[k]));}});
     });
   }
-  if(Array.isArray(m.closings)){
-    const seen={};
-    const drop={};
-    m.closings=m.closings.filter(c=>{if(!c)return false;const k=(c.from||'')+'|'+(c.to||'');
-      if(seen[k]){(c.settleIds||[]).forEach(id=>drop[id]=1);return false;}seen[k]=1;return true;});
-    if(Object.keys(drop).length)m.txns=m.txns.filter(t=>!drop[t.id]);
-    if(m.closings.length){const last=m.closings.reduce((a,c)=>(c.to||'')>(a||'')?c.to:a,'');if(last&&(m.lastClose||'')<last)m.lastClose=last;}
-  }
+}
+/* التقفيل على جهازين من غير نت. التقفيل بيفضل شايل اللي كان شايفه وقت ما اتقفل بالظبط:
+   - اتقفلت على الاتنين: اللي اتقفل الأول بيفضل، والتاني بيتلغى هو وسداده (وأي تقفيل كان مبني عليه).
+   - حركة اتسجلت على الجهاز التاني بتاريخ جوه الفترة: بتفضل بتاريخها وبتتحسب في الفترة الجديدة (po).
+   - حركة جوه التقفيل اتعدلت أو اتمسحت على الجهاز التاني: التقفيل بيتلغى، عشان رقمه مابقاش صح.
+   وفي التلاتة تنبيه (D.clNotes). كل حاجة هنا من البيانات بس، فالجهازين بيوصلوا لنفس النتيجة. */
+function syncFixClose(m,base,local,remote){
+  if(!Array.isArray(m.closings))m.closings=[];
+  const cls=S=>((S&&S.closings)||[]).filter(Boolean), of=(S,id)=>cls(S).find(c=>c.id===id), at=c=>Number(c.at)||0;
+  const sides=[local,remote], isNew=c=>!of(local,c.id)||!of(remote,c.id);
+  const undone=[];sides.concat([base]).forEach(S=>cls(S).forEach(c=>{if(of(local,c.id)&&of(remote,c.id))return;
+    if(!m.closings.some(x=>x.id===c.id)&&!undone.some(x=>x.id===c.id))undone.push(c);}));
+  const nw=m.closings.filter(isNew).sort((a,b)=>at(a)-at(b)||(String(a.closedAt||'')<String(b.closedAt||'')?-1:String(a.closedAt||'')>String(b.closedAt||'')?1:0)||(a.id<b.id?-1:1));
+  if(!nw.length&&!undone.length)return;
+  const keepD=D;D=m;
+  try{
+    const kp=m.closings.filter(c=>!isNew(c)).sort((a,b)=>a.to<b.to?-1:1), ok=[], drop=[], notes=[];
+    const byId=L=>{const x={};L.forEach(t=>{x[t.id]=t;});return x;}, M=byId(m.txns);
+    const sig=t=>[t.book||'me',t.kind,t.dir||'',t.account,t.to||'',t.date,Number(t.amount)||0].join('|');
+    nw.forEach(c=>{
+      const last=kp.length?kp[kp.length-1].to:'';
+      /* لازم يبدأ من بعد آخر تقفيل فاضل (ولو اللي قبله اتلغى، ده كمان بيتلغى) */
+      const okFrom=last?c.from===dayShift(last,1):!undone.concat(drop).some(x=>x.to===dayShift(c.from,-1));
+      if(!okFrom){drop.push(c);const k=kp.concat(undone).find(x=>x.from<=c.to&&x.to>=c.from);
+        /* نفس الفترة بنفس الطريقة على الجهازين: مفيش حاجة تتقال */
+        if(!k||k.to!==c.to||!!k.settled!==!!c.settled)notes.push({id:'cx:'+c.id,k:k&&kp.indexOf(k)>-1?'two':'edit',keep:k?k.to:'',to:c.to,set:c.settled?1:0});
+        return;}
+      const S=of(local,c.id)?local:remote, T=((S&&S.txns)||[]);
+      const inC=t=>t.book==='office'&&t.date>=c.from&&(t.date<c.to?!(t.po>=c.to):t.date===c.to&&t.clIn===c.id);
+      if(T.some(t=>inC(t)&&(!M[t.id]||sig(M[t.id])!==sig(t)))){drop.push(c);notes.push({id:'cx:'+c.id,k:'edit',to:c.to,set:c.settled?1:0});return;}
+      kp.push(c);ok.push(c);});
+    /* التقفيل اللي اتلغى: سطوره بتتشال، و«وصل / خدتها» عليه بتروح للي فضل لو نفس الفترة، غير كده زي «تراجع» */
+    m.closings=kp;
+    undone.concat(drop).forEach(c=>{
+      if(drop.indexOf(c)>-1){const rm=byId((c.settleIds||[]).map(id=>({id})));m.txns=m.txns.filter(t=>!rm[t.id]);
+        const k=ok.find(x=>x.from===c.from&&Number(x.own)>0);
+        if(k){const L=(m.floatLoans||[]).filter(l=>l.oldCl===c.id);L.forEach(l=>{l.oldCl=k.id;});m.txns.forEach(t=>{if(t.oldCl===c.id)t.oldCl=k.id;});}
+        m.txns.forEach(t=>{if(t.clIn===c.id)delete t.clIn;});}
+      else{
+        /* اتلغى على جهاز، والتاني كان سجّل حاجة بعده في نفس يومه */
+        sides.forEach(S=>{if(!of(S,c.id))return;const x=byId(S.txns||[]);
+          m.txns.forEach(t=>{const o=x[t.id];if(o&&t.book==='office'&&t.date===c.to&&o.date===c.to&&!o.clIn&&!o.closeSet&&!(t.po>=c.to))t.po=c.to;});});
+        m.txns.forEach(t=>{if(t.clIn===c.id)delete t.clIn;});}});
+    if(undone.length||drop.length)clLoose(id=>m.closings.some(x=>x.id===id));
+    ok.forEach(c=>{
+      const S=of(local,c.id)?local:remote, had=byId((S&&S.txns)||[]), late=[];
+      m.txns.forEach(t=>{if(t.book!=='office'||t.date>c.to)return;const o=had[t.id];
+        if(o){if(o.clIn===c.id&&t.date===c.to)t.clIn=c.id;return;}
+        /* أو محسوبة في تقفيل قبله */
+        if(t.closeSet||kp.some(k=>k.to<c.from&&(t.date<k.to||t.clIn===k.id)&&!(t.po>=k.to)))return;
+        if(!(t.po>=c.to))t.po=c.to;delete t.clIn;if(!t.bx)late.push(t.id);});
+      if(late.length)notes.push({id:'cl:'+c.id,k:'late',cl:c.id,to:c.to,t:late});});
+    const last=kp.length?kp[kp.length-1].to:'';m.lastClose=last;
+    if(notes.length)m.clNotes=(m.clNotes||[]).filter(n=>!notes.some(x=>x.id===n.id)).concat(notes);
+  }finally{D=keepD;}
 }
 /* الأساس متعلّم بالـgist بتاعه: بيفضل لو فصلت ورجعت وصلت نفس الحساب، ومايتاخدش لو gist تاني */
 const ghBase=()=>{try{const s=localStorage.getItem(BASEKEY);if(!s)return null;const o=JSON.parse(s);
@@ -4838,7 +4898,8 @@ function officeHeroHtml(r){
     </div>`;
 }
 function vHomeOffice(){
-  const r=officeReport(periodFrom(),today()), of=ofeeBalance();
+  /* حركة النهارده اللي محسوبة بعد تقفيل النهارده اللي اتلغى: لسه في الفترة المفتوحة */
+  const r=officeReport(periodFrom(),D.txns.some(t=>t.po===today())?dayShift(today(),1):today()), of=ofeeBalance();
   return `
   ${officeHeroHtml(r)}
   ${alertsPanel()}
@@ -6832,6 +6893,23 @@ function alertsPanel(){
       <span class="g"><span class="t">الالتزامات خلصت</span>
         <span class="s" style="display:block">جاي <span class="n">${fmt(v.C.liab)}</span> لحد المرتب، هيتاخد من المصاريف</span></span>
     </div>`);}}
+  /* تقفيل اتعمل من غير نت على جهاز، والتاني كان بيسجل (أو قفل هو كمان) */
+  if(book==='office')(D.clNotes||[]).forEach(n=>{
+    let h='',s='';
+    if(n.k==='late'){
+      const L=(n.t||[]).map(id=>D.txns.find(t=>t.id===id)).filter(t=>t&&t.po);if(!L.length||!(D.closings||[]).some(c=>c.id===n.cl))return;
+      h=plural(L.length,'حركة اتحسبت','حركتين اتحسبوا','حركات اتحسبوا','حركة اتحسبوا')+' في الفترة الجديدة';
+      s='اتسجلت على الجهاز التاني من غير نت بتاريخ قبل التقفيل ('+dayLabel(n.to)+'): '+L.slice(0,4).map(t=>'<bdi>'+esc(t.item||t.note||(t.kind==='float'?'عهدة':t.kind==='transfer'?'تحويل':'حركة'))+'</bdi> <span class="n">'+fmt(t.amount)+'</span>').join(' · ')+(L.length>4?' وغيرهم':'');}
+    else if(n.k==='two'){h='الفترة اتقفلت على جهازين';
+      s='فضل اللي اتقفل الأول (لحد '+dayLabel(n.keep)+')، واللي بعده (لحد '+dayLabel(n.to)+') اتلغى'+(n.set?' هو وسداده':'');}
+    else{h='التقفيل لحد '+dayLabel(n.to)+' اتلغى'+(n.set?' هو وسداده':'');
+      s='اتغيّرت حاجة جواه على الجهاز التاني — راجع الفترة واقفلها تاني';}
+    rows.push(`<div class="alert">
+      ${RAIL(2,'')}
+      <span class="g"><span class="t">${h}</span>
+        <span class="s" style="display:block">${s}</span></span>
+      <div class="side"><button class="chip sm" onclick="app.clNoteOk('${esc(n.id)}')">شفتها</button></div>
+    </div>`);});
   /* اقتراحات «أقلله / أبطّله» مستنية رأيك */
   if(book==='me'){const n=lvSugList().length;if(n)rows.push(`<div class="alert">
       ${RAIL(4,'')}
@@ -9192,11 +9270,13 @@ function wClose(){
     </div>
     <div class="crow" onclick="app.closeDt()" style="margin-top:6px"><span>بتقفل لحد ${dLabelY(closeTo)}</span><span class="hlk">${closeDtOpen?'اقفل'+chev('up'):'غيّر'+chev('down')}</span></div>
     ${closeDtOpen?`<div style="padding-top:10px">${dateField(closeTo,'app.setCloseTo','','',D.lastClose?dayShift(D.lastClose,1):'')}</div>`:''}
+    ${(n=>n?`<div class="hint">${plural(n,'حركة واحدة اتسجلت','حركتين اتسجلوا','حركات اتسجلوا','حركة اتسجلوا')} بعد التقفيل اللي لغيته، فمحسوبين في الفترة اللي بعد ${dLabelY(closeTo)}.</div>`:'')(D.txns.filter(t=>t.book==='office'&&t.po===closeTo&&t.date<=closeTo).length)}
     <div style="margin-top:14px">${repBody(r)}</div>
     ${sendHtml()}
     <div class="sec">
       ${closeOpen?`<div class="sec-h"><h3>اقفل الفترة</h3></div>
         ${pickRow('closemode',[{id:'carry',label:'الباقي ينتقل'},{id:'settle',label:r.actResult<0?'استلمت الفرق':'سدّدت الباقي'}],closeMode,'app.setCloseMode',1)}
+        ${closeMode==='carry'?'':closeHeldNote()}
         ${closeMode==='carry'?'<div class="hint">الباقي هيفضل في حسابات الدفتر ويبقى رصيد مرحّل للفترة الجاية.</div>':closeSettleForm(r)}
         ${closeWhy()?`<div class="note warn" style="margin-top:12px">${closeWhy()}</div>`
           :`<button class="btn" id="closebtn" ${closeOk(r)?'':'disabled'} onclick="app.closePeriod()">أكّد — اقفل لحد ${dLabelY(closeTo)}</button>`}
@@ -9239,6 +9319,11 @@ function closeMoves(){
   });
   return out;
 }
+/* عهدة مع حد لسه ماصفّاش: بيتنبّه قبل ما يقفل (مش بيمنعه) */
+function closeHeldNote(){const h=heldAt(closeTo);if(!h.who)return '';
+  return `<div class="note warn" style="margin-top:12px">${h.v>0?`لسه <span class="n">${fmt(h.v)}</span> من العهدة مع <bdi>${esc(h.who)}</bdi>، ومش محسوبين في الباقي اللي هتسدده.`
+    :h.v<0?`لسه على ${esc(bookName())} <span class="n">${fmt(-h.v)}</span> <bdi>${esc(toName(h.who))}</bdi>، ومش محسوبين في السداد.`
+    :`العهدة اللي مع <bdi>${esc(h.who)}</bdi> لسه ماتصفتش.`} الأحسن تصفّي الأول وبعدين تقفل — ولو قفلت دلوقتي هتفضل مستنية التصفية.</div>`;}
 function closeSettleForm(r){
   const sh=sharedAccs(), S=closeShAcc(), recv=r.actResult<0;
   if(!sh.length)return '<div class="hint">هتتسجل تسوية بالباقي في كل حساب، وأرصدة الدفتر هترجع صفر.</div>';
@@ -9256,7 +9341,7 @@ function closeSettleForm(r){
     ${needCash&&!myCashAccs().length?'<div class="note warn">مالكش حساب يدخل عليه كاش '+esc(bookName())+' — ضيف حساب كاش ليك الأول.</div>':''}
     ${needCash&&myCashAccs().length>1?`<label class="f">الكاش يدخل على أنهي حساب؟ <b>*</b></label>
       ${pickRow('closecash',myCashAccs().map(a=>({id:a.id,label:esc(a.name)})),closeCashAcc()?closeCashAcc().id:'','app.setCloseCash',1)}`:''}
-    ${S?`<div class="hint">${recv?'هيوصلك':'هتحوّل'} <span class="n">${fmt(Math.abs(tot))}</span> ${recv?'على':'من'} ${esc(S.name)}:<br>${lines.join('<br>')}<br>${(h=>h.v>0?`وفاضل <span class="n">${fmt(h.v)}</span> مع <bdi>${esc(h.who)}</bdi> لحد ما يصفّي معاك.`:h.v<0?`ولسه على ${esc(bookName())} <span class="n">${fmt(-h.v)}</span> <bdi>${esc(toName(h.who))}</bdi>.`:`وأرصدة ${esc(bookName())} كلها هترجع صفر.`)(heldAt(closeTo))}</div>`:''}
+    ${S?`<div class="hint">${recv?'هيوصلك':'هتحوّل'} <span class="n">${fmt(Math.abs(tot))}</span> ${recv?'على':'من'} ${esc(S.name)}:<br>${lines.join('<br>')}${heldAt(closeTo).who?'':`<br>وأرصدة ${esc(bookName())} كلها هترجع صفر.`}</div>`:''}
     ${(recv||Math.abs(tot)<0.005)?'':`<label class="f">فيه عمولة؟</label>
       ${pickRow('closefee',[{id:false,label:'لأ'},{id:true,label:'أيوه'}],closeFee===undefined?null:!!closeFee,'app.setCloseFee',1,1)}
       ${closeFee?`<input class="f" style="margin-top:8px" type="text" inputmode="decimal" placeholder="العمولة" value="${esc(closeFeeAmt)}" oninput="app.setCloseFeeAmt(numFix(this,1))">
@@ -11538,6 +11623,7 @@ function opItemIn(t,ix,it,cut){const o=opItemAt(t,ix);if(!o)return;o.d.items=o.d
 const opPrune=(d,def)=>{if(d&&Array.isArray(d.items))d=Object.assign({},d,{items:noRet(d.items)});const o={};def=def||{};Object.keys(d||{}).forEach(k=>{let v=d[k];if(typeof v==='string')v=v.trim();
   if(k==='date'&&v){o[k]=v;return;}
   if(k in def?jeq(v,def[k]):(v===''||v===false||v===null||v===undefined))return;o[k]=v;});return o;};
+const opPo=id=>D.txns.reduce((a,t)=>t.op===id&&t.po&&t.po>a?t.po:a,'');
 function opRemove(id){
   const gone={owed:[]};
   OPCOLS.forEach(c=>{gone['all_'+c]=(D[c]||[]).filter(x=>x&&x.op===id);
@@ -11677,6 +11763,7 @@ function opWrap(o,f,k,args){
   const defs=()=>form==='entry'?(v2?newDraft():draftDef()):form==='office'?(v2?newDraftO():draftODef()):{};
   const rfH=editOp?refHeld(D.txns.find(x=>x.op===editOp&&(x.book||'me')==='me'&&x.kind==='expense'&&!isFeeLn(x))):null;
   let gone=null;
+  poEd=editOp?opPo(editOp):'';
   if(editOp)gone=opRemove(editOp);
   const mid=JSON.stringify(D), before=opIds(), q0=D._qmax;
   /* تعديل من غير ما يتغير ولا خانة: مفيش داعي نعيد بناء حاجة */
@@ -11692,8 +11779,9 @@ function opWrap(o,f,k,args){
   if(JSON.stringify(D)===mid){if(editOp){D=JSON.parse(pre);}return r;}   /* الحفظ ماتمّش */
   OPCOLS.forEach(c=>(D[c]||[]).forEach(x=>{if(x&&x.id&&!before[c][x.id])x.op=id;}));
   /* سطر في دفتر المكتب بتاريخ جوه فترة متقفلة: ماينفعش (ولا عملية قديمة متقفلة تتعدل) */
+  if(poEd)D.txns.forEach(t=>{if(t.op===id&&t.book==='office'&&!t.po&&t.date<=poEd)t.po=poEd;});
   if(D.lastClose&&(D.txns.some(t=>t.op===id&&offClosed(t))
-     ||(gone&&JSON.parse(pre).txns.some(t=>t.op===id&&(t.closeSet||(t.book==='office'&&t.clIn&&t.date<=D.lastClose)||(t.book==='office'&&t.date<D.lastClose)))))){
+     ||(gone&&JSON.parse(pre).txns.some(t=>t.op===id&&(t.closeSet||offClosed(t)))))){
     D=JSON.parse(pre);try{localStorage.setItem(SKEY,pre);}catch(e){}
     Object.keys(uiKeep).forEach(k=>{if(uiKeep[k]!==undefined)spec[k]=uiKeep[k];});if(form==='entry')draft=spec;else if(form==='office')draftO=spec;else scan=spec;
     render();app.toast('التاريخ ده جوه فترة متقفلة — آخر تقفيل '+dayLabel(D.lastClose));return r;}
@@ -11770,7 +11858,7 @@ function wrapAct(o,f,k){
     actDepth++;
     const pre=JSON.stringify(D), ui=uiSnap(), my=++actSeq;_lastToast='';
     let r;
-    try{r=OPFORMS[k]?opWrap(o,f,k,arguments):f.apply(o,arguments);}finally{actDepth--;}
+    try{r=OPFORMS[k]?opWrap(o,f,k,arguments):f.apply(o,arguments);}finally{actDepth--;poEd='';}
     /* حركة على حساب بعملة تانية اتغيرت: التكلفة وفرق العملة يتحسبوا من جديد (التراجع بيرجّع زي ما كان بالظبط) */
     if(fxOn()&&k!=='undoLast'&&!(r&&typeof r.then==='function')){const s0=fxSig(JSON.parse(pre));
       if(s0!==fxSig(D)&&fxRecalc()){save();render();}}
@@ -12052,7 +12140,7 @@ const app=new Proxy({
     if(nets.length){const L=nets.length>1?uid():undefined;nets.forEach(n=>{const o=netLine(n,closeTo,L);o.closeSet=true;settleIds.push(o.id);D.txns.unshift(o);});
       sortTxns();r=officeReport(from,closeTo);}
     const cl={id:clId,from:from,to:closeTo,opening:r.opening,floats:r.floatsTotal,
-      spent:r.spent,result:r.actResult,settled:closeMode==='settle',closedAt:today(),settleIds:settleIds};
+      spent:r.spent,result:r.actResult,settled:closeMode==='settle',closedAt:today(),at:Date.now(),settleIds:settleIds};
     /* فلوسك اللي المكتب لسه عليه ليك: بتفضل على التقفيل ده ومابتترحّلش، وبتستنى «وصل» أو «خدتها» */
     const own=Math.round((r.actResult-r.result)*100)/100;
     if(own>0.005)cl.own=own;
@@ -12094,7 +12182,7 @@ const app=new Proxy({
     const ids=c.settleIds||[];
     if(ids.length)D.txns=D.txns.filter(t=>ids.indexOf(t.id)<0);
     D.closings.pop();
-    D.txns.forEach(t=>{if(t.clIn===c.id)delete t.clIn;});
+    clOpen(c);
     /* فلوسك اللي كانت عليه ووصلتلك خلاص: بتستنى التقفيل الجديد عشان ماترجعش عليه تاني */
     clLoose(id=>D.closings.some(x=>x.id===id));
     D.lastClose=D.closings.length?D.closings[D.closings.length-1].to:'';
@@ -12307,7 +12395,7 @@ const app=new Proxy({
       const nv=Number(onlyNum(eTxn.amount))||0, ov=Math.abs(Number(t.amount)||0);
       const room=recs.reduce((a,o)=>a+(o.got?0:(Number(o.amount)||0)),0);
       if(nv>ov+room+0.005){app.toast('ده أكتر من اللي كان عنده');return;}}}
-    if(eTxn.date&&eTxn.date!==t.date&&closedDay(eTxn.date)&&txnGroup(t).some(x=>x.book==='office')){app.toast('التاريخ ده جوه فترة متقفلة');return;}
+    if(eTxn.date&&eTxn.date!==t.date&&closedDay(eTxn.date,(txnGroup(t).find(x=>x.po)||{}).po)&&txnGroup(t).some(x=>x.book==='office')){app.toast('التاريخ ده جوه فترة متقفلة');return;}
     const eSpl=t.kind==='income'&&!t.repay&&!t.fromOffice&&(t.book||'me')==='me'&&splitAsk(eTxn.icat||icatOf(t).id,t,eTxn.account||t.account);
     if(eSpl&&!eTxn.spl){app.toast('اختار بيتقسم إزاي');return;}
     /* مصروف قسط كارت اتأكدت فيه فايدة: المبلغ والتاريخ مايتغيروش */
@@ -13892,6 +13980,7 @@ const app=new Proxy({
   },
   goPayCard(id){rememberY();tab='wallet';wtab='accounts';alertsOpen=false;
     payCard={id:id,mode:'full',amount:'',from:'',date:today()};editAcct=null;render();window.scrollTo(0,0);},
+  clNoteOk(id){D.clNotes=(D.clNotes||[]).filter(n=>n.id!==id);if(!D.clNotes.length)delete D.clNotes;save();render();},
   fuelSeen(vid){const f=fuelPair(vid);if(!f)return;if(!D.fuelSeen)D.fuelSeen={};D.fuelSeen[vid]=f.t.id;save();render();},
   seeDue(id,due){const a=D.accounts.find(x=>x.id===id);if(a){a.dueSeen={due:due,q:Number(D._qmax||0)};save();render();}},
   goLoans(){loanFor=loanFor===true?false:true;flPay={from:'',to:''};render();},
@@ -15165,7 +15254,7 @@ const app=new Proxy({
     const links=D.txns.filter(t=>t.book==='office'&&t.link&&!t.closeSet).map(t=>t.link);
     D.txns=D.txns.filter(t=>t.book!=='office'&&!(t.link&&links.indexOf(t.link)>-1));
     D.txns.forEach(t=>{if(t.closeSet){delete t.closeSet;delete t.link;}});
-    D.closings=[];D.floatLoans=[];D.ofees=[];D.holders=[];D.lastClose='';
+    D.closings=[];D.floatLoans=[];D.ofees=[];D.holders=[];D.lastClose='';delete D.clNotes;
     D.accounts.forEach(a=>{a.openingOffice=0;});
     confirmKey='';save();render();app.toast('اتمسحت');
   },
