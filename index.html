@@ -3966,6 +3966,82 @@ function insMergePays(out,b,l,r,has){
   out.payments=out.payments.map(q=>{if(!q.prev||has(b,q))return q;q=Object.assign({},q);delete q.prev;return q;});
   insSetPlan(out,plKeep(p.slice(nF),left));
 }
+/* المرتجعات على جهازين من غير نت. كل حاجة هنا من البيانات بس، فالجهازين بيوصلوا لنفس النتيجة:
+   - جهاز مسح مصروف والتاني غيّره (أو رجّع لحد نصيبه من مرتجعه): بيرجع كله بمرتجعه وتدبيره ونصيب الناس، مش حتة منه.
+   - جهاز مسحه والتاني أكّد مرتجعه أو تدبيره بس: كله بيتمسح.
+   - رجع كله على جهاز وصنف منه على التاني، أو نفس الصنف على الاتنين: مايرجعش أكتر من اللي اتدفع */
+const KIDK=['refundOf','retOf','arrOf','refFee','refFx','feeOf'];
+function syncFixRefs(m,base,local,remote){
+  if(!base||!Array.isArray(m.txns))return;
+  const r2=x=>Math.round(x*100)/100, cp=x=>JSON.parse(JSON.stringify(x)), tx=S=>Array.isArray(S&&S.txns)?S.txns:[], by=L=>{const o={};L.forEach(t=>{o[t.id]=t;});return o;};
+  const bt=by(tx(base)), sides=[local,remote], st=sides.map(S=>by(tx(S)));let mt=by(m.txns);
+  const w=id=>{const i=m.txns.findIndex(t=>t.id===id);return mt[id]=m.txns[i]=cp(m.txns[i]);};
+  const drop=f=>{const no={};m.txns.forEach(t=>{if(f(t))no[t.id]=1;});m.txns=m.txns.filter(t=>!no[t.id]&&!(t.refFee&&no[t.refFee]));mt=by(m.txns);};
+  const recs=S=>['owed','floatLoans','ofees','arrPend'].map(c=>[c,'',(S&&S[c])||[]]).concat(((S&&S.subs)||[]).map(s=>['dues',s.id,s.dues||[]]));
+  /* 1: اتمسح هنا واتغيّر هناك */
+  sides.forEach((O,k)=>{const oth=st[1-k], mine=st[k], pay=tx(O).filter(t=>t.debtPay&&!bt[t.id]).map(t=>pk(t.from));
+    const paid={};if(pay.length)tx(O).forEach(t=>{if(t.obk&&t.debt&&pay.indexOf(pk(t.from))>-1)paid[t.obk]=1;});
+    const src={};recs(O).forEach(e=>e[2].forEach(o=>{if(o&&paid['ob:'+o.id])src[o.srcTxn]=1;}));
+    const ids={};let n=0;Object.keys(bt).forEach(id=>{const t=bt[id];
+      if((t.book||'me')==='me'&&t.kind==='expense'&&!KIDK.some(x=>t[x]&&!(/^(arrOf|feeOf)$/.test(x)&&oth[t[x]]))&&mine[id]&&!oth[id]&&(mt[id]||src[id])){ids[id]=1;n++;}});
+    if(!n)return;
+    const ops={}, lk={};for(let z=-1;z!==n;){z=n;tx(O).forEach(t=>{if(ids[t.id]&&!KIDK.some(x=>t[x])){if(t.op)ops[t.op]=1;if(t.link)lk[t.link]=1;}});
+      tx(O).forEach(t=>{if(!ids[t.id]&&!t.obk&&(ops[t.op]||lk[t.link]||KIDK.concat('partOf').some(x=>t[x]&&ids[t[x]]))){ids[t.id]=1;n++;}});}
+    /* العملية كلها من الجهاز ده: سطر منها من هنا وسطر من هناك (صنف اتنقل للمكتب هناك) بيلخبط الحساب */
+    const gone={};m.txns=m.txns.filter(t=>{if(ids[t.id]||t.obk||!(ops[t.op]||lk[t.link]))return true;gone[t.id]=1;return false;}).map(t=>ids[t.id]?cp(st[k][t.id]):t);mt=by(m.txns);
+    const inO={};recs(O).forEach(e=>e[2].forEach(o=>{if(o)inO[o.id]=1;}));
+    const stale=o=>!!o&&!inO[o.id]&&(ops[o.op]||gone[o.srcTxn]||gone[o.src]||ids[o.srcTxn]&&mine[o.srcTxn]);
+    ['owed','floatLoans','ofees','arrPend'].forEach(c=>{if((m[c]||[]).some(stale))m[c]=m[c].filter(o=>!stale(o));});
+    tx(O).forEach(t=>{if(ids[t.id]&&!mt[t.id])m.txns.push(mt[t.id]=cp(t));});
+    recs(O).forEach(([c,s,L])=>{const own=L.filter(o=>o&&(ids[o.srcTxn]||ids[o.src]||ops[o.op]));if(!own.length)return;
+      let H=m;if(s){const i=(m.subs||[]).findIndex(x=>x.id===s);if(i<0)return;H=m.subs[i]=Object.assign({},m.subs[i]);}
+      H[c]=(H[c]||[]).slice();own.forEach(o=>{const i=H[c].findIndex(x=>x.id===o.id);if(i<0)H[c].push(cp(o));else H[c][i]=cp(o);});});
+    Object.keys(ops).forEach(k=>{if(O.ops&&O.ops[k])m.ops=Object.assign({},m.ops,{[k]:cp(O.ops[k])});});});
+  /* 2: اتمسح، والتاني أكّد حاجة عليه بس (العملية نفسها لو لسه موجودة بسطور تانية: ده تعديل، مش مسح) */
+  for(let n=-1;n!==m.txns.length;){n=m.txns.length;const op={};m.txns.forEach(t=>{if(t.op)op[t.op]=1;});
+    drop(t=>KIDK.some(k=>t[k]&&bt[t[k]]&&!mt[t[k]]&&!(bt[t[k]].op&&op[bt[t[k]].op])));}
+  /* 3: مرتجعات نفس العملية اتغيرت على جهاز منهم */
+  const root=(T,t)=>{const p=T[t.refundOf||t.retOf];return p?p.partOf||p.id:'';}, isR=t=>!!(t.refundOf||t.retOf), v=t=>-(Number(t.amount)||0);
+  const T0=[bt].concat(st), of=(T,id)=>Object.keys(T).map(k=>T[k]).filter(t=>isR(t)&&root(T,t)===id);
+  const all={};T0.concat(mt).forEach(T=>Object.keys(T).forEach(k=>{if(isR(T[k])){const id=root(T,T[k]);if(id)all[id]=1;}}));
+  Object.keys(all).forEach(id=>{if(!mt[id])return;const key=T=>of(T,id).map(t=>t.id).sort().join();if(key(st[0])===key(st[1]))return;
+    const lines=T=>Object.keys(T).map(k=>T[k]).filter(t=>t.id===id||t.partOf===id), held=t=>t.refWait?0:1;
+    /* مرتجع من حسابين اتمسح على جهاز، وسطر منه اتغيّر على التاني: بيرجع بسطوره كلها */
+    st.forEach((T,k)=>{const on=of(mt,id).filter(t=>t.refundOf&&bt[t.id]&&T[t.id]&&!st[1-k][t.id]);if(!on.length)return;
+      of(T,id).filter(t=>t.refundOf&&bt[t.id]&&!mt[t.id]).forEach(t=>{m.txns.push(mt[t.id]=cp(t));Object.keys(T).forEach(f=>{if(T[f].refFee===t.id&&!mt[f])m.txns.push(mt[f]=cp(T[f]));});});});
+    /* نفس الصنف مرتين */
+    const cnt={};(mt[id].items||[]).forEach(i=>{if(i)cnt[i.name]=(cnt[i.name]||0)+1;});const seen={}, no={};
+    of(mt,id).filter(t=>t.retOf&&cnt[t.retName]).sort((a,b)=>held(b)-held(a)||(a.id<b.id?-1:1)).forEach(t=>{seen[t.retName]=(seen[t.retName]||0)+1;if(seen[t.retName]>cnt[t.retName])no[t.id]=1;});
+    if(Object.keys(no).length)drop(t=>no[t.id]);
+    /* أكتر من اللي اتدفع */
+    const sum=T=>r2(of(T,id).reduce((a,t)=>a+v(t),0)), paid=r2(lines(mt).reduce((a,t)=>a+(Number(t.amount)||0),0));
+    if(!of(mt,id).some(t=>t.usdRef)){let x=r2(sum(mt)-Math.max(paid,sum(st[0]),sum(st[1])));const ra=of(mt,id).filter(t=>t.retOf).map(t=>t.account);
+      of(mt,id).sort((a,b)=>held(a)-held(b)||(a.retOf?0:1)-(b.retOf?0:1)||(ra.indexOf(b.account)>-1)-(ra.indexOf(a.account)>-1)||(a.id<b.id?-1:1)).forEach(t=>{if(!(x>0.005))return;const c=Math.min(x,v(t));x=r2(x-c);
+        if(c>v(t)-0.005){drop(y=>y.id===t.id);return;}
+        const q=(v(t)-c)/v(t), n=w(t.id);n.amount=r2(-(v(t)-c));m.txns.filter(y=>y.refFee===t.id).forEach(y=>{const f=w(y.id);f.amount=r2((Number(f.amount)||0)*q);});});}
+    /* علامة «رجع» على الأصناف من سطورها */
+    if(mt[id].items){const M=w(id), use={}, was={};T0.forEach(T=>of(T,id).forEach(t=>{if(t.retOf&&t.retName&&!mt[t.id])was[t.retName]=1;}));
+      of(mt,id).filter(t=>t.retOf&&t.retName).forEach(t=>{const I=M.items, ok=i=>I[i]&&I[i].name===t.retName&&!use[i];let i=ok(t.retIx)?t.retIx:I.findIndex((x,k)=>ok(k)&&x.returned);if(i<0)i=I.findIndex((x,k)=>ok(k));
+        if(i<0)return;use[i]=1;I[i].returned=true;I[i].returnedOn=I[i].returnedOn||t.date;if(t.retIx!==i)w(t.id).retIx=i;});
+      M.items.forEach((x,i)=>{if(x.returned&&!use[i]&&was[x.name]&&!of(mt,id).some(t=>t.refundOf)){delete x.returned;delete x.returnedOn;}});}
+    /* «رجعت» على العملية من مرتجعها */
+    const F=of(mt,id).filter(t=>t.refundOf);
+    if(!F.length){if(T0.some(T=>of(T,id).some(t=>t.refundOf)))lines(mt).forEach(t=>{if(t.refundDone)delete w(t.id).refundDone;});return;}
+    lines(mt).forEach(t=>{if(!t.refundDone&&st.some(T=>T[t.id]&&T[t.id].refundDone&&F.some(f=>T[f.id]))){const n=w(t.id);n.refundDone=true;delete n.refundSince;}});
+    /* المرتجع فضل: نصيب الناس اللي رجع عليهم لما اتمسح على الجهاز التاني بيتشال تاني */
+    F.forEach(f=>(f.owedBack||[]).forEach(e=>{let H=m,c='owed';if(e.s){const i=(m.subs||[]).findIndex(x=>x.id===e.s);if(i<0)return;H=m.subs[i]=Object.assign({},m.subs[i]);c='dues';}
+      const o=(H[c]||[]).find(x=>x.id===e.o.id);if(!o||o.got||o.restDrop!==undefined)return;
+      if(!((Number(o.gotAmount)||0)>0.004)){H[c]=H[c].filter(x=>x!==o);return;}
+      H[c]=H[c].map(x=>x!==o?x:Object.assign(cp(x),{orig:owedFull(x),restDrop:r2(Number(x.amount)||0),got:true,gotOn:f.date}));}));});
+}
+/* «وصل» على جهاز و«خدتها» على التاني لنفس التقفيل: بتفضل «خدتها» بس، ومعاها تنبيه */
+function syncFixOwn(m,base){
+  if(!base||!Array.isArray(m.txns))return;const by=L=>{const o={};L.forEach(t=>{o[t.id]=1;});return o;}, mt=by(m.txns), bt=by(base.txns||[]);
+  (m.closings||[]).forEach(c=>{const g='cg:'+c.id, k='ct:'+c.id;if(!mt[g]||!mt[k]||bt[g]&&bt[k])return;
+    if((m.floatLoans||[]).filter(l=>l.oldCl===c.id&&l.dir==='take').reduce((a,l)=>a+(Number(l.amount)||0),0)<=(Number(c.own)||0)+0.005)return;
+    m.txns=m.txns.filter(t=>!(t.id===g||t.id.indexOf(g+':')===0));m.floatLoans=m.floatLoans.filter(l=>l.id!==g+':l');
+    m.clNotes=(m.clNotes||[]).filter(n=>n.id!=='own:'+c.id).concat({id:'own:'+c.id,k:'own',cl:c.id,to:c.to});});
+}
 function syncMerge(base,local,remote){
   const strip=o=>{const c=Object.assign({},o);Object.keys(SYNC_SKIP).forEach(k=>delete c[k]);return c;};
   const lNew=(local._sv||0)>=(remote._sv||0);
@@ -3974,12 +4050,10 @@ function syncMerge(base,local,remote){
     o.txns=o.txns.map(t=>{if(!t.clIn||h[t.id]||!b[t.id]||b[t.id].clIn)return t;const c=Object.assign({},t);delete c.clIn;return jeq(c,b[t.id])?c:t;});return o;};
   const m=merge3(base?strip(base):undefined,noCl(local,remote),noCl(remote,local),lNew);
   syncFixGroups(m,local,remote);
-  syncFixClose(m,base,local,remote);
   syncFixGot(m,base,local,remote);
-  /* عملية اتمسحت على جهاز، والتاني أكّد مرتجعها أو تدبيرها: بيتمسح معاها زي المسح العادي */
-  if(base&&Array.isArray(m.txns)){const was={};(base.txns||[]).forEach(t=>{was[t.id]=1;});
-    for(let n=-1;n!==m.txns.length;){n=m.txns.length;const on={};m.txns.forEach(t=>{on[t.id]=1;});
-      m.txns=m.txns.filter(t=>!['refundOf','retOf','arrOf','refFee','refFx','feeOf'].some(k=>t[k]&&was[t[k]]&&!on[t[k]]));}}
+  syncFixRefs(m,base,local,remote);
+  syncFixClose(m,base,local,remote);
+  syncFixOwn(m,base);
   /* بداية تقسيم الدخل: الأقدم (الجهاز التاني اتفتح بعد التحديث متأخر) */
   {const a=local.psplit,b=remote.psplit;
     /* نفس اليوم: الأصغر في رقم التسجيل، وبعده بالنص، عشان الجهازين يختاروا نفس الواحدة */
@@ -4075,8 +4149,9 @@ function syncFixClose(m,base,local,remote){
         if(!k||k.to!==c.to||!!k.settled!==!!c.settled)notes.push({id:'cx:'+c.id,k:k&&kp.indexOf(k)>-1?'two':'edit',keep:k?k.to:'',to:c.to,set:c.settled?1:0});
         return;}
       const S=of(local,c.id)?local:remote, T=((S&&S.txns)||[]);
-      const inC=t=>t.book==='office'&&t.date>=c.from&&(t.date<c.to?!(t.po>=c.to):t.date===c.to&&t.clIn===c.id);
-      if(T.some(t=>inC(t)&&(!M[t.id]||sig(M[t.id])!==sig(t)))){drop.push(c);notes.push({id:'cx:'+c.id,k:'edit',to:c.to,set:c.settled?1:0});return;}
+      /* اللي كان محسوب فيه على الجهاز اللي قفله (ومعاه اللي اتسجل في يوم التقفيل اللي قبله بعد ما اتقفل) */
+      D=S;const inC={};T.forEach(t=>{const d=t.book==='office'?effD(t):'';if(d>=c.from&&d<=c.to)inC[t.id]=1;});D=m;
+      if(T.some(t=>inC[t.id]&&(!M[t.id]||sig(M[t.id])!==sig(t)))){drop.push(c);notes.push({id:'cx:'+c.id,k:'edit',to:c.to,set:c.settled?1:0});return;}
       kp.push(c);ok.push(c);});
     /* التقفيل اللي اتلغى: سطوره بتتشال، و«وصل / خدتها» عليه بتروح للي فضل لو نفس الفترة، غير كده زي «تراجع» */
     m.closings=kp;
@@ -6978,6 +7053,8 @@ function alertsPanel(){
       s='اتسجلت على الجهاز التاني من غير نت بتاريخ قبل التقفيل ('+dayLabel(n.to)+'): '+L.slice(0,4).map(t=>'<bdi>'+esc(t.item||t.note||(t.kind==='float'?'عهدة':t.kind==='transfer'?'تحويل':'حركة'))+'</bdi> <span class="n">'+fmt(t.amount)+'</span>').join(' · ')+(L.length>4?' وغيرهم':'');}
     else if(n.k==='two'){h='الفترة اتقفلت على جهازين';
       s='فضل اللي اتقفل الأول (لحد '+dayLabel(n.keep)+')، واللي بعده (لحد '+dayLabel(n.to)+') لغيته'+(n.set?' ولغيت سداده':'');}
+    else if(n.k==='own'){h='فلوسك من تقفيل '+dayLabel(n.to)+' اتسجلت على جهازين';
+      s='مرة «وصل» ومرة «خدتها». سيبت «خدتها» بس — لو وصلتك بتحويل أو كاش، امسحها من السجل وسجّل «وصل»';}
     else{h='لغيت التقفيل لحد '+dayLabel(n.to)+(n.set?' وسداده':'');
       s='اتغيّرت حاجة جواه على الجهاز التاني — راجع الفترة واقفلها تاني';}
     rows.push(`<div class="alert">
@@ -11842,7 +11919,7 @@ function opWrap(o,f,k,args){
   const oldOp=editOp&&D.ops&&D.ops[editOp]?D.ops[editOp]:null, oldSpec=oldOp?oldOp.d:null;
   const v2=!oldOp||oldOp.v===2;
   const defs=()=>form==='entry'?(v2?newDraft():draftDef()):form==='office'?(v2?newDraftO():draftODef()):{};
-  const rfH=editOp?refHeld(D.txns.find(x=>x.op===editOp&&(x.book||'me')==='me'&&x.kind==='expense'&&!isFeeLn(x))):null;
+  const rfH=editOp?refHeld((L=>L.find(x=>!isFeeLn(x))||L.find(x=>x.refundDone))(D.txns.filter(x=>x.op===editOp&&(x.book||'me')==='me'&&x.kind==='expense'))):null;
   let gone=null;
   poEd=editOp?opPo(editOp):'';
   if(editOp)gone=opRemove(editOp);
@@ -11873,6 +11950,9 @@ function opWrap(o,f,k,args){
     return r;
   }
   if(gone){opKeepIds(id,gone,oldSpec,spec);if(!D.txns.some(t=>t.op===id&&(t._q||0)>q0))D._qmax=q0;
+    /* نوع العملية اتغيّر (مصروف بقى تحويل مثلًا): التدبير أو الرسوم اللي اتأكدت عليها بتفضل مربوطة بيها */
+    {const was=(gone.all_txns||[]).map(x=>x.id), L=D.txns.filter(x=>x.op===id&&!isFeeLn(x)&&!x.partOf), to=L.find(x=>(x.book||'me')==='me')||L[0];
+      if(to)D.txns.forEach(x=>['arrOf','feeOf'].forEach(k=>{if(x[k]&&was.indexOf(x[k])>-1&&!D.txns.some(y=>y.id===x[k]))x[k]=to.id;}));}
     /* أصناف كانت مترجّعة قبل التعديل: تفضل متعلّمة. في الفاتورة بنمشي ورا الصنف نفسه (ret)، وفي غيرها بالاسم والمكان */
     D.txns.forEach(r=>{if(!r.retOf||retLost)return;const src=D.txns.find(x=>x.id===r.retOf&&x.op===id), old=(gone.all_txns||[]).find(x=>x.id===r.retOf);if(!src&&!old)return;
       const its=(src&&src.items)||[], was=old&&retItem(old,r);let it;
@@ -11892,9 +11972,9 @@ function opWrap(o,f,k,args){
         const now=sum([m].concat(partKids(m))), was=sum([o].concat(gone.all_txns.filter(x=>x.partOf===k)));
         if(now<was-0.005&&b[k]>now+0.02)retLost='الأصناف اللي رجعت أكتر من المبلغ ده — امسح مرتجعها الأول';});}
     /* العملية رجعت، والتعديل نقل منها حاجة للمكتب أو شال سطرها: الفلوس اللي رجعت هتبقى من غير صاحب */
-    if(!retLost){const ol=(gone.all_txns||[]).filter(x=>(x.book||'me')==='me'&&x.kind==='expense').map(x=>x.id);
-      if(ol.length&&D.txns.some(x=>x.refundOf&&ol.indexOf(x.refundOf)>-1)){const off=s=>((s&&s.items)||[]).reduce((a,i)=>a+(i&&i.off?Number(i.amount)||0:0),0);
-        if(off(spec)>off(oldSpec)+0.005||!D.txns.some(x=>x.op===id&&x.kind==='expense'&&(x.book||'me')==='me'&&!isFeeLn(x)))retLost='العملية دي رجعت — امسح مرتجعها الأول';}}
+    if(!retLost){const ol=(gone.all_txns||[]).filter(x=>(x.book||'me')==='me'&&x.kind==='expense').map(x=>x.id), rl=D.txns.filter(x=>x.refundOf&&ol.indexOf(x.refundOf)>-1).map(x=>x.refundOf);
+      if(rl.length){const off=s=>((s&&s.items)||[]).reduce((a,i)=>a+(i&&i.off?Number(i.amount)||0:0),0);
+        if(off(spec)>off(oldSpec)+0.005||!D.txns.some(x=>x.op===id&&x.kind==='expense'&&(x.book||'me')==='me'&&(!isFeeLn(x)||rl.indexOf(x.id)>-1)))retLost='العملية دي رجعت — امسح مرتجعها الأول';}}
     /* صنف رجعت فلوسه واتشال أو قلّ سعره: مابيتحفظش، وإلا الفلوس اللي رجعت هتبقى من غير صنف */
     if(retLost){D=JSON.parse(pre);save();
       Object.keys(uiKeep).forEach(k=>{if(uiKeep[k]!==undefined)spec[k]=uiKeep[k];});if(form==='entry')draft=spec;else if(form==='office')draftO=spec;else scan=spec;
@@ -11947,15 +12027,18 @@ function overPay(pre,k){
   const cards=(D.accounts||[]).filter(x=>x.credit).map(x=>x.id);
   const now=all();cards.forEach(id=>{now.me[id]=availOf(id);});
   try{D=JSON.parse(pre);if(jeq(D.txns,keep.txns))return null;a=all();cards.forEach(id=>{a.me[id]=availOf(id);});}finally{D=keep;}
-  /* اللي خرج من الحساب في الحركات اللي اتغيرت: قبل الحفظ وبعده */
-  const old=JSON.parse(pre).txns, had={}, has={};old.forEach(t=>{had[t.id]=t;});D.txns.forEach(t=>{has[t.id]=t;});
-  const outOf=(L,bk,id)=>{let s=0;try{D=Object.assign({},keep,{txns:[]});const z=balances(bk)[id]||0;L.forEach(t=>{D.txns=[t];s+=Math.max(0,z-(balances(bk)[id]||0));});}finally{D=keep;}return s;};
-  const L0=old.filter(t=>!has[t.id]||!jeq(t,has[t.id])), L1=D.txns.filter(t=>!had[t.id]||!jeq(t,had[t.id]));
+  /* العمليات اللي اتغيرت: اللي فيها دفع من الحساب بتتحسب بصافي سطورها كلها (دفعت 500 منهم 400 من فلوسك = 100)،
+     واللي داخل منها بس (دخل أو عهدة أو تحويل قلّ) مش دفع */
+  const old=JSON.parse(pre).txns, ky=t=>t.op||t.link||t.id, ch={};
+  {const had={}, has={};old.forEach(t=>{had[t.id]=t;});D.txns.forEach(t=>{has[t.id]=t;if(!had[t.id]||!jeq(t,had[t.id]))ch[ky(t)]=1;});old.forEach(t=>{if(!has[t.id]||!jeq(t,has[t.id]))ch[ky(t)]=1;});}
+  const paid=(bk,id)=>{const G={}, L1=D.txns;try{D=Object.assign({},keep,{txns:[]});const z=balances(bk)[id]||0;
+      [[old,-1],[L1,1]].forEach(([L,s])=>L.forEach(t=>{const g=ky(t);if(!ch[g])return;D.txns=[t];const v=z-(balances(bk)[id]||0);const e=G[g]=G[g]||{n:0,out:0};e.n+=s*v;if(v>0.004)e.out=1;}));}finally{D=keep;}
+    return Object.keys(G).reduce((a,g)=>a+(G[g].out?G[g].n:0),0);};
   /* التقفيل: اللي بتحوّله بيطلع من نصيبك في الحساب المشترك بس، والباقي نقل بين حساباتك وحسابات الدفتر */
   const only=k==='closePeriod'?((D.closings||[]).slice(-1)[0]||{}).shared||'-':'';
   for(const bk of (only?['me']:['me','office']))for(const x of D.accounts){
     if(only&&x.id!==only||isStash(x)||(bk==='office'?x.credit||x.scope==='me':x.scope==='office'))continue;
-    const n=now[bk][x.id]||0, o=a[bk][x.id]||0;if(n<-0.004&&n<o-0.004&&outOf(L1,bk,x.id)>outOf(L0,bk,x.id)+0.004)return {x,bk,n,o};}
+    const n=now[bk][x.id]||0, o=a[bk][x.id]||0;if(n<-0.004&&n<o-0.004&&paid(bk,x.id)>0.004)return {x,bk,n,o};}
   return null;}
 function overTxt(v,edit,k){
   const nm='«'+(v.bk==='office'?offAccLabel(v.x):v.x.name)+'»', cur=isFxAcc(v.x.id)?' '+fxName(accCur(v.x.id)):'';
@@ -12051,7 +12134,9 @@ const app=new Proxy({
     const u=lastUndo;lastUndo=null;lsDel(REPKEY);
     /* بنرجّع اللي العملية غيّرته بس: الأساس = بعدها، والمطلوب = قبلها، واللي اتغير بعدها يفضل */
     const keepSync=D.ghLastSync;
-    const merged=merge3(dKey(u.post),dKey(JSON.stringify(D)),dKey(u.pre),false);
+    const post=dKey(u.post), cur=dKey(JSON.stringify(D)), back=dKey(u.pre), merged=merge3(post,cur,back,false);
+    /* حاجة جت من جهاز تاني بعد العملية: المرتجعات بتتظبط زي المزامنة */
+    if(!jeq(post,cur)){syncFixRefs(merged,post,cur,back);syncFixOwn(merged,post);}
     /* تحصيل جه من جهاز تاني بعد العملية: اللي وصل بيتحسب من التحصيلات نفسها */
     syncFixGot(merged,JSON.parse(u.post),D,JSON.parse(u.pre));
     D=merged;D.ghLastSync=keepSync;editOp=JSON.parse(u.ui).editOp||null;normalizeData();sortTxns();
@@ -12732,6 +12817,9 @@ const app=new Proxy({
       /* مايتضافش gotTxns فاضي لسجل ماكانش عليه (المسح يرجّع البيانات زي ما كانت) */
       if(o.gotTxns)o.gotTxns=o.gotTxns.filter(g=>!has(g));};
     (D.owed||[]).forEach(reopen);(D.subs||[]).forEach(s=>(s.dues||[]).forEach(reopen));owedKept().forEach(reopen);
+    /* تحصيل اتمسح والحاجة كانت رجعت: نصيبه مايرجعش عليه، وبيتحفظ مع المرتجع */
+    {const op={};(D.owed||[]).concat(...(D.subs||[]).map(s=>s.dues||[])).forEach(o=>{if(!o.got&&o.restDrop===undefined&&o.srcTxn&&!has(o.srcTxn))op[o.srcTxn]=1;});
+      Object.keys(op).forEach(k=>{const x=D.txns.find(t=>t.id===k);if(!x||!x.refundDone)return;const rf=refundsOf(x).find(t=>!has(t.id));if(rf)refundOwed(k,rf);});}
     /* سجل مقفول مافضلش منه أي تحصيل: مالوش لازمة */
     const keepR=o=>!(o.restDrop!==undefined&&!((Number(o.gotAmount)||0)>0.004));
     D.owed=(D.owed||[]).filter(keepR);(D.subs||[]).forEach(s=>{s.dues=(s.dues||[]).filter(keepR);});
