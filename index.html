@@ -275,6 +275,7 @@ input[type=time].f::-webkit-datetime-edit{padding:0;line-height:1;}
 .btn.danger{background:transparent;border:1px solid var(--dgbd);color:var(--dgtx);margin-top:12px;font-weight:500;}
 .btn:disabled{opacity:.4;}
 .hint{font-size:11.5px;color:var(--muted);margin-top:8px;line-height:1.7;}
+.hint.xmiss{text-align:center;color:var(--clay);margin:14px 0 -6px;}.hint.xmiss:empty{display:none;}
 
 /* ---------- فورمات التسجيل في كروت (زي التصميم) ---------- */
 .fcard{background:var(--surf);border-radius:18px;padding:14px 16px;margin-top:10px;}
@@ -774,7 +775,8 @@ function setText(id,txt){const el=document.getElementById(id);if(el)el.textConte
 const plural=(n,w1,w2,w3,w11)=>n===1?w1:n===2?w2:(n>=3&&n<=10)?n+' '+w3:n+' '+w11;
 const nItems=n=>plural(n,'صنف واحد','صنفين','أصناف','صنف');
 const nTx=n=>plural(n,'حركة واحدة','حركتين','حركات','حركة');
-function setDisabled(id,ok){const b=document.getElementById(id);if(b)b.disabled=!ok;}
+function setDisabled(id,ok){const b=document.getElementById(id);if(b)b.disabled=!ok;
+  const f=XBTN[id];if(f)setText('xmiss-'+f,ynLast?'':extraMiss(f));}
 const pad=n=>String(n).padStart(2,'0');
 /* رقم محسوب يتكتب جوه خانة: رقمين بعد العلامة من غير كسور زيادة */
 const n2=x=>String(Math.round((Number(x)||0)*100)/100);
@@ -7374,7 +7376,7 @@ function xallX(){
 const xallNeed=()=>xallX()!==null;
 function xallCard(){const X=xallX();if(X===null)return '';if(!draft.xall)ynOpen++;
   return `<div class="fcard" id="xallrow"><label class="f">تحوّل كام؟ <b>*</b></label>${pickRow('xall',[{id:'all',label:'الأصول كلها (<span class="n">'+fmt(X)+'</span>)'},{id:'part',label:'مبلغ تاني'}],draft.xall,'app.setXall',1)}</div>`;}
-function entryOk(){return !ynLast&&entryOk0()&&!(xallNeed()&&!draft.xall)&&partOk('entry')&&!dVchOver()&&!(draft.kind==='income'&&!draft.loan&&!saleK()&&!draftIcat())&&!(splNeed()&&!draft.spl)&&!(wsvNeed()&&!draft.wsv)&&!(fuelNeed()&&!draft.fuelType);}
+function entryOk(){return !ynLast&&entryOk0()&&!extraMiss('entry')&&!(xallNeed()&&!draft.xall)&&partOk('entry')&&!dVchOver()&&!(draft.kind==='income'&&!draft.loan&&!saleK()&&!draftIcat())&&!(splNeed()&&!draft.spl)&&!(wsvNeed()&&!draft.wsv)&&!(fuelNeed()&&!draft.fuelType);}
 /* البنزين: «نوع البنزين» بيبدأ فاضي ولازم تختار 92 أو 95 (نفس شرط ظهور الكارت في الفورم) */
 const fuelNeed=()=>draft.kind==='expense'&&!saleK()&&!draft.loan&&!isFxAcc(draft.account)&&vehOn()&&draft.cat==='fuel';
 /* الدخل اللي نوعه بيتقسم: «تقسيم عادي / كله للادخار» (لازم تختار) */
@@ -7391,14 +7393,35 @@ const wsvAsk=(from,to)=>{if(!D.psplit)return false;const A=id=>(D.accounts||[]).
 const wsvT=t=>!!D.psplit&&(t.book||'me')==='me'&&((t.kind==='transfer'&&wsvAsk(t.account,t.to))||(t.kind==='settle'&&t.dir==='in'&&(!!t.certBack||!!t.masSell)));
 const wsvCard=(sel,fn,id)=>`<label class="f">هتعمل بيها إيه؟ <b>*</b></label>${pickRow(id,WSV_OPTS,sel,fn,1)}${sel?`<div class="hint">${sel==='save'?'هتفضل في جزء الأصول («لسه ماتحولش») لحد ما تحطها في أصل.':'هتروح للمصاريف.'}</div>`:''}`;
 const wsvNeed=()=>draft.kind==='transfer'&&!draft.swap&&wsvAsk(draft.account,draft.to);
-function oOk(){return !ynLast&&oOk0()&&partOk('office');}
-function scanSaveOk(){return !ynLast&&scanSaveOk0()&&partOk('scan');}
+function oOk(){return !ynLast&&oOk0()&&partOk('office')&&!extraMiss('office');}
+function scanSaveOk(){return !ynLast&&scanSaveOk0()&&partOk('scan')&&!extraMiss('scan');}
+/* «فيها حاجة تانية؟»: اللي اتعلّم عليه لازم يتكتب، وإلا الحفظ يفضل مقفول والسطر اللي فوقه يقول ناقص إيه */
+const XBTN={entrysave:'entry',osave:'office',saveRec:'scan'};
+function extraMiss(f){
+  const d=f==='entry'?draft:f==='office'?draftO:scan, num=v=>Number(onlyNum(v))||0, txt=v=>!!String(v||'').trim();
+  if(f==='scan'?d.stage!=='review':d.kind!=='expense'||(f==='entry'&&saleK()))return '';
+  const xo=(f==='entry'?extraOpts():f==='office'?oExtraOpts():scanExtraOpts()).filter(o=>o[2]);
+  /* الناس: كل سطر فيه حاجة لازم اسمه ونصيبه، و«كلها ليا عند حد» الاسم كفاية */
+  const ppl=(L,lent)=>{const R=(L||[]).filter(p=>txt(p.name)||num(p.amount)>0);return !!R.length&&R.every(p=>txt(p.name)&&(lent||num(p.amount)>0));};
+  const ok={disc:()=>num(d.discAmt)>0,note:()=>txt(f==='office'?d.onote:d.note),float:()=>num(d.floatAmt)>0,
+    owed:()=>!d.owedKind||ppl(d.owedPeople,d.owedKind==='lent'),split:()=>ppl(d.people),part:()=>!!d.partAcc&&num(d.partAmt)>0,
+    tome:()=>!!d.to,mine:()=>!!oMineSel()&&!!d.mineFrom&&(oMineSel()!=='part'||num(d.mineAmt)>0||oPaidShort())};
+  const L=xo.filter(o=>!ok[o[0]]()).map(o=>o[1]);
+  if(L.length)return 'فاضل تكمّل: '+L.join('، ');
+  const on=k=>xo.some(o=>o[0]===k), A=f==='scan'?scanSums().net:num(d.amount);
+  if(f==='scan'&&A>0&&on('float')&&num(d.floatAmt)>A+0.005)return 'اللي من العهدة أكبر من المبلغ — قلّله';
+  if(f==='entry'&&A>0){
+    if(on('disc')&&num(d.discAmt)>A+0.005)return 'الخصم أكبر من المبلغ — قلّله';
+    if(on('float')&&num(d.floatAmt)>entryNet()+0.005)return 'اللي من العهدة أكبر من المبلغ — قلّله';}
+  return '';
+}
 /* بيرسم الشاشة، ويعدّ الأسئلة اللي لسه ماتجاوبتش، ويظبط زرار الحفظ على كده */
 function ynWrap(fn,btn,okFn){
   ynOpen=0;let h=fn();ynLast=ynOpen;
   const re=new RegExp('id="'+btn+'"( disabled)?');
   h=h.replace(re,okFn()?'id="'+btn+'"':'id="'+btn+'" disabled');
-  if(ynLast)h=h.replace('<button class="btn" id="'+btn+'"','<div class="hint" style="text-align:center;margin:14px 0 -6px">جاوب على كل الأسئلة الأول</div><button class="btn" id="'+btn+'"');
+  h=h.replace('<button class="btn" id="'+btn+'"',(ynLast?'<div class="hint" style="text-align:center;margin:14px 0 -6px">جاوب على كل الأسئلة الأول</div>'
+    :XBTN[btn]?'<div class="hint xmiss" id="xmiss-'+XBTN[btn]+'">'+extraMiss(XBTN[btn])+'</div>':'')+'<button class="btn" id="'+btn+'"');
   return h;
 }
 /* المبلغ بعد الخصم، ونصيب الناس مايعديهوش */
@@ -8450,7 +8473,7 @@ function scanTotalsLive(){
   if(scan.hasFee&&scan.feeAuto){scan.feeAmt=feeStr(autoFee(feeAccS(),feeBaseS()));const fe=document.getElementById('sfeeamt');if(fe)fe.value=scan.feeAmt;}
   {const c=document.getElementById('scanchk');if(c)c.innerHTML=scanCheckHtml();}
   setText('rsum',fmt(S.raw));setText('rtot',fmt(S.net));
-  const b=document.getElementById('saveRec');if(b){b.textContent='احفظ الفاتورة — '+fmt(S.net)+' جنيه';b.disabled=!scanSaveOk();}
+  const b=document.getElementById('saveRec');if(b){b.textContent='احفظ الفاتورة — '+fmt(S.net)+' جنيه';setDisabled('saveRec',scanSaveOk());}
   const cn=document.getElementById('catneed');if(cn)cn.style.display=scanCatMissing()?'':'none';
   {const e=document.getElementById('scanshare');if(e)e.innerHTML=scanShareTxt();}
   {const h=document.getElementById('parthint-scan');if(h)h.innerHTML=partHint('scan');}
@@ -11260,6 +11283,11 @@ function openOp(id){
   const inl=_inlNext;_inlNext=false;
   editBack={tab,wtab,atab,book,openTxn,y:curY()};editOp=id;eTxn=null;openRow={};needsTxn=null;scanFocusK=null;
   const d=JSON.parse(JSON.stringify(op.d));
+  /* عملية قديمة اتحفظت وفيها اختيار متعلّم وفاضي: كان مالوش أثر، فبيتفتح من غيره عشان الحفظ مايقفلش */
+  {const nz=v=>Number(onlyNum(v))>0, none=L=>!(L||[]).some(p=>nz(p.amount));
+    if(d.hasDisc&&!nz(d.discAmt))d.hasDisc=false;if(d.fromFloat&&!nz(d.floatAmt))d.fromFloat=false;
+    if(d.split&&none(d.people)){d.split=false;delete d.people;}if(d.owed&&d.owedKind!=='lent'&&none(d.owedPeople)){d.owed=false;delete d.owedPeople;}
+    if(d.extra===true&&!(d.hasDisc||d.owed||d.fromFloat||d.split||d.partOn||d.toMe||d.mine||String(d.note||d.onote||'').trim()))d.extra=false;}
   /* عمليات قديمة اتسجلت بتاريخ يومها ماكانش التاريخ بيتحفظ فيها: بناخده من سطورها */
   if(!d.date){const t0=D.txns.find(t=>t.op===id)||(D.floatLoans||[]).find(l=>l.op===id);if(t0&&t0.date)d.date=t0.date;}
   /* العمليات الجديدة (v2) بتتحفظ بالإجابات زي ما هي؛ القديمة بقيمها الافتراضية القديمة */

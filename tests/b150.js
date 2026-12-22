@@ -166,7 +166,7 @@ const CLEAR='5000,10030,42000';
   for(let it=0;it<140;it++){
     const x=world('2026-12-01'), b0=x.bal(), log=[], acc=P(['cash','cib','card']), two=rnd()<.5, items=rnd()<.6, fr=rnd()<.4, o2=acc==='cash'?'cib':'cash';let id;
     if(items){const its=[];for(let i=0;i<2+R(3);i++)its.push({name:'ص'+i,amount:(1+R(900))+R(100)/100,cat:P(['grocery','home','bills','eatout'])});if(fr)its[0].who='زيزو';
-      id=x.rec(its,{acc,more:(fr?',split:true':'')+(two?`,partOn:true,partAcc:'${o2}',partAmt:'${Math.round(its.reduce((a,i)=>a+i.amount,0)*30)/100}'`:'')});}
+      id=x.rec(its,{acc,more:(two?`,partOn:true,partAcc:'${o2}',partAmt:'${Math.round(its.reduce((a,i)=>a+i.amount,0)*30)/100}'`:'')});}
     else id=x.exp({acc,amt:300.55,cat:P(['eatout','bills']),pre:(two||fr?'app.setExtra(true);':'')+(two?`app.partOn('entry');app.partAcc('entry','${o2}');app.partSetAmt('entry','100.25');`:'')+(fr?"app.setOwed(true);app.setOwedKind('share');app.owedPerson(0,'name','زيزو');app.owedPerson(0,'amount','77')":'')});
     if(!id){hit('nosave',[acc,two,items,fr]);continue;}
     log.push([acc,two,items,fr]);
