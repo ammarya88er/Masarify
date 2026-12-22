@@ -36,6 +36,7 @@ const base=()=>seed({monthMode:'',txns:[
   const t95=JSON.parse(run("JSON.stringify(D.txns.find(x=>x.cat==='fuel'&&x.amount===120))")), t92=JSON.parse(run("JSON.stringify(D.txns.find(x=>x.cat==='fuel'&&x.amount===90))"));
   t('حفظ من غير تغيير: النوع واللترات زي ما هم', t95.fuelType==='95'&&t95.liters===5&&!t95.litersEst&&t92.fuelType==='92'&&t92.liters===4.5, JSON.stringify([t95,t92]));
   t('الرصيد ماتغيرش', B('me','cash')===b0);
+  run(`app.startTxnEdit(${ev},'${t95.id}');app.setExtra(true);app.dset('note','ملاحظة');app.saveEntry();`);
   /* التعديل التاني بقى عملية (op): لسه بيفتح على النوع المتسجل في السطر */
   run(`app.startTxnEdit(${ev},'${t95.id}');`);
   t('التعديل التاني (من العملية) بيفتح على 95', run("draft.fuelType")==='95');

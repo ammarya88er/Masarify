@@ -113,6 +113,8 @@ Each line: what went wrong → why → what to do every time. When a new mistake
 65. An operation with two lines kept its state («رجعت») on each line alone, so the lines disagreed after an edit or a delete → keep an operation's state on the whole operation (`opMain` / `opLines` / `refundsOf`), and let any of its lines lead to the main one.
 66. Gave an old flag a new meaning (`refundDone` for the whole operation) and never tried data written by the version on his phone, so a refund recorded on one of two accounts could bring money back twice → when a stored field changes meaning, run the version on `main` to create the old shapes, open them in the new code, and keep going (edit, refund, delete).
 67. Assumed what a card refund covers (always another liability) instead of asking the queue that knows, and tested only that case → take what something covered from the code that works it out (`cardFifo`), and test every kind it can cover: a liability, spending, nothing yet.
+68. Merged a list inside a record (`payments`, `gotTxns`) as one value, so when each device added to it one side was lost → a list inside a record needs its own key in the merge (`KEYED`), and any figure kept next to it (`gotAmount`, `covered`) is worked out again from the merged list — in undo too, not only in sync.
+69. Opening an old entry to edit wrote a mark on it before anything was saved, so sync took it for a change → nothing is written to the data by just looking or opening.
 
 
 
@@ -369,21 +371,15 @@ Scope:
 **Progress of the full review:**
 - «Long run» part done (faster names, saved copy opens on a slow network, clear storage-full message, unused code out, faster tests).
 - Stage 1a («فلوسي» figures): done (`tests/b148.js`, `b149.js`, `b150.js`; the reviewer's 11 findings reproduced and fixed). How refunds work now: a refund belongs to the whole operation (its main line and «باقي الدفع»), one refund line per account, deleted together; `refundLeft` is what's still to come back (paid − items returned alone) and is the only source for the refund, the «مستني مرتجع» alert and the item return; an item return can't be deleted alone after the rest was refunded (delete the refund first); the statement leaves out only the held part (`heldV`); a refunded liability gives back to the liabilities part only what it took from it (`took`, card payments through `cardFifo().cov` / `back`). Refunds recorded before this update on one of two accounts keep `refundDone` on that line only; `refundLeft` works line by line, so the other line can still come back. A card refund of a paid liability gives back what that liability took, then takes from the part only for the liabilities it covers. A returned item can't be removed from its receipt (delete its refund first).
-- **Next: stage 1b (the office book and the data).** The agent finished; nothing reproduced by Claude or fixed yet (except the storage message). Its scripts are in the notes repo, `review/stage1b/` (run them from there with node; they load this repo's current `index.html`). Reproduce each one first, then fix the clear ones with tests:
-  1. Restoring an old backup with sync on wipes newer data from GitHub and the other device; undo after a restore does nothing (`importData`, `ghSyncOnce`'s no-base branch; `rs1`, `rs2`). Fix idea: confirm first, keep a copy from before the restore, merge record by record.
-  2. Two devices adding to the same record's `payments` / `gotTxns`: one side is lost (`merge3`; `sy2`, `fz3`). Merge `payments` by `t`/`d`, union `gotTxns`, recompute `gotAmount` / `amount`.
-  3. Two devices closing with different end dates: both settlements stay (`syncFixGroups`; `sy3` case c).
-  4. Office items inside a personal receipt never reach «العهدة عليها ليك», and closing carries his money as the office's (`saveReceipt`; `s13`, `s14`). It replaces the «استردها» flow: tell him first.
-  5. Undoing a closing whose own-money debt was already paid, then closing again, brings the debt back twice (`undoClose`, `closePeriod`, `clOwnPaid`; `s2`, `s3`).
-  6. Office cash he took while the office owes him is never taken off the office account (`takesOutstanding`, `settleLoan`; `s1`).
-  7. A just-added entry that he deletes can come back after a lost upload reply, or when `ghSetBase` fails (`sy4`). Store a pending base before uploading; don't swallow the error.
-  8. An offline entry dated inside a period the other device closed slips in silently (`syncMerge`, `syncFixGroups`, `closeLine`; `sy3` cases a, d).
-  9. Records left behind when a money-back line is edited or deleted, five cases (`takeOfee`, `settleLoan`, `saveTxnEdit`, `doRefund`; `s4`, `s5`, `s6`).
-  10. Moving a receipt item to the office after saving ignores the discount (`eItemOffice`; `s12`).
-  11. Opening an old entry without saving can bring it back after the other device deleted it (`openOp`, `legacyOp`; `rs2`). Write the mark only on save.
-  12. Closing with «سدّدت الباقي» while someone holds float gives wrong text (`closeSettleForm`, `closeLine`; `s9`).
-  13. Deleting an office account empties closed reports (`delAccount`; `s8`).
-  14. Rounding up to 5 per charge is automatic only for office subscriptions (`ceil5`; `s15`).
+- Stage 1b (the office book and the data): the clear ones are done (`tests/b151.js`, `b152.js`; each was reproduced first). How it works now:
+  - Restoring a backup asks first (what's in it, what's here now), can be undone, and with sync on it only brings back what's missing: the next sync merges it with GitHub (`RESTKEY`), never replaces it.
+  - Two devices adding to the same record's `payments` / `gotTxns` keep both (`KEYED`, `mergeKeyed`, `syncFixGot`). A lost upload reply, or a base that couldn't be saved, is recognized by the hash of what was sent (`PENDKEY`), so a deleted entry doesn't come back.
+  - Opening an old entry without changing it leaves it exactly as it was (`leg`, `legStrip`).
+  - Office money he took while the office owes him comes off the office account when he settles or closes (`takesNet`, `netLine`); returning more than he owes isn't recorded. A money-back operation is one linked operation: editing or deleting any line of it updates the rest (`srcSync`).
+  - Undoing a closing whose own-money debt was already paid keeps that payment, and closing again puts it on the new closing (`clFrom`).
+  - Settling a closing while someone holds float says how much is still with them (`cl.held`, `cl.heldWho`). An office account with lines in a closed period can't be deleted.
+  - A receipt item moved to the office goes at its price after the discount (`itemCut`).
+  - Left for the opinion list: closings on two devices with different end dates, office items in a personal receipt, an offline entry dated in a closed period, rounding up.
 - **Opinion list** (not sent to him yet; send it as one list once 1b's findings are reproduced, he approves item by item):
   - A friend already paid his share and then the thing was refunded: does he now owe the friend that money («فلوس عليك»)?
   - Refunding a payment from two accounts returns each part to its own account: does it suit him?

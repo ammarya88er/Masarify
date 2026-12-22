@@ -43,7 +43,8 @@ if(!PART||PART==='edit'){ // ١) تعديل من غير تغيير
     editSave(run,id,()=>{before=strip(run('JSON.stringify(D)'));if(noFee(raw)!==noFee(before))bad.push(id+':open');});
     if(run('editOp?1:0')){bad.push(id+':stuck');run('app.cancelEditOp()');}
     const after=strip(run('JSON.stringify(D)'));
-    if(before!==after)bad.push(id);
+    /* العملية القديمة اللي اتحفظت من غير تغيير: بترجع زي ما كانت بالحرف (من غير أي علامة جديدة) */
+    if(raw!==after)bad.push(id);
   });
   t('تعديل من غير تغيير مايغيّرش حاجة ('+ids.length+' حركة)', bad.length===0, bad.slice(0,5).join(','));
 }
