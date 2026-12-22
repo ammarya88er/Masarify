@@ -7,7 +7,7 @@ const sal=(d,id)=>tx({id,kind:'income',salary:true,icat:'salary',amount:9000,acc
 const base=()=>{const s=seed({monthMode:'',salDay:14,txns:[sal('2026-10-14','s0'),
     tx({id:'f1',cat:'fuel',veh:'v1',amount:100,date:'2026-10-30'}),tx({id:'f2',cat:'fuel',veh:'v1',amount:100,date:'2026-11-06'}),tx({id:'f3',cat:'fuel',veh:'v1',amount:100,date:'2026-11-13'}),
     tx({id:'cp',cat:'subs',amount:150,account:'card',date:'2026-11-03',note:'نت'}),tx({id:'cx',cat:'other',amount:200,account:'card',date:'2026-11-05',note:'هدوم'}),
-    tx({id:'r1',amount:60,account:'card',date:'2026-11-08',cat:'other',note:'مرتجع',refWait:true})],
+    tx({id:'r1',amount:-60,account:'card',date:'2026-11-08',cat:'other',note:'مرتجع',refWait:true})],
   subs:[{id:'u1',name:'تليفون',amount:120,cur:'EGP',cycle:'monthly',next:'2026-11-29',account:'cib',cat:'subs',payments:[],dues:[]},
     {id:'u2',name:'موسيقى',amount:79,cur:'EGP',cycle:'monthly',next:'2026-12-02',account:'card',cat:'subs',arr:true,owner:'other',ownerName:'وليد',payments:[],dues:[]}],
   arrPend:[{id:'ap',acct:'cib',amount:12,note:'شرا',date:'2026-11-15'}],

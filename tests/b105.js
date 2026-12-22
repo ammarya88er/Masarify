@@ -45,7 +45,7 @@ const sub=o=>Object.assign({id:'s1',name:'اشتراك',amount:100,cur:'EGP',cyc
 
 // --- «تقدر تصرف»
 {const S=seed({txns:[{id:'sal',book:'me',kind:'income',amount:9000,account:'cib',date:'2026-11-25',salary:true},
-    {id:'rf',book:'me',kind:'income',amount:40,account:'cib',date:'2026-11-26',refWait:true,note:'مرتجع جزمة'}],
+    {id:'rf',book:'me',kind:'expense',cat:'other',amount:-40,account:'cib',date:'2026-11-26',refWait:true,note:'مرتجع جزمة'}],
   certs:[{id:'c1',name:'شهادة 1',amount:10000,monthly:162.5,start:'2026-08-12',day:12,account:'cib',bank:'cib',end:'2029-08-12',covered:'2026-11',payments:[]}],
   floatLoans:[{id:'f1',dir:'give',amount:30,date:'2026-11-20',acct:'ocash',mig:1}],
   arrPend:[{id:'ap',acct:'cib',amount:12,note:'تدبير',date:'2026-11-28'}],

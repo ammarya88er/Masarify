@@ -6,7 +6,7 @@ const srcOf=h=>h.slice(h.lastIndexOf('<script>')+8,h.lastIndexOf('</script>'));
 function mkEl(){return {style:{},dataset:{},classList:{add(){},remove(){},toggle(){}},value:'',textContent:'',innerHTML:'',disabled:false,files:[],appendChild(){},remove(){},focus(){},select(){},setAttribute(){},getAttribute(){return null;},addEventListener(){},scrollIntoView(){},querySelector(){return mkEl();},querySelectorAll(){return [];}};}
 function boot(seed,nowUtc){
   const src=srcOf(fs.readFileSync(HTML,'utf8'));
-  const NOW=nowUtc||Date.UTC(2026,8,25,12,0,0);
+  let NOW=nowUtc||Date.UTC(2026,8,25,12,0,0);
   class FakeDate extends Date{constructor(...a){if(a.length===0)super(NOW);else super(...a);} static now(){return NOW;}}
   const els={};
   const doc={body:mkEl(),documentElement:mkEl(),getElementById(id){if(!els[id])els[id]=mkEl();return els[id];},querySelector(){return mkEl();},querySelectorAll(){return [];},createElement(){return mkEl();},addEventListener(){},hidden:false};
@@ -38,7 +38,7 @@ function boot(seed,nowUtc){
     if(typeof scan!=='undefined'&&scan&&scan.matchYes===undefined&&scan.match)scan.matchYes=false;
     if(typeof render==='function')render();}`,ctx);
   const run=c=>vm.runInContext(String(c).replace(/app\.(saveEntry|oSave|saveReceipt)\(\)/g,'(__yn(),app.$1())'),ctx);
-  return {store,run,els,doc,V:()=>els['view'].innerHTML,B:(bk,id)=>Math.round(run("balances('"+bk+"')."+id)*100)/100};
+  return {store,run,els,doc,setNow(n){NOW=n;},V:()=>els['view'].innerHTML,B:(bk,id)=>Math.round(run("balances('"+bk+"')."+id)*100)/100};
 }
 function seed(o){
   return Object.assign({_sv:1,rate:50,p92:15.25,p95:17,officeOn:true,vehOn:true,ofeeLimit:200,monthMode:'cal',
