@@ -74,7 +74,7 @@ const exp=(run,acc)=>run("app.go('add');app.setKind('expense');app.setAccount('"
 // --- الاختيار اللي اتلمّ: الاسم بخط عريض و«غيّر»
 {const x=boot(seed(),NOW);const run=x.run;
   run("app.go('add');app.setKind('expense');app.shutRow('acct');app.setAccount('cash');");
-  t('«دفعت من إيه؟ كاش [غيّر]»', /<div class="pkd"><b onclick="app\.openRow\('acct'\)">كاش<\/b><button class="chip sm pkch" onclick="app\.openRow\('acct'\)">غيّر<\/button><\/div>/.test(x.V()));
+  t('«دفعت من إيه؟ كاش [غيّر]»', /<div class="pkd"><b onclick="app\.openRow\('acct'\)">كاش · <span class="n">[\d,.]+<\/span><\/b><button class="chip sm pkch" onclick="app\.openRow\('acct'\)">غيّر<\/button><\/div>/.test(x.V()));
   run("app.openRow('acct');");t('«غيّر» بيفتح الحسابات', x.V().indexOf("app.setAccount('cib')")>-1);
 }
 // --- المكتب: «المبلغ ده جالي أنا» و«جزء من فلوسي» جوه «فيها حاجة تانية؟»

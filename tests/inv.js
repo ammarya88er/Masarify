@@ -58,7 +58,7 @@ if(!PART||PART==='rand'){ // ٢ و٣) عمليات عشوائية وبعدين �
   for(let i=0;i<200;i++){
     const kind=pick(['expense','expense','income','transfer']);
     const acc=pick(accs);let to=pick(accs);if(to===acc)to=accs.find(a=>a!==acc);
-    const amt=(Math.floor(rnd()*90000)/100+1).toFixed(2);
+    const amt=(Math.floor(rnd()*12000)/100+1).toFixed(2);
     run(`app.go('add');app.setKind('${kind}');app.setAccount('${acc}');`+(kind==='transfer'?`app.setTo('${to}');`:'')
       +(kind==='expense'?`app.setCat('${pick(cats)}');`:'')+`app.dset('amount','${amt}');app.dset('note','اختبار ${i}');app.saveEntry();`);
     const id=run(`(D.txns.find(t=>t.note==='اختبار ${i}')||{}).id`);

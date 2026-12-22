@@ -2814,7 +2814,7 @@ function cardSrc(a){
 }
 function cardPaySrcHtml(a,sel,fn){
   const f=cardSrc(a);
-  return f?`<div class="hint" style="margin-top:12px">هيتخصم من ${esc(accName(f))}.</div>`
+  return f?`<div class="hint" style="margin-top:12px">هيتخصم من ${srcLabel(D.accounts.find(x=>x.id===f))}.</div>`
     :`<label class="f">دفعت من إيه؟ <b>*</b></label>${payChips(sel,fn,a.id,'me','',0,{src:1})}`;
 }
 /* آخر ميعاد سداد جاي للكارت (يوم السداد في الشهر) */
@@ -4728,13 +4728,16 @@ function ynRow(q,on,fn,noLbl,yesLbl){
 /* الوعاء بيتشال من كل صفوف الحسابات، إلا لو allowSave (التحويلات بس) */
 /* opt.fx: يوري حسابات العملات التانية (شاشة الإضافة بس) */
 /* opt.src: الصف ده مصدر فلوس (تحويل/سداد) — الكارت الائتماني مش مصدر، بيتصرف منه بس.
-   opt.bal: يوري الرصيد جنب الاسم. */
+   opt.bal أو opt.src: الفلوس بتطلع من هنا، فالرصيد بيبان جنب الاسم (الكارت: «متاح»). */
+/* اسم الحساب ومعاه اللي فيه، في أي مكان الفلوس بتطلع منه. الحساب المشترك: نصيب الدفتر ده بس */
+const balOf=(a,bk)=>a.credit?availOf(a.id):(balances(bk||'me')[a.id]||0);
+const srcLabel=(a,bk)=>esc(bk==='office'?offAccLabel(a):a.name)+` · ${a.credit?'متاح ':''}<span class="n">${fmt(balOf(a,bk))}</span>${curTag(a.id)}`;
 function payChips(sel,fn,exclude,bk,key,allowSave,opt){
   opt=opt||{};
-  const b=opt.bal?balances(bk||'me'):null;
+  const b=opt.bal||opt.src;
   return pickRow(key,accountsFor(bk||'me')
     .filter(a=>a.id!==exclude&&(allowSave||!isStash(a))&&!(opt.src&&a.credit)&&(opt.fx||!isFxAcc(a.id))&&(!opt.only||opt.only.indexOf(a.id)>-1))
-    .map(a=>({id:a.id,label:esc(a.name)+(b?` · <span class="n">${fmt(b[a.id]||0)}</span>${curTag(a.id)}`:'')}))
+    .map(a=>({id:a.id,label:b?srcLabel(a,bk):esc(a.name)}))
     .concat(opt.other?[{id:'__other__',label:'حد دفعهالي'}]:[]),sel,fn);
 }
 /* الفلوس اللي بتتنقل بين المكتب وبينك بتفضل من نفس النوع: كاش لكاش، بنك لبنك، محفظة لمحفظة */
@@ -4768,11 +4771,12 @@ function swapMyList(offId){const ks=offId?[moneyKind(D.accounts.find(a=>a.id===o
   return myOnly().filter(x=>x.scope!=='both'&&ks.indexOf(moneyKind(x))>-1);}
 const pickIn=(L,sel)=>L.some(a=>a.id===sel)?sel:(L[0]||{}).id||'';
 /* لو فيه حساب واحد بس مناسب بيتختار لوحده والسؤال مايظهرش */
-function kindPick(label,one,sel,fn,srcId,field,srcField){
+/* out: الفلوس بتطلع من الحساب ده (بيبان رصيده) */
+function kindPick(label,one,sel,fn,srcId,field,srcField,out){
   const l=kindList(srcId,sel,field,srcField), src=D.accounts.find(a=>a.id===srcId);
   if(!l.length)return `<div class="note warn" style="margin-top:14px">مفيش عندك حساب ${KIND_NM[moneyKind(src)]||''} يقابل ${esc(src?src.name:'')}.</div>`;
-  if(l.length===1&&sel===l[0].id)return `<div class="hint" style="margin-top:14px">${one} <b>${esc(l[0].name)}</b>.</div>`;
-  return `<label class="f">${label} <b>*</b></label>`+pickRow('',l.map(a=>({id:a.id,label:esc(a.name)})),sel,fn);
+  if(l.length===1&&sel===l[0].id)return `<div class="hint" style="margin-top:14px">${one} <b>${out?srcLabel(l[0]):esc(l[0].name)}</b>.</div>`;
+  return `<label class="f">${label} <b>*</b></label>`+pickRow('',l.map(a=>({id:a.id,label:out?srcLabel(a):esc(a.name)})),sel,fn);
 }
 /* حساب المكتب بالسالب: حساباتك اللي ممكن تكون كمّلت منها (حسابك نفسه لو عليه سطر مكتب قديم) */
 const negList=id=>{const a=D.accounts.find(x=>x.id===id);return a&&a.scope!=='office'?[a]:myKindList(id).filter(x=>!x.credit);};
@@ -4851,13 +4855,13 @@ const hdFeeBase=()=>hdMode==='settle'?Math.abs(holderBal(hdFor)-hdSpent()):(Numb
 const hdFeeOk=acc=>!feeAcc(acc)||(hdD.fee===false||(hdD.fee===true&&hdNum('feeAmt')>0));
 function hdGiveOk(){return !!String(hdD.who||'').trim()&&!!hdD.acc&&hdNum('amt')>0&&hdFeeOk(hdD.acc)&&!!hdD.date;}
 function hdGiveForm(){
-  const ob=balances('office'), n=[...new Set(holders().map(h=>h.who).concat(personNames()))].slice(0,10);
+  const n=[...new Set(holders().map(h=>h.who).concat(personNames()))].slice(0,10);
   return `<div class="inline" style="margin-top:12px">
     <label class="f">لمين؟ <b>*</b></label>
     <input class="f" id="hdwho" value="${esc(hdD.who||'')}" oninput="app.hdSet('who',this.value)">
     ${n.length?`<div class="chips" style="margin-top:10px">${n.map(x=>`<button class="chip sm${pk(hdD.who)===pk(x)?' on':''}" onclick="app.hdWho('${jsArg(x)}')">${esc(x)}</button>`).join('')}</div>`:''}
     <label class="f">من أنهي حساب؟ <b>*</b></label>
-    ${pickRow('hdacc',hdAccs().map(x=>({id:x.id,label:esc(offAccLabel(x))+` · <span class="n">${fmt(ob[x.id]||0)}</span>`})),hdD.acc,'app.hdAcc',1)}
+    ${pickRow('hdacc',hdAccs().map(x=>({id:x.id,label:srcLabel(x,'office')})),hdD.acc,'app.hdAcc',1)}
     ${hdFeeHtml(hdD.acc)}
     <label class="f">التاريخ</label>
     ${dateField(hdD.date,'app.hdDate','','',hdMin())}
@@ -7248,7 +7252,7 @@ ${s.cycle==='trial'
     ${loanFor==='cl:'+k?`<div class="inline">
       <div class="hint">هتطلع من فلوس ${esc(bookName())} وتدخل حسابك، وهتظهر سطر في تقرير الفترة دي.</div>
       <label class="f">خدتها من أنهي حساب في ${esc(bookName())}؟</label>
-      ${pickRow('flbfrom',officeAccs().map(a=>({id:a.id,label:esc(offAccLabel(a))})),flPay.bfrom||officeCashId(),'app.flPaySet_bfrom',1)}
+      ${pickRow('flbfrom',officeAccs().map(a=>({id:a.id,label:srcLabel(a,'office')})),flPay.bfrom||officeCashId(),'app.flPaySet_bfrom',1)}
       ${(function(){const f=D.accounts.find(a=>a.id===(flPay.bfrom||officeCashId()));
         return (f&&f.scope==='both')?'':`<label class="f">ودخلت على أنهي حساب عندك؟</label>
         ${(function(){const L=myKindList(f?f.id:'');return L.length?pickRow('flbto',L.map(a=>({id:a.id,label:esc(a.name)})),pickIn(L,flPay.bto),'app.flPaySet_bto',1)
@@ -7269,14 +7273,14 @@ ${s.cycle==='trial'
       <label class="f">${loanNow()>0?'رجّعت كام للعهدة؟':'أخدت كام من العهدة؟'}</label>
       <input class="f" id="loanin" type="text" inputmode="decimal" value="${n2(Math.abs(loanNow()))}" oninput="numFix(this,1)">
       ${loanNow()>0?`<label class="f">دفعت من إيه؟</label>
-        ${pickRow('flfrom',myOnly().map(a=>({id:a.id,label:esc(a.name)})),flPay.from||(myOnly()[0]||{}).id,'app.flPaySet_from',1)}
+        ${pickRow('flfrom',myOnly().map(a=>({id:a.id,label:srcLabel(a)})),flPay.from||(myOnly()[0]||{}).id,'app.flPaySet_from',1)}
         <label class="f">على أنهي حساب في العهدة؟</label>
         ${(function(){const L=offKindList(flPay.from||(myOnly()[0]||{}).id);
           return L.length?pickRow('flto',L.map(a=>({id:a.id,label:esc(offAccLabel(a))})),pickIn(L,flPay.to),'app.flPaySet_to',1)
             :'<div class="note warn" style="margin-top:0">مفيش في '+esc(bookName())+' حساب من نفس نوع الحساب ده — اختار حساب تاني.</div>';})()}
         <div class="hint">الفلوس بتفضل من نفس النوع: كاش لكاش وبنك لبنك. المبلغ هيتخصم من حسابك، ولو سددت على حساب غير اللي خدت منه، فلوس العهدة هتتنقل بينهم.</div>`
       :`<label class="f">خدتها من أنهي حساب في ${esc(bookName())}؟</label>
-        ${pickRow('flbfrom',officeAccs().map(a=>({id:a.id,label:esc(offAccLabel(a))})),flPay.bfrom||officeCashId(),'app.flPaySet_bfrom',1)}
+        ${pickRow('flbfrom',officeAccs().map(a=>({id:a.id,label:srcLabel(a,'office')})),flPay.bfrom||officeCashId(),'app.flPaySet_bfrom',1)}
         ${(function(){const f=D.accounts.find(a=>a.id===(flPay.bfrom||officeCashId()));
           return (f&&f.scope==='both')?'':`<label class="f">ودخلت على أنهي حساب عندك؟</label>
           ${(function(){const L=myKindList(f?f.id:'');return L.length?pickRow('flbto',L.map(a=>({id:a.id,label:esc(a.name)})),pickIn(L,flPay.bto),'app.flPaySet_bto',1)
@@ -7308,8 +7312,8 @@ ${s.cycle==='trial'
         <button class="chip sm" onclick="app.negOpen('${a.id}')">${negFor===a.id?'إخفاء':'من فلوسي'}</button></div>
     </div>
       ${negFor===a.id?(L=>`<div class="inline">
-        ${L.length>1?`<label class="f">طلعت من أنهي حساب عندك؟ <b>*</b></label>${pickRow('negacc',L.map(x=>({id:x.id,label:esc(x.name)})),pickIn(L,negTo),'app.negPick',1)}`
-          :L.length?`<div class="hint">هتطلع من <b>${esc(L[0].name)}</b>.</div>`:'<div class="note warn" style="margin-top:0">مفيش عندك حساب من نفس نوع الحساب ده.</div>'}
+        ${L.length>1?`<label class="f">طلعت من أنهي حساب عندك؟ <b>*</b></label>${pickRow('negacc',L.map(x=>({id:x.id,label:srcLabel(x)})),pickIn(L,negTo),'app.negPick',1)}`
+          :L.length?`<div class="hint">هتطلع من <b>${srcLabel(L[0])}</b>.</div>`:'<div class="note warn" style="margin-top:0">مفيش عندك حساب من نفس نوع الحساب ده.</div>'}
         <div class="hint">الـ<span class="n">${fmt(-v)}</span> هتتخصم من حسابك، وتتسجل في «العهدة عليها ليك» لحد ما تاخدها.</div>
         <button class="btn" ${L.length?'':'disabled'} onclick="app.negSave('${a.id}')">احفظ</button>
         <button class="btn ghost" onclick="app.negOpen('${a.id}')">إلغاء</button>
@@ -7812,7 +7816,7 @@ function vAddOffice0(){
       ${(function(){const ob=balances('office');
         /* حسابات الدفتر بس، ومعاها أي حساب تاني لسه شايل فلوس للدفتر (عشان ترجّعها) */
         const opts=D.accounts.filter(x=>!x.credit&&!isStash(x)&&!isFxAcc(x.id)&&(officeAccs().indexOf(x)>-1||Math.abs(ob[x.id]||0)>=0.005||x.id===draftO.account));
-        return pickRow('oxfrom',opts.map(x=>({id:x.id,label:esc(x.name)+` · <span class="n">${fmt(ob[x.id]||0)}</span>`})),draftO.account,'app.oAccount');})()}
+        return pickRow('oxfrom',opts.map(x=>({id:x.id,label:srcLabel(x,'office')})),draftO.account,'app.oAccount');})()}
       <label class="f">لأنهي حساب؟ <b>*</b></label>
       ${(function(){const opts=officeAccs().filter(x=>!isFxAcc(x.id)&&x.id!==draftO.account);
         if(draftO.to&&!opts.some(x=>x.id===draftO.to)){const c=D.accounts.find(x=>x.id===draftO.to);if(c)opts.push(c);}
@@ -7837,11 +7841,11 @@ function vAddOffice0(){
         ?officeAccs().filter(x=>!isFxAcc(x.id)).concat(D.accounts.filter(x=>!x.closed&&x.credit&&!isFxAcc(x.id)))
         :officeAccs().filter(x=>!isFxAcc(x.id));
       if(draftO.account&&!opts.some(x=>x.id===draftO.account)){const c=D.accounts.find(x=>x.id===draftO.account);if(c)opts.push(c);}
-      return pickRow('oacct',opts.map(x=>({id:x.id,label:esc(offAccLabel(x))})),draftO.account,'app.oAccount');})()}
+      return pickRow('oacct',opts.map(x=>({id:x.id,label:k==='expense'?srcLabel(x,'office'):esc(offAccLabel(x))})),draftO.account,'app.oAccount');})()}
     ${(k==='expense'&&oMineAll())?`<div class="hint">كلها من فلوسك، فمش لازم تختار حساب من ${esc(bookName())}.</div>`:''}
     ${(k==='expense'&&isCreditAcc(draftO.account))?`
       <label class="f">خدت الفلوس من فين؟ <b>*</b></label>
-      ${pickRow('ocardfrom',officeAccs().map(a=>({id:a.id,label:esc(offAccLabel(a))})).concat([{id:'later',label:'لسه، هاخدها بعدين'}]),draftO.cardFrom,'app.oCardFrom',1)}
+      ${pickRow('ocardfrom',officeAccs().map(a=>({id:a.id,label:srcLabel(a,'office')})).concat([{id:'later',label:'لسه، هاخدها بعدين'}]),draftO.cardFrom,'app.oCardFrom',1)}
       ${(function(){const f=D.accounts.find(a=>a.id===draftO.cardFrom);
         return (f&&f.scope!=='both')?kindPick('ودخلت على أنهي حساب عندك؟','ودخلت على',draftO.cardTo,'app.oCardTo',draftO.cardFrom,'cardTo','cardFrom'):'';})()}
       <div class="hint">${draftO.cardFrom==='later'
@@ -7881,7 +7885,7 @@ function vAddOffice0(){
         ${xon('mine')?`<label class="f">جزء من فلوسي</label>${pickRow('omineall',[{id:'all',label:'كلها'},{id:'part',label:'جزء منها'}],oMineSel(),'app.oMineAll',1)}
           ${oMineSel()==='part'?`<label class="f">كام منها من فلوسك؟</label>
           <input class="f" type="text" inputmode="decimal" value="${esc(draftO.mineAmt)}" oninput="app.oSet('mineAmt',numFix(this,1))">`:''}
-          ${oMineSel()?`${kindPick('طلعت من أنهي حساب عندك؟','هتطلع من',draftO.mineFrom,'app.oMineFrom',oMineAll()?'':draftO.account,'mineFrom',oMineAll()?'':'account')}
+          ${oMineSel()?`${kindPick('طلعت من أنهي حساب عندك؟','هتطلع من',draftO.mineFrom,'app.oMineFrom',oMineAll()?'':draftO.account,'mineFrom',oMineAll()?'':'account',1)}
           <div class="hint">${oMineAll()?'المبلغ كله هيتخصم من حسابك ويتسجل إن '+esc(bookName())+' عليه ليك.<span id="o5hint">'+o5Hint()+'</span>'
             :`هيتخصم من ${esc(bookName())} <span class="n" id="ominehint">${fmt(Math.max(0,(Number(onlyNum(draftO.amount))||0)-(Number(onlyNum(draftO.mineAmt))||0)))}</span> جنيه، والباقي هيتخصم من حسابك ويتسجل إن ${esc(bookName())} عليه ليك.<span id="o5hint">${o5Hint()}</span>`}</div>`:''}`:''}
         ${xon('part')?partHtml('office'):''}
@@ -7945,7 +7949,7 @@ function oPaidInfo(){
   if(p>a)return `<div class="hint">${bn} هيتسجل عليه <span class="n">${fmt(p)}</span> في سطر واحد، و<span class="n">${fmt(d)}</span> هيدخل رصيدك.</div>
     ${kindPick('الفرق يدخل على أنهي حساب؟','الفرق هيدخل على',draftO.diffTo,'app.oDiffTo',draftO.account,'diffTo','account')}`;
   return `<div class="hint">الفرق <span class="n">${fmt(d)}</span> هيتحسب إنك دفعته من فلوسك، وهيبقى ليك على ${bn}.</div>
-    ${draftO.mine?'':kindPick('طلعت من أنهي حساب عندك؟','الفرق هيطلع من',draftO.mineFrom,'app.oMineFrom',draftO.account,'mineFrom','account')}`;
+    ${draftO.mine?'':kindPick('طلعت من أنهي حساب عندك؟','الفرق هيطلع من',draftO.mineFrom,'app.oMineFrom',draftO.account,'mineFrom','account',1)}`;
 }
 function peopleNames(){
   const out=[],ks={},add=n=>{n=String(n||'').trim();if(n&&!ks[pk(n)]){ks[pk(n)]=1;out.push(n);}};
@@ -8172,7 +8176,7 @@ function txnEditForm(t){
       <div class="hint">${t.litersEst?'الرقم ده تقريبي — اكتب اللي في الفاتورة والكلمة هتختفي.':'لو سبتها فاضية هتترجع لحساب تقريبي من السعر.'}</div>`:''}
 
     ${(isTransfer||isFxAcc(t.account)||t.paidBy||t.insBuy||t.hd)?'':`<label class="f">${t.kind==='expense'?'دفعت من إيه؟':t.kind==='income'?'يتضاف على أنهي حساب؟':'الحساب'}</label>
-      ${payChips(eTxn.account,'app.eTxnAcct','',t.book||'me','',t.kind==='transfer',(t.kind==='transfer'||(t.kind==='settle'&&t.dir==='out'))?{src:1}:null)}`}
+      ${payChips(eTxn.account,'app.eTxnAcct','',t.book||'me','',t.kind==='transfer',(t.kind==='transfer'||(t.kind==='settle'&&t.dir==='out'))?{src:1}:t.kind==='expense'&&!(Number(t.amount)<0)?{bal:1}:null)}`}
 
     ${(function(){const ins=t.insBuy&&(D.installments||[]).find(x=>x.id===t.insBuy);if(!ins)return '';
       return '<div class="hint">'+(insPlanLocked(ins)?'أكدت فايدة في القسط ده، فالمبلغ والتاريخ مش بيتغيروا.':'ده مصروف قسط: الاسم والمبلغ والتاريخ بيتغيروا في القسط كمان، والقسط الشهري بيتحسب بنفس النسبة.')+'</div>';})()}
@@ -8282,7 +8286,7 @@ function partHtml(f){
   const d=partD(f), L=partList(partBk(f),partMain(f),d.partAcc);
   /* الزرار نفسه في «فيها حاجة تانية؟» — هنا الخانات بس لما يكون مفتوح */
   return d.partOn?`<label class="f">الجزء التاني من أنهي حساب؟ <b>*</b></label>
-      ${pickRow('part'+f,L.map(a=>({id:a.id,label:esc(a.name)})),d.partAcc,"((v)=>app.partAcc('"+f+"',v))",1)}
+      ${pickRow('part'+f,L.map(a=>({id:a.id,label:srcLabel(a,partBk(f))})),d.partAcc,"((v)=>app.partAcc('"+f+"',v))",1)}
       <label class="f">كام اتدفع منه؟ <b>*</b></label>
       <input class="f" type="text" inputmode="decimal" value="${esc(d.partAmt||'')}" oninput="app.partSetAmt('${f}',numFix(this,1))">
       <div class="hint" id="parthint-${f}">${partHint(f)}</div>`:'';
@@ -8399,7 +8403,7 @@ function vAdd0(){
         <div class="hint">${swapHint(draft.sdir||'take',sh)}</div>`;})():''}</div>`:''}
     ${(k==='transfer'&&draft.swap)||saleK()?'':`<div class="fcard">
     <label class="f">${k==='income'?'يتضاف على أنهي حساب؟':k==='transfer'?'من أنهي حساب؟':'دفعت من إيه؟'} <b>*</b></label>
-    ${payChips(draft.account,'app.setAccount','','me','acct',k==='transfer',k==='transfer'?{src:1,bal:1,fx:1}:{fx:1,other:exp&&!!otherAcc()})}
+    ${payChips(draft.account,'app.setAccount','','me','acct',k==='transfer',k==='transfer'?{src:1,fx:1}:{fx:1,bal:exp,other:exp&&!!otherAcc()})}
     ${(exp&&draft.account==='__other__')?`${fromField('مين دفع؟',1)}
       <div class="hint">هتتحسب في مصاريفك، بس مش هتتخصم من أي حساب عندك، وهتتسجل عليك في «فلوس عليك».</div>`:''}</div>`}
 
@@ -8473,7 +8477,7 @@ function vAdd0(){
         <button class="btn ghost" style="margin-top:0" onclick="app.owedPersonAdd()">ضيف شخص</button>
         ${draft.owedKind==='lent'?'<div class="hint">لو حد بعتلك أكتر من اللي عليه، الزيادة هتتسجل دخل.</div>':`<div class="hint">لو حد بعت أكتر أو أقل، الفرق بيتظبط على نصيبك أنت. <span id="owedhint">${owedHintTxt()}</span></div>`}`:''}`:''}
       ${(draft.extra===true&&xon('float'))?`${officeAccs().length>1?`<label class="f">خدته من أنهي حساب في العهدة؟</label>
-        ${pickRow('floatAcct',officeAccs().map(a=>({id:a.id,label:esc(a.name)})),draft.floatAcct||officeCashId(),'app.setFloatAcct',1)}`:''}
+        ${pickRow('floatAcct',officeAccs().map(a=>({id:a.id,label:srcLabel(a,'office')})),draft.floatAcct||officeCashId(),'app.setFloatAcct',1)}`:''}
         <label class="f">كام منها من العهدة؟</label>
         <input class="f" type="text" inputmode="decimal" value="${esc(draft.floatAmt)}" oninput="app.dset('floatAmt',numFix(this,1))">
         <div class="hint">هيتخصم من حسابك <span class="n" id="floathint">${fmt(Math.max(0,(Number(onlyNum(draft.amount))||0)-(Number(onlyNum(draft.floatAmt))||0)))}</span> جنيه، والباقي هيتسجل إنه عليك للعهدة.</div>`:''}
@@ -8917,8 +8921,8 @@ function vScan0(){
 
       ${(function(){const nt=needsTxn&&D.txns.find(x=>x.id===needsTxn);return nt&&nt.account?'':`<div class="fcard"><label class="f">دفعت من إيه؟ <b>*</b></label>
       ${book==='office'
-        ?pickRow('sacct',officeAccs().filter(x=>!isFxAcc(x.id)||x.id===scan.account).map(x=>({id:x.id,label:esc(offAccLabel(x))})),scan.account,'app.scanAccount')
-        :payChips(scan.account,'app.scanAccount','','me','sacct')}</div>`;})()}
+        ?pickRow('sacct',officeAccs().filter(x=>!isFxAcc(x.id)||x.id===scan.account).map(x=>({id:x.id,label:srcLabel(x,'office')})),scan.account,'app.scanAccount')
+        :payChips(scan.account,'app.scanAccount','','me','sacct',0,{bal:1})}</div>`;})()}
       ${needsTxn?'':`
         ${feeAcc(feeAccS())?`<div class="fcard">${ynRow('فيها عمولات ورسوم؟',scan.hasFee,"((v)=>app.scanYn('hasFee',v))")}
         ${scan.hasFee?`<label class="f">قيمة الرسوم</label>
@@ -8935,7 +8939,7 @@ function vScan0(){
           <div class="hint">بيتقسم على المبلغ اللي ليك بعد ما تشيل أصناف الناس والعهدة. <span id="scanshare">${scanShareTxt()}</span></div>
         `:''}
         ${xon('float')?`        ${officeAccs().length>1?`<label class="f">خدته من أنهي حساب في العهدة؟</label>
-          ${pickRow('sfloatAcct',officeAccs().map(a=>({id:a.id,label:esc(a.name)})),scan.floatAcct||officeCashId(),"((v)=>app.scanYn('floatAcct',v))",1)}`:''}
+          ${pickRow('sfloatAcct',officeAccs().map(a=>({id:a.id,label:srcLabel(a,'office')})),scan.floatAcct||officeCashId(),"((v)=>app.scanYn('floatAcct',v))",1)}`:''}
         <label class="f">كام منها من العهدة؟</label>
           <input class="f" type="text" inputmode="decimal" value="${esc(scan.floatAmt||'')}" oninput="app.scanVal('floatAmt',numFix(this,1))">
           <div class="hint">الباقي هيتخصم من حسابك، واللي من العهدة هيتسجل إنه عليك للعهدة.</div>`:''}
@@ -9704,7 +9708,7 @@ function lineCard(l){
     ${open&&lineMode==='charge'?`<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px">
       ${f('paid','دفعت كام؟',lineDraft.paid||'')}
       <label class="f">دفعت من إيه؟ <b>*</b></label>
-      ${payChips(lineDraft.acct,'app.lineAcct','','me','lacct')}
+      ${payChips(lineDraft.acct,'app.lineAcct','','me','lacct',0,{bal:1})}
       <label class="f">إمتى؟</label>
       ${dateField(lineDraft.date,'app.lineDate')}
       <label class="f">رصيدك بقى كام؟</label>
@@ -9859,7 +9863,7 @@ function wSubs(){
       <input class="f" type="text" inputmode="decimal" value="${esc(subDraft.amount)}" oninput="app.subSet('amount',numFix(this,1))">
       <div style="margin-top:8px">${pickRow('subcur',[{id:'EGP',label:'بالجنيه'},{id:'USD',label:'بالدولار'}],subDraft.cur,"((v)=>app.subPick('cur',v))",1)}</div>
       <label class="f">بيتخصم من</label>
-      ${pickRow('subacc',accountsFor('me').filter(a=>!a.closed&&!isStash(a)).map(a=>({id:a.id,label:esc(a.name)})),subDraft.account||subDefAcc(),"((v)=>app.subPick('account',v))",1)}
+      ${pickRow('subacc',accountsFor('me').filter(a=>!a.closed&&!isStash(a)).map(a=>({id:a.id,label:srcLabel(a)})),subDraft.account||subDefAcc(),"((v)=>app.subPick('account',v))",1)}
       ${subArrAskD(subDraft)?`<label class="f">ليه مصاريف تدبير؟ (اختياري)</label>
       ${pickRow('subarr',[{id:false,label:'لأ'},{id:true,label:'أيوه'}],subDraft.arr,"((v)=>app.subPick('arr',v))",1,1)}
       ${subDraft.arr===undefined?'<div class="hint">لو مش عارف سيبها، وهتتحدد من أول دفعة لما تظبّط التنبيه.</div>':''}`:''}
@@ -9970,7 +9974,7 @@ function wSubs(){
           <input class="f" type="text" inputmode="decimal" value="${esc(sDraft.amount)}" oninput="app.sdSet('amount',numFix(this,1))">
           <div style="margin-top:8px">${pickRow('sdcur'+s.id,[{id:'EGP',label:'بالجنيه'},{id:'USD',label:'بالدولار'}],sDraft.cur,"((v)=>app.sdPick('cur',v))",1)}</div>
           <label class="f">بيتخصم من</label>
-          ${pickRow('sdacc'+s.id,accountsFor('me').filter(a=>!a.closed&&!isStash(a)).map(a=>({id:a.id,label:esc(a.name)})),sDraft.account||subAcc(s),"((v)=>app.sdPick('account',v))",1)}
+          ${pickRow('sdacc'+s.id,accountsFor('me').filter(a=>!a.closed&&!isStash(a)).map(a=>({id:a.id,label:srcLabel(a)})),sDraft.account||subAcc(s),"((v)=>app.sdPick('account',v))",1)}
           ${subArrAskD(sDraft)?`<label class="f">ليه مصاريف تدبير؟ (اختياري)</label>
       ${pickRow('sdarr'+s.id,[{id:false,label:'لأ'},{id:true,label:'أيوه'}],sDraft.arr,"((v)=>app.sdPick('arr',v))",1,1)}
       ${sDraft.arr===undefined?'<div class="hint">لو مش عارف سيبها، وهتتحدد من أول دفعة لما تظبّط التنبيه.</div>':''}`:''}
@@ -10008,11 +10012,12 @@ function wSubs(){
             :`<label class="f">خدت الفلوس من ${esc(bookName())}؟</label>
             ${yesNo('pstake'+s.id,paySubTake,'app.setPaySubTake','لأ، لسه','أيوه')}
             ${paySubTake?`<label class="f">من أنهي حساب في ${esc(bookName())}؟ <b>*</b></label>
-              ${pickRow('psfrom'+s.id,officeAccs().filter(a=>!isFxAcc(a.id)).map(a=>({id:a.id,label:esc(offAccLabel(a))})),paySubFrom,'app.setPaySubFrom')}
+              ${pickRow('psfrom'+s.id,officeAccs().filter(a=>!isFxAcc(a.id)).map(a=>({id:a.id,label:srcLabel(a,'office')})),paySubFrom,'app.setPaySubFrom')}
               ${(function(){const f=D.accounts.find(a=>a.id===paySubFrom);return (f&&f.scope!=='both')?kindPick('ودخلت على أنهي حساب عندك؟','ودخلت على',subTakeTo(s),'app.setPaySubTo',paySubFrom):'';})()}`:''}
             <div class="hint">${paySubTake===false?`هيتسجل على ${esc(bookName())} ليك متقرّب لأقرب 5 لفوق، وتاخدها وقت ما تحب من «خدتها».`
               :`${esc(bookName())} هيتسجل عليه ${money(ceil5(subPrice(s)),'EGP')}، والفرق «باقي تقريب» ليك.`}</div>`):''}
           ${subTakeOk(s)?'':'<div class="hint" style="text-align:center;margin:14px 0 -6px">جاوب على كل الأسئلة الأول</div>'}
+          ${(a=>a?`<div class="hint">هيتخصم من ${srcLabel(a)}.</div>`:'')(D.accounts.find(a=>a.id===subAcc(s)))}
           <button class="btn" ${subTakeOk(s)?'':'disabled'} onclick="app.confirmPaySub('${s.id}')">أكد دفع ${money(subPrice(s),s.cur)}</button>
           <button class="btn ghost" onclick="app.cancelPaySub()">إلغاء</button>
         </div>`:''}
@@ -11910,16 +11915,51 @@ function opWrap(o,f,k,args){
   if(form!=='office')lvAutoSoon();
   return r;
 }
+/* الدفع أكتر من اللي في الحساب: الحفظ بيترفض، والفورم بيفضل زي ما كتبته. بيتقارن رصيد كل حساب قبل الحفظ وبعده،
+   فالتعديل اللي مابيزودش السالب عادي. اللي البنك بيخصمه لوحده (تدبير، تأمين، دمغة، رسوم) مش هنا */
+const PAYSAVE={saveEntry:1,oSave:1,saveReceipt:1,saveTxnEdit:1,confirmPaySub:1,addRepeat:1,doUpgrade:1,confirmPay:1,confirmDebtPay:1,gamDo:1,lineCharge:1,doPayCard:1,
+  addCert:1,hdGiveSave:1,hdPaySave:1,takeOfee:1,settleLoan:1,clTake:1,negSave:1,masSave:1,masDo:1};
+function overPay(pre){
+  const all=()=>({me:balances('me'),office:balances('office')}), keep=D;let a,av0={};
+  const cards=(D.accounts||[]).filter(x=>x.credit).map(x=>x.id);
+  const now=all();cards.forEach(id=>{now.me[id]=availOf(id);});
+  try{D=JSON.parse(pre);if(jeq(D.txns,keep.txns))return null;a=all();cards.forEach(id=>{a.me[id]=availOf(id);});}finally{D=keep;}
+  for(const bk of ['me','office'])for(const x of D.accounts){
+    if(isStash(x)||(bk==='office'?x.credit||x.scope==='me':x.scope==='office'))continue;
+    const n=now[bk][x.id]||0, o=a[bk][x.id]||0;if(n<-0.004&&n<o-0.004)return {x,bk,n,o};}
+  return null;}
+function overTxt(v,edit){
+  const nm='«'+(v.bk==='office'?offAccLabel(v.x):v.x.name)+'»', cur=isFxAcc(v.x.id)?' '+fxName(accCur(v.x.id)):'';
+  const st=edit?'كده '+nm+' هيبقى بالسالب ('+fmt(v.n)+cur+').':v.o<=0.004?nm+' مافيهوش فلوس'+(v.o<-0.004?' (بالسالب '+fmt(v.o)+cur+')':'')+'.':nm+(v.x.credit?' المتاح فيه ':' فيه ')+fmt(v.o)+cur+' بس.';
+  return 'مااتحفظتش: '+st+'\n\n'+(v.x.credit?'سدد من اللي على الكارت الأول، أو ادفع الباقي من حساب تاني.'
+    :v.bk==='office'?'لو كمّلت من فلوسك اختار «جزء من فلوسي»، ولو وصلتك عهدة ومااتسجلتش سجّلها الأول.'
+    :'لو دخله فلوس ومااتسجلتش سجّلها الأول، أو ادفع الباقي من حساب تاني.');}
+/* خانات الفورمات الصغيرة (دفع اشتراك، قسط، جمعية…) زي ما هي قبل الحفظ */
+const FORMV={openRow:[()=>openRow,v=>openRow=v],catAll:[()=>catAll,v=>catAll=v],confirmKey:[()=>confirmKey,v=>confirmKey=v],
+  hdD:[()=>hdD,v=>hdD=v],hdFor:[()=>hdFor,v=>hdFor=v],hdMode:[()=>hdMode,v=>hdMode=v],owedFor:[()=>owedFor,v=>owedFor=v],owedAcct:[()=>owedAcct,v=>owedAcct=v],owedGot:[()=>owedGot,v=>owedGot=v],
+  payCard:[()=>payCard,v=>payCard=v],ofeeFor:[()=>ofeeFor,v=>ofeeFor=v],ofeeAcct:[()=>ofeeAcct,v=>ofeeAcct=v],ofeeTo:[()=>ofeeTo,v=>ofeeTo=v],flPay:[()=>flPay,v=>flPay=v],loanFor:[()=>loanFor,v=>loanFor=v],
+  masAct:[()=>masAct,v=>masAct=v],masF:[()=>masF,v=>masF=v],masX:[()=>masX,v=>masX=v],vchMsg:[()=>vchMsg,v=>vchMsg=v],upFor:[()=>upFor,v=>upFor=v],upDraft:[()=>upDraft,v=>upDraft=v],upBal:[()=>upBal,v=>upBal=v],
+  paySubFor:[()=>paySubFor,v=>paySubFor=v],paySubBal:[()=>paySubBal,v=>paySubBal=v],repFor:[()=>repFor,v=>repFor=v],repBal:[()=>repBal,v=>repBal=v],lineFor:[()=>lineFor,v=>lineFor=v],lineMode:[()=>lineMode,v=>lineMode=v],lineDraft:[()=>lineDraft,v=>lineDraft=v],
+  gamAct:[()=>gamAct,v=>gamAct=v],payFor:[()=>payFor,v=>payFor=v],plD:[()=>plD,v=>plD=v],editAmt:[()=>editAmt,v=>editAmt=v],payAmtV:[()=>payAmtV,v=>payAmtV=v],showCert:[()=>showCert,v=>showCert=v],certDraft:[()=>certDraft,v=>certDraft=v],
+  debtFor:[()=>debtFor,v=>debtFor=v],debtAcct:[()=>debtAcct,v=>debtAcct=v],debtAmt:[()=>debtAmt,v=>debtAmt=v],negFor:[()=>negFor,v=>negFor=v],negTo:[()=>negTo,v=>negTo=v]};
+function formSnap(){const v={};Object.keys(FORMV).forEach(k=>{v[k]=JSON.stringify(FORMV[k][0]());});
+  const el={};document.querySelectorAll('#view input[id]').forEach(e=>{if(e.type!=='file'&&e.type!=='checkbox')el[e.id]=e.value;});
+  return {v,el,y:curY(),imgs:lsGet(IMGQ)};}
+function formBack(s){Object.keys(s.v).forEach(k=>{FORMV[k][1](s.v[k]===undefined?undefined:JSON.parse(s.v[k]));});
+  if(lsGet(IMGQ)!==s.imgs){try{if(s.imgs)localStorage.setItem(IMGQ,s.imgs);else lsDel(IMGQ);}catch(e){}}
+  render();Object.keys(s.el).forEach(id=>{const e=document.getElementById(id);if(e)e.value=s.el[id];});window.scrollTo(0,s.y);}
 function wrapAct(o,f,k){
   return function(){
     if(actDepth>0)return f.apply(o,arguments);
     actDepth++;
-    const pre=JSON.stringify(D), ui=uiSnap(), my=++actSeq;_lastToast='';
+    const pre=JSON.stringify(D), ui=uiSnap(), my=++actSeq, fs=PAYSAVE[k]?formSnap():null;_lastToast='';
     let r;
     try{r=OPFORMS[k]?opWrap(o,f,k,arguments):f.apply(o,arguments);}finally{actDepth--;poEd='';}
     /* حركة على حساب بعملة تانية اتغيرت: التكلفة وفرق العملة يتحسبوا من جديد (التراجع بيرجّع زي ما كان بالظبط) */
     if(fxOn()&&k!=='undoLast'&&!(r&&typeof r.then==='function')){const s0=fxSig(JSON.parse(pre));
       if(s0!==fxSig(D)&&fxRecalc()){save();render();}}
+    if(fs&&!(r&&typeof r.then==='function')){const v=overPay(pre);
+      if(v){const m=overTxt(v,!!JSON.parse(ui).editOp||k==='saveTxnEdit');D=JSON.parse(pre);uiRestore(ui);save();formBack(fs);app.toast('مااتحفظتش');_lastToast='';alert(m);return;}}
     /* عملية بتستنى (رسالة بنك): بتتسجل للتراجع بس لو محصلش حاجة تانية وهي مستنية */
     if(r&&typeof r.then==='function')return r.then(v=>{if(actSeq===my){undoRecord('',pre,ui);partsOutMsg(pre);}return v;});
     undoRecord('',pre,ui);

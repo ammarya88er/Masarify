@@ -24,6 +24,8 @@ const add=(run,o)=>run(`D.txns.unshift(${JSON.stringify(o)});stampQ();`);
 }
 { // المصاريف خلصت: تنبيه ورسالة وقت التسجيل
   const {run,V}=boot(S());
+  /* 6000 كلها للأصول ولسه ماتحولتش: المصاريف تخلص والفلوس لسه في الحساب */
+  run("app.go('add');app.setKind('income');app.setIcat('salary');app.setSpl('save');app.setAccount('cib');app.dset('amount','6000');app.saveEntry();");
   run("app.go('add');app.setKind('expense');app.setAccount('cash');app.setCat('other');app.dset('amount','4000');app.saveEntry();");
   t('لسه مخلصتش', run("partsOut()")==='');
   run("app.go('add');app.setKind('expense');app.setAccount('cib');app.setCat('other');app.dset('amount','11500');app.saveEntry();");
