@@ -1303,7 +1303,7 @@ function normalizeData(){
 const saveErrTxt=e=>e&&(/quota/i.test(String(e.name||''))||e.code===22||e.code===1014)
   ?'المساحة اللي الموبايل بيديها للبرنامج خلصت، وآخر حاجة عملتها ماتحفظتش عليه. '+(ghOn()?'ماتقفلش البرنامج غير لما المزامنة تخلص: آخر نسخة هتبقى على GitHub.':'نزّل نسخة من بياناتك دلوقتي من الإعدادات قبل ما تقفل البرنامج.')
   :'مقدرتش أحفظ. لو الصفحة مفتوحة في تصفح خاص، اقفلها وافتحها عادي.';
-function save(){_pIx=null;_lrC=null;
+function save(){takesFit();_pIx=null;_lrC=null;
   D._sv=Date.now();_nmIdx=null;
   try{localStorage.setItem(SKEY,JSON.stringify(D));}
   catch(e){alert(saveErrTxt(e));}
@@ -2266,9 +2266,9 @@ function takesOutstanding(to){
   const takes=L.filter(l=>l.dir==='take'&&!loanPaid(l)&&(!to||(l.date||'')<=to))
     .map(l=>({acct:l.acct||officeCashId(),rem:Number(l.amount)||0,date:l.date||''}))
     .sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
-  L.concat(D.closings||[]).forEach(x=>(x.nets||[]).forEach(n=>{let v=Number(n.v)||0;
+  L.concat(D.closings||[]).forEach(x=>(x.nets||[]).concat(x.al||[]).forEach(n=>{let v=Number(n.v)||0;
     takes.forEach(t=>{if(t.acct!==n.a||v<=0.004)return;const u=Math.min(t.rem,v);t.rem=r(t.rem-u);v=r(v-u);});}));
-  let backs=L.filter(l=>l.dir==='back'&&l.acct).reduce((x,l)=>x+(Number(l.amount)||0),0);
+  let backs=L.filter(l=>l.dir==='back'&&l.acct&&!l.al).reduce((x,l)=>x+(Number(l.amount)||0),0);
   takes.forEach(t=>{const u=Math.min(t.rem,backs);t.rem=r(t.rem-u);backs=r(backs-u);});
   return takes.filter(t=>t.rem>0.005);
 }
@@ -2279,6 +2279,51 @@ function takesNet(v,to){
   takesOutstanding(to).forEach(t=>{const u=Math.round(Math.min(left,t.rem)*100)/100;if(u<=0.004)return;left=Math.round((left-u)*100)/100;
     const e=out.find(x=>x.a===t.acct);if(e)e.v=Math.round((e.v+u)*100)/100;else out.push({a:t.acct,v:u});});
   return out;
+}
+/* فلوس خدتها من العهدة في مصروف ليك، ورجّعتها (al) أو اتخصمت من اللي ليك (nets)، وبعدها المصروف اتمسح أو قلّ:
+   يبقى الفلوس دي ماخرجتش من حساب العهدة أصلًا، فبترجع تدخله بسطر (bx) بيزيد ويقلّ لوحده */
+function takesFit(){
+  const r=x=>Math.round(x*100)/100, used={}, lines=D.txns.filter(t=>t.bx);
+  (D.floatLoans||[]).forEach(l=>{if(!l.al)return;
+    /* مبلغ الرجوع نفسه اتعدل */
+    let d=r((Number(l.amount)||0)-l.al.reduce((a,n)=>a+n.v,0));
+    if(d>0.004){const e=l.al.find(n=>n.a===l.acct);if(e)e.v=r(e.v+d);else l.al.push({a:l.acct,v:d});}
+    else for(let k=l.al.length-1;k>=0&&d<-0.004;k--){const u=Math.min(l.al[k].v,-d);l.al[k].v=r(l.al[k].v-u);d=r(d+u);if(l.al[k].v<=0.004)l.al.splice(k,1);}});
+  (D.floatLoans||[]).concat(D.closings||[]).forEach(x=>(x.nets||[]).concat(x.al||[]).forEach(n=>{used[n.a]=(used[n.a]||0)+(Number(n.v)||0);}));
+  if(!lines.length&&!Object.keys(used).length)return;
+  const acc={}, sg=t=>(t.dir==='in'?1:-1)*(Number(t.amount)||0);
+  Object.keys(used).concat(lines.map(t=>t.account)).forEach(a=>acc[a]=1);let ch=false;
+  Object.keys(acc).forEach(a=>{
+    const T=(D.floatLoans||[]).filter(l=>l.dir==='take'&&!loanPaid(l)&&(l.acct||officeCashId())===a).reduce((x,l)=>x+(Number(l.amount)||0),0);
+    const mine=lines.filter(t=>t.account===a), op=mine.filter(t=>!offClosed(t)), shut=mine.filter(t=>offClosed(t)).reduce((x,t)=>x+sg(t),0);
+    const want=r(Math.max(0,(used[a]||0)-T)-shut);if(Math.abs(want-r(op.reduce((x,t)=>x+sg(t),0)))<0.005&&op.length<2)return;
+    ch=true;D.txns=D.txns.filter(t=>op.indexOf(t)<0||(t===op[0]&&Math.abs(want)>0.004));if(Math.abs(want)<=0.004)return;
+    const o=op[0]||{id:uid(),book:'office',kind:'settle',account:a,date:today(),flBack:true,bx:1,note:'رجعت للعهدة — مصروف اتعدل أو اتمسح'};
+    o.dir=want>0?'in':'out';o.amount=Math.abs(want);if(!op[0])D.txns.unshift(o);});
+  if(ch)sortTxns();
+}
+/* فلوسك اللي وصلتك واتسجلت بعد يوم التقفيل (أو اتسجلت على تقفيل اتلغى): بتتحسب على التقفيل اللي عليه الفلوس دي */
+function clAttach(cl){
+  let own=Number(cl.own)||0;const r=x=>Math.round(x*100)/100, live=id=>(D.closings||[]).some(c=>c.id===id)||id===cl.id;
+  const grp=l=>{const o=D.txns.find(t=>t.id===l.srcTxn);return o?D.txns.filter(t=>t===o||(o.link&&t.link===o.link)):[];};
+  const L=(D.floatLoans||[]).filter(l=>l.dir==='take'&&loanPaid(l)&&(l.oldCl?!live(l.oldCl):(l.date||'')>cl.to)&&!(l.clFrom&&l.clFrom>cl.to))
+    .sort((a,b)=>(b.oldCl?1:0)-(a.oldCl?1:0)||((a.date||'')<(b.date||'')?-1:(a.date||'')>(b.date||'')?1:0));
+  L.forEach(l=>{const g=grp(l), v=Number(l.amount)||0, late=!l.oldCl;
+    if(own<=0.004){
+      /* خدتها جوه الفترة نفسها: بقت رجوع فلوس عادي */
+      if(!late&&l.acct&&(l.date||'')<=cl.to)[l].concat(g).forEach(x=>{delete x.oldCl;delete x.clFrom;});
+      return;}
+    if(late&&!(g.length&&g.every(t=>t.flBack)&&!l.rnd))return;
+    let G=[l].concat(g);
+    if(v>own+0.005){
+      if(l.rnd||l.nets||!g.every(t=>Math.abs((Number(t.amount)||0)-v)<0.005))return;
+      /* المبلغ أكبر من اللي على التقفيل ده: بيتقسم سطرين، والباقي بيفضل زي ما هو */
+      const L2=uid(), ids={}, n2=g.map(t=>{const c=JSON.parse(JSON.stringify(t));c.id=ids[t.id]=uid();if(c.link)c.link=L2;c.amount=r(v-own);return c;});
+      const l2=Object.assign(JSON.parse(JSON.stringify(l)),{id:uid(),amount:r(v-own),srcTxn:ids[l.srcTxn]});
+      n2.forEach(c=>D.txns.unshift(c));D.floatLoans.push(l2);G.forEach(x=>x.amount=r(own));}
+    own=r(own-(Number(l.amount)||0));
+    G.forEach(x=>{if(x===l||x.flBack){if(!x.clBack)x.oldCl=cl.id;}if(x.clBack)x.clBack=cl.id;delete x.clFrom;if(late)x.clLate=1;});});
+  sortTxns();
 }
 const takesSum=to=>Math.round(takesOutstanding(to).reduce((a,t)=>a+t.rem,0)*100)/100;
 const netLine=(n,dt,L)=>({id:uid(),book:'office',kind:'settle',dir:'out',amount:n.v,account:n.a,date:dt,flBack:true,link:L,note:'رجعلي من فلوسي — خدتها قبل كده'});
@@ -3772,11 +3817,21 @@ function merge3(b,l,r,lNew){
       const nL=out.payments.filter(p=>has(l,p)&&!has(b,p)&&!has(r,p)).length, nR=out.payments.filter(p=>has(r,p)&&!has(b,p)&&!has(l,p)).length;
       if(nL&&nR){const mon=out.payments.filter(p=>p.type!=='extra');
         if(mon.length&&mon.every(p=>p.m)){let m=mAdd(mon[0].m,-1);out.payments=out.payments.map(p=>{if(p.type==='extra')return p;m=mAdd(m,1);return Object.assign({},p,{m:m});});out.covered=m;
-          if(isNum(l.paid)&&isNum(r.paid))out.paid=l.paid+nR;}
-        else out.covered=l.covered>r.covered?l.covered:r.covered;}}
+}
+        else out.covered=l.covered>r.covered?l.covered:r.covered;
+        if(isNum(l.paid)&&isNum(r.paid)&&l.mode!=='bank')insMergePays(out,b,l,r,has);}}
     return out;
   }
   return lNew?l:r;
+}
+/* القسط اتدفع منه في الجهازين: اللي اتدفع والأقساط الجاية بيتحسبوا من دفعات الناحيتين (التأجيل مش دفع، والدفعة الزيادة مابتشيلش شهر) */
+function insMergePays(out,b,l,r,has){
+  const R=out.payments.filter(p=>has(r,p)&&!has(b,p)&&!has(l,p)&&p.type!=='skip'), nF=R.filter(p=>p.type!=='extra').length;
+  out.paid=l.paid+nF;
+  const p=insPlan(l), left=Math.round((p.reduce((a,x)=>a+x,0)-R.reduce((a,x)=>a+(Number(x.amount)||0),0))*100)/100;
+  /* «قبل الدفعة» (prev) اتسجلت من غير دفعة الجهاز التاني، فالتراجع بيتحسب من المبلغ نفسه */
+  out.payments=out.payments.map(q=>{if(!q.prev||has(b,q))return q;q=Object.assign({},q);delete q.prev;return q;});
+  insSetPlan(out,plKeep(p.slice(nF),left));
 }
 function syncMerge(base,local,remote){
   const strip=o=>{const c=Object.assign({},o);Object.keys(SYNC_SKIP).forEach(k=>delete c[k]);return c;};
@@ -3796,12 +3851,13 @@ function syncMerge(base,local,remote){
 /* كل جهاز حصّل جزء من نفس الفلوس: اللي اتحصّل بيتجمع، واللي فاضل عند الشخص بيتحسب من جديد */
 function syncFixGot(m,base,local,remote){
   const recs=o=>{const x={};((o&&o.owed)||[]).concat(...((o&&o.subs)||[]).map(s=>s.dues||[])).forEach(r=>{if(r&&r.id!==undefined)x[r.id]=r;});return x;};
-  const B=recs(base),L=recs(local),Rm=recs(remote),r2=x=>Math.round(x*100)/100, sig=a=>JSON.stringify((a||[]).slice().sort());
+  const B=recs(base),L=recs(local),Rm=recs(remote),r2=x=>Math.round(x*100)/100;
   const M=recs(m);Object.keys(M).forEach(id=>{const o=M[id],l=L[id],r=Rm[id];
-    if(!l||!r||!Array.isArray(o.gotTxns)||sig(o.gotTxns)===sig(l.gotTxns)||sig(o.gotTxns)===sig(r.gotTxns))return;
-    const amt={};[local,remote].forEach(S=>(S.txns||[]).forEach(t=>{if(t)amt[t.id]=Math.abs(Number(t.amount)||0);}));
-    const lg=l.gotTxns||[], fl=owedFull(l), fr=owedFull(r), full=r2(B[id]&&Math.abs(fl-owedFull(B[id]))<0.005?fr:fl);
-    const got=r2((Number(l.gotAmount)||0)+o.gotTxns.filter(g=>lg.indexOf(g)<0).reduce((a,g)=>a+(amt[g]||0),0)-lg.filter(g=>o.gotTxns.indexOf(g)<0).reduce((a,g)=>a+(amt[g]||0),0));
+    if(!l||!r||jeq(l,r)||!Array.isArray(o.gotTxns)||(B[id]&&(jeq(B[id],l)||jeq(B[id],r))))return;
+    const am=S=>{const x={};((S&&S.txns)||[]).forEach(t=>{if(t)x[t.id]=Math.abs(Number(t.amount)||0);});return x;}, aL=am(local), aM=am(m), sum=(a,g)=>(g||[]).reduce((x,k)=>x+(a[k]||0),0);
+    const fl=owedFull(l), fr=owedFull(r), full=r2(B[id]&&Math.abs(fl-owedFull(B[id]))<0.005?fr:fl);
+    /* اللي وصل = التحصيلات بمبالغها بعد الدمج (ومعاها أي حاجة وصلت من غير سطر) */
+    const got=r2((Number(l.gotAmount)||0)-sum(aL,l.gotTxns)+sum(aM,o.gotTxns));
     o.gotAmount=Math.max(0,got);
     if(o.restDrop!==undefined){o.restDrop=r2(Math.max(0,full-got));o.amount=o.gotAmount;return;}
     const left=r2(full-got);
@@ -3863,12 +3919,18 @@ function syncFixGroups(m,local,remote){
 const ghBase=()=>{try{const s=localStorage.getItem(BASEKEY);if(!s)return null;const o=JSON.parse(s);
   if(o&&o.__g!==undefined&&o.d!==undefined)return (o.__g===ghSyncId())?o.d:null;return o;}catch(e){return null;}};
 const ghSetBase=o=>{try{localStorage.setItem(BASEKEY,JSON.stringify({__g:ghSyncId(),d:o}));localStorage.removeItem(PENDKEY);}catch(e){}};
-/* بصمة آخر نسخة بعتناها: لو الرد ضاع (أو الأساس مااتحفظش) واللي على GitHub هو نفسه اللي بعتناه، يبقى هو الأساس —
-   فالحاجة اللي مسحتها بعدها ماترجعش */
-const PENDKEY=KP+'ghpend', RESTKEY=KP+'restored';
+/* بصمة آخر نسخة بعتناها، وأرقام الحاجات الجديدة اللي فيها: لو الرد ضاع (أو الأساس مااتحفظش) واللي على GitHub هو نفسه
+   اللي بعتناه، يبقى هو الأساس. ولو جهاز تاني رفع بعده، الحاجات دي بتتحسب إنها كانت وصلت — فاللي مسحته بعدها مايرجعش */
+const PENDKEY=KP+'ghpend';
 const strHash=t=>{let a=2166136261,b=5381;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=Math.imul(a^c,16777619);b=(Math.imul(b,33)+c)|0;}return t.length+'.'+(a>>>0)+'.'+(b>>>0);};
-const pendSet=str=>{try{localStorage.setItem(PENDKEY,ghSyncId()+'|'+strHash(str));}catch(e){}};
-const pendIs=o=>{try{return localStorage.getItem(PENDKEY)===ghSyncId()+'|'+strHash(JSON.stringify(o));}catch(e){return false;}};
+const pendGet=()=>{const p=(lsGet(PENDKEY)||'').split('|');return p[0]&&p[0]===ghSyncId()?p:[];};
+const pendSet=(str,o,base)=>{try{const ids=pendGet().slice(2).concat(...Object.keys(o).filter(k=>isIdList(o[k])).map(k=>{const h={};((base&&base[k])||[]).forEach(x=>{h[x&&x.id]=1;});return o[k].filter(x=>!h[x.id]).map(x=>x.id);}));
+  localStorage.setItem(PENDKEY,[ghSyncId(),strHash(str)].concat(ids.filter((x,i)=>ids.indexOf(x)===i&&String(x).indexOf('|')<0)).join('|'));}catch(e){}};
+const pendIs=o=>{try{return pendGet()[1]===strHash(JSON.stringify(o));}catch(e){return false;}};
+const pendBase=(base,remote)=>{const ids=pendGet().slice(2);if(!base||!remote||!ids.length)return base;
+  const has={};ids.forEach(x=>has[x]=1);const b=Object.assign({},base);
+  Object.keys(remote).forEach(k=>{if(!isIdList(remote[k]))return;const old=b[k]||[], h={};old.forEach(x=>{h[x&&x.id]=1;});
+    const add=remote[k].filter(x=>has[x.id]&&!h[x.id]);if(add.length)b[k]=old.concat(add);});return b;};
 const lsDel=k=>{try{localStorage.removeItem(k);}catch(e){}};
 /* التسجيل التلقائي (اشتراكات، تأمين، دمغة، عوائد...) بيستنى لحد ما المزامنة تخلص،
    عشان مايتسجلش نفس الحاجة على جهازين */
@@ -3994,11 +4056,10 @@ async function ghSyncOnce(opt){
       const remote=await ghGetRemoteAny();
       const local=JSON.parse(before), mk=legMarks(D);legStrip(local,null);
       let merged;
-      /* رجّعت نسخة قديمة: بتتجمع مع اللي على GitHub (زي أول ربط)، مش بتمسحه */
-      const rest=!!lsGet(RESTKEY), base=rest?null:remote&&pendIs(remote)?remote:ghBase();
+      const base0=lsGet(BASEKEY), pend0=lsGet(PENDKEY), base=remote&&pendIs(remote)?remote:pendBase(ghBase(),remote);
       if(!remote)merged=local;
       else if(opt.takeRemote)merged=remote;
-      else if((opt.connect||rest)&&!base){
+      else if(opt.connect&&!base){
         /* ربط جهاز فيه بيانات من غير أساس: بندمج الاتنين عنصر عنصر (حركات وحسابات وكل القوايم)،
            ولو نفس الحاجة مختلفة بتكسب اللي على GitHub */
         merged=syncMerge(null,Object.assign({},local,{_sv:0}),remote);
@@ -4017,19 +4078,21 @@ async function ghSyncOnce(opt){
         /* حد تاني (جهاز تاني) رفع وإحنا بندمج: نعيد من الأول بالنسخة الجديدة */
         /* النسخة المدموجة بتبقى بتاعتك قبل ما تترفع: لو الرد ضاع، المزامنة الجاية تعرف إن اللي على GitHub هو اللي بعتناه */
         const up=JSON.stringify(merged);
-        pendSet(up);D=JSON.parse(up);legApply(D,mk);
+        /* واللي على GitHub بقى جواها، فهو الأساس من دلوقتي (لو مسحت حاجة جت منه والرفع وقف، ماترجعش) */
+        const pk=pendGet().slice(2);if(remote){ghSetBase(remote);if(pk.length&&!pendIs(remote))try{localStorage.setItem(PENDKEY,[ghSyncId(),'0'].concat(pk).join('|'));}catch(e){}}
+        pendSet(up,merged,remote);D=JSON.parse(up);legApply(D,mk);
         const sent=JSON.stringify(D);try{localStorage.setItem(SKEY,sent);}catch(e){}
         try{await ghPutAny(up);}catch(e){
           /* رد واضح إنها ماترفعتش: ترجع زي ما كانت */
           if(e.status>=400&&e.status<500){lsDel(PENDKEY);
-            if(JSON.stringify(D)===sent){D=JSON.parse(before);try{localStorage.setItem(SKEY,before);}catch(x){}}
+            if(JSON.stringify(D)===sent){D=JSON.parse(before);try{localStorage.setItem(SKEY,before);[[BASEKEY,base0],[PENDKEY,pend0]].forEach(([k,v])=>{if(v)localStorage.setItem(k,v);else localStorage.removeItem(k);});}catch(x){}}
             if((e.status===409||e.status===422)&&ghRepo&&tries<2)continue;}
           throw e;}
         /* حفظت حاجة وإحنا بنرفع: اللي رفعناه بقى الأساس، وتعديلك الجديد يترفع بعده */
-        if(JSON.stringify(D)!==sent){ghSetBase(merged);lsDel(RESTKEY);continue;}
+        if(JSON.stringify(D)!==sent){ghSetBase(merged);continue;}
       }
       changed=!jeq(Object.assign({},merged,{ghLastSync:'',_sv:0}),Object.assign({},local,{ghLastSync:'',_sv:0}));
-      ghSetBase(merged);lsDel(RESTKEY);
+      ghSetBase(merged);
       D=JSON.parse(JSON.stringify(merged));legApply(D,mk);
       D.ghLastSync=new Date().toISOString();
       try{localStorage.setItem(SKEY,JSON.stringify(D));}catch(e){}
@@ -9008,7 +9071,7 @@ function closeLine(c){
   const ownOk=!own||clOwnPaid(c).paid>=own-0.005, actOk=c.settled||(Number(c.result)||0)>-0.005;
   let st='خلصت بالظبط';
   const hv=Number(c.held)||0;
-  if(rr>0.004)st='فضل معاك '+n(rr)+' · '+(c.settled?(hv?'اتسدد منهم '+n(rr-hv)+(hv>0?'، و'+n(hv)+' لسه مع <bdi>'+esc(c.heldWho||'')+'</bdi>':'، ولسه '+n(-hv)+' <bdi>'+esc(toName(c.heldWho||''))+'</bdi>'):'اتسدد'):'اتنقل')+(ownOk?'':' · وفلوسك '+n(own)+' لسه ماوصلتكش');
+  if(rr>0.004)st='فضل معاك '+n(rr)+' · '+(c.settled?(hv?(Math.abs(rr-hv)<0.005?'كلهم لسه مع <bdi>'+esc(c.heldWho||'')+'</bdi>':'اتسدد منهم '+n(rr-hv)+(hv>0?'، و'+n(hv)+' لسه مع <bdi>'+esc(c.heldWho||'')+'</bdi>':'، ولسه '+n(-hv)+' <bdi>'+esc(toName(c.heldWho||''))+'</bdi>')):'اتسدد'):'اتنقل')+(ownOk?'':' · وفلوسك '+n(own)+' لسه ماوصلتكش');
   else if(rr<-0.004)st='كانت عليها ليك '+n(-rr)+' · '+(!ownOk?'لسه ماوصلتكش':actOk?'اتسدد':'اتنقل');
   return 'صرفت '+n(c.spent)+' · '+st;
 }
@@ -11216,10 +11279,14 @@ function legacyOp(t){
 }
 /* عملية قديمة اتفتحت للتعديل بس (leg): علامتها بتتكتب بجد لما تحفظ. من غير حفظ بترجع زي ما كانت،
    عشان المزامنة ماتفتكرهاش اتعدلت */
+/* نفس ترتيب الخانات اللي كان، عشان المقارنة ماتشوفش فرق */
+const legKey=(x,w)=>{const n={};Object.keys(w).forEach(k=>{if(k in x)n[k]=x[k];});Object.keys(x).forEach(k=>{if(!(k in n))n[k]=x[k];});return n;};
 function legStrip(o,keep){
   Object.keys((o&&o.ops)||{}).forEach(k=>{const p=o.ops[k];if(!p||!p.leg||k===keep)return;
     OPCOLS.forEach(c=>{if(!Array.isArray(o[c]))return;o[c]=o[c].map(x=>{if(!x||x.op!==k)return x;
-      if(p.leg.fk&&x.id===p.leg.fk.id)return JSON.parse(JSON.stringify(p.leg.fk));delete x.op;return x;});});
+      delete x.op;
+      /* الرسوم المربوطة: بترجع مربوطة بحركتها، وأي تعديل جه من جهاز تاني بيفضل */
+      if(p.leg.fk&&x.id===p.leg.fk.id){if(p.leg.fk.feeOf!==undefined)x.feeOf=p.leg.fk.feeOf;return legKey(x,p.leg.fk);}return x;});});
     delete o.ops[k];});
 }
 /* اللي مفتوح للتعديل دلوقتي: علامته بتتحط تاني بعد ما المزامنة تبدّل البيانات */
@@ -11229,6 +11296,8 @@ function legMarks(o){
 }
 function legApply(o,mk){
   if(!mk||editOp!==mk.k||!(o.txns||[]).some(t=>mk.ids.txns.indexOf(t.id)>-1))return;
+  /* الجهاز التاني عدّلها وحفظها بعلامة تانية: بتاعته هي اللي بتفضل، والفورم اللي مفتوح بيتقفل */
+  if(OPCOLS.some(c=>(o[c]||[]).some(x=>x&&mk.ids[c].indexOf(x.id)>-1&&x.op&&x.op!==mk.k))){app.cancelEditOp();app.toast('الحركة دي اتعدلت من جهاز تاني — افتحها تاني');return;}
   if(!o.ops)o.ops={};o.ops[mk.k]=JSON.parse(JSON.stringify(mk.p));
   OPCOLS.forEach(c=>(o[c]||[]).forEach(x=>{if(x&&mk.ids[c].indexOf(x.id)>-1){x.op=mk.k;if(mk.p.leg.fk&&x.id===mk.p.leg.fk.id)delete x.feeOf;}}));
 }
@@ -11358,6 +11427,12 @@ function scanRetMarks(id){
     const off=t.book==='office'&&book!=='office', L=(scan.items||[]).filter(i=>!!i.off===off);
     const f=L.length===t.items.length?L[k]:L.find(i=>i.name===it.name&&!i.ret);if(f)f.ret=r.id;});
 }
+/* صنف اتحول للمكتب (أو رجع منه): العملية المحفوظة بتتعدل معاه، عشان لو عدّلت الفاتورة مايرجعش */
+function opItemAt(t,ix){const d=t.op&&D.ops&&D.ops[t.op]&&D.ops[t.op].f==='receipt'&&D.ops[t.op].d;if(!d||!Array.isArray(d.items))return null;
+  const my=d.items.map((x,k)=>k).filter(k=>!d.items[k].off);return {d,k:ix<my.length?my[ix]:d.items.length,n:my.length};}
+function opDisc(d,v){const x=Math.round(((Number(onlyNum(d.disc))||0)+v)*100)/100;if(x>0)d.disc=n2(x);else delete d.disc;}
+function opItemOut(t,ix,cut){const o=opItemAt(t,ix);if(!o||ix>=o.n)return;o.d.items=o.d.items.filter((x,k)=>k!==o.k);if(cut>0)opDisc(o.d,-cut);}
+function opItemIn(t,ix,it,cut){const o=opItemAt(t,ix);if(!o)return;o.d.items=o.d.items.slice();o.d.items.splice(o.k,0,JSON.parse(JSON.stringify(it)));if(cut>0)opDisc(o.d,cut);}
 const opPrune=(d,def)=>{if(d&&Array.isArray(d.items))d=Object.assign({},d,{items:noRet(d.items)});const o={};def=def||{};Object.keys(d||{}).forEach(k=>{let v=d[k];if(typeof v==='string')v=v.trim();
   if(k==='date'&&v){o[k]=v;return;}
   if(k in def?jeq(v,def[k]):(v===''||v===false||v===null||v===undefined))return;o[k]=v;});return o;};
@@ -11653,7 +11728,6 @@ const app=new Proxy({
     /* تحصيل جه من جهاز تاني بعد العملية: اللي وصل بيتحسب من التحصيلات نفسها */
     syncFixGot(merged,JSON.parse(u.post),D,JSON.parse(u.pre));
     D=merged;D.ghLastSync=keepSync;editOp=JSON.parse(u.ui).editOp||null;normalizeData();sortTxns();
-    if(u.restored)lsDel(RESTKEY);
     uiRestore(u.ui);
     save();render();
     /* رجع لتعديل جوه السجل: الفورم قدامك */
@@ -11876,9 +11950,8 @@ const app=new Proxy({
     const own=Math.round((r.actResult-r.result)*100)/100;
     if(own>0.005)cl.own=own;
     if(nets.length)cl.nets=nets;
-    /* تقفيل اتلغى بعد ما فلوسك اللي كانت عليه وصلتلك: اللي وصلك بيتحسب على التقفيل الجديد */
-    (D.floatLoans||[]).concat(D.txns).forEach(x=>{if(!x.clFrom||x.clFrom>closeTo)return;
-      if(x.oldCl)x.oldCl=cl.id;if(x.clBack)x.clBack=cl.id;delete x.clFrom;});
+    /* فلوسك اللي وصلتك قبل ما تقفل (التقفيل متأخر، أو تقفيل اتلغى بعد ما وصلتك): بتتحسب على التقفيل ده */
+    clAttach(cl);
     /* عهدة مع حد لسه ماصفّاش: مش من اللي اتسدد، وبتفضل معاه */
     if(closeMode==='settle'){const h=heldAt(closeTo);if(h.v){cl.held=h.v;cl.heldWho=h.who;}}
     if(closeMode==='settle'){
@@ -11916,7 +11989,7 @@ const app=new Proxy({
     D.closings.pop();
     D.txns.forEach(t=>{if(t.clIn===c.id)delete t.clIn;});
     /* فلوسك اللي كانت عليه ووصلتلك خلاص: بتستنى التقفيل الجديد عشان ماترجعش عليه تاني */
-    (D.floatLoans||[]).concat(D.txns).forEach(x=>{if(x.oldCl===c.id||x.clBack===c.id)x.clFrom=c.from;});
+    (D.floatLoans||[]).concat(D.txns).forEach(x=>{if(x.oldCl!==c.id&&x.clBack!==c.id)return;if(x.clLate){delete x.oldCl;delete x.clLate;}else x.clFrom=c.from;});
     D.lastClose=D.closings.length?D.closings[D.closings.length-1].to:'';
     closeTo=today();confirmKey='';save();render();app.toast('التقفيل اتلغى');
   },
@@ -12095,6 +12168,7 @@ const app=new Proxy({
     t.items=t.items.filter((_,k)=>k!==ix);
     t.amount=Math.round((Number(t.amount)-amt)*100)/100;
     if(cut>0){t.discount=Math.round((disc-cut)*100)/100;if(!(t.discount>0))delete t.discount;}
+    opItemOut(t,ix,cut);
     const oit=normItem(it.name||t.merchant||'بند');
     D.txns.unshift({id:uid(),book:'office',kind:'expense',amount:amt,account:t.account,
       date:t.date,item:oit,ocat:defOcat(),note:oit,
@@ -12120,6 +12194,7 @@ const app=new Proxy({
   saveTxnEdit(id){
     const t=D.txns.find(x=>x.id===id);if(!t||!eTxn)return;
     if(txnLock(t)){app.toast('اتراجع عن التقفيل الأول');return;}
+    if(t.bx){app.toast('السطر ده بيتظبط لوحده');return;}
     /* تحصيل: المبلغ الجديد مايعديش اللي كان عند الشخص */
     {const recs=owedRecsOf(t.id);if(recs.length&&eTxn.amount!==undefined){
       const nv=Number(onlyNum(eTxn.amount))||0, ov=Math.abs(Number(t.amount)||0);
@@ -12246,6 +12321,7 @@ const app=new Proxy({
     if(txnLock(t)){app.toast('اتراجع عن التقفيل الأول');return;}
     /* شرا أسهم اتباع منها بعد كده: مسحه هيخلي عدد الأسهم بالسالب */
     if(txnGroup(t).some(x=>x.invQ&&x.to&&stockQty(x.to)-Number(x.invQ)<-1e-9)){app.toast('بعت من السهم ده بعد الشرا ده — امسح البيع الأول');return;}
+    if(t.bx){app.toast('السطر ده بيتظبط لوحده');return;}
     /* اسم العملية في زرار التراجع: السطر الأساسي (أكبر مبلغ) مش سطر الرسوم */
     {const g=txnGroup(t);if(g.length>1){const m=g.slice().sort((a,b)=>Math.abs(Number(b.amount)||0)-Math.abs(Number(a.amount)||0))[0];
       _undoLbl='مسحت '+String((m.items&&m.items.length===1?m.items[0].name:m.items&&m.items.length?'فاتورة':'')||m.item||m.note||m.merchant||'العملية').slice(0,40);}}
@@ -12331,7 +12407,7 @@ const app=new Proxy({
         if(it){delete it.returned;delete it.returnedOn;}}
       if(x.itemOf&&x.itemBack&&!has(x.itemOf)){const src=D.txns.find(y=>y.id===x.itemOf);
         if(src&&src.items){const ix=Math.min(src.items.length,x.itemBackIx===undefined?src.items.length:x.itemBackIx);
-          src.items.splice(ix,0,x.itemBack);const c=Number(x.itemCut)||0;
+          const c=Number(x.itemCut)||0;opItemIn(src,ix,x.itemBack,c);src.items.splice(ix,0,x.itemBack);
           src.amount=Math.round(((Number(src.amount)||0)+(Number(x.itemBack.amount)||0)-c)*100)/100;if(c>0)src.discount=Math.round(((Number(src.discount)||0)+c)*100)/100;}}});
     /* شراء شهادة اتمسح: الشهادة تفضل (وعوايدها)، بس تبقى زي «رصيدي متظبط من غيرها»، ومصاريف الشراء بتتمسح معاه */
     D.txns.filter(x=>has(x.id)&&x.certBuy).forEach(x=>{const c=(D.certs||[]).find(y=>y.id===x.certBuy);if(!c)return;
@@ -13750,14 +13826,18 @@ const app=new Proxy({
         const fid=uid();
         D.floatLoans.push({id:uid(),dir:'back',amount:0,date:td,note:'تسوية',srcTxn:from?fid:undefined,nets:nets.length?nets:undefined});
         const rec=D.floatLoans[D.floatLoans.length-1];
-        let left=v;
+        let left=v;const al=[];
         takesOutstanding().forEach(t=>{
           if(left<=0.005)return;
           const u=Math.round(Math.min(left,t.rem)*100)/100;left=Math.round((left-u)*100)/100;
+          {const e=al.find(x=>x.a===t.acct);if(e)e.v=Math.round((e.v+u)*100)/100;else al.push({a:t.acct,v:u});}
           if(t.acct&&to&&t.acct!==to)D.txns.unshift({id:uid(),book:'office',kind:'transfer',amount:u,
             account:t.acct,to:to,date:td,link:L,note:'سداد للعهدة'});
         });
         /* مربوطة بحركتها (ونقل فلوس العهدة بين حساباتها): لو الحركة اتمسحت كله بيتمسح معاها */
+        /* al: كام رجع من كل حساب. فلوس كنت خدتها وطلعت من حساب المكتب فعلًا («رجعلي من فلوسي») وبعدها اللي ليك قلّ: بترجع تدخل حسابه (takesFit) */
+        if(left>0.005)al.push({a:to,v:left});
+        if(al.length)rec.al=al;
         rec.amount=v;rec.acct=to;
         if(from){const o={id:fid,book:'me',kind:'settle',dir:'out',amount:v,account:from,
           date:td,flOut:true,note:'سداد للعهدة'};if(D.txns.some(t=>t.link===L))o.link=L;D.txns.unshift(o);}
@@ -15090,20 +15170,20 @@ const app=new Proxy({
       /* فيه بيانات على الموبايل: بيقولك إيه اللي هيحصل الأول */
       const say=L=>'فيها '+nTx(L.length)+(L.length?'، آخرها يوم '+dLabelY(L.map(t=>String(t.date||'')).sort().slice(-1)[0]):'');
       if((D.txns||[]).length&&!confirm('النسخة دي '+say(d.txns)+'.\nبياناتك دلوقتي '+say(D.txns)+'.\n\n'+(ghOn()
-        ?'المزامنة شغالة: اللي ناقص عندك هيرجع من النسخة، وأي حاجة على GitHub هتفضل زي ما هي.':'النسخة هتيجي مكان بياناتك دلوقتي.')+'\nترجّعها؟'))return;
+        ?'النسخة هتيجي مكان بياناتك هنا وعلى GitHub وباقي أجهزتك، واللي اتسجل بعدها هيتشال.':'النسخة هتيجي مكان بياناتك دلوقتي، واللي اتسجل بعدها هيتشال.')+'\nترجّعها؟'))return;
       const pre=JSON.stringify(D), ui=uiSnap();
       D=d;editOp=null;editBack=null;editInline=null;eTxn=null;normalizeData();sortTxns();balances('me');balances('office');vHome();
-      /* نسخة قديمة رجعت: المزامنة الجاية بتجمع الناحيتين بدل ما تمسح الأحدث من GitHub */
-      if(ghOn())try{localStorage.setItem(RESTKEY,'1');}catch(e){}
+      /* المزامنة مفصولة: لما تتوصل تاني، الناحيتين بيتجمعوا زي أول ربط (اللي على GitHub مايتمسحش من غير ما تعرف) */
+      if(!ghOn()){lsDel(BASEKEY);lsDel(PENDKEY);}
       _svDay='';save();msg='البيانات رجعت.';
-      lastUndo=null;_undoLbl='رجّعت نسخة قديمة';undoRecord('',pre,ui);_undoLbl='';if(lastUndo)lastUndo.restored=true;render();}
+      lastUndo=null;_undoLbl='رجّعت نسخة قديمة';undoRecord('',pre,ui);_undoLbl='';render();}
       catch(e){D=keep;render();alert('الملف مش سليم، وبياناتك زي ما هي.');}};
     r.readAsText(f);
   },
   wipe(){
     /* المسح للموبايل ده بس: المزامنة بتتفصل الأول عشان GitHub وباقي الأجهزة مايتمسحوش */
     clearTimeout(ghPushTimer);ghToken='';ghGist='';ghRepo='';
-    try{localStorage.removeItem(GKEY);localStorage.removeItem(GIDKEY);localStorage.removeItem(GREPOKEY);localStorage.removeItem(GOLDKEY);localStorage.removeItem(BASEKEY);localStorage.removeItem(PENDKEY);localStorage.removeItem(RESTKEY);}catch(e){}
+    try{localStorage.removeItem(GKEY);localStorage.removeItem(GIDKEY);localStorage.removeItem(GREPOKEY);localStorage.removeItem(GOLDKEY);localStorage.removeItem(BASEKEY);localStorage.removeItem(PENDKEY);}catch(e){}
     try{localStorage.removeItem(SKEY);}catch(e){}
     D=JSON.parse(JSON.stringify(DEFAULT));
     D.certs=[];D.subs=[];D.installments=[];D.vouchers=[];D.closings=[];
