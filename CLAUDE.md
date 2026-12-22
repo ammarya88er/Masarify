@@ -343,7 +343,13 @@ Next, in this order (all approved with «نفّذ»):
 
 5. AI suggestions for «الحاجات اللي بتقللها» — built in batch 3 of the 15 Dec requests (rules in «Cutting down»).
 
-After that: the full review of the app (he agreed on the scope 22 Dec). **Don't start it until he says so.** Both books. Agents may split it; they only report, Claude fixes. Clear bugs get fixed; anything that needs his opinion goes into one list he approves item by item. Order: logic first, then behavior, then UI/UX. Scope:
+After that: the full review of the app (he agreed on the scope 22 Dec). **Don't start it until he says so.** Both books. Clear bugs get fixed; anything that needs his opinion goes into one list he approves item by item. Order: logic first, then behavior, then UI/UX.
+How it runs (he agreed 22 Dec): 4 specialized agents, no more, in 3 stages. They only report and never edit; Claude reproduces every finding before fixing it or bringing it to him.
+1. Stage 1, two agents together, then fix: (a) «فلوسي» figures — balances, the three parts, liabilities, assets, card, vouchers, food money; (b) the office book and the data — float, closings, operations between the two books, edit / delete / undo, sync, restoring an old backup.
+2. Stage 2, one agent, then fix: entry forms in every state, alerts, buttons, and when things go wrong (connection, misread receipt, failed sync).
+3. Stage 3, one agent, after the earlier fixes so it sees the final screens: every screen with pictures — look, wording, order, number of taps.
+Claude does the «Long run» part without an agent.
+Scope:
 - **Logic:** every figure recomputed from the records and compared with what the screen shows (balances, the three parts, liabilities, assets, food money, card, vouchers, float and closings); the same figure the same on every screen; edit / delete / undo; sync between two devices and offline; early / late salary, month and year ends; restoring an old backup.
 - **What should happen and doesn't (or the opposite):** every form in every state — save closed while something is missing and open when it's complete (his example, not fixed yet: «فيها حاجة تانية؟ أيوه» with nothing picked under it, and save stays open); fields that stay or vanish wrongly after changing a choice; alerts that show late, stay after they're done or never show; buttons that do nothing; settings that change nothing; places with no way back.
 - **UI/UX:** every screen with pictures at phone width, light and dark: wording, sizes, spacing, long numbers, empty screens; the order of fields, sections, buttons and lists by how he really uses them (from his data); taps for daily tasks; complicated operations that can be simpler (fewer steps or questions).
