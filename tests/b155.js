@@ -74,7 +74,7 @@ const same=(A,B)=>JSON.stringify(canon(A.J('D')))===JSON.stringify(canon(B.J('D'
     if(how==='del')B.run(`app.delTxn(${E},'${id}')`);else B.run(`app.setBook('office');app.go('log');app.startTxnEdit(${E},'${id}');draftO.amount='300';app.oSave()`);
     await fin(...(flip?[B,A]:[A,B]));const w=how+flip;
     t('اتلغى هو وسداده ('+w+')', A.cls()===''&&A.J('D.lastClose')===''&&A.of()===(how==='del'?1000:700)&&A.me()===me0&&same(A,B)&&!A.J('D.txns.some(t=>t.clIn||t.closeSet)'), A.cls()+' '+A.of()+' '+A.me());
-    t('والتنبيه ('+w+')', A.al().includes('اتلغى هو وسداده')); } }
+    t('والتنبيه ('+w+')', A.al().includes('لغيت التقفيل لحد')&&A.al().includes('وسداده')); } }
 { // تراجع على جهاز، والتاني سجّل بعد التقفيل في نفس يومه
   const [A,B]=await pair(S());A.f({kind:'float',amount:'1000',account:'ocash',date:'2026-09-20'});A.exp(200,'2026-09-25');A.close('2026-09-25','carry');await fin(A,B);
   B.exp(30,'2026-09-25','حبر');A.undo();await fin(A,B);A.close('2026-09-25','carry');t('اللي اتسجل بعد التقفيل على الجهاز التاني بيفضل برّه', A.old()==='0,1000,200,800'&&A.of()===770, A.old());

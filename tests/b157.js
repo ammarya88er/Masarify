@@ -68,8 +68,8 @@ const both=(A,B,v)=>A.amts()===v&&B.amts()===v;
   let [A,B,srv]=await pair();A.add(10);await fin(A,B);A.run('app.wipe()');await new Promise(r=>setTimeout(r,20));t('المسح بيشيل النسخة من المساحتين', !(BK in A.store)&&!Object.keys(A.idb()).length);await B.sync();t('وGitHub زي ما هو', srv.D().txns.length===1); }
 { // سطر المساحة والتنبيه
   const x=boot(seed(),NOW), S=()=>{x.run("app.setBook('me');app.go('settings');setSecs=typeof setSecs==='undefined'?{}:setSecs;render()");return x.V();}, H=b=>{x.run(`app.setBook('${b}');app.go('home');alertsOpen=true;render()`);return x.V();};
-  t('أول ما يبدأ: مفيش تنبيه', !H('me').includes('المساحة على الموبايل قربت تخلص')&&x.run('lsPct()')==='أقل من 1%', x.run('lsPct()'));
-  x.run("localStorage.setItem('zz','x'.repeat(1250000-2))");t('مليون وربع حرف = نص المساحة', /^50%$/.test(x.run('lsPct()')), x.run('lsPct()'));
+  t('أول ما يبدأ: مفيش تنبيه', !H('me').includes('المساحة على الموبايل قربت تخلص')&&x.run('lsPct()').replace(/<[^>]*>/g,'')==='أقل من 1%', x.run('lsPct()'));
+  x.run("localStorage.setItem('zz','x'.repeat(1250000-2))");t('مليون وربع حرف = نص المساحة', x.run('lsPct()').replace(/<[^>]*>/g,'')==='50%', x.run('lsPct()'));
   x.run("localStorage.setItem('zz','x'.repeat(2100000))");t('84%: التنبيه في الدفترين', H('me').includes('المساحة على الموبايل قربت تخلص')&&H('office').includes('المساحة على الموبايل قربت تخلص')&&H('me').includes('84%')); }
 done('b157');
 })();
