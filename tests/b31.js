@@ -18,8 +18,7 @@ run("app.toggleSet('fx');");v=V();
 t('الملخص فيه اسم العملة، وزرار «رجّع تلقائي»', v.indexOf('دولار')>-1&&v.indexOf('رجّع دولار تلقائي')>-1);
 // حساب بالدولار
 run("app.go('wallet');showAddAcc=true;app.setWtab('accounts');");
-doc.getElementById('newacc').value='دولار كاش';
-run("app.accType('cash');app.accCurPick('USD');app.addAccount();");
+run("app.accSet('name','دولار كاش');app.accType('cash');app.accCurPick('USD');app.addAccount();");
 const uid_=run("D.accounts.find(a=>a.name==='دولار كاش').id");
 t('الحساب اتعمل بالدولار ولفلوسي بس', run("accCur('"+uid_+"')")==='USD'&&run("D.accounts.find(a=>a.id==='"+uid_+"').scope")==='me');
 // الكارت مالوش عملة
@@ -42,7 +41,7 @@ t('«جه منين» بالجنيه', v.indexOf('5,000')>-1);
 t('صف الحساب فيه «تقريبًا 5,000 جنيه»', v.indexOf('بالدولار')>-1&&/تقريبًا <span class="n">5,000<\/span> جنيه/.test(v));
 t('الإجمالي بالجنيه', run("fmt(bookTotal('me'))")===require('util').format('%s', run("fmt(Math.round((balances('me').cash+balances('me').cib+balances('me').vcash+5000)*100)/100)")));
 // السعر اتغير
-doc.getElementById('fxr_USD').value='52';run("app.go('settings');app.toggleSet('fx');app.saveFxRates();render();");
+run("app.go('settings');app.toggleSet('fx');");doc.getElementById('fxr_USD').value='52';run("app.saveFxRates();render();");
 t('الإجمالي بيتحسب بسعر النهارده', run("fmt(bookTotal('me'))")===run("fmt(Math.round((balances('me').cash+balances('me').cib+balances('me').vcash+5200)*100)/100)"));
 // تحويل من دولار لجنيه
 const cash0=bal('cash');

@@ -90,9 +90,10 @@ chk('ادفعله','hdPaySave',{open:held+"hdD.payNow=false;hdD.lines=[{item:'ح
   const a0=L.findIndex(l=>/^const appRaw=/.test(l));L.forEach((l,i)=>{const m=i>a0&&l.match(/^  (?:async )?(\w+)\(.*\)\s*\{/);if(!m)return;let j=i+1;while(j<L.length&&!/^  (?:async )?\w+\(.*\)\s*\{/.test(L[j])&&!/^\};/.test(L[j]))j++;F['app.'+m[1]]=L.slice(i,j).join('\n');});
   /* مابتشتغلش في التجربة */
   const STOP=['render','bgRender','imgUpload','app.toast','lvAutoSoon','inlineScroll','scheduleGhPush','payTry','payLock','ghSync'], seen={}, q=P[1].map(k=>'app.'+k).concat('opWrap');
+  /* lsSeen وsaveN بيتغيّروا بعد «if(dryRun)return» في save */
   const CACHE=/^_(pIx|pIxA|pIxN|lrC|lrA|lrN|nmIdx|nmKey|nmPairs|plIdx|plKey|pgIx|pgR|fsC|sdM|sdC|offOld)$/, bad={};
   while(q.length){const f=q.pop();if(seen[f]||STOP.includes(f)||!F[f])continue;seen[f]=1;const b=F[f].replace(/\/\*[\s\S]*?\*\//g,'').replace(/'(?:\\.|[^'\\])*'/g,"''"), sg=b.slice(0,b.indexOf('{')+1);
-    VARS.concat('msg').forEach(v=>{if(new RegExp('(^|[^\\w.$])'+v+'(=(?![=>])|\\+\\+|[+-]=)').test(b)&&!new RegExp('\\b(const|let|var) [^;]*\\b'+v+'=').test(b)&&!new RegExp('\\b'+v+'\\b').test(sg)&&!P[0].includes(v)&&v!=='D'&&v!=='dryRun'&&!CACHE.test(v))bad[v]=f;});
+    VARS.concat('msg').forEach(v=>{if(new RegExp('(^|[^\\w.$])'+v+'(=(?![=>])|\\+\\+|[+-]=)').test(b)&&!new RegExp('\\b(const|let|var) [^;]*\\b'+v+'=').test(b)&&!new RegExp('\\b'+v+'\\b').test(sg)&&!P[0].includes(v)&&v!=='D'&&v!=='dryRun'&&!CACHE.test(v)&&!/^(lsSeen|saveN)$/.test(v))bad[v]=f;});
     (b.match(/\b(?:app\.)?\w+(?=\()/g)||[]).forEach(n=>q.push(n));}
   t('التجربة بترجّع كل حاجة الحفظ بيغيّرها ('+Object.keys(seen).length+' دالة)', !Object.keys(bad).length&&Object.keys(seen).length>100, JSON.stringify(bad)); }
 { // تاريخ ونوع دفعة القسط اللي اخترتهم بيتسجلوا زي ما هم

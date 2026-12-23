@@ -26,7 +26,7 @@ const {boot,seed,t,done,r2}=require('./harness');
   b3.run("app.goPayCard('card');app.payCardMode('part');");v=b3.V();
   t('سدد بيفتح السداد ومبلغ تاني فيه الكامل', b3.run("tab")==='wallet' && /value="2200"/.test(v), (v.match(/value="[0-9.]+"/g)||[]).join());
   const b4=boot(S,Date.UTC(2026,9,17,9,0,0));b4.run("app.go('home');alertsOpen=true;render();");
-  t('بعد الميعاد مفيش تنبيه لحد الكشف الجاي', b4.V().indexOf("app.goPayCard('card')")<0);
+  t('بعد الميعاد التنبيه بيفضل: «فات ميعاد سداد … من يومين»', b4.V().indexOf("app.goPayCard('card')")>-1&&/فات ميعاد سداد <bdi>[^<]*<\/bdi> من يومين/.test(b4.V()));
 }
 { // أقساط الكارت بتتحرك يوم الميعاد
   const S=seed({installments:[{id:'i',name:'x',src:'card',account:'card',monthly:500,months:6,paid:0,day:20,covered:'',firstMonth:'2026-10',payments:[],total:3000}]});

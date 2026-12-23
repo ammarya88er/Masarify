@@ -19,19 +19,23 @@ function boot(seed,nowUtc){
   const src=srcOf(fs.readFileSync(HTML,'utf8'));
   let NOW=nowUtc||Date.UTC(2026,8,25,12,0,0);
   class FakeDate extends Date{constructor(...a){if(a.length===0)super(NOW);else super(...a);} static now(){return NOW;}}
-  const els={};
-  const doc={body:mkEl(),documentElement:mkEl(),getElementById(id){if(!els[id])els[id]=mkEl();return els[id];},querySelector(){return mkEl();},querySelectorAll(q){return q==='#view button.btn[onclick]'?viewBtns():[];},createElement(){return mkEl();},addEventListener(){},hidden:false};
+  const els={}, LS={};
+  const doc={body:mkEl(),documentElement:mkEl(),getElementById(id){if(!els[id])els[id]=mkEl();return els[id];},querySelector(){return mkEl();},querySelectorAll(q){return q==='#view button.btn[onclick]'?viewBtns():q.indexOf('#view input[id]')===0?vIns:[];},createElement(){return mkEl();},addEventListener(t,f){(LS['d:'+t]=LS['d:'+t]||[]).push(f);},hidden:false};
   /* زراير الشاشة (قفل الدفع payLock بيشتغل عليها): بتتبني من الـhtml من جديد مع كل رسم، والزرار اللي له id هو نفس getElementById */
-  let vHtml='', vBtns=null;els.view=mkEl();Object.defineProperty(els.view,'innerHTML',{get:()=>vHtml,set(v){vHtml=String(v);vBtns=null;}});
+  let vHtml='', vBtns=null;els.view=mkEl();Object.defineProperty(els.view,'innerHTML',{get:()=>vHtml,set(v){vHtml=String(v);vBtns=null;mkIns();}});
+  /* خانات الشاشة اللي ليها id: كل رسم بيرجّعها لقيمتها في الـhtml زي المتصفح، واللي اتكتب فيها بيضيع لو البرنامج مارجّعهوش */
+  let vIns=[];
+  const mkIns=()=>{vIns=(vHtml.match(/<(?:input|textarea)\b[^>]*>/g)||[]).filter(h=>/ id="/.test(h)).map(h=>{const at=k=>{const m=h.match(new RegExp(' '+k+'="([^"]*)"'));return m?unesc(m[1]):null;}, e=doc.getElementById(at('id'));
+    e.id=at('id');e.type=at('type')||'text';e.defaultValue=e.value=at('value')||'';e.getAttribute=at;return e;});};
   const unesc=s=>s.replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
-  const viewBtns=()=>vBtns||(vBtns=(vHtml.match(/<button[^>]*class="btn"[^>]*>/g)||[]).filter(h=>/onclick="/.test(h)).map(h=>{
+  const viewBtns=()=>vBtns||(vBtns=(vHtml.match(/<button[^>]*class="btn(?: [a-z ]+)?"[^>]*>/g)||[]).filter(h=>/onclick="/.test(h)).map(h=>{
     const id=(h.match(/ id="([^"]+)"/)||[])[1], b=id?doc.getElementById(id):mkEl(), oc=unesc(h.match(/onclick="([^"]*)"/)[1]);
-    b.disabled=/ disabled[\s>]/.test(h);b.dataset={};b.previousElementSibling=null;b.getAttribute=k=>k==='onclick'?oc:null;
-    b.insertAdjacentHTML=(w,t)=>{b.previousElementSibling={innerHTML:t.replace(/^<div[^>]*>|<\/div>$/g,''),classList:{contains:c=>c==='paymsg'},remove(){b.previousElementSibling=null;}};};
+    b.disabled=/ disabled[\s>]/.test(h);b.dataset={};(h.match(/ data-[a-z]+="[^"]*"/g)||[]).forEach(m=>{const p=m.match(/ data-([a-z]+)="([^"]*)"/);b.dataset[p[1]]=unesc(p[2]);});b.previousElementSibling=null;b.getAttribute=k=>k==='onclick'?oc:null;
+    b.insertAdjacentHTML=(w,t)=>{b.previousElementSibling={innerHTML:t.replace(/^<div[^>]*>|<\/div>$/g,''),classList:{contains:c=>new RegExp('^<div class="[^"]*\\b'+c+'\\b').test(t)},remove(){b.previousElementSibling=null;}};};
     return b;}));
   const store={};
   const ls={getItem(k){return k in store?store[k]:null;},setItem(k,v){store[k]=String(v);},removeItem(k){delete store[k];},get length(){return Object.keys(store).length;},key(i){const k=Object.keys(store);return i<k.length?k[i]:null;}};
-  const G={Date:FakeDate,document:doc,localStorage:ls,navigator:{storage:null},window:{addEventListener(){},scrollTo(){}},alert(){},confirm(){return true;},prompt(){return '';},fetch(){return Promise.reject(new Error('x'));},FileReader:function(){},TextEncoder,TextDecoder,btoa,atob,Image:function(){},setTimeout(){return 0;},clearTimeout(){},setInterval(){return 0;},clearInterval(){},requestAnimationFrame(){return 0;}};
+  const G={Date:FakeDate,document:doc,localStorage:ls,navigator:{storage:null},window:{addEventListener(t,f){(LS['w:'+t]=LS['w:'+t]||[]).push(f);},scrollTo(){}},alert(){},confirm(){return true;},prompt(){return '';},fetch(){return Promise.reject(new Error('x'));},FileReader:function(){},TextEncoder,TextDecoder,btoa,atob,Image:function(){},setTimeout(){return 0;},clearTimeout(){},setInterval(){return 0;},clearInterval(){},requestAnimationFrame(){return 0;}};
   if(seed)store['masarify:v3']=JSON.stringify(seed);
   if(boot.raw){Object.assign(store,boot.raw);boot.raw=null;}
   if(process.env.MASARIFY_IDB||boot.idb)G.indexedDB=mkIdb(store);
@@ -60,7 +64,9 @@ function boot(seed,nowUtc){
   const run=c=>vm.runInContext(String(c).replace(/app\.(saveEntry|oSave|saveReceipt)\(\)/g,'(__yn(),app.$1())'),ctx);
   /* حالة زرار دفع: '' لو مفتوح، أو السطر اللي فوقه لو مقفول عشان الرصيد، أو '-' لو ناقص حاجة، أو null لو مش على الشاشة */
   const pay=k=>{const b=viewBtns().find(b=>b.getAttribute('onclick').indexOf('app.'+k+'(')===0);return !b?null:!b.disabled?'':b.previousElementSibling?b.previousElementSibling.innerHTML.replace(/<span class="do">.*/,'').replace(/<[^>]+>/g,''):'-';};
-  return {store,run,els,doc,pay,setNow(n){NOW=n;},V:()=>els['view'].innerHTML,B:(bk,id)=>Math.round(run("balances('"+bk+"')."+id)*100)/100};
+  /* حدث على الصفحة أو الشباك (زي اللصق، والدوسة، وتغيير الذاكرة من شباك تاني) */
+  const fire=(t,e,w)=>(LS[(w?'w:':'d:')+t]||[]).forEach(f=>f(e));
+  return {store,run,els,doc,pay,fire,setNow(n){NOW=n;},V:()=>els['view'].innerHTML,B:(bk,id)=>Math.round(run("balances('"+bk+"')."+id)*100)/100};
 }
 function seed(o){
   return Object.assign({_sv:1,rate:50,p92:15.25,p95:17,officeOn:true,vehOn:true,ofeeLimit:200,monthMode:'cal',

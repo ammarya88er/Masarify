@@ -71,6 +71,11 @@ t('مفيش تبويب «فاتورة» ولا «إضافة» بالكلام', n
 {const x=boot(seed({txns:[{id:'s',book:'me',kind:'income',amount:9000,account:'cib',date:'2026-11-25',salary:true}]}),Date.UTC(2026,11,25,9));
   x.run("app.go('home');");t('يوم المرتب: مفيش «فاضل 0 يوم»', strip(x.V()).indexOf('فاضل 0')<0&&strip(x.V()).indexOf('لحد المرتب')>-1);}
 // اللصق: بس في فورم مصروف جديد
-t('اللصق مابيبدأش فاتورة وانت بتعدل أو في دخل', /if\(tab==='add'\)\{if\(editOp\|\|scan\.stage!=='idle'\|\|\(book==='office'\?draftO\.kind:draft\.kind\)!=='expense'\)return;\}/.test(html));
+{const x=boot(seed({}),Date.UTC(2026,8,25,9)), paste=()=>x.fire('paste',{preventDefault(){},clipboardData:{items:[{type:'image/png',getAsFile:()=>({name:'a.png'})}]}});
+  x.run("app.go('add');app.setKind('income');");paste();const inc=x.run("scan.stage");
+  x.run("app.go('home');");paste();const hm=x.run("scan.stage");
+  x.run("app.go('add');app.setKind('expense');");paste();
+  t('اللصق بيبدأ فاتورة من فورم مصروف جديد بس', inc==='idle'&&hm==='idle'&&x.run("scan.stage")==='working', [inc,hm,x.run("scan.stage")]);
+  const n=x.run("scan.rid");paste();t('لصق تاني والأولى بتتقرا: مابيبدأش واحدة تانية', x.run("scan.rid")===n);}
 t('السجل آخر الشمال زي التصميم (خمس خانات)', tabs[tabs.length-1]==='log'&&tabs.length===5&&/grid-template-columns:1fr 1fr 84px 1fr 1fr/.test(html));
 done();
