@@ -23,7 +23,7 @@ const B=[];const block=(n,f)=>B.push([n,f]);
 block('حساب مافيهوش فلوس', ()=>{
   let x=mk({accounts:ACC({cash:{opening:0},cib:{opening:-50}})});x.run("app.go('add');app.setKind('expense');openRow={};render();");
   let c=x.chips('app.setAccount');
-  t('الكارت الأول، والفاضيين في الآخر وباهتين', J(c.map(z=>[z[0].split(' ·')[0],z[1]]))===J([['كارت المشتريات',false],['حد دفعهالي',false]])||J(c.filter(z=>z[1]).map(z=>z[0].split(' ·')[0]))===J(['كاش','حساب CIB'])&&c.findIndex(z=>z[1])>c.findIndex(z=>/كارت/.test(z[0])), J(c));
+  t('الكارت الأول، والفاضيين في الآخر وباهتين', J(c.filter(z=>z[1]).map(z=>z[0].split(' ·')[0]))===J(['كاش','حساب CIB'])&&c.findIndex(z=>z[1])>c.findIndex(z=>/كارت/.test(z[0])), J(c));
   t('رقم اللي بالسالب أحمر، والصفر لأ', /حساب CIB · <span class="n neg">/.test(x.V())&&/كاش · <span class="n">0</.test(x.V()));
   x.run("app.deadTap('cash','me')");t('الدوسة على حساب فاضي بتقول السبب وماتختارش', /«كاش» مافيهوش فلوس/.test(x.toast())&&/سجّلها الأول/.test(x.toast())&&x.run('draft.account')!=='cash', x.toast());
   x.run("app.deadTap('cib','me')");t('وبالسالب بيقول كام', /بالسالب 50/.test(x.toast()), x.toast());
@@ -43,6 +43,7 @@ block('حساب مافيهوش فلوس', ()=>{
   const id=x.J("D.txns[0].op");const d0=x.run("JSON.stringify(D.txns)");x.run(`openOp('${id}');openRow={};render()`);
   c=x.chips('app.setAccount');t('التعديل: حساب العملية نفسها مش باهت', c.some(z=>/^كاش/.test(z[0])&&!z[1]&&z[2]), J(c));
   t('و«احفظ» مفتوح من غير تغيير', x.on('saveEntry'), J(x.btn('saveEntry')));x.run("app['saveEntry']()");t('وماتغيرش حاجة', x.run("JSON.stringify(D.txns)")===d0);
+  x.run(`openOp('${id}');app.setAccount('cib');openRow={};render()`);t('اخترت حساب تاني وانت بتعدّل: تقدر ترجع لحسابها', x.chips('app.setAccount').some(z=>/^كاش/.test(z[0])&&!z[1]), J(x.chips('app.setAccount')));
   /* الاشتراك بيتدفع بعدين: مايتقفلش */
   x=mk({accounts:ACC({cash:{opening:0}})});x.run("app.go('wallet');wtab='subs';app.toggleSub();openRow={};render()");t('اشتراك جديد: الحساب الفاضي يتختار (الدفع لسه جاي)', !/ dead"/.test(x.V())&&/كاش · /.test(x.V()));
 });
@@ -160,5 +161,59 @@ block('اللي كان بيتكتب بيرجع', async()=>{
   const c=again(x);c.run("app.dset('amount','80')");c.fire('storage',{key:'masarify:draft',newValue:null},1);t('ولو غيّرت فيها هناك: بتفضل', c.run('draft.amount')==='80');
   {const w=mk();w.store['masarify:draft']='x';w.run("app.go('home')");t('شباك مش بيكتب مابيمسحش بتاع التاني', w.store['masarify:draft']==='x');}
   boot.idb=false;
+});
+block('مراجعة: فلوس جاية وحسابات بتتختار لوحدها', ()=>{
+  let x=mk({accounts:ACC({cash:{opening:0}})});
+  x.run("app.go('add');app.setKind('income');app.setSaleOn&&0;draft.icat='';draft.saleGot=true;draft.saleWhat='حاجة';openRow={};");
+  let h=x.run('saleEntryHtml()');t('بعت حاجة: الكاش الفاضي بيتختار، ومن غير أرصدة ولا كارت', /setAccount\('cash'/.test(h)&&!/deadTap/.test(h)&&!/كارت المشتريات/.test(h)&&!/كاش · /.test(h));
+  /* عهدة مع حد: رجّع الكاش وكاش العهدة فاضي */
+  x=mk({accounts:ACC({ocash:{openingOffice:0}})});
+  x.run("hdD={acc:'',lines:[]};hdOnly()");t('بتدفع من العهدة: الحساب الوحيد اللي فيه فلوس بيتختار', x.run('hdD.acc')==='cib');
+  x.run("hdOnly(1)");t('بترجع للعهدة: مابيتختارش مكانه', x.run('hdD.acc')==='', x.run('hdD.acc'));
+  x.run("app.hdAcc('cib');hdOnly(1)");t('واللي اخترته بإيدك بيفضل', x.run('hdD.acc')==='cib');
+  /* تعديل تحصيل: الكارت مش مكان ليه */
+  x=mk({owed:[{id:'o',amount:100,who:'سمير',date:'2026-09-10',note:'غدا',cat:'eatout',got:false}]});
+  x.run("collectOwed([{src:'owed',ref:D.owed[0]}],100,'cash','سمير')");
+  if(x.J('D.txns.length')){x.run("eTxn={id:D.txns[0].id,amount:'100',date:D.txns[0].date,account:'cash',place:'',note:'',cat:''}");h=x.run('txnEditForm(D.txns[0])');t('تعديل «تحصيل»: من غير كارت', !/كارت المشتريات/.test(h)&&/كاش/.test(h));}else t('التحصيل اتسجل',false);
+});
+block('مراجعة: جزء من العهدة', ()=>{
+  const x=mk({accounts:ACC({ocash:{openingOffice:0}})});x.run(entry(100)+"draft.extra=true;app.xtra('fromFloat');draft.fromFloat=true;app.dset('floatAmt','50');render();app['saveEntry']()");
+  t('طلع من نصيب المكتب في البنك', x.J('D.floatLoans.map(l=>[l.amount,l.acct])').join()==='50,cib', J(x.J('D.floatLoans')));
+  x.run("openOp(D.txns.find(t=>t.kind==='expense').op);app.dset('amount','120');app['saveEntry']()");t('عدّلت المبلغ: الحساب زي ما هو', x.J('D.floatLoans.map(l=>[l.amount,l.acct])').join()==='50,cib'&&x.J("D.txns.find(t=>t.kind==='expense').amount")===120, J(x.J('D.floatLoans')));
+});
+block('مراجعة: صنف غطّاه فاوتشر واتحول للمكتب', ()=>{
+  const tot=x=>{const b=x.J("balances('me')");return [b.cash+b.cib+b.card,Math.round((b['']||0)*100)/100,x.run('loanBalance()')].join();}, Z=5000+10000+42000;
+  const go=(vs,acc)=>{const x=mk({vouchers:vs.map((a,i)=>V('v'+i,a))});
+    x.run(`tab='scan';book='me';scan=Object.assign(scan0(),{stage:'review',merchant:'محل',account:'${acc||''}',items:[{name:'صنف',amount:200,cat:'grocery',qty:1},{name:'تاني',amount:100,cat:'grocery',qty:1}],split:false,hasFee:false,fromFloat:false,extra:false,oitem:'بند',ocat:'c1'});render();`);
+    vs.forEach((a,i)=>x.run(`app.scanVch('v${i}')`));x.run("app['saveReceipt']()");x.id=x.run("D.txns.find(t=>t.items).id");
+    x.run(`eTxn={id:'${x.id}'};app.eItemOffice('${x.id}',1)`);
+    x.open=()=>x.run("openOp(D.txns.find(t=>t.items&&t.book==='me').op)");x.save=()=>x.run("app['saveReceipt']()");
+    x.del=()=>x.run("app.delTxn({stopPropagation(){}},D.txns.find(t=>t.itemOf).id)");return x;};
+  let x=go([300]);t('اتحول: حساباتك زي ما هي والمكتب عليه 100', tot(x)===[Z,0,-100].join(), tot(x));
+  const st=x.J("D.txns.find(t=>t.omine).id");x.run(`eTxn={id:'${st}',amount:'100',date:D.txns[0].date,account:'',place:'',note:'',cat:''}`);
+  const h=x.run(`txnEditForm(D.txns.find(t=>t.id==='${st}'))`);t('تعديل السطر: مفيش حساب يتختار ولا مبلغ يتغير', !/eTxnAcct/.test(h)&&!/id="etamt"/.test(h));x.run('eTxn=null');
+  x.open();x.run("app.scanMerchant('محل تاني');render()");t('تعديل الاسم: الحفظ مفتوح من غير حساب', x.on('saveReceipt')&&!/app\.scanAccount/.test(x.V()));x.save();t('والأرقام زي ما هي', tot(x)===[Z,0,-100].join(), tot(x));
+  x.del();t('ومسحت الصنف المتحول: رجع للفاتورة ومفيش فلوس طارت', tot(x)===[Z,0,0].join()&&x.J("D.txns.map(t=>[t.amount,t.account])").join()==='0,', tot(x));
+  x=go([300]);x.open();x.run("app.scanVch('v0');render()");t('شلت الفاوتشر: لازم حساب', x.off('saveReceipt'));x.run("app.scanAccount('cash')");x.save();
+  t('الـ300 كلها طلعت من الكاش (200 ليك و100 للمكتب)', tot(x)===[Z-300,0,-100].join()&&x.B('me','cash')===4700, tot(x));
+  x.open();x.run("app.scanVch('v0');render()");x.save();t('رجّعت الفاوتشر: الفلوس رجعت', tot(x)===[Z,0,-100].join(), tot(x));
+  x=go([200],'cash');t('فاوتشر على 200 بس: المتحول مدفوع كاش', tot(x)===[Z-100,0,-100].join(), tot(x));x.open();x.run("app.scanMerchant('محل تاني');render()");x.save();t('والتعديل مابيغيّرش', tot(x)===[Z-100,0,-100].join()&&x.B('me','cash')===4900, tot(x));
+  x=go([300]);x.open();x.run("app.iset(0,'amount','250')");t('زوّدت صنف 50: بقى محتاج حساب', x.off('saveReceipt')&&/app\.scanAccount/.test(x.V()));x.run("app.scanAccount('cash')");x.save();t('والـ50 بس اللي طلعت', tot(x)===[Z-50,0,-100].join(), tot(x));
+});
+block('مراجعة: تواريخ وتنبيهات', ()=>{
+  const rc=o=>`tab='scan';book='me';scan=Object.assign(scan0(),{stage:'review',merchant:'محل',account:'cash',date:'2026-09-25',items:[{name:'صنف',amount:20,cat:'grocery',qty:1}],split:false,hasFee:false,fromFloat:false,extra:false},${o||'{}'});render();`;
+  let x=mk();x.run(rc('{dateWarn:true}')+"app.scanDate('2026-10-20')");t('فاتورة بتاريخ جاي: مقفولة وخانة التاريخ لسه باينة', x.off('saveReceipt')&&/لسه ماجاش/.test(x.btn('saveReceipt').line)&&/app\.scanDate/.test(x.V()));
+  x.run("app['saveReceipt']()");t('ومابتتسجلش', x.J('D.txns.length')===0);x.run("app.scanDate('2026-09-24')");t('تاريخ صح: فتح', x.on('saveReceipt'));
+  x.run("mLogFor='v1:oil';mLogDraft={odo:'1000',date:'2026-10-20'};app.mLogSave()");t('صيانة بتاريخ جاي: مابتتسجلش', !(x.J("D.vehicles[0].maintLog")||[]).length);
+  x.run("mLogDraft.date='2026-09-20';app.mLogSave()");t('وبتاريخ فات: اتسجلت', x.J("D.vehicles[0].maintLog.length")===1);
+  x.run(rc('{noPic:1}'));t('صورة ضاعت: مكتوب فوق الحفظ والحفظ مفتوح', /مالحقتش تتحفظ/.test(x.txt())&&x.on('saveReceipt'));x.run(rc('{imgWait:1}'));t('الصورة لسه بتيجي: سطر بيقول', /بجيب صورة الفاتورة/.test(x.txt())&&x.off('saveReceipt'));
+  x=mk({vouchers:[V('v1',300)]});x.run(rc("{account:'',items:[{name:'صنف',amount:300,cat:'grocery',qty:1}]}")+"app.scanVch('v1');app.iset(0,'amount','350')");t('سعر الصنف زاد بعد ما الفاوتشر غطّى: صف الحساب رجع على طول', /app\.scanAccount/.test(x.V())&&!/غطّت المبلغ كله/.test(x.txt()));
+  x=mk({accounts:ACC({card:{opening:-3000,limit:42000}})});x.run("alertsOpen=true;render()");t('الكارت فوق حده في المسموح: مفيش تنبيه «بالسالب»', !/كارت المشتريات بالسالب/.test(x.txt())&&/متاح <span class="n neg">-3,000/.test(x.V()), x.txt().match(/متاح.{0,30}/));
+  x=mk({accounts:ACC({card:{opening:-5000,limit:42000}})});x.run("alertsOpen=true;render()");t('وفوق المسموح: التنبيه موجود', /كارت المشتريات بالسالب/.test(x.txt()));
+});
+block('مراجعة: اللي بيتكتب في شباكين', ()=>{
+  const x=mk();x.run(entry(75));const b=again(x);t('الشباك التاني فتح عليها', b.run('draft.amount')==='75');
+  b.run(YN+"render();app['saveEntry']()");x.store['masarify:v3']=b.store['masarify:v3'];delete x.store['masarify:draft'];x.fire('storage',{key:'masarify:draft',newValue:null},1);
+  t('اتحفظت هناك: الأصلي مابقاش فاتح عليها', x.run('draft.amount')==='', x.run('draft.amount'));
 });
 (async()=>{for(const [n,f] of B){try{await f();}catch(e){t(n+': وقف '+(e&&e.stack||e).toString().slice(0,400),false);}}done();})();
