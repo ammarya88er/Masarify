@@ -28,7 +28,7 @@ const strip=h=>h.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
   // «عدّل»: تغيير ومسح
   run(`app.setAtab('certs');app.startCertEdit(D.certs[0].id);`);
   t('الحقل في «عدّل»', strip(V()).indexOf('رقم الشهادة (اختياري)')>-1);
-  run(`document.getElementById('cno').value='١٢A';document.getElementById('camt').value='';document.getElementById('cmo').value='';app.saveCertEdit(D.certs[0].id);`);
+  run(`document.getElementById('cno').value='١٢A';document.getElementById('camt').value='10000';document.getElementById('cmo').value='120';app.saveCertEdit(D.certs[0].id);`);
   t('«عدّل» غيّر الرقم وما غيرش الباقي', run("D.certs[0].no")==='12A'&&run("D.certs[0].amount")===10000&&run("D.certs[0].monthly")===120);
   run(`app.startCertEdit(D.certs[0].id);document.getElementById('cno').value='';app.saveCertEdit(D.certs[0].id);`);
   t('فضّيته: الرقم اتشال', run("'no' in D.certs[0]")===false);

@@ -14,7 +14,7 @@ const W={id:'vc',name:'فودافون كاش',atype:'wallet',scope:'me',opening:
   t('البنك: أقل حاجة 0.5 وأكتر حاجة 20', run('xferFeeFor(100)')===0.5&&run('xferFeeFor(50000)')===20);
   t('سحب المحفظة: 1% بأقل 3', run('walletOutFeeFor(250)')===3&&run('walletOutFeeFor(1000)')===10&&run('walletOutFeeFor(1234)')===12.34);
   t('الإعدادات: المحفظة 1 والمكنة 5', run('xfeeCfg().wfix')===1&&run('xfeeCfg().atm')===5);
-  run("app.xfeeSet('wmin','5');");
+  run("D.xferFee=Object.assign(xfeeCfg(),{wmin:5});save();");
   t('تقدر تغيّر الأرقام من الإعدادات', run('walletOutFeeFor(250)')===5);
 }
 

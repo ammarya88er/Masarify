@@ -31,7 +31,7 @@ const sub=o=>Object.assign({id:'s1',name:'اشتراك',amount:100,cur:'EGP',cyc
 }
 // بعد التجربة: «هيتجدد إزاي؟»
 {const {run}=boot(seed({subs:[sub({id:'t1',cycle:'trial',willRenew:true,amount:50,next:'2026-11-29'})]}),NOW);
-  run("app.go('wallet');wtab='subs';app.startConv('t1');app.cycSet('sub','after','cycle','weekly');app.savePlan('t1');app.convertNow('t1');");
+  run("app.go('wallet');wtab='subs';app.startConv('t1');app.convSet('amount','50');app.cycSet('conv','after','cycle','weekly');app.savePlan('t1');app.convertNow('t1');");
   t('التجربة اتحولت أسبوعي', run("D.subs[0].cycle")==='weekly'&&run("D.subs[0].afterCycle")===undefined);}
 // رجوع التجديد للمتوقف
 {const {run,V}=boot(seed({subs:[sub({id:'st',cancelAtEnd:true,next:'2026-11-01'})]}),NOW);

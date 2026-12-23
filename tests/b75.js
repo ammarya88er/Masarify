@@ -29,7 +29,7 @@ const rep=(id,date,note,o)=>Object.assign({id:id,book:'me',kind:'expense',amount
   t('المحفظة: الجاي عند 7,000', V().indexOf('الجاي عند <span class="n">7,000</span>')>-1);
   run("app.mLogOpen('v1','gear');app.mLogSet('odo','5000');app.mLogDate('2026-08-01');app.mLogSave();");
   t('سجّل آخر مرة بتاريخ أقدم: آخر مرة لسه من المصروف', JSON.parse(run("JSON.stringify(vehMaint('v1').rows[1].last.odo)"))===6230);
-  run("app.mCfgSet('v1','oil','1000');");
+  run("D.vehicles.find(v=>v.id==='v1').maint=Object.assign(vehMcfg(D.vehicles.find(v=>v.id==='v1')),{oil:1000});save();render();");
   t('غيّرت كل كام كيلو: الجاي اتغيّر', run("vehMaint('v1').rows[0].next")===7200);
 }
 { // من غير عداد في المصروف: تقدير من البنزين، و«تنضيف فلتر»

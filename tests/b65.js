@@ -53,7 +53,7 @@ const SAL={id:'s0',book:'me',kind:'income',amount:10000,account:'cib',date:'2026
 { // ٦ التراجع عن آخر دفعة بيسيب السحب المتكرر
   const sub={id:'sb',name:'نت',amount:300,cur:'EGP',cycle:'monthly',next:'2026-09-20',account:'cib',cat:'subs',payments:[],dues:[]};
   const {run}=boot(seed({subs:[sub]}));
-  run("paySubDate='2026-09-20';app.confirmPaySub('sb');repDate='2026-09-21';app.addRepeat('sb');");
+  run("paySubDate='2026-09-20';app.confirmPaySub('sb');repDate='2026-09-21';document.getElementById('repamt').value='300';app.addRepeat('sb');");
   t('دفعة + سحب متكرر', run("D.subs[0].payments.length")===2&&run("D.txns.length")===2);
   run("app.undoSubPay('sb');");
   t('التراجع شال الدفعة والسحب المتكرر فضل', run("D.subs[0].payments.length")===1&&run("D.subs[0].payments[0].dup")===true&&run("D.subs[0].next")==='2026-09-20');
@@ -128,7 +128,7 @@ function els0(run,id,v){run("document.getElementById('"+id+"').value='"+v+"'");}
   const b0=r.B('me','cib');r.run("app.delCert('"+cid+"');");
   t('مسح الشهادة المكسورة مابيغيّرش الرصيد', r.B('me','cib')===b0);
   r.run("certDraft={amount:'5000',monthly:'80',day:'',start:'2026-01-10',end:'2029-01-10',account:'cib',bank:'cib',ded:true,fee:'',type:'cert'};app.addCert();");
-  const c2=r.run("D.certs[0].id");r.doc.getElementById('camt').value='6000';r.doc.getElementById('cmo').value='';
+  const c2=r.run("D.certs[0].id");r.doc.getElementById('camt').value='6000';r.doc.getElementById('cmo').value='80';
   r.run("certEdit='"+c2+"';app.saveCertEdit('"+c2+"');");
   t('تعديل المبلغ عدّل حركة الشراء', r.run("D.txns.find(x=>x.certBuy==='"+c2+"').amount")===6000);
 }

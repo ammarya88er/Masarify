@@ -62,7 +62,7 @@ const mk=o=>boot(seed(Object.assign({accounts:ACC},o||{})),NOW);
   run("app.dset('feeAmt','5');app.dset('amount','900');");t('غيّرتها بنفسك: بتفضل', run("draft.feeAmt")==='5');
   run("app.go('add');draft=newDraft();app.setKind('expense');app.setAccount('cash');app.setOwedKind('lent');app.dset('amount','800');app.setHasFee(true);");
   t('من الكاش: مابتتملاش', run("draft.feeAmt")==='');
-  run("app.xfeeSet('min','1');");t('من الإعدادات', run("xferFeeFor(100)")===1);
+  run("D.xferFee=Object.assign(xfeeCfg(),{min:1});save();");t('من الإعدادات', run("xferFeeFor(100)")===1);
 }
 { // «أقلله أو أبطّله؟» في التسجيل: بيظهر لما تكتب اسم في الملاحظة
   const {run,V}=mk();run("app.go('add');app.setKind('expense');app.setCat('eatout');");

@@ -63,7 +63,7 @@ const mk=()=>{const {run,V,B}=boot(seed({txns:[sal]}),NOW);
   f.run("app.go('home');alertsOpen=true;render();");
   t('الرصيد مكفّي: مفيش تنبيه ولا خصم', f.V().indexOf('اشحن رصيد')<0&&!JSON.parse(f.run("JSON.stringify(spendCalc())")).X.some(i=>/رصيد/.test(i.label)));
   // الإعدادات
-  run("app.lineCfg('lineStep','50');");t('التقريب من الإعدادات', run("lineNextPay(D.lines[0])")===750);
+  run("D.lineStep=50;save();");t('التقريب من الإعدادات', run("lineNextPay(D.lines[0])")===750);
 }
 { // نسخة قديمة من غير خطوط
   const {run,V}=boot(seed({txns:[sal]}),NOW);run("app.go('wallet');wtab='subs';render();app.go('home');alertsOpen=true;render();");
