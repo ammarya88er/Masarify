@@ -15,12 +15,12 @@ const {boot,seed,t,done,r2}=require('./harness');
   run("app.startFeeFix('arr|"+e[0].id+"');");
   t('٤٩ التأكيد فيه تاريخ', V().indexOf('اتخصم إمتى؟')>0);
   t('٤٩ التأكيد فيه «مفيش تدبير»', V().indexOf(">مفيش تدبير</button>")>0);
-  run("app.setFeeDate('2026-09-27');");
+  run("app.setFeeDate('2026-09-24');");
   doc.getElementById('feein').value='29.99';
   run("app.confirmArr('"+e[0].id+"');");
   const f=JSON.parse(run("JSON.stringify(D.txns.find(x=>x.cat==='fees'))"));
   t('٤٩ بعد التأكيد اتخصم الرقم الحقيقي', f.amount===29.99 && B('me','card')===r2(41000-29.99), f.amount+' / '+B('me','card'));
-  t('٤٩ بالتاريخ اللي اخترته', f.date==='2026-09-27');
+  t('٤٩ بالتاريخ اللي اخترته', f.date==='2026-09-24');
   t('٤٩ التنبيه اختفى', run("D.arrPend.length")===0);
   // مفيش تدبير
   run("app.go('add');draft.kind='expense';app.shutRow('acct');app.setAccount('card');app.setCat('grocery');app.dset('amount','500');app.setArr(true);app.saveEntry();");
@@ -55,9 +55,9 @@ const {boot,seed,t,done,r2}=require('./harness');
   t('٤٩ تنبيه الاشتراك بنفس الشكل', V().indexOf('>سبوتيفاي</span>')>0 && (V().match(/مصاريف تدبير متوقعة/g)||[]).length===1);
   run("app.startFeeFix('sc|"+pc.t+"');");
   t('٤٩ تأكيد الاشتراك فيه تاريخ و«مفيش تدبير»', V().indexOf('اتخصم إمتى؟')>0 && V().indexOf('>مفيش تدبير</button>')>0 && V().indexOf('مفيش تدبير خالص')<0);
-  run("app.setFeeDate('2026-09-27');");doc.getElementById('feein').value='4.17';run("app.confirmFee('sc|"+pc.t+"');");
+  run("app.setFeeDate('2026-09-24');");doc.getElementById('feein').value='4.17';run("app.confirmFee('sc|"+pc.t+"');");
   const f=JSON.parse(run("JSON.stringify(D.txns.find(x=>x.cat==='fees'))"));
-  t('٤٩ رسوم الاشتراك بالتاريخ اللي اخترته', f.date==='2026-09-27'&&f.amount===4.17, JSON.stringify(f));
+  t('٤٩ رسوم الاشتراك بالتاريخ اللي اخترته', f.date==='2026-09-24'&&f.amount===4.17, JSON.stringify(f));
   t('٤٩ النسبة في مكان واحد', require('fs').readFileSync(__dirname+'/s0.js','utf8').indexOf('0.03')<0);
 }
 

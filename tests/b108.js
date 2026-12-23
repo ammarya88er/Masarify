@@ -114,7 +114,7 @@ const offSeed=()=>{const L='L1';const S=seed({txns:[
   /* الدفتر بيبدأ من صفر عشان الأرقام تبقى واضحة */
   S.accounts.forEach(a=>a.openingOffice=0);return S;};
 {
-  const {run,B,V}=boot(offSeed(),at(11,30));
+  const {run,B,V,setNow}=boot(offSeed(),at(11,30));
   let r=JSON.parse(run("JSON.stringify(officeReport(periodFrom(),'2026-11-30'))"));
   t('قبل التقفيل: «مطلوب لصالحي 80»', r.result===-80&&r.actResult===0, JSON.stringify([r.opening,r.result,r.actResult]));
   run("closeTo='2026-11-30';closeMode='carry';app.closePeriod();");
@@ -133,7 +133,7 @@ const offSeed=()=>{const L='L1';const S=seed({txns:[
   run("app.clHow('cash');");
   t('كاش: على الكاش بتاعك', txt(V()).indexOf('هتدخل على كاش')>-1);
   const cash0=B('me','cash');
-  run("app.clDate('2026-12-02');app.clGot('"+run("D.closings[0].id")+"');");
+  setNow(at(12,2));run("app.clDate('2026-12-02');app.clGot('"+run("D.closings[0].id")+"');");
   t('المبلغ بيدخل كامل على الكاش', B('me','cash')===r2(cash0+80));
   /* لما البرنامج يتفتح تاني: «وصل» مايتضاعفش ومفيش حركة «من العهدة» زيادة */
   {const re=boot(JSON.parse(run('JSON.stringify(D)')),at(12,2));
@@ -200,7 +200,7 @@ const offSeed=()=>{const L='L1';const S=seed({txns:[
 // ===== ٥) التأمين والدمغة: تنبيه بس لحد «نزل» =====
 {
   const S=card({opening:40000,insLast:'2026-11',stmtDay:20},{_insFix1:1});
-  const {run,V,B,doc}=boot(S,at(12,1));run("render();");
+  const {run,V,B,doc,setNow}=boot(S,at(12,1));run("render();");
   t('التأمين مابيتسجلش لوحده', !run("D.txns.some(t=>t.insFee)")&&run("D.arrPend.filter(e=>e.fee==='ins').length")===1);
   t('مش داخل في رصيد الكارت', B('me','card')===40000);
   run("app.go('home');alertsOpen=true;render();");
@@ -208,7 +208,7 @@ const offSeed=()=>{const L='L1';const S=seed({txns:[
   t('بيظهر تنبيه «تأمين متوقع» وجنبه «نزل»', txt(V()).indexOf('تأمين متوقع')>-1&&V().indexOf("app.startFeeFix('arr|"+e+"')\">نزل<")>-1);
   run("app.startFeeFix('arr|"+e+"');");
   t('التاريخ أوله يوم 1', run('feeDate')==='2026-12-01'&&V().indexOf('نزل إمتى؟')>-1&&V().indexOf('نزل كام بالظبط؟')>-1);
-  run("app.setFeeDate('2026-12-03');");doc.getElementById('feein').value='19.5';run("app.confirmArr('"+e+"');");
+  setNow(at(12,3));run("app.setFeeDate('2026-12-03');");doc.getElementById('feein').value='19.5';run("app.confirmArr('"+e+"');");
   t('«نزل»: اتسجل بالمبلغ والتاريخ اللي اخترتهم', run("JSON.stringify(D.txns.filter(t=>t.insFee).map(t=>[t.amount,t.date,!!t.pending,t.cat]))")==='[[19.5,"2026-12-03",false,"fees"]]');
   t('والتنبيه اختفى ومابيرجعش', (run("render();render();"),run("D.arrPend.length"))===0&&B('me','card')===r2(40000-19.5));
 }

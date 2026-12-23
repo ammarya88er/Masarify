@@ -96,7 +96,7 @@ block('21', ()=>{ const x=mk({accounts:seed().accounts.concat([{id:'iv',name:'م
   x.run("app.setBook('office');app.go('add');app.oKind('expense');app.oAccount('card');app.oKind('float');");t('21: والمكتب: الكارت مابيفضلش في «استلام عهدة»', x.run('draftO.account')!=='card', x.run('draftO.account')); });
 
 block('22', ()=>{ const x=mk({subs:[sub({id:'tr',cycle:'trial',amount:0,willRenew:true,payments:[],next:'2026-10-02',cur:'USD'})]});
-  x.run("app.go('wallet');app.setWtab('subs');app.startConv('tr');");t('22: خطة التجربة المجانية مابتملاش «ضيف اشتراك»', x.run("subDraft.cur")==='EGP'&&x.run("subDraft.next")!=='2026-10-02', x.run("subDraft.cur+subDraft.next"));
+  x.run("app.go('wallet');app.setWtab('subs');app.startConv('tr');");t('22: خطة التجربة المجانية مابتملاش «ضيف اشتراك»', x.run("subDraft.cur")===''&&x.run("subDraft.next")!=='2026-10-02', x.run("subDraft.cur+subDraft.next"));
   t('22: خطة من غير مبلغ: مقفول', x.off('savePlan'));x.run("app.convSet('amount','12');render();");t('22: كتبت المبلغ: مفتوح', x.on('savePlan'), J(x.btn('savePlan')));x.run("app.savePlan('tr');");t('22: واتحفظت على الاشتراك', x.run("D.subs[0].amount")===12&&x.run("subDraft.amount")!=='12'); });
 
 block('23', ()=>{ const x=mk({vehicles:[{id:'v1',name:'العربية'}],lines:[{id:'l',name:'خط',price:100,next:'2026-10-05',every:28}]});x.run("app.go('settings');app.toggleSet('prices');");x.type('p92in','');t('23: سعر البنزين فاضي: مقفول', x.off('savePrices'));x.run("app.savePrices();");t('23: ومابيبقاش صفر', x.run('D.p92')===15.25&&x.run('D.p95')===17, x.run('D.p92'));

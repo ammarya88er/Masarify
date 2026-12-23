@@ -21,7 +21,7 @@ const sub=o=>Object.assign({id:'s1',name:'اشتراك',amount:100,cur:'EGP',cyc
   run("app.cycSet('sub','','cycle','monthly');app.cycSet('sub','','every','o');");t('«عدد تاني» بيسأل «كل كام شهر؟»', V().indexOf('كل كام شهر؟')>-1);
   run("app.cycSet('sub','','num','12');app.cycSet('sub','','numDone','12');");t('كتبت 12: اتسجلت على «كل سنة»', run("subDraft.cycle")==='yearly'&&V().indexOf('كل كام شهر؟')<0);
   run("app.cycSet('sub','','every','o');app.cycSet('sub','','num','4');app.cycSet('sub','','numDone','4');");
-  run("app.subSet('name','جيم');app.subPick('owner','me');app.subSet('amount','300');app.subPick_on(true);");
+  run("app.subSet('name','جيم');app.subPick('owner','me');app.subPick('cur','EGP');app.subSet('amount','300');app.subPick_on(true);");
   t('السعر المخفض لأي مدة غير «كل شهر»: «لمدة كام تجديدة؟»', V().indexOf('لمدة كام تجديدة؟')>-1);
   run("app.subPick_on(false);app.subPick('split',false);app.addSub();");
   t('اتسجل كل 4 شهور', run("D.subs[0].cycle")==='monthly'&&run("D.subs[0].every")===4&&V().indexOf('كل 4 شهور')>-1);

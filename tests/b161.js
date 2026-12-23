@@ -20,13 +20,15 @@ const S=o=>seed(Object.assign({txns:[
   massets:[{id:'m1',name:'مكنة',value:1000,since:'2026-09-01'}],ofeeLimit:10},o||{}));
 const mk=o=>{const x=boot(S(o),NOW);x.J=c=>JSON.parse(x.run('JSON.stringify('+c+')')||'null');x.run("globalThis.__a='';globalThis.alert=m=>{__a+=m;};");return x;};
 /* open: بيفتح الفورم ويكتب مبلغ على قد الرصيد؛ big: بيخليه أكبر بشوية. why: السطر */
+/* من غير نسخة اللي بيتكتب (masarify:draft): دي بتتغير مع الكتابة نفسها */
+const ST=x=>JSON.stringify(Object.assign({},x.store,{'masarify:draft':undefined}));
 const chk=(name,k,o)=>{const x=o.x||mk(o.seed);if(o.pre)x.run(o.pre);x.run(o.open);
   if(o.ok)x.run(o.ok);x.run('render()');const a=x.pay(k);if(o.ok)t(name+': على قد الرصيد مفتوح', a==='', a);
-  const s0=x.run(SNAP), st=JSON.stringify(x.store);x.run(o.big+';payLock()');const live=x.pay(k);x.run('render()');if(/app\.\w*[sS]et\w*\(/.test(o.big))t(name+': وهو بيكتب بيقفل', live===o.why, live);
+  const s0=x.run(SNAP), st=ST(x);x.run(o.big+';payLock()');const live=x.pay(k);x.run('render()');if(/app\.\w*[sS]et\w*\(/.test(o.big))t(name+': وهو بيكتب بيقفل', live===o.why, live);
   t(name+': أكبر من الرصيد مقفول', x.pay(k)===o.why, x.pay(k)+' / '+live);
-  const s1=x.run(SNAP), st1=JSON.stringify(x.store);x.run("payLock();payLock()");
+  const s1=x.run(SNAP), st1=ST(x);x.run("payLock();payLock()");
   const s2=x.run(SNAP);if(s1!==s2){const A=JSON.parse(s1),B=JSON.parse(s2);t(name+': التجربة غيّرت '+VARS.filter((v,i)=>JSON.stringify(A[i])!==JSON.stringify(B[i])),false);}
-  else t(name+': التجربة ماغيّرتش حاجة', JSON.stringify(x.store)===st1&&st1===st);
+  else t(name+': التجربة ماغيّرتش حاجة', ST(x)===st1&&st1===st);
   /* والقفل = الرفض: لو الحفظ اتنادى برضه بيترفض */
   const d0=x.run('JSON.stringify(Object.assign({},D,{_sv:0}))');x.run("__a=''");x.run(o.save);t(name+': والحفظ نفسه بيترفض', x.run('__a').includes(o.why)&&x.run('JSON.stringify(Object.assign({},D,{_sv:0}))')===d0, x.run('__a'));
   if(o.ok){x.run(o.ok);x.run('render()');t(name+': رجّعته على قد الرصيد فتح', x.pay(k)==='', x.pay(k));x.run("__a=''");x.run(o.save);t(name+': واتسجل', x.run('__a')===''&&x.run('JSON.stringify(Object.assign({},D,{_sv:0}))')!==d0, x.run('__a'));}
@@ -34,7 +36,7 @@ const chk=(name,k,o)=>{const x=o.x||mk(o.seed);if(o.pre)x.run(o.pre);x.run(o.ope
 const cash='«كاش» فيه 5,000 بس.';
 const entry="app.go('add');app.setKind('expense');app.setAccount('cash');app.setCat('eatout');YN_ENTRY.forEach(k=>{if(draft[k]===undefined)draft[k]=false;});draft.extra=false;render();";
 chk('مصروف','saveEntry',{open:entry,ok:"app.dset('amount','5000')",big:"app.dset('amount','5000.5')",save:"app['saveEntry']()",why:cash});
-chk('مصروف كارت','saveEntry',{open:entry+"app.setAccount('card');",ok:"app.dset('amount','42000')",big:"app.dset('amount','42001')",save:"app['saveEntry']()",why:'«كارت المشتريات» المتاح فيه 42,000 بس.'});
+chk('مصروف كارت','saveEntry',{open:entry+"app.setAccount('card');",ok:"app.dset('amount','42000')",big:"app.dset('amount','46201')",save:"app['saveEntry']()",why:'«كارت المشتريات» المتاح فيه 42,000، ومسموح تعدّي الحد بـ4,200 بس.'});
 chk('تحويل','saveEntry',{open:"app.go('add');app.setKind('transfer');app.setAccount('cash');app.setTo('cib');draft.swap=false;draft.svFee=false;draft.hasFee=false;",ok:"app.dset('amount','5000')",big:"app.dset('amount','5001')",save:"app['saveEntry']()",why:cash});
 chk('جزء من حساب تاني','saveEntry',{open:entry+"draft.extra=true;app.setAccount('cib');draft.hasFee=false;app.xtra('part');app.partAcc('entry','cash');app.dset('amount','9000');",ok:"app.partSetAmt('entry','5000')",big:"app.partSetAmt('entry','5001')",save:"app['saveEntry']()",why:cash});
 { const x=mk();x.run(entry+"app.dset('amount','4000');render();app['saveEntry']();app.go('log');");const id=x.J("D.txns.find(t=>t.amount===4000).id");
@@ -54,7 +56,7 @@ chk('جمعية','gamDo',{open:"app.go('wallet');wtab='gams';app.gamStart('g1','
 chk('شحن باقة','lineCharge',{open:"app.go('wallet');wtab='subs';app.lineOpen('l1','charge');app.lineAcct('cash')",ok:"app.lineSet('paid','5000')",big:"app.lineSet('paid','5001')",save:"app.lineCharge('l1')",why:cash});
 chk('سداد الكارت','doPayCard',{pre:entry+"app.setAccount('card');app.dset('amount','12000');render();app['saveEntry']();",open:"app.payCardGo('card');app.payCardMode('part');app.setPayCardFrom('cib')",ok:"app.payCardSet('amount','10000')",big:"app.payCardSet('amount','10001')",save:"app.doPayCard('card',12000)",why:'«البنك» فيه 10,000 بس.'});
 chk('شهادة','addCert',{open:"app.go('assets');atab='certs';showCert=true;Object.assign(certDraft,{monthly:'10',day:'5',start:today(),end:'2029-09-25',account:'cib',bank:'cib',ded:true,fee:''});render()",ok:"app.certSet('amount','10000')",big:"app.certSet('amount','11000')",save:"app.addCert()",why:'«البنك» فيه 10,000 بس.'});
-chk('قسط جديد على الكارت','addIns',{open:"app.go('wallet');wtab='ins';showIns=true;Object.assign(insDraft,{name:'كنبة',src:'card',cat:'home',buyDate:'2026-09-25',months:'10'});",ok:"Object.assign(insDraft,{total:'42000',monthly:'4200'})",big:"Object.assign(insDraft,{total:'50000',monthly:'5000'})",save:"app.addIns()",why:'«كارت المشتريات» المتاح فيه 42,000 بس.'});
+chk('قسط جديد على الكارت','addIns',{open:"app.go('wallet');wtab='ins';showIns=true;Object.assign(insDraft,{name:'كنبة',src:'card',cat:'home',buyDate:'2026-09-25',months:'10'});",ok:"Object.assign(insDraft,{total:'42000',monthly:'4200'})",big:"Object.assign(insDraft,{total:'50000',monthly:'5000'})",save:"app.addIns()",why:'«كارت المشتريات» المتاح فيه 42,000، ومسموح تعدّي الحد بـ4,200 بس.'});
 chk('تحويل للاستثمار','invSave',{open:"app.go('assets');atab='inv';app.invGo('iv','in');app.invPick('acc','cash');if(invF.all===undefined)invF.all='part';",ok:"app.invSet('amt','5000')",big:"app.invSet('amt','5001')",save:"app.invSave()",why:cash});
 chk('شرا أصل','masSave',{open:"app.go('assets');app.masNew();masF={name:'خزنة',value:'100',paid:true,acc:'cash',date:today(),amt:'1'};",ok:"masF.amt='5000'",big:"masF.amt='5001'",save:"app.masSave()",why:cash});
 chk('مصاريف أصل','masDo',{open:"app.go('assets');atab='mas:m1';masAct='exp';masX={date:today(),from:'inc',acc:'cash',amt:'1'};",ok:"app.masXSet('amt','5000')",big:"app.masXSet('amt','5001')",save:"app.masDo()",why:cash});

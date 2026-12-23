@@ -9,14 +9,14 @@ const offLines=(run,sid)=>JSON.parse(run("JSON.stringify(D.txns.filter(x=>x.book
 
 { // ١ الفورم: «الاشتراك ده بتاع مين؟» بيبدأ فاضي ولازم يتجاوب
   const {run,V}=boot(seed(),NOW);
-  run("app.go('wallet');wtab='subs';render();app.toggleSub();app.subSet('name','خدمة');app.subSet('amount','999');");
+  run("app.go('wallet');wtab='subs';render();app.toggleSub();app.subSet('name','خدمة');app.subPick('cur','EGP');app.subSet('amount','999');");
   t('السؤال موجود ومفيش اختيار', V().indexOf('الاشتراك ده بتاع مين؟')>-1&&run("subDraft.owner")===undefined);
   t('مايتحفظش قبل ما تجاوب', run("subOk()")===false);
   run("app.subPick('owner','office');");
   t('المكتب: سؤال التصنيف', V().indexOf('تصنيفه في المكتب')>-1&&V().indexOf('متقسم مع ناس')<0);
   run("app.subPick('ocat','c2');app.subPick('promo',false);app.addSub();");
   t('اتحفظ بتاع المكتب', run("D.subs[0].owner")==='office'&&run("D.subs[0].ocat")==='c2');
-  run("app.toggleSub();app.subSet('name','نت');app.subSet('amount','100');app.subPick('owner','other');app.subPick('promo',false);");
+  run("app.toggleSub();app.subSet('name','نت');app.subPick('cur','EGP');app.subSet('amount','100');app.subPick('owner','other');app.subPick('promo',false);");
   t('حد تاني: محتاج اسم', run("subOk()")===false);
   run("app.subSet('ownerName','سامي');");t('بعد الاسم يتحفظ', run("subOk()")===true);
   run("app.subPick('owner','me');");t('أنا: سؤال التقسيم لازم يتجاوب', run("subOk()")===false);

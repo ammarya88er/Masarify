@@ -91,7 +91,7 @@ const I=(name,amount,off)=>({name,amount,cat:'other',off:off||undefined});
   t('سداد التقفيل أكتر من نصيبك في البنك: اترفض', m.includes('فيه 100 بس')&&m.includes('الباقي ينتقل')&&x.raw()===d0&&x.J("closeMode==='settle'&&closeTo==='2026-09-25'&&closeOpen"), m);
   x.close('2026-09-25','carry');t('و«الباقي ينتقل» بيقفل', x.J('D.closings.length')===1);
   x=mk();const ins=a=>x.run(`app.setBook('me');app.go('wallet');Object.assign(insDraft,{name:'كنبة',total:'${a}',monthly:'${a/10}',months:'10',src:'card',cat:'home',buyDate:'2026-09-25'});app.addIns()`);ins(50000);m=x.msg();
-  t('قسط أكبر من المتاح: اترفض واللي كتبته زي ما هو', m.includes('المتاح فيه 42,000 بس')&&x.J('D.txns.length+D.installments.length')===0&&x.J('insDraft.total')==='50000', m);ins(42000);t('وعلى قد المتاح بيتسجل', x.J('D.installments.length')===1&&!x.msg().includes('مااتحفظتش'));
+  t('قسط أكبر من المتاح: اترفض واللي كتبته زي ما هو', m.includes('المتاح فيه 42,000، ومسموح تعدّي الحد بـ4,200 بس')&&x.J('D.txns.length+D.installments.length')===0&&x.J('insDraft.total')==='50000', m);ins(42000);t('وعلى قد المتاح بيتسجل', x.J('D.installments.length')===1&&!x.msg().includes('مااتحفظتش'));
   x=mk();x.run("invF={k:'new',name:'محفظة'};app.invSave();globalThis.__i=D.accounts.find(a=>a.atype==='invest').id;invF={k:'in',id:__i,acc:'cash',amt:'6000',date:today()};");d0=x.raw();x.run('app.invSave()');m=x.msg();t('تحويل للاستثمار أكتر من اللي معاك: اترفض', m.includes('«كاش» فيه 5,000 بس')&&x.raw()===d0&&x.J("invF.amt")==='6000', m);
   x.run("invF.amt='5000';app.invSave()");t('وعلى قد اللي معاك', x.B('me','cash')===0); }
 { // دخل أو تحويل قلّ بعد ما الفلوس اتصرفت: مش دفع، فبيتحفظ

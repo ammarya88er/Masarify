@@ -23,7 +23,7 @@ const exp=(x,acc,amt,more)=>x.run(`app.setBook('me');app.go('add');app.setKind('
   x.run("app.dset('amount','5000');app.saveEntry()");t('5000 بالظبط: بيتسجل', !x.no()&&x.B('me','cash')===0);
   exp(x,'cash','1');x.run('app.saveEntry()');t('فاضي: «مافيهوش فلوس»', /مافيهوش فلوس/.test(x.no())&&x.B('me','cash')===0);
   exp(x,'cib','9999',"app.setHasFee(true);app.dset('feeAmt','2');");x.run('app.saveEntry()');t('9999 ومعاها رسوم 2 من 10000: اترفض', /«حساب CIB» فيه 10,000 بس/.test(x.no())&&x.B('me','cib')===10000, x.B('me','cib'));
-  exp(x,'card','42001');x.run('app.saveEntry()');t('الكارت بالمتاح', /المتاح فيه 42,000 بس/.test(x.no())&&x.B('me','card')===42000);
+  exp(x,'card','46201');x.run('app.saveEntry()');t('الكارت بالمتاح', /المتاح فيه 42,000، ومسموح تعدّي الحد بـ4,200 بس/.test(x.no())&&x.B('me','card')===42000);
   // جزء من حساب تاني بيحلها
   exp(x,'cib','10500',"app.setExtra(true);draft.partOn=true;draft.partAcc='cash';draft.partAmt='500';");x.run('app.saveEntry()');t('الجزء التاني من كاش فاضي: اترفض وقال أنهي حساب', /«كاش» مافيهوش/.test(x.no())&&x.B('me','cib')===10000, x.B('me','cib')); }
 { // التعديل

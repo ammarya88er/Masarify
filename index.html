@@ -273,7 +273,11 @@ input[type=time].f::-webkit-datetime-edit{padding:0;line-height:1;}
   cursor:pointer;background:var(--accent);color:var(--on);margin-top:18px;}
 .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--tx2);margin-top:12px;font-weight:500;}
 .btn.danger{background:transparent;border:1px solid var(--dgbd);color:var(--dgtx);margin-top:12px;font-weight:500;}
-.btn:disabled,.chip:disabled{opacity:.4;}
+.btn:disabled,.chip:disabled,.chip.dead{opacity:.4;}
+.restb{background:var(--okbg);border:1px solid var(--okbd);color:var(--oktx);display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 12px;}
+.restb .chip{flex:none;}
+.chip .n.neg,.hint .n.neg{color:var(--clay);}
+.chip.on .n.neg{color:inherit;}
 .hint{font-size:11.5px;color:var(--muted);margin-top:8px;line-height:1.7;}
 .hint.xmiss{text-align:center;color:var(--clay);margin:14px 0 -6px;}.hint.xmiss:empty{display:none;}.paymsg .do{display:block;color:var(--muted);margin-top:3px;}
 
@@ -543,11 +547,11 @@ nav .fab svg{width:28px;height:28px;stroke-width:2;}
 .rep .l>span:last-child,.rep .tot>span:last-child{flex:1;text-align:right;}
 .rep .l small{color:var(--muted);font-size:11px;}
 .rep .tot{display:flex;justify-content:space-between;font-weight:600;font-size:14px;padding-top:10px;margin-top:6px;border-top:1px solid var(--line);}
-#toast{position:fixed;inset-inline:0;bottom:calc(92px + env(safe-area-inset-bottom) * 0.6);z-index:60;
+#toast{position:fixed;inset-inline:0;padding:0 16px;bottom:calc(92px + env(safe-area-inset-bottom) * 0.6);z-index:60;
   display:flex;justify-content:center;pointer-events:none;opacity:0;transition:opacity .2s;}
 #toast.on{opacity:1;}
 #toast span{background:var(--accent);color:var(--on);font-size:13px;font-weight:600;
-  padding:10px 18px;border-radius:99px;box-shadow:0 10px 26px rgba(0,0,0,.5);}
+  padding:10px 18px;border-radius:22px;box-shadow:0 10px 26px rgba(0,0,0,.5);}
 #toast.on span{pointer-events:auto;}
 #toast .undo{background:none;border:0;color:inherit;font:inherit;text-decoration:underline;padding:0 0 0 2px;cursor:pointer;}
 /* زرار التراجع العايم فوق شريط التنقل */
@@ -861,13 +865,13 @@ function accCfgInit(){accCfg={};D.accounts.forEach(a=>accCfg[a.id]={
   name:a.name,credit:!!a.credit,atype:a.atype||'cash',limit:a.limit?String(a.limit):'',
   accNo:a.accNo||'',last4:a.last4||'',
   stmtDay:String(a.stmtDay||20),graceDay:String(a.graceDay||15),
-  insureRate:String(a.insureRate!==undefined?a.insureRate:0.9),stampRate:String(a.stampRate!==undefined?a.stampRate:0.05),cur:a.cur||'EGP',color:aColor(a.id)});}
+  overPct:String(overPct(a)),insureRate:String(a.insureRate!==undefined?a.insureRate:0.9),stampRate:String(a.stampRate!==undefined?a.stampRate:0.05),cur:a.cur||'EGP',color:aColor(a.id)});}
 /* «احفظ» في إعدادات الحساب: الاسم، وفي الكارت أيامه ونسبه، والحد لو كان ليه حد */
 function accCfgOk(id){const a=(D.accounts||[]).find(x=>x.id===id), c=accCfg&&accCfg[id];if(!a||!c)return false;
   const num=v=>/\d/.test(onlyNum(v)), pos=v=>Number(onlyNum(v))>0;
   if(!String(c.name||'').trim())return false;
   if(!c.credit)return true;
-  return !(a.credit&&Number(a.limit)>0&&!pos(c.limit))&&pos(c.stmtDay)&&pos(c.graceDay)&&(a.insure===false||num(c.insureRate))&&(a.stamp===false||num(c.stampRate));}
+  return !(a.credit&&Number(a.limit)>0&&!pos(c.limit))&&pos(c.stmtDay)&&pos(c.graceDay)&&num(c.overPct)&&(a.insure===false||num(c.insureRate))&&(a.stamp===false||num(c.stampRate));}
 /* اسم حساب متسجل خلاص (الحسابات اللي قدامك: مش الصناديق اللي جوه حساب الاستثمار، ولا حسابات المكتب وهو مقفول) */
 const accNameUsed=(n,id)=>(D.accounts||[]).some(a=>a.id!==id&&!a.inv&&(officeOn()||a.scope!=='office')&&String(a.name||'').trim()===n);
 const certNew=()=>({amount:'',monthly:'',day:'',start:today(),end:'',account:'',bank:'',ded:undefined,fee:'',type:'cert',no:''});
@@ -878,11 +882,11 @@ function certOfTxn(t){if(!t||(t.kind!=='income'&&t.kind!=='yield'))return null;
   return (D.certs||[]).find(c=>(c.payments||[]).some(p=>p.t===t.id))||null;}
 const certNoHtml=c=>c&&c.no?'<span style="white-space:nowrap">رقم <bdi class="n" dir="ltr">'+esc(c.no)+'</bdi></span>':'';
 let certDraft=certNew();
-const subNew=()=>({name:'',amount:'',cur:'EGP',cycle:'monthly',next:today(),account:'',cat:'subs',willRenew:undefined,afterCycle:'monthly',at:'',promo:undefined,split:undefined,owner:undefined,ownerName:'',ocat:'',people:[{name:'',amount:''}]});
+const subNew=()=>({name:'',amount:'',cur:'',cycle:'monthly',next:today(),account:'',cat:'subs',willRenew:undefined,afterCycle:'monthly',at:'',promo:undefined,split:undefined,owner:undefined,ownerName:'',ocat:'',people:[{name:'',amount:''}]});
 let subDraft=subNew();
 /* «عدّل الخطة» للتجربة المجانية: لوحدها، عشان ماتملاش «ضيف اشتراك» */
 let convDraft={};
-const convOk=()=>!convDraft.willRenew||(Number(onlyNum(convDraft.amount))>0&&cycOk(convDraft,1));
+const convOk=()=>!convDraft.willRenew||(!!convDraft.cur&&Number(onlyNum(convDraft.amount))>0&&cycOk(convDraft,1));
 let vchDraft={code:'',amount:'',expiry:''}, showVch=false, copied='', giveFor=null, vchMsg='';
 let editVch=null, eDraft={code:'',amount:'',expiry:''};
 let ghToken=ghGetToken(), ghGist=ghGetGistId(), ghRepo=lsGet(GREPOKEY);
@@ -966,9 +970,6 @@ function normalizeData(){
   if(!D||!D.accounts)D=JSON.parse(JSON.stringify(DEFAULT));
   /* ترحيلات الأسامي والتصنيفات بتحصل مرة واحدة بس: لو مسحت تصنيف أو غيّرت اسم بعدها مايرجعش */
   const once=!D._cats2;
-  const bk=D.accounts.find(a=>a.id==='bank');
-  if(once&&bk&&bk.name==='حساب البنك')bk.name='حساب CIB';
-  if(!D._vcash1){if(D.accounts.length&&!D.accounts.some(a=>a.id==='vcash'))D.accounts.push({id:'vcash',name:'فودافون كاش',opening:0});D._vcash1=1;}
   if(!D.installments)D.installments=[];
   D.installments.forEach(i=>{
     if(i.tail===undefined)i.tail=0;
@@ -1199,18 +1200,6 @@ function normalizeData(){
   });
   if(D.licExp===undefined)D.licExp='';
   if(D.officeOn===undefined)D.officeOn=hasOfficeData();
-  if(!D._legacyCheck){
-    D._legacyCheck=1;
-    const legacyNames=['حساب CIB','حساب البنك','كارت المشتريات','فودافون كاش','كاش','كاش المكتب','كاش العهدة'];
-    const untouched=(D.accounts||[]).length
-      && !(D.txns||[]).length
-      && !(D.certs||[]).length && !(D.installments||[]).length
-      && !(D.subs||[]).length && !(D.vouchers||[]).length
-      && !(D.closings||[]).length && !(D.owed||[]).length
-      && D.accounts.every(a=>legacyNames.indexOf(a.name)>-1
-          && !(Number(a.opening)||0) && !(Number(a.openingOffice)||0));
-    if(untouched){D.accounts=[];D.officeOn=false;}
-  }
   /* «فرق فلوس» و«عائد الشهادات» تصنيفات دخل ثابتة: لو عندك «فرق فلوس» بتتحول هي نفسها */
   if(!D._icfix1){
     const nt=x=>normTxt(String(x||'').trim());
@@ -1595,6 +1584,8 @@ function balances(bk,upTo){
     else if(t.kind==='settle')m[t.account]=(m[t.account]||0)+(t.dir==='in'?v:-v);
     else if(t.kind==='transfer'){m[t.account]=(m[t.account]||0)-v;m[t.to]=(m[t.to]||0)+inAmt(t);}});
   Object.keys(m).forEach(k=>{m[k]=Math.round((m[k]+Number.EPSILON)*100)/100;});
+  /* حركة غطّتها الفاوتشرات كلها: من غير حساب */
+  if(m['']===0)delete m[''];
   return m;
 }
 /* ==========================================================================
@@ -2292,6 +2283,10 @@ const sharedAccs=()=>D.accounts.filter(a=>a.scope==='both'&&!a.closed&&!a.credit
 const myOnly=()=>D.accounts.filter(a=>a.scope!=='office'&&!a.credit&&!isStash(a)&&!isFxAcc(a.id));
 /* حساب الدفتر: لو مشترك بيتكتب «نصيب الدفتر في …» */
 const offAccLabel=a=>a.scope==='both'?'نصيب '+bookName()+' في '+a.name:a.name;
+/* الحساب اللي بيبدأ مختار في «خدتها / رجّعتها»، وفي «جزء من العهدة» (عملية قديمة من غير حساب متسجل: كاش المكتب زي ما كانت) */
+const flBfrom=()=>flPay.bfrom||wetFirst(officeAccs(),'office',officeCashId());
+const flFrom=()=>flPay.from||wetFirst(myOnly(),'me',(myOnly()[0]||{}).id);
+const flAcct=d=>d.floatAcct||(editOp?officeCashId():wetFirst(officeAccs(),'office',officeCashId()));
 function officeCashId(){
   const l=officeAccs();
   const c=l.find(a=>a.scope==='office'&&a.atype==='cash')||l.find(a=>a.scope==='office')||l[0];
@@ -3804,7 +3799,7 @@ function subMineAt(s,price){
    (بيتعامل زي «أيوه» لحد ما تأكد أول دفعة من التنبيهات، وساعتها بيتحدد لوحده) */
 const subArrAsk=s=>s.cur!=='USD'&&isCreditAcc(subAcc(s));
 const subArrOn=s=>subArrAsk(s)&&s.arr!==false;
-const subArrAskD=d=>d.cur!=='USD'&&d.cycle!=='trial'&&isCreditAcc(d.account||subDefAcc());
+const subArrAskD=d=>d.cur==='EGP'&&d.cycle!=='trial'&&isCreditAcc(d.account||subDefAcc());
 /* تدبير الدفعة: ٣٪ من السعر كله لو الاشتراك ليه تدبير */
 function subFeeAt(s,price){
   if(!subArrOn(s))return 0;
@@ -4283,8 +4278,11 @@ async function ghSetBase(o,saved,keepPend){
 /* النسخ اللي المؤشر سابها */
 async function baseSweep(){
   const r=await idbTx('readonly',s=>s.getAllKeys());if(!r||!r.v||r.v.length<2)return;
-  const p=basePtr()||{};await idbTx('readwrite',s=>{r.v.forEach(k=>{if(k!==p.__i)s.delete(k);});});}
-function baseDrop(){baseMem=null;lsDel(BASEKEY);lsDel(PENDKEY);lsDel(REPKEY);idbTx('readwrite',s=>{s.clear();});}
+  const p=basePtr()||{};await idbTx('readwrite',s=>{r.v.forEach(k=>{if(k!==p.__i&&!isPicKey(k))s.delete(k);});});}
+/* صور الفاتورة اللي لسه ماتحفظتش بتتخزن في نفس المكان، ومالهاش دعوة بالمزامنة */
+const isPicKey=k=>String(k).indexOf('draft:')===0;
+function baseDrop(){baseMem=null;lsDel(BASEKEY);lsDel(PENDKEY);lsDel(REPKEY);
+  idbTx('readonly',s=>s.getAllKeys()).then(r=>{const L=((r&&r.v)||[]).filter(k=>!isPicKey(k));if(L.length)return idbTx('readwrite',s=>{L.forEach(k=>s.delete(k));});});}
 /* بصمة آخر نسخة بعتناها، وأرقام الحاجات الجديدة اللي فيها: لو الرد ضاع (أو الأساس مااتحفظش) واللي على GitHub هو نفسه
    اللي بعتناه، يبقى هو الأساس. ولو جهاز تاني رفع بعده، الحاجات دي بتتحسب إنها كانت وصلت — فاللي مسحته بعدها مايرجعش */
 const PENDKEY=KP+'ghpend';
@@ -4914,6 +4912,83 @@ function draftNew(){if(!draftHold&&!jeq(Object.assign({},draft,{date:''}),Object
 /* فيها كلام اتكتب (مش بس النوع أو الحساب أو التاريخ)؟ */
 const dTyped=(d,nd)=>{const f=o=>JSON.stringify(Object.keys(o).filter(k=>!/^(date|kind|account|to|myAcc|sOff|sMy)$/.test(k)&&o[k]!==undefined&&o[k]!==null&&o[k]!==''&&o[k]!==false).sort().map(k=>[k,o[k]]));return f(d)!==f(nd);};
 function draftBack(){if(editOp){draft=newDraft();return;}draft=draftHold||newDraft();draftHold=null;}
+/* اللي كان بيتكتب ولسه ماتحفظش (فورم «+» في الدفترين، والفاتورة اللي بتتراجع أو بتتقرا): بيتخزن على الموبايل ده بس،
+   بعيد عن البيانات والمزامنة، وبيرجع لو الموبايل قفل البرنامج. صور الفاتورة في المساحة الكبيرة برقمها (sid).
+   تعديل عملية قديمة مابيتخزنش: لو البرنامج اتقفل العملية بتفضل زي ما كانت */
+const DKEY=KP+'draft';
+const dWork=(d,nd)=>{const c=Object.assign({},d), n=Object.assign({},nd);
+  ['owedPeople','people'].forEach(k=>{if(Array.isArray(c[k])&&c[k].every(p=>!String(p.name||'').trim()&&!String(p.amount||'').trim()))delete c[k];delete (c[k]?{}:n)[k];});
+  ['cur','sdir','fuelType'].forEach(k=>{delete c[k];delete n[k];});return dTyped(c,n);};
+let _dfLast=null, _picSig='', restOn={}, scanTiles=null;
+function draftState(){
+  const F=editOp&&editHold?editHold:{draft,draftO,scan,needsTxn}, s=F.scan, on=s.stage!=='idle';
+  const e=!(editOp&&!editHold)&&dWork(F.draft,newDraft()), o=!(editOp&&!editHold)&&dWork(F.draftO,newDraftO()), h=draftHold&&dWork(draftHold,newDraft());
+  if(!e&&!o&&!on&&!h)return null;
+  let sc;if(on){if(!s.sid)s.sid=uid();sc=Object.assign({},s,{n:s.imgWait||(s.imgs||[]).length});['imgs','busy','more','rid','imgWait','err'].forEach(k=>{delete sc[k];});}
+  return {v:1,draft:e?F.draft:undefined,draftO:o?F.draftO:undefined,hold:h?draftHold:undefined,scan:sc,needsTxn:on?F.needsTxn||undefined:undefined,
+    book,tab:(tab==='add'||tab==='scan')&&!editOp?tab:''};}
+const picPut=(sid,o)=>idbTx('readwrite',s=>{s.put(o,'draft:'+sid);});
+/* شباك تاني ممكن يكون كاتب حاجته: بنمسح اللي احنا كاتبينه بس */
+function draftSave(){
+  if(dryRun)return;
+  const st=draftState();
+  if(!st){if(_dfLast!==null){if(lsGet(DKEY)===_dfLast)lsDel(DKEY);_dfLast=null;}
+    if(_picSig){const k='draft:'+_picSig.split('|')[0];_picSig='';idbTx('readwrite',s=>{s.delete(k);});}scanTiles=null;return;}
+  const s=editOp&&editHold?editHold.scan:scan;
+  if(st.scan&&s.stage==='review'&&!s.imgWait){const g=s.sid+'|'+(s.imgs||[]).length;
+    if(g!==_picSig&&((s.imgs||[]).length||_picSig.split('|')[0]===s.sid)){_picSig=g;scanTiles=null;picPut(s.sid,{imgs:(s.imgs||[]).slice()});}}
+  const t=JSON.stringify(st);if(t===_dfLast)return;
+  try{localStorage.setItem(DKEY,t);_dfLast=t;}catch(e){}}
+/* حساب أو تصنيف أو فاوتشر اتشال من وقتها: الخانة بترجع فاضية */
+function draftClean(d){
+  const acc=id=>id==='__other__'||id==='later'||D.accounts.some(a=>a.id===id&&!a.closed), has=(L,id)=>(L||[]).some(x=>x.id===id);
+  ACCKEYS.forEach(k=>{if(d[k]&&typeof d[k]==='string'&&!acc(d[k]))d[k]='';});
+  if(d.cat&&!has(D.cats,d.cat))d.cat='';if(d.ocat&&!has(D.ocats,d.ocat))d.ocat='';
+  if(d.icat&&!has(D.icats,d.icat)){d.icat='';d.icatPicked=false;}
+  if(d.veh&&!has(D.vehicles,d.veh))d.veh='';if(d.mas&&!has(D.massets,d.mas))d.mas='';
+  if(Array.isArray(d.vchIds))d.vchIds=d.vchIds.filter(id=>(D.vouchers||[]).some(v=>v.id===id&&vchLive(v)));
+  (d.items||[]).forEach(i=>{if(i.cat&&!has(D.cats,i.cat)&&!has(D.ocats,i.cat))i.cat='';});
+  return d;}
+function draftLoad(){
+  const t=lsGet(DKEY);if(!t)return;let u;try{u=JSON.parse(t);}catch(e){}
+  if(!u||u.v!==1){lsDel(DKEY);return;}
+  try{
+    if(u.draft){draft=draftClean(Object.assign(newDraft(),u.draft));restOn.entry=1;}
+    if(u.draftO&&officeOn()){draftO=draftClean(Object.assign(newDraftO(),u.draftO));restOn.office=1;}
+    if(u.hold){draftHold=draftClean(Object.assign(newDraft(),u.hold));restOn.entry=1;}
+    if(u.scan&&(u.scan.bk!=='office'||officeOn())){const s=draftClean(Object.assign(scan0(),u.scan)), n=s.n;delete s.n;
+      const nt=u.needsTxn&&D.txns.find(x=>x.id===u.needsTxn&&x.needs);if(s.match&&!D.txns.some(x=>x.id===s.match)){s.match='';s.matchYes=undefined;}
+      if(u.needsTxn&&!nt&&s.stage!=='review'){}else{
+        scan=s;needsTxn=nt?nt.id:null;restOn.scan=1;_picSig=s.sid+'|'+n;
+        if(s.stage!=='review')s.stage='held';
+        if(s.stage==='held'||n)scanPics(s,n);}}
+    if(officeOn()&&u.book)book=u.book;else book='me';
+    if(u.tab)tab=u.tab==='scan'&&scan.stage!=='idle'?'scan':'add';
+    _dfLast=t;
+  }catch(e){draft=newDraft();draftO=newDraftO();scan=scan0();draftHold=null;needsTxn=null;restOn={};tab='home';lsDel(DKEY);}
+}
+/* صور الفاتورة اللي رجعت: الحفظ مقفول لحد ما تيجي. لو ماكانتش لحقت تتخزن بنقول، والأصناف بتفضل */
+async function scanPics(s,n){
+  s.imgWait=n||1;const r=await idbTx('readonly',st=>st.get('draft:'+s.sid)), v=r&&r.v;
+  const cur=()=>[scan,editHold&&editHold.scan].find(x=>x&&x.sid===s.sid), c=cur();if(!c)return;delete c.imgWait;
+  if(c.stage==='held'){
+    if(v&&v.tiles&&v.tiles.length)scanTiles={sid:c.sid,tiles:v.tiles,img:(v.imgs||[])[0]||''};
+    else{const k=scan0();k.err='البرنامج اتقفل قبل ما الصورة تتحفظ — صوّر الفاتورة تاني.';if(c===scan){scan=k;needsTxn=null;}else{editHold.scan=k;editHold.needsTxn=null;}restOn.scan=0;}}
+  else if(v&&v.imgs&&v.imgs.length)c.imgs=v.imgs;
+  else{c.imgs=[];c.err='صورة الفاتورة مالحقتش تتحفظ، فهتتسجل من غيرها.';}
+  bgRender();}
+/* صور فواتير قديمة سابها شباك أو تشغيل قبل كده */
+async function picSweep(){const r=await idbTx('readonly',s=>s.getAllKeys()), keep=()=>{let u;try{u=JSON.parse(lsGet(DKEY)||'null');}catch(e){}return ['draft:'+((u&&u.scan&&u.scan.sid)||''),'draft:'+(scan.sid||''),'draft:'+_picSig.split('|')[0]];};
+  const L=((r&&r.v)||[]).filter(k=>isPicKey(k)&&keep().indexOf(k)<0);if(L.length)await idbTx('readwrite',s=>{L.forEach(k=>s.delete(k));});}
+/* السطر بيختفي أول ما اللي رجع يتحفظ أو يتمسح */
+function restBar(){
+  if(editOp)return '';
+  const k=tab==='scan'&&scan.stage!=='idle'?'scan':book==='office'?'office':'entry';
+  if(scan.stage==='idle')restOn.scan=0;
+  if(!draftHold&&restOn.entry&&!dWork(draft,newDraft()))restOn.entry=0;
+  if(restOn.office&&!dWork(draftO,newDraftO()))restOn.office=0;
+  if(!restOn[k]||(k==='entry'&&draftHold))return '';
+  return `<div class="note restb"><span>رجّعنالك اللي كنت بتكتبه</span><button class="chip sm" onclick="app.draftDrop()">امسحه</button></div>`;}
 let sms={busy:false,err:''};
 
 /* ==========================================================================
@@ -4933,8 +5008,10 @@ function pickRow(key,items,sel,fn,sm,raw){
   const arg=x=>raw?String(x.id):`'${x.id}'`;
   /* اتلمّ: اللي اخترته بخط عريض و«غيّر» على الجنب التاني (زي التصميم) */
   if(shut)return `<div class="pkd"><b onclick="app.openRow('${key}')">${list[0].label}</b><button class="chip sm pkch" onclick="app.openRow('${key}')">غيّر</button></div>`;
-  return '<div class="chips">'+list.map(x=>
-    `<button class="${cls}${sel===x.id?' on':''}" onclick="app.shutRow('${key}');${fn}(${arg(x)})">${x.label}</button>`).join('')+'</div>';
+  /* off: حساب مافيهوش فلوس (srcItems) — باهت، والدوسة عليه بتقول السبب بس */
+  return '<div class="chips">'+list.map(x=>x.off&&sel!==x.id
+    ?`<button class="${cls} dead" aria-disabled="true" onclick="app.deadTap('${x.id}','${x.off}')">${x.label}</button>`
+    :`<button class="${cls}${sel===x.id?' on':''}" onclick="app.shutRow('${key}');${fn}(${arg(x)})">${x.label}</button>`).join('')+'</div>';
 }
 /* صف «لأ / أيوه» — بيبعت true/false من غير علامات تنصيص */
 /* لو لسه ماتجاوبش (undefined) مفيش اختيار، وبيتعد في الأسئلة اللي لازم تتجاوب قبل الحفظ */
@@ -4950,20 +5027,41 @@ function ynRow(q,on,fn,noLbl,yesLbl){
 }
 /* الوعاء بيتشال من كل صفوف الحسابات، إلا لو allowSave (التحويلات بس) */
 /* opt.fx: يوري حسابات العملات التانية (شاشة الإضافة بس) */
+/* opt.nc: فلوس جاية من حد — مابتدخلش على الكارت. opt.later: الدفع لسه جاي، فالحساب الفاضي عادي */
 /* opt.src: الصف ده مصدر فلوس (تحويل/سداد) — الكارت الائتماني مش مصدر، بيتصرف منه بس.
    opt.bal أو opt.src: الفلوس بتطلع من هنا، فالرصيد بيبان جنب الاسم (الكارت: «متاح»). */
 /* اسم الحساب ومعاه اللي فيه، في أي مكان الفلوس بتطلع منه. الحساب المشترك: نصيب الدفتر ده بس */
 const balOf=(a,bk)=>a.credit?availOf(a.id):(balances(bk||'me')[a.id]||0);
-const srcLabel=(a,bk)=>esc(bk==='office'?offAccLabel(a):a.name)+` · ${a.credit?'متاح ':''}<span class="n">${fmt(balOf(a,bk))}</span>${curTag(a.id)}`;
+const srcLabel=(a,bk,v0)=>{const v=v0===undefined?balOf(a,bk):v0;return esc(bk==='office'?offAccLabel(a):a.name)+` · ${a.credit?'متاح ':''}<span class="n${v<-0.004?' neg':''}">${fmt(v)}</span>${curTag(a.id)}`;};
+/* الكارت بس اللي ممكن يعدّي حده، بنسبة من الحد (إعداد في الكارت). كارت من غير حد مابيخلصش */
+const OVERPCT=10;
+const overPct=a=>a.overPct===undefined?OVERPCT:(Number(a.overPct)||0);
+const overLim=a=>Math.round((Number(a.limit)||0)*overPct(a))/100;
+const accFloor=a=>!a.credit?0:Number(a.limit)>0?-overLim(a):-Infinity;
+/* حساب مافيهوش حاجة تطلع منه (على صفر أو بالسالب، والكارت لو وصل لآخر اللي مسموح) */
+const accDry=(a,bk,v)=>(v===undefined?balOf(a,bk):v)-accFloor(a)<=0.004;
+/* أرصدة صف كامل بحسبة واحدة */
+const rowBals=bk=>{let b;return a=>a.credit?availOf(a.id):((b=b||balances(bk||'me'))[a.id]||0);};
+/* الحسابات اللي في العملية اللي بتتعدل دلوقتي: بتفضل تتختار حتى لو فضيت */
+const ACCKEYS=['account','to','partAcc','floatAcct','cardFrom','cardTo','mineFrom','diffTo','sOff','sMy','sShared','shared','myAcc'];
+const keepAcc=id=>{const t=eTxn&&D.txns.find(x=>x.id===eTxn.id), o=editOp&&D.ops&&D.ops[editOp], d=o&&o.d;
+  return !!(t&&(t.account===id||t.to===id))||!!d&&ACCKEYS.some(k=>d[k]===id);};
+/* صف حسابات الفلوس بتطلع منها: الاسم والرصيد، واللي مافيهوش فلوس في الآخر وباهت */
+function srcItems(L,bk){
+  const B=rowBals(bk), it=L.map(a=>{const v=B(a), dry=accDry(a,bk,v);return {id:a.id,label:srcLabel(a,bk,v),dry,off:dry&&!keepAcc(a.id)?(bk||'me'):''};});
+  return it.filter(x=>!x.dry).concat(it.filter(x=>x.dry));}
+/* الحساب اللي بيبدأ مختار: المعتاد لو فيه فلوس، وإلا أول حساب فيه */
+const wetFirst=(L,bk,def)=>{const B=rowBals(bk), wet=a=>!accDry(a,bk,B(a)), d=L.find(a=>a.id===def);if(d&&wet(d))return def;return (L.find(wet)||{id:def}).id;};
 const payList=(exclude,bk,allowSave,opt)=>{opt=opt||{};return accountsFor(bk||'me')
-  .filter(a=>a.id!==exclude&&(allowSave||!isStash(a))&&!(opt.src&&a.credit)&&(opt.fx||!isFxAcc(a.id))&&(!opt.only||opt.only.indexOf(a.id)>-1));};
+  .filter(a=>a.id!==exclude&&(allowSave||!isStash(a))&&!(opt.src&&a.credit)&&!(opt.nc&&a.credit&&!keepAcc(a.id))&&(opt.fx||!isFxAcc(a.id))&&(!opt.only||opt.only.indexOf(a.id)>-1));};
 /* اختيار واحد بس متاح: بيتختار لوحده. عملية قديمة بتتعدل والخانة فيها فاضية بتفضل زي ما هي */
 const only1=(v,L)=>v||(!editOp&&L.length===1?L[0].id:v);
+/* الفلوس بتطلع منه: حساب واحد بس فيه فلوس = اختيار واحد */
+const only1S=(v,L,bk)=>{if(v||editOp)return v;const B=rowBals(bk), w=L.filter(a=>!accDry(a,bk,B(a)));return w.length===1?w[0].id:only1(v,L);};
 function payChips(sel,fn,exclude,bk,key,allowSave,opt){
   opt=opt||{};
-  const b=opt.bal||opt.src;
-  return pickRow(key,payList(exclude,bk,allowSave,opt)
-    .map(a=>({id:a.id,label:b?srcLabel(a,bk):esc(a.name)}))
+  const b=opt.bal||opt.src, L=payList(exclude,bk,allowSave,opt);
+  return pickRow(key,(b&&!opt.later?srcItems(L,bk):L.map(a=>({id:a.id,label:b?srcLabel(a,bk):esc(a.name)})))
     .concat(opt.other?[{id:'__other__',label:'حد دفعهالي'}]:[]),sel,fn);
 }
 /* الفلوس اللي بتتنقل بين المكتب وبينك بتفضل من نفس النوع: كاش لكاش، بنك لبنك، محفظة لمحفظة */
@@ -4996,13 +5094,14 @@ function myKindList(offId){const o=D.accounts.find(a=>a.id===offId);if(!o)return
 function swapMyList(offId){const ks=offId?[moneyKind(D.accounts.find(a=>a.id===offId))]:officeOnly().map(moneyKind);
   return myOnly().filter(x=>x.scope!=='both'&&ks.indexOf(moneyKind(x))>-1);}
 const pickIn=(L,sel)=>L.some(a=>a.id===sel)?sel:(L[0]||{}).id||'';
+const negTo2=L=>negTo||wetFirst(L,'me',(L[0]||{}).id||'');
 /* لو فيه حساب واحد بس مناسب بيتختار لوحده والسؤال مايظهرش */
 /* out: الفلوس بتطلع من الحساب ده (بيبان رصيده) */
 function kindPick(label,one,sel,fn,srcId,field,srcField,out){
   const l=kindList(srcId,sel,field,srcField), src=D.accounts.find(a=>a.id===srcId);
   if(!l.length)return `<div class="note warn" style="margin-top:14px">مفيش عندك حساب ${KIND_NM[moneyKind(src)]||''} يقابل ${esc(src?src.name:'')}.</div>`;
   if(l.length===1&&sel===l[0].id)return `<div class="hint" style="margin-top:14px">${one} <b>${out?srcLabel(l[0]):esc(l[0].name)}</b>.</div>`;
-  return `<label class="f">${label} <b>*</b></label>`+pickRow('',l.map(a=>({id:a.id,label:out?srcLabel(a):esc(a.name)})),sel,fn);
+  return `<label class="f">${label} <b>*</b></label>`+pickRow('',out?srcItems(l):l.map(a=>({id:a.id,label:esc(a.name)})),sel,fn);
 }
 /* حساب المكتب بالسالب: حساباتك اللي ممكن تكون كمّلت منها (حسابك نفسه لو عليه سطر مكتب قديم) */
 const negList=id=>{const a=D.accounts.find(x=>x.id===id);return a&&a.scope!=='office'?[a]:myKindList(id).filter(x=>!x.credit);};
@@ -5020,11 +5119,22 @@ function oFixKinds(){
 const dOk=e=>{if(e.value)return true;e.value=e.defaultValue||'';return false;};
 /* pre/post: باراميترات قبل وبعد التاريخ لو الدالة محتاجاها */
 /* free: تاريخ اختياري، «مسح» في التقويم بيشيله */
+/* حاجة حصلت خلاص مايبقاش تاريخها بعد النهارده: «احفظ» اللي بعد الخانة بيتقفل (futMark). برا ده: التاريخ الاختياري،
+   وإعدادات العائد، والتقفيل وإلغاء القسط (ليهم رسالتهم)، وتاريخ متسجل من قبل كده وماتغيرش */
+const futMsg='التاريخ ده لسه ماجاش — اختار النهارده أو قبله.';
+const futFree=['app.svSet','app.setCloseTo','app.insStopDate'];
+const futWas=v=>{const o=editOp&&D.ops&&D.ops[editOp], t=eTxn&&D.txns.find(x=>x.id===eTxn.id), i=insEdit&&(D.installments||[]).find(x=>x.id===insEdit);
+  return !!(o&&(o.d.date===v||D.txns.some(x=>x.op===editOp&&x.date===v))||t&&t.date===v||i&&i.buyDate===v);};
+let futActs={};
+function futMark(h){futActs={};
+  return h.replace(/data-futd="1"([\s\S]*?)<button class="btn"([^>]*)/g,(m,mid,at)=>{const f=at.match(/onclick="app\.(\w+)/);if(f)futActs[f[1]]=1;
+    return 'data-futd="1"'+mid+'<button class="btn" data-fut="1"'+at;});}
 function dateField(val,fn,pre,post,min,free){
+  const fut=!free&&val>today()&&futFree.indexOf(fn)<0&&!futWas(val);
   const a=pre?pre+',':'', z=post?','+post:'';
   /* «يوم تاني»: خانة التاريخ نفسها مستخبية فوق الزرار، ولو اخترت يوم تاني بيظهر عليه */
   const other=!!val&&val!==today()&&val!==yesterday();
-  return `<div class="drow d3">
+  return `<div class="drow d3"${fut?' data-futd="1"':''}>
       <button class="chip sm${val===today()?' on':''}" onclick="${fn}(${a}'${today()}'${z})">النهارده</button>
       <button class="chip sm${val===yesterday()?' on':''}" onclick="${fn}(${a}'${yesterday()}'${z})">إمبارح</button>
       <label class="chip sm dpick${other?' on':''}"><svg viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg>${other?dLabelY(val):'يوم تاني'}<input type="date" aria-label="التاريخ" value="${val}"${min?' min="'+min+'"':''} onclick="try{this.showPicker()}catch(e){}" onchange="${free?'':'if(dOk(this))'}${fn}(${a}this.value${z})"></label>
@@ -5073,7 +5183,7 @@ let hdFor=null, hdMode='', hdD={};
 const hdNum=k=>Math.round((Number(onlyNum(hdD[k]||''))||0)*100)/100;
 const hdMin=()=>D.lastClose||'';
 const hdAccs=()=>officeAccs().filter(x=>!isFxAcc(x.id));
-const hdOnly=()=>{hdD.acc=only1(hdD.acc,hdAccs());return hdD.acc;};
+const hdOnly=()=>{hdD.acc=only1S(hdD.acc,hdAccs(),'office');return hdD.acc;};
 function hdFeeHtml(acc){
   if(!feeAcc(acc))return '';
   return `<label class="f">فيها عمولات ورسوم؟</label>${yesNo('hdfee',hdD.fee,'app.hdFee')}
@@ -5091,7 +5201,7 @@ function hdGiveForm(){
     <input class="f" id="hdwho" value="${esc(hdD.who||'')}" oninput="app.hdSet('who',this.value)">
     ${n.length?`<div class="chips" style="margin-top:10px">${n.map(x=>`<button class="chip sm${pk(hdD.who)===pk(x)?' on':''}" onclick="app.hdWho('${jsArg(x)}')">${esc(x)}</button>`).join('')}</div>`:''}
     <label class="f">من أنهي حساب؟ <b>*</b></label>
-    ${pickRow('hdacc',hdAccs().map(x=>({id:x.id,label:srcLabel(x,'office')})),hdOnly(),'app.hdAcc',1)}
+    ${pickRow('hdacc',srcItems(hdAccs(),'office'),hdOnly(),'app.hdAcc',1)}
     ${hdFeeHtml(hdD.acc)}
     <label class="f">التاريخ</label>
     ${dateField(hdD.date,'app.hdDate','','',hdMin())}
@@ -5139,7 +5249,7 @@ function hdSettleForm(h,v){
       <input class="f" type="text" inputmode="decimal" placeholder="${esc(n2(rest))}" value="${esc(hdD.back||'')}" oninput="app.hdSet('back',numFix(this,1))">
       ${hdNum('back')>0?`<label class="f">على أنهي حساب؟ <b>*</b></label>${pickRow('hdbacc',hdAccs().map(x=>({id:x.id,label:esc(offAccLabel(x))})),hdOnly(),'app.hdAcc',1)}`:''}`
     :rest<-0.005?`<label class="f">اديتهوله دلوقتي؟</label>${yesNo('hdpaynow',hdD.payNow,'app.hdPayNow')}
-      ${hdD.payNow?`<label class="f">من أنهي حساب؟ <b>*</b></label>${pickRow('hdpacc',hdAccs().map(x=>({id:x.id,label:srcLabel(x,'office')})),hdOnly(),'app.hdAcc',1)}${hdFeeHtml(hdD.acc)}`:''}`:''}
+      ${hdD.payNow?`<label class="f">من أنهي حساب؟ <b>*</b></label>${pickRow('hdpacc',srcItems(hdAccs(),'office'),hdOnly(),'app.hdAcc',1)}${hdFeeHtml(hdD.acc)}`:''}`:''}
     <label class="f">التاريخ</label>
     ${dateField(hdD.date,'app.hdDate','','',hdMin())}
     <button class="btn" id="hdsave" ${hdSettleOk(v)?'':'disabled'} onclick="app.hdSettleSave('${h.id}')">احفظ</button>
@@ -5150,7 +5260,7 @@ function hdPayOk(due){return !!hdD.acc&&hdNum('amt')>0&&hdNum('amt')<=due+0.005&
 function hdPayForm(h,due){
   return `<div class="inline">
     <label class="f">من أنهي حساب؟ <b>*</b></label>
-    ${pickRow('hdpacc',hdAccs().map(x=>({id:x.id,label:srcLabel(x,'office')})),hdOnly(),'app.hdAcc',1)}
+    ${pickRow('hdpacc',srcItems(hdAccs(),'office'),hdOnly(),'app.hdAcc',1)}
     ${hdFeeHtml(hdD.acc)}
     <label class="f">التاريخ</label>
     ${dateField(hdD.date,'app.hdDate','','',hdMin())}
@@ -6992,7 +7102,7 @@ function masStats(m){const r={in:0,out:0,buy:0,sell:0};
     if(t.mas===m.id){if(t.kind==='yield'){if(v>0)r.in+=v;else r.out-=v;}else if(t.kind==='expense')r.out+=v;}
     if(t.masBuy===m.id)r.buy+=v;if(t.masSell===m.id)r.sell+=v;});
   Object.keys(r).forEach(k=>{r[k]=r2i(r[k]);});return r;}
-const masAccRow=(sel,fn,id,out)=>pickRow(id,invSrcAccs().map(a=>({id:a.id,label:out?srcLabel(a,'me'):esc(a.name)})),sel,fn,1);
+const masAccRow=(sel,fn,id,out)=>pickRow(id,out?srcItems(invSrcAccs()):invSrcAccs().map(a=>({id:a.id,label:esc(a.name)})),sel,fn,1);
 const masInp=(id,val,k,num)=>`<input class="f" id="${id}" type="text"${num?' inputmode="decimal"':''} value="${esc(val||'')}" oninput="app.${k}(this.id,${num?'numFix(this,1)':'this.value'})">`;
 function masFormHtml(){const f=masF||{}, ed=!!f.id;
   return `<div class="panel" style="padding:4px 16px 16px">
@@ -7484,8 +7594,8 @@ ${s.cycle==='trial'
     ${loanFor==='cl:'+k?`<div class="inline">
       <div class="hint">هتطلع من فلوس ${esc(bookName())} وتدخل حسابك، وهتظهر سطر في تقرير الفترة دي.</div>
       <label class="f">خدتها من أنهي حساب في ${esc(bookName())}؟</label>
-      ${pickRow('flbfrom',officeAccs().map(a=>({id:a.id,label:srcLabel(a,'office')})),flPay.bfrom||officeCashId(),'app.flPaySet_bfrom',1)}
-      ${(function(){const f=D.accounts.find(a=>a.id===(flPay.bfrom||officeCashId()));
+      ${pickRow('flbfrom',srcItems(officeAccs(),'office'),flBfrom(),'app.flPaySet_bfrom',1)}
+      ${(function(){const f=D.accounts.find(a=>a.id===(flBfrom()));
         return (f&&f.scope==='both')?'':`<label class="f">ودخلت على أنهي حساب عندك؟</label>
         ${(function(){const L=myKindList(f?f.id:'');return L.length?pickRow('flbto',L.map(a=>({id:a.id,label:esc(a.name)})),pickIn(L,flPay.bto),'app.flPaySet_bto',1)
           :'<div class="note warn" style="margin-top:0">مفيش عندك حساب من نفس نوع الحساب ده.</div>';})()}`;})()}
@@ -7505,15 +7615,15 @@ ${s.cycle==='trial'
       <label class="f">${loanNow()>0?'رجّعت كام للعهدة؟':'خدت كام من العهدة؟'}</label>
       <input class="f" id="loanin" type="text" inputmode="decimal" value="${n2(Math.abs(loanNow()))}" oninput="numFix(this,1)">
       ${loanNow()>0?`<label class="f">دفعت من إيه؟</label>
-        ${pickRow('flfrom',myOnly().map(a=>({id:a.id,label:srcLabel(a)})),flPay.from||(myOnly()[0]||{}).id,'app.flPaySet_from',1)}
+        ${pickRow('flfrom',srcItems(myOnly()),flFrom(),'app.flPaySet_from',1)}
         <label class="f">على أنهي حساب في العهدة؟</label>
-        ${(function(){const L=offKindList(flPay.from||(myOnly()[0]||{}).id);
+        ${(function(){const L=offKindList(flFrom());
           return L.length?pickRow('flto',L.map(a=>({id:a.id,label:esc(offAccLabel(a))})),pickIn(L,flPay.to),'app.flPaySet_to',1)
             :'<div class="note warn" style="margin-top:0">مفيش في '+esc(bookName())+' حساب من نفس نوع الحساب ده — اختار حساب تاني.</div>';})()}
         <div class="hint">الفلوس بتفضل من نفس النوع: كاش لكاش وبنك لبنك. المبلغ هيتخصم من حسابك، ولو سددت على حساب غير اللي خدت منه، فلوس العهدة هتتنقل بينهم.</div>`
       :`<label class="f">خدتها من أنهي حساب في ${esc(bookName())}؟</label>
-        ${pickRow('flbfrom',officeAccs().map(a=>({id:a.id,label:srcLabel(a,'office')})),flPay.bfrom||officeCashId(),'app.flPaySet_bfrom',1)}
-        ${(function(){const f=D.accounts.find(a=>a.id===(flPay.bfrom||officeCashId()));
+        ${pickRow('flbfrom',srcItems(officeAccs(),'office'),flBfrom(),'app.flPaySet_bfrom',1)}
+        ${(function(){const f=D.accounts.find(a=>a.id===(flBfrom()));
           return (f&&f.scope==='both')?'':`<label class="f">ودخلت على أنهي حساب عندك؟</label>
           ${(function(){const L=myKindList(f?f.id:'');return L.length?pickRow('flbto',L.map(a=>({id:a.id,label:esc(a.name)})),pickIn(L,flPay.bto),'app.flPaySet_bto',1)
             :'<div class="note warn" style="margin-top:0">مفيش عندك حساب من نفس نوع الحساب ده.</div>';})()}`;})()}
@@ -7539,12 +7649,12 @@ ${s.cycle==='trial'
       rows.push(`<div class="alert">
         ${RAIL(2,'')}
         <span class="g"><span class="t">${esc(offAccLabel(a))} بالسالب</span>
-          <span class="s" style="display:block">صرفت منه أكتر من اللي فيه. لو كمّلت من فلوسك دوس «من فلوسي»، ولو وصلتك عهدة ومااتسجلتش سجّلها</span></span>
+          <span class="s" style="display:block">صرفت منه أكتر من اللي فيه. لو كمّلت من فلوسك دوس «من فلوسي»، ولو وصلتك عهدة ولسه ماسجلتهاش سجّلها</span></span>
       <div class="side"><span class="vl" style="color:var(--clay);white-space:nowrap">−${money(Math.abs(v),'EGP')}</span>
         <button class="chip sm" onclick="app.negOpen('${a.id}')">${negFor===a.id?'إخفاء':'من فلوسي'}</button></div>
     </div>
       ${negFor===a.id?(L=>`<div class="inline">
-        ${L.length>1?`<label class="f">طلعت من أنهي حساب عندك؟ <b>*</b></label>${pickRow('negacc',L.map(x=>({id:x.id,label:srcLabel(x)})),pickIn(L,negTo),'app.negPick',1)}`
+        ${L.length>1?`<label class="f">طلعت من أنهي حساب عندك؟ <b>*</b></label>${pickRow('negacc',srcItems(L),negTo2(L),'app.negPick',1)}`
           :L.length?`<div class="hint">هتطلع من <b>${srcLabel(L[0])}</b>.</div>`:'<div class="note warn" style="margin-top:0">مفيش عندك حساب من نفس نوع الحساب ده.</div>'}
         <div class="hint">الـ<span class="n">${fmt(-v)}</span> هتتخصم من حسابك، وتتسجل في «العهدة عليها ليك» لحد ما تاخدها.</div>
         <button class="btn" ${L.length?'':'disabled'} onclick="app.negSave('${a.id}')">احفظ</button>
@@ -7591,7 +7701,7 @@ ${s.cycle==='trial'
       ${(saleEd&&x.rec.some(o=>o.src==='sale'&&o.ref.id===saleEd.id))?saleEditForm():''}
       ${owedFor===gid?`<div class="inline">
         <label class="f">دخلت على أنهي حساب؟ <b>*</b></label>
-        ${payChips(owedAcct=only1(owedAcct,payList('','me')),'app.setOwedAcct','','me')}
+        ${payChips(owedAcct=only1(owedAcct,payList('','me',0,{nc:1})),'app.setOwedAcct','','me','',0,{nc:1})}
         <label class="f">وصلك كام بالظبط؟</label>
         <input class="f" type="text" inputmode="decimal" value="${esc(owedGot)}" placeholder="اكتب اللي وصلك" oninput="app.setOwedGot(numFix(this,1),${x.debtTot>0.005?1:0})">
         <div class="hint">${x.debtTot>0.005?`اللي عليك له (<span class="n">${fmt(x.debtTot)}</span>) هيتخصم من اللي ليك. `:''}${x.rec.length>1?'المبلغ هيتوزع على المستحقات دي بالترتيب. ':''}لو قرّب الرقم أو نقّص، اكتب اللي وصل فعلًا.</div>
@@ -7623,7 +7733,7 @@ ${s.cycle==='trial'
       ${open?det(x.debt,x.rec):''}
       ${debtFor===gid?`<div class="inline">
         <label class="f">دفعت من إيه؟ <b>*</b></label>
-        ${payChips(debtAcct=only1(debtAcct,payList('','me',0,{src:1})),'app.setDebtAcct','','me','',0,{src:1})}
+        ${payChips(debtAcct=only1S(debtAcct,payList('','me',0,{src:1})),'app.setDebtAcct','','me','',0,{src:1})}
         <label class="f">دفعت كام؟</label>
         <input class="f" type="text" inputmode="decimal" value="${esc(debtAmt)}" oninput="app.setDebtAmt('${jsArg(gid)}',numFix(this,1))">
         <div class="hint">${x.recTot>0.005?`اللي ليك عنده (<span class="n">${fmt(x.recTot)}</span>) هيتخصم من اللي عليك. `:''}لو دفعت أقل، الباقي هيفضل عليك.</div>
@@ -7721,7 +7831,7 @@ ${s.cycle==='trial'
     </div>
       ${needsFor===t.id?`<div class="inline">
         ${!t.account?`<label class="f">اتخصم من أنهي حساب؟ <b>*</b></label>
-          ${payChips(nd.acct=only1(nd.acct,payList('','me')),'app.ndAcct','','me')}`:''}
+          ${payChips(nd.acct=only1(nd.acct,payList('','me')),'app.ndAcct','','me',undefined,0,{src:1,later:1})}`:''}
         ${t.kind==='transfer'&&!t.to?`<label class="f">اتحولت لأنهي حساب؟ <b>*</b></label>
           ${payChips(nd.to,'app.ndTo','','me')}`:''}
         ${t.kind==='expense'?`
@@ -7787,7 +7897,7 @@ ${s.cycle==='trial'
       ${pickRow('ofeemode',[{id:'full',label:`المبلغ بالظبط (<span class="n">${fmt(ofeeBalance())}</span>)`},{id:'part',label:'مبلغ تاني'}],ofeeMode,'app.setOfeeMode',1)}
       ${ofeeMode==='part'?`<input class="f" id="ofeein" style="margin-top:10px" type="text" inputmode="decimal" value="${n2(ofeeBalance())}" oninput="numFix(this,1)">`:''}
       <label class="f">من أنهي حساب عهدة؟ <b>*</b></label>
-      ${payChips(ofeeAcct=only1(ofeeAcct,payList('','office',0,{src:1})),'app.setOfeeAcct','','office','',0,{src:1})}
+      ${payChips(ofeeAcct=only1S(ofeeAcct,payList('','office',0,{src:1}),'office'),'app.setOfeeAcct','','office','',0,{src:1})}
       ${ofeeAcct?(ofeeTo=kindVal(ofeeTo,ofeeAcct),kindPick('دخلت على أنهي حساب عندك؟','هتدخل على',ofeeTo,'app.setOfeeTo',ofeeAcct)):''}
       <div class="hint">هتتسجل مصروف على ${esc(bookName())}${defOcat()?' بتصنيف '+esc(ocatOf(defOcat()).label):' من غير تصنيف'}، وأي فرق هيترحّل للمرة الجاية.</div>
       <button class="btn" ${ofeeMode==='part'?`data-need="+ofeein" data-max="ofeein|${ofeeBalance()}|الرسوم اللي ليك"`:''} ${ofeeAcct&&ofeeTo?'':'disabled'} onclick="app.takeOfee()">احفظ</button>
@@ -7881,7 +7991,7 @@ function txnRow(t,noDate,grp){
       /* ملاحظات بند المكتب: في الدفترين، من نفس الحركة */
       const o=t.book==='office'?t:(t.link?D.txns.find(x=>x.link===t.link&&x.book==='office'&&x.kind==='expense'):null);
       return (o&&o.item&&o.note&&o.note!==o.item)?`<span class="s" style="display:block">${esc(o.note)}</span>`:'';})()}
-      <span class="s" style="display:block">${noDate?'':dLabel(t.date)+' · '}${t.paidBy?'دفعها <bdi>'+esc(t.paidBy)+'</bdi>':gAcc||'<bdi>'+esc(accName(t.account))+'</bdi>'}${(t.book||'me')==='me'&&t.kind==='income'&&!t.repay&&(t.note||t.merchant)&&(t.note||t.merchant)!==icatOf(t).label?' · '+esc(icatOf(t).label):''}${t.kind==='income'&&t.from?' · من <bdi>'+esc(t.from)+'</bdi>':''}${t.debt?' · عليك <bdi>'+esc(toName(t.from))+'</bdi>':''}${t.debtPay?' · سداد <bdi>'+esc(toName(t.from))+'</bdi>':''}${t.to?' ← <bdi>'+esc(accName(t.to))+'</bdi>':''}${(t.place&&String(title).indexOf(t.place)<0)?' · <bdi>'+esc(t.place)+'</bdi>':''}${t.book==='office'&&t.ocat?' · '+esc(ocatOf(t.ocat).label):''}${t.fromOffice?' · من العهدة':''}${t.items&&t.items.length?' · '+nItems(t.items.length):''}${t.usd?' · <span class="n">$'+fmt(t.usd)+'</span>'+(t.pending?(t.hold?' (محجوز)':' (تقديري)'):''):''}${(t.arrFee&&t.pending)?' · تقديري':''}${t.refundSince?' · مستني مرتجع':''}${t.refundDone?' · اترد':''}${t.fxDiff?' · فرق':''}${(t.revFix&&String(title).indexOf('المراجعة')<0)?' · اتظبط بالمراجعة':(t.masExp?' · من دخله':t.kind==='yield'&&String(title).indexOf('عائد')<0?' · عائد':'')}${(t.kind==='expense'&&t.mas&&masOf(t.mas))?' · <bdi>'+esc(masOf(t.mas).name)+'</bdi>':''}${t.insFee?' · تأمين':''}${t.stampFee?' · دمغة':''}${t.flIn?' · من العهدة':''}${t.flOut?' · سداد للعهدة':''}${t.swap?' · تبديل':''}${t.partOf?' · باقي الدفع':''}${partKids(t).filter(x=>!G||G.parts.indexOf(x)<0).map(x=>' · و<span class="n">'+fmt(x.amount)+'</span> من <bdi>'+esc(accName(x.account))+'</bdi>').join('')}${t.gam?' · جمعية':''}${(t.kind==='transfer'&&t.toAmt!==undefined)?' · وصل '+fmt(t.toAmt)+' '+esc(fxName(accCur(t.to))):''}${t.fxGain?' · فرق <span class="n" dir="ltr">'+(t.fxGain>0?'+':'−')+fmt(Math.abs(t.fxGain))+'</span>':''}${t.certBuy?' · شراء شهادة':''}${(function(){const cn=certNoHtml(certOfTxn(t));return cn?' · '+cn:'';})()}${(t.bkDate&&t.kind==='income'&&t.icat==='certint')?' · في الكشف '+dLabelY(t.bkDate):''}${t.certBack?' · صرف شهادة':''}${t.insInt?' · فايدة قسط':''}${((t.insFee||t.insInt||t.stampFee)&&t.pending)?' (تقديري)':''}${t.lent?' · فلوس ليك':''}${t.discount?' · خصم '+fmt(t.discount):''}${t.real?' · الفعلي '+fmt(t.real):''}${t.liters?' · '+fmt(t.liters)+' لتر'+(t.fuelType?' '+toEn(t.fuelType):'')+(t.litersEst?' (تقريبي)':''):''}${t.odo?' · عداد '+fmt(t.odo):''}${txVchs(t).length?' · '+(txVchs(t).length>1?txVchs(t).length+' فاوتشر ':'فاوتشر ')+fmt(vchUsed(t)):''}${gFee}</span></span>
+      <span class="s" style="display:block">${noDate?'':dLabel(t.date)+' · '}${t.paidBy?'دفعها <bdi>'+esc(t.paidBy)+'</bdi>':gAcc||(!t.account&&txVchs(t).length?vchTxt(t):'<bdi>'+esc(accNm(t))+'</bdi>')}${(t.book||'me')==='me'&&t.kind==='income'&&!t.repay&&(t.note||t.merchant)&&(t.note||t.merchant)!==icatOf(t).label?' · '+esc(icatOf(t).label):''}${t.kind==='income'&&t.from?' · من <bdi>'+esc(t.from)+'</bdi>':''}${t.debt?' · عليك <bdi>'+esc(toName(t.from))+'</bdi>':''}${t.debtPay?' · سداد <bdi>'+esc(toName(t.from))+'</bdi>':''}${t.to?' ← <bdi>'+esc(accName(t.to))+'</bdi>':''}${(t.place&&String(title).indexOf(t.place)<0)?' · <bdi>'+esc(t.place)+'</bdi>':''}${t.book==='office'&&t.ocat?' · '+esc(ocatOf(t.ocat).label):''}${t.fromOffice?' · من العهدة':''}${t.items&&t.items.length?' · '+nItems(t.items.length):''}${t.usd?' · <span class="n">$'+fmt(t.usd)+'</span>'+(t.pending?(t.hold?' (محجوز)':' (تقديري)'):''):''}${(t.arrFee&&t.pending)?' · تقديري':''}${t.refundSince?' · مستني مرتجع':''}${t.refundDone?' · اترد':''}${t.fxDiff?' · فرق':''}${(t.revFix&&String(title).indexOf('المراجعة')<0)?' · اتظبط بالمراجعة':(t.masExp?' · من دخله':t.kind==='yield'&&String(title).indexOf('عائد')<0?' · عائد':'')}${(t.kind==='expense'&&t.mas&&masOf(t.mas))?' · <bdi>'+esc(masOf(t.mas).name)+'</bdi>':''}${t.insFee?' · تأمين':''}${t.stampFee?' · دمغة':''}${t.flIn?' · من العهدة':''}${t.flOut?' · سداد للعهدة':''}${t.swap?' · تبديل':''}${t.partOf?' · باقي الدفع':''}${partKids(t).filter(x=>!G||G.parts.indexOf(x)<0).map(x=>' · و<span class="n">'+fmt(x.amount)+'</span> من <bdi>'+esc(accName(x.account))+'</bdi>').join('')}${t.gam?' · جمعية':''}${(t.kind==='transfer'&&t.toAmt!==undefined)?' · وصل '+fmt(t.toAmt)+' '+esc(fxName(accCur(t.to))):''}${t.fxGain?' · فرق <span class="n" dir="ltr">'+(t.fxGain>0?'+':'−')+fmt(Math.abs(t.fxGain))+'</span>':''}${t.certBuy?' · شراء شهادة':''}${(function(){const cn=certNoHtml(certOfTxn(t));return cn?' · '+cn:'';})()}${(t.bkDate&&t.kind==='income'&&t.icat==='certint')?' · في الكشف '+dLabelY(t.bkDate):''}${t.certBack?' · صرف شهادة':''}${t.insInt?' · فايدة قسط':''}${((t.insFee||t.insInt||t.stampFee)&&t.pending)?' (تقديري)':''}${t.lent?' · فلوس ليك':''}${t.discount?' · خصم '+fmt(t.discount):''}${t.real?' · الفعلي '+fmt(t.real):''}${t.liters?' · '+fmt(t.liters)+' لتر'+(t.fuelType?' '+toEn(t.fuelType):'')+(t.litersEst?' (تقريبي)':''):''}${t.odo?' · عداد '+fmt(t.odo):''}${txVchs(t).length&&(t.account||gAcc||t.paidBy)?' · '+vchTxt(t):''}${gFee}</span></span>
     <span class="a" style="color:${color}">${t.refWait?'<small style="font-size:11px;color:var(--muted)">محجوز</small> ':''}${isFxAcc(t.account)?'<small style="font-size:11px">'+esc(fxName(accCur(t.account)))+'</small> ':''}${sg.txt}</span>
   </div>
   ${openTxn===t.id?`<div class="detail">
@@ -7944,6 +8054,7 @@ function feeMiss(f){
   const bad=(q,k)=>d[q]===true&&!(Number(onlyNum(d[k]))>0)&&!(od&&od[q]===true&&!(Number(onlyNum(od[k]))>0))
     /* الرسوم بتتملى لوحدها أول ما تكتب المبلغ: قبلها مفيش حاجة ناقصة منك */
     &&!(d[q==='svFee'?'svFeeAuto':'feeAuto']&&f!=='scan'&&!(Number(onlyNum(d.amount))>0));
+  if(vNo(f))return false;
   if(f==='scan')return !needsTxn&&!!feeAcc(feeAccS())&&bad('hasFee','feeAmt');
   if(f==='office')return d.kind==='xfer'?!d.swap&&!!atmFrom(d.account,d.to)&&bad('xFee','xFeeAmt'):d.kind==='expense'&&!!feeAcc(oFeeAcc())&&bad('hasFee','feeAmt');
   if(d.kind==='transfer')return !d.swap&&!!saveXferRole()&&bad('svFee','svFeeAmt');
@@ -7990,7 +8101,7 @@ function owedHintTxt(){
 /* غيّرت النوع: حساب (أو وجهة) مش موجود في صف النوع الجديد بيتشال، بدل ما يفضل مختار ومش باين */
 function draftFit(){const k=draft.kind;
   if(k==='expense'&&draft.account==='__other__')return;
-  if(draft.account&&!payList('','me',k==='transfer',k==='transfer'?{src:1,fx:1}:{fx:1}).some(a=>a.id===draft.account)){draft.account='';draft.to='';}
+  if(draft.account&&!payList('','me',k==='transfer',entryOpt()).some(a=>a.id===draft.account)){draft.account='';draft.to='';}
   if(k==='transfer'&&draft.to&&(!draft.account||xferToIds(draft.account).indexOf(draft.to)<0))draft.to='';}
 function entryOk0(){const k=draft.kind;
   if(saleK())return saleEntryOk();
@@ -8005,14 +8116,14 @@ function entryOk0(){const k=draft.kind;
   if(xchOn()&&!(Number(onlyNum(draft.toAmt))>0&&(!xchAsk()||draft.fxOf)))return false;
   /* حساب بعملة تانية من غير سعر: القيمة بالجنيه هتطلع صفر */
   if(draft.account&&isFxAcc(draft.account)&&!fxRate(accCur(draft.account))&&!(k==='transfer'&&fxAvgHas(draft.account)))return false;
-  return !!(Number(onlyNum(draft.amount))>0&&draft.account&&(k!=='expense'||lent||draft.cat)&&(k!=='transfer'||(draft.to&&draft.to!==draft.account)));}
+  return !!(Number(onlyNum(draft.amount))>0&&(draft.account||vNo('entry'))&&(k!=='expense'||lent||draft.cat)&&(k!=='transfer'||(draft.to&&draft.to!==draft.account)));}
 function subOk(){
   if(!subDraft.name.trim()||!subDraft.next)return false;
   /* أسئلة «أيوه ولا لأ» بتبدأ فاضية ولازم تتجاوب */
   if(!subOwnerOk(subDraft))return false;
-  if(subDraft.cycle==='trial'){if(subDraft.willRenew===undefined)return false;return subDraft.willRenew?Number(onlyNum(subDraft.amount))>0&&cycOk(subDraft,1):true;}
+  if(subDraft.cycle==='trial'){if(subDraft.willRenew===undefined)return false;return subDraft.willRenew?!!subDraft.cur&&Number(onlyNum(subDraft.amount))>0&&cycOk(subDraft,1):true;}
   if(subDraft.promo===undefined||((subDraft.owner||'me')==='me'&&subDraft.split===undefined))return false;
-  return Number(onlyNum(subDraft.amount))>0&&cycOk(subDraft);}
+  return !!subDraft.cur&&Number(onlyNum(subDraft.amount))>0&&cycOk(subDraft);}
 /* «الاشتراك ده بتاع مين؟»: لازم تختار، وحد تاني محتاج اسم، والمكتب محتاج تصنيف */
 const subOwnerOk=d=>d.owner==='me'||(d.owner==='other'&&!!String(d.ownerName||'').trim())||(d.owner==='office'&&!!d.ocat);
 function subOwnerFields(d,pick,set,key){
@@ -8050,16 +8161,18 @@ function oExtraSync(){
   if(draftO.extra!==true&&(draftO.toMe||draftO.mine||draftO.partOn||draftO.noteOn))draftO.extra=true;
 }
 function oOnly(){const d=draftO, k=d.kind, L=officeAccs().filter(x=>!isFxAcc(x.id));
-  if(k==='xfer'&&d.swap){d.account=only1(d.account,officeOnly());d.myAcc=only1(d.myAcc,swapMyList(d.account));}
+  const put=d.sdir==='put', S=(v,L,bk,on)=>on?only1S(v,L,bk):only1(v,L);
+  autoFit(d,k+(d.swap?'s'+put:''),'account','myAcc');
+  if(k==='xfer'&&d.swap){autoSet(d,'account',S(d.account,officeOnly(),'office',!put));autoSet(d,'myAcc',S(d.myAcc,swapMyList(d.account),'me',put));}
   else if(k==='xfer'){if(d.account)d.to=only1(d.to,L.filter(x=>x.id!==d.account));}
-  else if(k==='float'||(k==='expense'&&!oMineAll()))d.account=only1(d.account,k==='expense'?L.concat(D.accounts.filter(x=>!x.closed&&x.credit&&!isFxAcc(x.id))):L);}
+  else if(k==='float'||(k==='expense'&&!oMineAll()))autoSet(d,'account',S(d.account,k==='expense'?L.concat(D.accounts.filter(x=>!x.closed&&x.credit&&!isFxAcc(x.id))):L,'office',k==='expense'));}
 function vAddOffice0(){
   oOnly();oFixKinds();oExtraSync();
   const k=draftO.kind;
   const ok=oOk();
   const xo=k==='expense'?oExtraOpts():[], xon=o=>draftO.extra===true&&xo.some(x=>x[0]===o&&x[2]);
   return `
-  <div style="padding-top:20px">${editBanner()}
+  <div style="padding-top:20px">${editBanner()}${restBar()}
     <div class="seg">
       <button class="${k==='expense'?'on':''}" onclick="app.oKind('expense')">مصروف</button>
       <button class="${k==='float'?'on':''}" onclick="app.oKind('float')">استلام عهدة</button>
@@ -8072,11 +8185,11 @@ function vAddOffice0(){
       ${draftO.swap?`
         <div style="margin-top:12px">${pickRow('osdir',[{id:'take',label:'خدت من العهدة'},{id:'put',label:'حطيت في العهدة'}],draftO.sdir||'take','app.oSdir',1)}</div>
         <label class="f">حساب العهدة <b>*</b></label>
-        ${pickRow('osacc',officeOnly().map(x=>({id:x.id,label:draftO.sdir==='put'?esc(x.name):srcLabel(x,'office')})),draftO.account,'app.oAccount')}
+        ${pickRow('osacc',draftO.sdir==='put'?officeOnly().map(x=>({id:x.id,label:esc(x.name)})):srcItems(officeOnly(),'office'),draftO.account,'app.oAccount')}
         <label class="f">حسابي <b>*</b></label>
-        ${pickRow('osmy',swapMyList(draftO.account).map(x=>({id:x.id,label:draftO.sdir==='put'?srcLabel(x,'me'):esc(x.name)})),draftO.myAcc,'app.oMyAcc')}
+        ${pickRow('osmy',draftO.sdir==='put'?srcItems(swapMyList(draftO.account)):swapMyList(draftO.account).map(x=>({id:x.id,label:esc(x.name)})),draftO.myAcc,'app.oMyAcc')}
         ${sharedAccs().length>1?`<label class="f">والتعويض من أنهي حساب مشترك؟ <b>*</b></label>
-          ${pickRow('osshared',sharedAccs().map(x=>({id:x.id,label:srcLabel(x,draftO.sdir==='put'?'office':'me')})),draftO.shared,'app.oShared')}`:''}
+          ${pickRow('osshared',srcItems(sharedAccs(),draftO.sdir==='put'?'office':'me'),draftO.shared,'app.oShared')}`:''}
         <div class="hint">${(draftO.sdir||'take')==='take'
           ?'الكاش بيطلع من العهدة لجيبك، وبيتعوض من نصيبك في '+esc((sharedAccs().find(x=>x.id===(draftO.shared||(sharedAccs()[0]||{}).id))||{name:'الحساب المشترك'}).name)+' لنصيب '+esc(bookName())+'.'
           :'الكاش بيطلع من جيبك للعهدة، وبيتعوض من نصيب '+esc(bookName())+' في '+esc((sharedAccs().find(x=>x.id===(draftO.shared||(sharedAccs()[0]||{}).id))||{name:'الحساب المشترك'}).name)+' لنصيبك.'}</div>
@@ -8086,7 +8199,7 @@ function vAddOffice0(){
       ${(function(){const ob=balances('office');
         /* حسابات الدفتر بس، ومعاها أي حساب تاني لسه شايل فلوس للدفتر (عشان ترجّعها) */
         const opts=D.accounts.filter(x=>!x.credit&&!isStash(x)&&!isFxAcc(x.id)&&(officeAccs().indexOf(x)>-1||Math.abs(ob[x.id]||0)>=0.005||x.id===draftO.account));
-        return pickRow('oxfrom',opts.map(x=>({id:x.id,label:srcLabel(x,'office')})),draftO.account,'app.oAccount');})()}
+        return pickRow('oxfrom',srcItems(opts,'office'),draftO.account,'app.oAccount');})()}
       <label class="f">لأنهي حساب؟ <b>*</b></label>
       ${(function(){const opts=officeAccs().filter(x=>!isFxAcc(x.id)&&x.id!==draftO.account);
         if(draftO.to&&!opts.some(x=>x.id===draftO.to)){const c=D.accounts.find(x=>x.id===draftO.to);if(c)opts.push(c);}
@@ -8111,11 +8224,11 @@ function vAddOffice0(){
         ?officeAccs().filter(x=>!isFxAcc(x.id)).concat(D.accounts.filter(x=>!x.closed&&x.credit&&!isFxAcc(x.id)))
         :officeAccs().filter(x=>!isFxAcc(x.id));
       if(draftO.account&&!opts.some(x=>x.id===draftO.account)){const c=D.accounts.find(x=>x.id===draftO.account);if(c)opts.push(c);}
-      return pickRow('oacct',opts.map(x=>({id:x.id,label:k==='expense'?srcLabel(x,'office'):esc(offAccLabel(x))})),draftO.account,'app.oAccount');})()}
+      return pickRow('oacct',k==='expense'?srcItems(opts,'office'):opts.map(x=>({id:x.id,label:esc(offAccLabel(x))})),draftO.account,'app.oAccount');})()}
     ${(k==='expense'&&oMineAll())?`<div class="hint">كلها من فلوسك، فمش لازم تختار حساب من ${esc(bookName())}.</div>`:''}
     ${(k==='expense'&&isCreditAcc(draftO.account))?`
       <label class="f">خدت الفلوس من فين؟ <b>*</b></label>
-      ${pickRow('ocardfrom',officeAccs().map(a=>({id:a.id,label:srcLabel(a,'office')})).concat([{id:'later',label:'لسه، هاخدها بعدين'}]),draftO.cardFrom,'app.oCardFrom',1)}
+      ${pickRow('ocardfrom',srcItems(officeAccs(),'office').concat([{id:'later',label:'لسه، هاخدها بعدين'}]),draftO.cardFrom,'app.oCardFrom',1)}
       ${(function(){const f=D.accounts.find(a=>a.id===draftO.cardFrom);
         return (f&&f.scope!=='both')?kindPick('ودخلت على أنهي حساب عندك؟','ودخلت على',draftO.cardTo,'app.oCardTo',draftO.cardFrom,'cardTo','cardFrom'):'';})()}
       <div class="hint">${draftO.cardFrom==='later'
@@ -8451,7 +8564,7 @@ function txnEditForm(t){
       <div class="hint">${t.litersEst?'الرقم ده تقريبي — اكتب اللي في الفاتورة والكلمة هتختفي.':'لو سبتها فاضية هتترجع لحساب تقريبي من السعر.'}</div>`:''}
 
     ${(isTransfer||isFxAcc(t.account)||t.paidBy||t.insBuy||t.hd)?'':`<label class="f">${t.kind==='expense'?'دفعت من إيه؟':t.kind==='income'?'يتضاف على أنهي حساب؟':'الحساب'}</label>
-      ${payChips(eTxn.account,'app.eTxnAcct','',t.book||'me','',t.kind==='transfer',(t.kind==='transfer'||(t.kind==='settle'&&t.dir==='out'))?{src:1}:t.kind==='expense'&&!(Number(t.amount)<0)?{bal:1}:null)}`}
+      ${payChips(eTxn.account,'app.eTxnAcct','',t.book||'me','',t.kind==='transfer',(t.kind==='transfer'||(t.kind==='settle'&&t.dir==='out'))?{src:1}:t.kind==='expense'&&!(Number(t.amount)<0)?{bal:1}:t.kind==='settle'?{nc:1}:null)}`}
 
     ${(function(){const ins=t.insBuy&&(D.installments||[]).find(x=>x.id===t.insBuy);if(!ins)return '';
       return '<div class="hint">'+(insPlanLocked(ins)?'أكدت فايدة في القسط ده، فالمبلغ والتاريخ مش بيتغيروا.':'ده مصروف قسط: الاسم والمبلغ والتاريخ بيتغيروا في القسط كمان، والقسط الشهري بيتحسب بنفس النسبة.')+'</div>';})()}
@@ -8537,6 +8650,7 @@ const partAmt=f=>{const d=partD(f);return d.partOn?Math.round((Number(onlyNum(d.
 /* الزرار بيظهر بس لو فيه حساب تاني يتدفع منه */
 function partAsk(f){
   const d=partD(f), m=partMain(f);
+  if(vNo(f))return false;
   if(!m||m==='__other__'||isFxAcc(m))return false;
   if(f==='entry'&&(draft.kind!=='expense'||draft.cur==='USD'))return false;
   if(f==='office'&&(draftO.kind!=='expense'||oMineAll()))return false;
@@ -8561,7 +8675,7 @@ function partHtml(f){
   const d=partD(f), L=partList(partBk(f),partMain(f),d.partAcc);
   /* الزرار نفسه في «فيها حاجة تانية؟» — هنا الخانات بس لما يكون مفتوح */
   return d.partOn?`<label class="f">الجزء التاني من أنهي حساب؟ <b>*</b></label>
-      ${pickRow('part'+f,L.map(a=>({id:a.id,label:srcLabel(a,partBk(f))})),d.partAcc,"((v)=>app.partAcc('"+f+"',v))",1)}
+      ${pickRow('part'+f,srcItems(L,partBk(f)),d.partAcc,"((v)=>app.partAcc('"+f+"',v))",1)}
       <label class="f">كام اتدفع منه؟ <b>*</b></label>
       <input class="f" type="text" inputmode="decimal" value="${esc(d.partAmt||'')}" oninput="app.partSetAmt('${f}',numFix(this,1))">
       <div class="hint" id="parthint-${f}">${partHint(f)}</div>`:'';
@@ -8631,7 +8745,7 @@ function snapHtml(){
 function extraOpts(){
   const fxA=isFxAcc(draft.account), oth=draft.account==='__other__', L=[['disc','خصم',!!draft.hasDisc]];
   if(!fxA&&!oth)L.push(['owed','فلوس ليا عند حد',!!draft.owed]);
-  if(!fxA&&!oth&&officeOn()&&floatAsk())L.push(['float','جزء من العهدة',!!draft.fromFloat]);
+  if(!fxA&&!oth&&!vNo('entry')&&officeOn()&&floatAsk())L.push(['float','جزء من العهدة',!!draft.fromFloat]);
   if(partAsk('entry'))L.push(['part','جزء من حساب تاني',!!draft.partOn]);
   L.push(['note','ملاحظة',!!draft.noteOn]);
   return L;
@@ -8649,21 +8763,33 @@ function extraHtml(q,on,fn,opts,tog){
   return ynRow(q,on,fn)+(on!==true?`<div class="moreh">${opts.map(o=>o[1]).join('، ')}</div>`
     :`<label class="f">اختار اللي فيها:</label><div class="chips">${opts.map(o=>`<button class="chip sm mchip${o[2]?' on':''}" onclick="${tog}('${o[0]}')">${o[2]?'✓ ':'+ '}${o[1]}</button>`).join('')}</div>`);
 }
+/* حساب البرنامج اختاره لوحده بيتشال لو نوع العملية اتغير (الدخل مايبدأش على حساب اتختار عشان فيه فلوس) */
+let autoA=null;
+function autoFit(d,k,...F){if(autoA&&autoA.d===d&&autoA.k===k)return;
+  if(autoA&&autoA.d===d)F.forEach(f=>{if(autoA[f]&&d[f]===autoA[f])d[f]='';});autoA={d,k};}
+/* اخترته بإيدك: مابقاش «لوحده» */
+const autoOff=f=>{if(autoA)autoA[f]='';};
+function autoSet(d,f,v){if(v&&!d[f]&&autoA)autoA[f]=v;d[f]=v;}
+/* حسابات فورم «+» حسب النوع: التحويل من غير الكارت، والسلفة اللي حد بيديهالك مابتدخلش على الكارت */
+const entryOpt=()=>draft.kind==='transfer'?{src:1,fx:1}:draft.kind==='income'&&draft.loan?{nc:1,fx:1}:{fx:1};
 /* الحسابات اللي مالهاش غير اختيار واحد في فورم «+» */
 function entryOnly(){const d=draft, k=d.kind;
-  if(k==='transfer'&&d.swap){d.sOff=only1(d.sOff,officeOnly());d.sMy=only1(d.sMy,swapMyList(d.sOff));return;}
-  if(saleK()){if(d.saleGot)d.account=only1(d.account,payList('','me',0,{src:1}));return;}
-  if(k!=='expense'||!otherAcc())d.account=only1(d.account,payList('','me',k==='transfer',k==='transfer'?{src:1,fx:1}:{fx:1}));
+  const put=d.sdir==='put', S=(v,L,bk,on)=>on?only1S(v,L,bk):only1(v,L);
+  autoFit(d,k+(saleK()?'b':d.loan&&k==='income'?'l':'')+(d.swap&&k==='transfer'?'s'+put:''),'account','sOff','sMy');
+  if(k==='transfer'&&d.swap){autoSet(d,'sOff',S(d.sOff,officeOnly(),'office',!put));autoSet(d,'sMy',S(d.sMy,swapMyList(d.sOff),'me',put));return;}
+  if(saleK()){if(d.saleGot)autoSet(d,'account',only1(d.account,payList('','me',0,{src:1})));return;}
+  if(k!=='expense'||!otherAcc())autoSet(d,'account',S(d.account,payList('','me',k==='transfer',entryOpt()),'me',k!=='income'));
   if(k==='transfer'&&d.account)d.to=only1(d.to,payList(d.account,'me',1,{fx:1,only:xferToIds(d.account)}));}
 function vAdd0(){
   extraSync();entryOnly();
   const k=draft.kind, fxA=isFxAcc(draft.account);
   const ok=entryOk();
   const exp=k==='expense', xo=exp&&!saleK()?extraOpts():[], xon=o=>xo.some(x=>x[0]===o&&x[2]);
-  const feeQ=exp&&!(fxA||draft.account==='__other__'||!feeAcc(feeAccE()));
+  const vn=vNoDrawn=vNo('entry');
+  const feeQ=exp&&!vn&&!(fxA||draft.account==='__other__'||!feeAcc(feeAccE()));
   const feeTot=(feeQ&&draft.hasFee&&(Number(onlyNum(draft.feeAmt))||0)>0)?amtFeeTxt():'';
   return `
-  <div style="padding-top:20px">${editBanner()}
+  <div style="padding-top:20px">${editBanner()}${restBar()}
     <div class="seg">
       <button class="${k==='expense'?'on':''}" onclick="app.setKind('expense')">مصروف</button>
       <button class="${k==='income'?'on':''}" onclick="app.setKind('income')">دخل / سلفة</button>
@@ -8676,22 +8802,22 @@ function vAdd0(){
       const sh=draft.sShared||(sharedAccs()[0]||{}).id;
       return `<div style="margin-top:12px">${pickRow('psdir',[{id:'take',label:'خدت من العهدة'},{id:'put',label:'حطيت في العهدة'}],draft.sdir||'take','app.setPSdir',1)}</div>
         <label class="f">حساب العهدة <b>*</b></label>
-        ${pickRow('psoff',officeOnly().map(x=>({id:x.id,label:draft.sdir==='put'?esc(x.name):srcLabel(x,'office')})),draft.sOff,'app.setPSoff')}
+        ${pickRow('psoff',draft.sdir==='put'?officeOnly().map(x=>({id:x.id,label:esc(x.name)})):srcItems(officeOnly(),'office'),draft.sOff,'app.setPSoff')}
         <label class="f">حسابي <b>*</b></label>
-        ${pickRow('psmy',swapMyList(draft.sOff).map(x=>({id:x.id,label:draft.sdir==='put'?srcLabel(x,'me'):esc(x.name)})),draft.sMy,'app.setPSmy')}
+        ${pickRow('psmy',draft.sdir==='put'?srcItems(swapMyList(draft.sOff)):swapMyList(draft.sOff).map(x=>({id:x.id,label:esc(x.name)})),draft.sMy,'app.setPSmy')}
         ${sharedAccs().length>1?`<label class="f">والتعويض من أنهي حساب مشترك؟ <b>*</b></label>
-          ${pickRow('psshared',sharedAccs().map(x=>({id:x.id,label:srcLabel(x,draft.sdir==='put'?'office':'me')})),draft.sShared,'app.setPSshared')}`:''}
+          ${pickRow('psshared',srcItems(sharedAccs(),draft.sdir==='put'?'office':'me'),draft.sShared,'app.setPSshared')}`:''}
         <div class="hint">${swapHint(draft.sdir||'take',sh)}</div>`;})():''}</div>`:''}
     ${(k==='transfer'&&draft.swap)||saleK()?'':`<div class="fcard">
     <label class="f">${k==='income'?'يتضاف على أنهي حساب؟':k==='transfer'?'من أنهي حساب؟':'دفعت من إيه؟'} <b>*</b></label>
-    ${payChips(draft.account,'app.setAccount','','me','acct',k==='transfer',k==='transfer'?{src:1,fx:1}:{fx:1,bal:exp,other:exp&&!!otherAcc()})}
+    ${vn?vNoHint:payChips(draft.account,'app.setAccount','','me','acct',k==='transfer',Object.assign(entryOpt(),exp?{bal:1,other:!!otherAcc()&&!draft.owed}:{}))}
     ${(exp&&draft.account==='__other__')?`${fromField('مين دفع؟',1)}
       <div class="hint">هتتحسب في مصاريفك، بس مش هتتخصم من أي حساب عندك، وهتتسجل عليك في «فلوس عليك».</div>`:''}</div>`}
 
-    ${isCreditAcc(draft.account)&&k!=='transfer'&&!saleK()?`<div class="fcard"><label class="f">العملة</label>
+    ${isCreditAcc(draft.account)&&k!=='transfer'&&!saleK()&&!vn?`<div class="fcard"><label class="f">العملة</label>
       ${pickRow('cur',[{id:'EGP',label:'بالجنيه'},{id:'USD',label:'بالدولار'}],draft.cur,'app.setCur',1)}</div>`:''}
 
-    ${(exp&&draft.cur!=='USD'&&isCreditAcc(draft.account))?`<div class="fcard">${ynRow('فيها مصاريف تدبير؟',draft.arr,'app.setArr')}
+    ${(exp&&!vn&&draft.cur!=='USD'&&isCreditAcc(draft.account))?`<div class="fcard">${ynRow('فيها مصاريف تدبير؟',draft.arr,'app.setArr')}
     ${draft.arr?`<div class="hint">مش هتتخصم دلوقتي. هتظهر في التنبيهات بحوالي <span class="n" id="arrprev">${fmt(arrEst(Number(onlyNum(draft.amount))||0))}</span> جنيه (<span class="n">${ARRRATE}%</span>)، وتأكدها لما تتخصم فعلًا.</div>`:''}</div>`:''}
 
     ${(k==='transfer'&&!draft.swap)?`<div class="fcard"><label class="f">لأنهي حساب؟ <b>*</b></label>${draft.account?payChips(draft.to,'app.setTo',draft.account,'me','to',1,{fx:1,only:xferToIds(draft.account)}):'<div class="hint" style="margin-top:0">اختار «من أنهي حساب» الأول.</div>'}
@@ -8758,7 +8884,7 @@ function vAdd0(){
         <button class="btn ghost" style="margin-top:0" onclick="app.owedPersonAdd()">ضيف شخص</button>
         ${draft.owedKind==='lent'?'<div class="hint">لو حد بعتلك أكتر من اللي عليه، الزيادة هتتسجل دخل.</div>':`<div class="hint">لو حد بعت أكتر أو أقل، الفرق بيتظبط على نصيبك أنت. <span id="owedhint">${owedHintTxt()}</span></div>`}`:''}`:''}
       ${(draft.extra===true&&xon('float'))?`${officeAccs().length>1?`<label class="f">خدته من أنهي حساب في العهدة؟</label>
-        ${pickRow('floatAcct',officeAccs().map(a=>({id:a.id,label:srcLabel(a,'office')})),draft.floatAcct||officeCashId(),'app.setFloatAcct',1)}`:''}
+        ${pickRow('floatAcct',srcItems(officeAccs(),'office'),flAcct(draft),'app.setFloatAcct',1)}`:''}
         <label class="f">كام منها من العهدة؟</label>
         <input class="f" type="text" inputmode="decimal" value="${esc(draft.floatAmt)}" oninput="app.dset('floatAmt',numFix(this,1))">
         <div class="hint">هيتخصم من حسابك <span class="n" id="floathint">${fmt(Math.max(0,(Number(onlyNum(draft.amount))||0)-(Number(onlyNum(draft.floatAmt))||0)))}</span> جنيه، والباقي هيتسجل إنه عليك للعهدة.</div>`:''}
@@ -9100,9 +9226,9 @@ const itemBlank=i=>!String(i.name||'').trim()&&!(Number(i.amount)>0);
 const scanCatMissing=()=>(scan.items||[]).some(i=>!itemBlank(i)&&!i.cat);
 function scanSaveOk0(){
   const its=scan.items||[];
-  if(scanSplitOver())return false;
+  if(scan.imgWait||scanSplitOver())return false;
   if(scanWho().some(w=>w.owe>w.share+0.005))return false;
-  return !!(scan.account&&its.some(i=>!itemBlank(i))&&!scanCatMissing()
+  return !!((scan.account||vNo('scan'))&&its.some(i=>!itemBlank(i))&&!scanCatMissing()
     &&(book!=='office'||((scan.item||scan.merchant||'').trim()&&scan.ocat))
     &&(book==='office'||!its.some(i=>i.off&&!itemBlank(i))||((scan.oitem||scan.merchant||'').trim()&&scan.ocat)));
 }
@@ -9150,12 +9276,15 @@ function vScan0(){
     <div class="spin"></div><p style="color:var(--muted);font-size:13px;margin-top:16px">${scan.more?'بقرا باقي الفاتورة…':'بقرا الفاتورة وبقسّم الأصناف…'}</p>
     <button class="btn ghost" onclick="app.cancelScan()">إلغاء</button></div>`;
 
+  if(scan.stage==='held')return `<div style="padding-top:20px">${restBar()}<div class="fcard"><div class="hint" style="margin-top:0">البرنامج اتقفل وهو بيقرا الفاتورة. الصورة لسه موجودة — دوس عشان تتقرا من الأول.</div>
+      <button class="btn" ${scanTiles&&scanTiles.sid===scan.sid?'':'disabled'} onclick="app.scanResume()">اقرا الفاتورة</button>
+      <button class="btn ghost" onclick="app.cancelScan()">إلغاء</button></div></div>`;
   if(scan.stage==='review'){
     scanExtraSync();
     const xo=scanExtraOpts(), xon=o=>scan.extra===true&&xo.some(x=>x[0]===o&&x[2]);
     const cam='<svg viewBox="0 0 24 24"><path d="M4 8.5h3l1.5-2.5h7L17 8.5h3v10.5H4z"/><circle cx="12" cy="13.5" r="3.3"/></svg>';
     return `
-    <div style="padding-top:20px">${editBanner()}
+    <div style="padding-top:20px">${editBanner()}${restBar()}
       <div class="receipt">
         <div class="rh"><b>${esc(scan.merchant||(scan.manual?'فاتورة بإيدك':'فاتورة'))}</b><div style="direction:rtl;font-family:var(--f-body)">${scan.date?dLabelY(scan.date)+' · ':''}${nItems(scan.items.length)}</div></div>
         ${scan.items.map((it,k)=>`${delItemBar(k)}
@@ -9202,10 +9331,10 @@ function vScan0(){
 
       ${(function(){const nt=needsTxn&&D.txns.find(x=>x.id===needsTxn);return nt&&nt.account?'':`<div class="fcard"><label class="f">دفعت من إيه؟ <b>*</b></label>
       ${book==='office'
-        ?pickRow('sacct',officeAccs().filter(x=>!isFxAcc(x.id)||x.id===scan.account).map(x=>({id:x.id,label:srcLabel(x,'office')})),scan.account=only1(scan.account,officeAccs().filter(x=>!isFxAcc(x.id))),'app.scanAccount')
-        :payChips(scan.account=only1(scan.account,payList('','me')),'app.scanAccount','','me','sacct',0,{bal:1})}</div>`;})()}
+        ?pickRow('sacct',srcItems(officeAccs().filter(x=>!isFxAcc(x.id)||x.id===scan.account),'office'),scan.account=only1S(scan.account,officeAccs().filter(x=>!isFxAcc(x.id)),'office'),'app.scanAccount')
+        :vNo('scan')?vNoHint:payChips(scan.account=only1S(scan.account,payList('','me')),'app.scanAccount','','me','sacct',0,{bal:1})}</div>`;})()}
       ${needsTxn?'':`
-        ${feeAcc(feeAccS())?`<div class="fcard">${ynRow('فيها عمولات ورسوم؟',scan.hasFee,"((v)=>app.scanYn('hasFee',v))")}
+        ${!vNo('scan')&&feeAcc(feeAccS())?`<div class="fcard">${ynRow('فيها عمولات ورسوم؟',scan.hasFee,"((v)=>app.scanYn('hasFee',v))")}
         ${scan.hasFee?`<label class="f">قيمة الرسوم</label>
           <input class="f" id="sfeeamt" type="text" inputmode="decimal" value="${esc(scan.feeAmt||'')}" oninput="app.scanVal('feeAmt',numFix(this,1))">
           ${book==='office'?`<div class="hint">الرسوم بتتحسب عليك أنت، ولما توصل <span class="n">${fmt(D.ofeeLimit)}</span> جنيه هفكرك تاخدها من العهدة.</div>`:''}`:''}</div>`:''}`}
@@ -9220,7 +9349,7 @@ function vScan0(){
           <div class="hint">بيتقسم على المبلغ اللي ليك بعد ما تشيل أصناف الناس والعهدة. <span id="scanshare">${scanShareTxt()}</span></div>
         `:''}
         ${xon('float')?`        ${officeAccs().length>1?`<label class="f">خدته من أنهي حساب في العهدة؟</label>
-          ${pickRow('sfloatAcct',officeAccs().map(a=>({id:a.id,label:srcLabel(a,'office')})),scan.floatAcct||officeCashId(),"((v)=>app.scanYn('floatAcct',v))",1)}`:''}
+          ${pickRow('sfloatAcct',srcItems(officeAccs(),'office'),flAcct(scan),"((v)=>app.scanYn('floatAcct',v))",1)}`:''}
         <label class="f">كام منها من العهدة؟</label>
           <input class="f" type="text" inputmode="decimal" value="${esc(scan.floatAmt||'')}" oninput="app.scanVal('floatAmt',numFix(this,1))">
           <div class="hint">الباقي هيتخصم من حسابك، واللي من العهدة هيتسجل إنه عليك للعهدة.</div>`:''}
@@ -9320,7 +9449,7 @@ function invHint(a,P){const f=invF;
     return 'تقدر تسحب لحد <span class="n">'+(isDayFund(fa)?fmtI(fundNow(fa)):fmt(fundNow(fa)))+'</span>.';}
   return '';}
 function invForm(a,P){const f=invF;
-  if(f.k==='in'||f.k==='out')f.acc=only1(f.acc,invSrcAccs().filter(z=>f.k==='in'?xferOk(z.id,a.id):xferOk(a.id,z.id)));
+  if(f.k==='in'||f.k==='out')f.acc=f.k==='in'?only1S(f.acc,invSrcAccs().filter(z=>xferOk(z.id,a.id))):only1(f.acc,invSrcAccs().filter(z=>xferOk(a.id,z.id)));
   if(f.k==='tofund'||f.k==='fromfund')f.fund=only1(f.fund,P.funds.map(z=>z.a));
   const x=k=>esc(f[k]||''), inp=(k,ph,dec)=>`<input class="f" type="text" inputmode="${dec?'decimal':'text'}" ${ph?'placeholder="'+ph+'"':''} value="${x(k)}" oninput="app.invSet('${k}',${dec?'numFix(this,1)':'this.value'})">`;
   const date=`<label class="f">التاريخ</label>${dateField(f.date||today(),'app.invDate')}`;
@@ -9331,7 +9460,7 @@ function invForm(a,P){const f=invF;
       ${f.xall==='part'?`<label class="f">المبلغ <b>*</b></label>${inp('amt','',1)}`:''}`;};
   const fundPick=(lst)=>lst.length?pickRow('invfund',lst.map(z=>({id:z.a.id,label:esc(z.a.name)})),f.fund,"((v)=>app.invPick('fund',v))",1):'<div class="hint" style="margin-top:0">ضيف صندوق الأول.</div>';
   let h='';
-  if(f.k==='in')h=`<label class="f">من أنهي حساب؟ <b>*</b></label>${pickRow('invacc',invSrcAccs().filter(z=>xferOk(z.id,a.id)).map(z=>({id:z.id,label:srcLabel(z,'me')})),f.acc,"((v)=>app.invPick('acc',v))",1)}${date}${amtQ()}${btn('سجّل التحويل')}`;
+  if(f.k==='in')h=`<label class="f">من أنهي حساب؟ <b>*</b></label>${pickRow('invacc',srcItems(invSrcAccs().filter(z=>xferOk(z.id,a.id))),f.acc,"((v)=>app.invPick('acc',v))",1)}${date}${amtQ()}${btn('سجّل التحويل')}`;
   if(f.k==='out')h=`<label class="f">لأنهي حساب؟ <b>*</b></label>${pickRow('invacc',invSrcAccs().filter(z=>xferOk(a.id,z.id)).map(z=>({id:z.id,label:esc(z.name)})),f.acc,"((v)=>app.invPick('acc',v))",1)}${wsvAsk(a.id,f.acc)?wsvCard(f.wsv,"((v)=>app.invPick('wsv',v))",'invwsv'):''}${date}<label class="f">المبلغ <b>*</b></label>${inp('amt','',1)}${btn('سجّل السحب')}`;
   if(f.k==='fund')h=`<label class="f">اسم الصندوق <b>*</b></label>${inp('name','')}<label class="f">العائد في السنة ٪ <b>*</b></label>${inp('rate','',1)}<div class="hint">النسبة اللي المنصة بتقولها دلوقتي. البرنامج بيحسب العائد كل يوم، ولما تراجع الأرقام بيتظبط على الرقم الحقيقي.</div>${btn('ضيف الصندوق')}`;
   if(f.k==='tofund')h=`<label class="f">في أنهي صندوق؟ <b>*</b></label>${fundPick(P.funds)}${date}${amtQ()}${btn('سجّل')}`;
@@ -9422,7 +9551,7 @@ function gamForm(){
     ${d.payMode==='day'?`<label class="f">يوم كام في الشهر؟</label>
       <input class="f" type="text" inputmode="numeric" value="${esc(d.day)}" oninput="app.gamSet('day',numFix(this,0))">`:''}
     <label class="f">بتدفع من أنهي حساب؟</label>
-    ${payChips(d.account,'app.gamPick_account','','me','gamacc',0,{src:1})}
+    ${payChips(d.account,'app.gamPick_account','','me','gamacc',0,{src:1,later:1})}
     ${d.role==='org'?`<label class="f">الناس اللي فيها ودور كل واحد</label>
       ${d.members.map((m,i)=>`<div style="display:grid;grid-template-columns:1fr 80px 34px;gap:8px;margin-bottom:8px">
         <input class="f" placeholder="الاسم" value="${esc(m.name)}" oninput="app.gamMem(${i},'name',this.value)">
@@ -9466,7 +9595,7 @@ function wGam(){
         </div>
         ${gamAct&&gamAct.id===g.id?`<div class="inline">
           <label class="f">${gamAct.mode==='pay'?'دفعت من إيه؟':'دخلت على أنهي حساب؟'} <b>*</b></label>
-          ${payChips(gamAct.account,'app.gamActAcc','','me','gamact',0,gamAct.mode==='pay'?{src:1}:null)}
+          ${payChips(gamAct.account,'app.gamActAcc','','me','gamact',0,gamAct.mode==='pay'?{src:1}:{nc:1})}
           <label class="f">المبلغ</label>
           <input class="f" type="text" inputmode="decimal" value="${esc(gamAct.amount)}" oninput="app.gamActSet('amount',numFix(this,1))">
           <label class="f">التاريخ</label>
@@ -9688,7 +9817,7 @@ function closeSettleForm(r){
     return m.v>0?`<span class="n">${v}</span> في ${esc(a.name)} هتدخل ${tg}، وتطلع من نصيبك في ${esc(S?S.name:'')}.`
       :`<span class="n">${v}</span> ليك في ${esc(a.name)}: هتدخل نصيبك في ${esc(S?S.name:'')} بدل ما تطلع من ${tg}.`;});
   return `${sh.length>1?`<label class="f">من أنهي حساب مشترك؟ <b>*</b></label>
-      ${pickRow('closesh',sh.map(a=>({id:a.id,label:recv?esc(a.name):srcLabel(a,'me')})),S?S.id:'','app.setCloseShared',1)}`:''}
+      ${pickRow('closesh',recv?sh.map(a=>({id:a.id,label:esc(a.name)})):srcItems(sh),S?S.id:'','app.setCloseShared',1)}`:''}
     ${needCash&&!myCashAccs().length?'<div class="note warn">مالكش حساب يدخل عليه كاش '+esc(bookName())+' — ضيف حساب كاش ليك الأول.</div>':''}
     ${needCash&&myCashAccs().length>1?`<label class="f">الكاش يدخل على أنهي حساب؟ <b>*</b></label>
       ${pickRow('closecash',myCashAccs().map(a=>({id:a.id,label:esc(a.name)})),closeCashAcc()?closeCashAcc().id:'','app.setCloseCash',1)}`:''}
@@ -9909,6 +10038,16 @@ function wVouchers(){
 /* فاوتشرات «إضافة»: vchIds (أكتر من واحد زي «فاتورة») أو voucherId (المصاريف القديمة بفاوتشر واحد) */
 const dVchs=()=>Array.isArray(draft.vchIds)?draft.vchIds:(draft.voucherId?[draft.voucherId]:[]);
 const dVchSum=()=>Math.round(dVchs().reduce((a,id)=>a+vchAmt(id),0)*100)/100;
+/* الفاوتشرات غطّت المبلغ كله: مفيش فلوس بتطلع، فمفيش حساب يتختار. عملية قديمة متغطية ومتسجلة على حساب بتفضل عليه (vOldOp) */
+let vOldOp='', vNoDrawn=false;
+const vFull=f=>f==='scan'?book!=='office'&&!needsTxn&&scanVchs().length>0&&scanSums().net>0&&scanOut()<=0.004
+  :f==='entry'&&draft.kind==='expense'&&!saleK()&&draft.cur==='EGP'&&!isFxAcc(draft.account)&&draft.account!=='__other__'&&dVchs().length>0&&entryNet()>0&&Math.abs(dVchSum()-entryNet())<=0.004;
+const vNo=f=>vFull(f)&&!(editOp&&vOldOp===editOp);
+/* اللي بيتسجل ساعتها: من غير حساب ولا رسوم ولا جزء من مكان تاني */
+const vNoSpec=()=>({account:'',hasFee:undefined,feeAmt:'',partOn:false,partAcc:'',partAmt:'',fromFloat:false,floatAmt:'',arr:undefined});
+const vNoHint='<div class="hint" style="margin-top:0">الفاوتشرات غطّت المبلغ كله، فمش لازم تختار حساب.</div>';
+const vchTxt=t=>(txVchs(t).length>1?txVchs(t).length+' فاوتشر ':'فاوتشر ')+fmt(vchUsed(t));
+const accNm=t=>t.account?accName(t.account):(t.voucher||t.vouchers||t.omine)?'فاوتشر':accName(t.account);
 /* المبلغ نزل بعد ما اخترت: الحفظ بيتقفل لحد ما تشيل واحد */
 const dVchOver=()=>draft.kind==='expense'&&dVchs().length>0&&dVchSum()>entryNet()+0.005;
 /* خانة الفاوتشرات بتتحدث مع المبلغ والخصم والجزء من الحساب التاني */
@@ -9926,7 +10065,7 @@ function vchPicker(total){
   return `<label class="f">فاوتشرات (اختياري)</label>
     <div class="chips">${ok.map(x=>`<button class="chip sm${sel.indexOf(x.id)>-1?' on':''}" onclick="app.setVch('${x.id}')"><span class="n">${esc(x.code)}</span> · <span class="n">${fmt(x.amount)}</span>${x.owner?' · <bdi>'+esc(x.owner)+'</bdi>':''}</button>`).join('')}</div>
     ${!sel.length?'':used>total+0.005?'<div class="hint" style="color:var(--clay)">الفاوتشرات أكبر من المبلغ — شيل واحد</div>'
-      :`<div class="hint">الفاوتشرات غطت <span class="n">${fmt(used)}</span>، وهيتخصم من حسابك <span class="n">${fmt(mainLeft)}</span> جنيه بس.${sel.length<ok.length?' تقدر تختار أكتر من واحد.':''}</div>`}`;
+      :`<div class="hint">الفاوتشرات غطت <span class="n">${fmt(used)}</span>${left>0.004?`، وهيتخصم من حسابك <span class="n">${fmt(mainLeft)}</span> جنيه بس`:''}.${sel.length<ok.length?' تقدر تختار أكتر من واحد.':''}</div>`}`;
 }
 
 /* ==========================================================================
@@ -9998,7 +10137,7 @@ function lineCard(l){
     ${open&&lineMode==='charge'?`<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px">
       ${f('paid','دفعت كام؟',lineDraft.paid||'')}
       <label class="f">دفعت من إيه؟ <b>*</b></label>
-      ${payChips(lineDraft.acct=only1(lineDraft.acct,payList('','me')),'app.lineAcct','','me','lacct',0,{bal:1})}
+      ${payChips(lineDraft.acct=only1S(lineDraft.acct,payList('','me')),'app.lineAcct','','me','lacct',0,{bal:1})}
       <label class="f">إمتى؟</label>
       ${dateField(lineDraft.date,'app.lineDate')}
       <label class="f">رصيدك بقى كام؟</label>
@@ -10169,7 +10308,7 @@ function wSubs(){
           <button class="chip sm" style="padding:0" onclick="app.personDel(${i})">×</button>
         </div>`).join('')}
         <button class="btn ghost" style="margin-top:0" onclick="app.personAdd()">ضيف شخص</button>
-        <div class="hint">نصيبك أنت هيطلع <span class="n" id="subshare">${fmt(Math.max(0,(Number(onlyNum(subDraft.amount))||0)-subDraft.people.reduce((a,p)=>a+(Number(onlyNum(p.amount))||0),0)))}</span> ${subDraft.cur==='USD'?'دولار':'جنيه'} — المبلغ كله هيتخصم من الكارت وكل واحد هيتسجل عليه نصيبه.</div>`:''}
+        <div class="hint">نصيبك أنت هيطلع <span class="n" id="subshare">${fmt(Math.max(0,(Number(onlyNum(subDraft.amount))||0)-subDraft.people.reduce((a,p)=>a+(Number(onlyNum(p.amount))||0),0)))}</span> ${subDraft.cur==='USD'?'دولار':subDraft.cur?'جنيه':''} — المبلغ كله هيتخصم من الكارت وكل واحد هيتسجل عليه نصيبه.</div>`:''}
       `:''}
 
       <label class="f">${subDraft.cycle==='trial'?'التجربة بتنتهي إمتى؟':'الخصم الجاي إمتى؟'}</label>
@@ -10186,7 +10325,7 @@ function wSubs(){
           ${cycRows('subaft',subDraft,'sub','after')}`:''}
       `:''}
 
-      ${(!ok&&subDraft.name.trim()&&(subDraft.owner===undefined||(subDraft.cycle==='trial'?subDraft.willRenew===undefined:(subDraft.promo===undefined||(subDraft.owner==='me'&&subDraft.split===undefined)))))?'<div class="hint" style="text-align:center;margin:14px 0 -6px">جاوب على كل الأسئلة الأول</div>':''}
+      ${(!ok&&subDraft.name.trim()&&(subDraft.owner===undefined||(!subDraft.cur&&(subDraft.cycle!=='trial'||subDraft.willRenew))||(subDraft.cycle==='trial'?subDraft.willRenew===undefined:(subDraft.promo===undefined||(subDraft.owner==='me'&&subDraft.split===undefined)))))?'<div class="hint" style="text-align:center;margin:14px 0 -6px">جاوب على كل الأسئلة الأول</div>':''}
       <button class="btn" id="subsave" ${ok?'':'disabled'} onclick="app.addSub()">احفظ</button>
       <button class="btn ghost" onclick="app.subCancel()">إلغاء</button>`}
     `:''}
@@ -10302,7 +10441,7 @@ function wSubs(){
             :`<label class="f">خدت الفلوس من ${esc(bookName())}؟</label>
             ${yesNo('pstake'+s.id,paySubTake,'app.setPaySubTake','لأ، لسه','أيوه')}
             ${paySubTake?`<label class="f">من أنهي حساب في ${esc(bookName())}؟ <b>*</b></label>
-              ${pickRow('psfrom'+s.id,officeAccs().filter(a=>!isFxAcc(a.id)).map(a=>({id:a.id,label:srcLabel(a,'office')})),paySubFrom=only1(paySubFrom,officeAccs().filter(a=>!isFxAcc(a.id))),'app.setPaySubFrom')}
+              ${pickRow('psfrom'+s.id,srcItems(officeAccs().filter(a=>!isFxAcc(a.id)),'office'),paySubFrom=only1S(paySubFrom,officeAccs().filter(a=>!isFxAcc(a.id)),'office'),'app.setPaySubFrom')}
               ${(function(){const f=D.accounts.find(a=>a.id===paySubFrom);return (f&&f.scope!=='both')?kindPick('ودخلت على أنهي حساب عندك؟','ودخلت على',subTakeTo(s),'app.setPaySubTo',paySubFrom):'';})()}`:''}
             <div class="hint">${paySubTake===false?`هيتسجل على ${esc(bookName())} ليك متقرّب لأقرب 5 لفوق، وتاخدها وقت ما تحب من «خدتها».`
               :`${esc(bookName())} هيتسجل عليه ${money(ceil5(subPrice(s)),'EGP')}، والفرق «باقي تقريب» ليك.`}</div>`):''}
@@ -10407,7 +10546,7 @@ function wIns(){
       <label class="f">القسط ده إيه؟</label>
       <input class="f" value="${esc(insDraft.name)}" oninput="app.insSet('name',this.value)">
       <label class="f">مقسط على إيه؟ <b>*</b></label>
-      ${pickRow('inssrc',accountsFor('me').filter(a=>a.credit).map(a=>({id:a.id,label:srcLabel(a,'me')})).concat([{id:'office',label:'سلفة'}]),insDraft.src,'app.insSrc',1)}
+      ${pickRow('inssrc',srcItems(accountsFor('me').filter(a=>a.credit)).concat([{id:'office',label:'سلفة'}]),insDraft.src,'app.insSrc',1)}
       ${insDraft.src==='office'?`<label class="f">من مين؟ (اختياري)</label>
       <input class="f" value="${esc(insDraft.from||'')}" oninput="app.insSet('from',this.value)">
       <label class="f">المحل أو المكان (اختياري)</label>
@@ -10452,7 +10591,7 @@ function wIns(){
           :`<div class="hint">الأقساط أكبر من المبلغ بـ<span class="n">${fmt(-rest)}</span> — راجع الأرقام.</div>`;})()}
 
       <label class="f">القسط بيتدفع من أنهي حساب؟ <b>*</b></label>
-      ${payChips(insDraft.account,'app.insAccount','','me','',0,{src:1})}
+      ${payChips(insDraft.account,'app.insAccount','','me','',0,{src:1,later:1})}
       `}
       <button class="btn" id="inssave" ${ok?'':'disabled'} onclick="app.addIns()">احفظ القسط</button>
       <button class="btn ghost" onclick="app.insCancel()">إلغاء</button>
@@ -10509,7 +10648,7 @@ function wIns(){
           <label class="f">المحل أو المكان (اختياري)</label>
       <input class="f" value="${esc(iDraft.place||'')}" oninput="app.iDraftSet('place',this.value)">
           <label class="f">بيتدفع من أنهي حساب؟</label>
-          ${payChips(iDraft.account,'app.iDraftAcct','','me','',0,{src:1})}
+          ${payChips(iDraft.account,'app.iDraftAcct','','me','',0,{src:1,later:1})}
           <div class="hint">التعديل بيغيّر الأقساط الجاية بس: الدفعات اللي اتسجلت قبل كده مبالغها زي ما هي (المكان بس بيتغير فيها).</div>
           <button class="btn" id="insedsave" ${insEdOk(i)?'':'disabled'} onclick="app.saveInsEdit('${i.id}')">احفظ التعديل</button>
           <button class="btn ghost" onclick="app.cancelInsEdit()">إلغاء</button>
@@ -10859,7 +10998,7 @@ let collOpen='';
 /* صف التحصيل من شخص في يوم: «تحصيل من فلان» وعدد الحاجات، ولما تفتحه بتظهر كل واحدة لوحدها */
 function collRow(r,nd){
   const L=r.coll, tot=Math.round(L.reduce((a,x)=>a-(Number(x.amount)||0),0)*100)/100, sg=amtSig(tot), on=collOpen===r.key;
-  const accs=[...new Set(L.map(x=>accName(x.account)))], lbls=[...new Set(L.map(x=>{const n=String(x.note||''),k=n.indexOf(' — ');return k>-1?n.slice(k+3):'';}).filter(Boolean))];
+  const accs=[...new Set(L.map(x=>accNm(x)))], lbls=[...new Set(L.map(x=>{const n=String(x.note||''),k=n.indexOf(' — ');return k>-1?n.slice(k+3):'';}).filter(Boolean))];
   const n=L.length;
   return `<div class="tx" onclick="app.toggleColl('${jsArg(r.key)}')">
     <span class="ic" style="background:${sg.bg};color:${sg.color}">${sg.glyph}</span>
@@ -11025,7 +11164,7 @@ let openItem=null;
 /* سطر صنف من فاتورة: اسمه ونصيبه، وتحته المكان؛ لما تفتحه بتظهر الفاتورة كلها */
 function itemRow(e){
   const t=e.t,i=e.i,key=t.id+':'+e.k;
-  const where=[t.place||t.merchant||t.note,t.paidBy?'دفعها '+t.paidBy:accName(t.account)].filter(Boolean).map(x=>'<bdi>'+esc(x)+'</bdi>').join(' · ');
+  const where=[t.place||t.merchant||t.note,t.paidBy?'دفعها '+t.paidBy:accNm(t)].filter(Boolean).map(x=>'<bdi>'+esc(x)+'</bdi>').join(' · ');
   return `<div class="tx" onclick="app.toggleItem('${t.id}',${e.k})">
     <span class="ic" style="background:${amtSig(-e.amt).bg};color:${amtSig(-e.amt).color}">${amtSig(-e.amt).glyph}</span>
     <span class="g"><span class="t">${esc(i.name||catOf(i.cat).label)}${Number(i.qty)>1?' <span dir="ltr">×'+i.qty+'</span>':''}</span>
@@ -11050,7 +11189,7 @@ function shareRow(e){
   return `<div class="tx" onclick="app.toggleItem('${t.id}','x')">
     <span class="ic" style="background:${amtSig(-e.amt).bg};color:${amtSig(-e.amt).color}">${amtSig(-e.amt).glyph}</span>
     <span class="g"><span class="t">${esc(lbl)}</span>
-      <span class="s" style="display:block">${esc(accName(t.account))} · ${fCat==='lentcat'?'نصيب الناس':'نصيبك'} من <span class="n">${fmt(mySpend(t))}</span></span></span>
+      <span class="s" style="display:block">${esc(accNm(t))} · ${fCat==='lentcat'?'نصيب الناس':'نصيبك'} من <span class="n">${fmt(mySpend(t))}</span></span></span>
     <span class="a" style="color:${amtSig(-e.amt).color}">${amtSig(-e.amt).txt}</span>
   </div>${openItem===key?`<div style="margin:0 10px 12px;border:1px solid var(--line);border-radius:14px">${txnRow(t,1)}</div>`:''}`;
 }
@@ -11242,6 +11381,9 @@ function vSettings(){
         ${c.credit?`<label class="f">الحد الائتماني</label>
           <input class="f" type="text" inputmode="decimal" value="${esc(c.limit)}" oninput="app.accCfgSet('${a.id}','limit',numFix(this,1))">
           <div class="hint">مش هيتحسب في «معاك دلوقتي في حساباتك».</div>
+          <label class="f">البنك بيسمحلك تعدّي الحد بكام ٪؟</label>
+          <input class="f" type="text" inputmode="decimal" value="${esc(c.overPct)}" oninput="app.accCfgSet('${a.id}','overPct',numFix(this,1))">
+          <div class="hint">الدفع بالكارت بيفضل مفتوح لحد النسبة دي. اكتب 0 لو مش عايز تعدّي الحد.</div>
           <label class="f">يوم كشف الحساب</label>
           <input class="f" type="text" inputmode="numeric" value="${esc(c.stmtDay!==undefined?c.stmtDay:String(a.stmtDay||20))}" oninput="app.accCfgSet('${a.id}','stmtDay',numFix(this,0))">
           <label class="f">آخر يوم للسداد</label>
@@ -11664,9 +11806,12 @@ function dayRoll(){
   const o=_dayNow, n=today();if(o===n)return;_dayNow=n;
   /* العملية اللي بتتعدل تاريخها بتاعها، والفورمات التانية بتمشي */
   const ed=editOp?((D.ops&&D.ops[editOp])||{}).f||'entry':'';
-  if(ed!=='entry'&&draft.date===o)draft.date=n;if(ed!=='office'&&draftO.date===o)draftO.date=n;if(ed!=='receipt'&&scan.stage==='idle'&&scan.date===o)scan.date=n;
+  /* وفيها كلام اتكتب: بيفضل تاريخ اليوم اللي اتكتبت فيه */
+  const mv=(d,nd)=>d.date===o&&!dWork(d,nd);
+  if(ed!=='entry'&&mv(draft,newDraft()))draft.date=n;if(ed!=='office'&&mv(draftO,newDraftO()))draftO.date=n;if(ed!=='receipt'&&scan.stage==='idle'&&scan.date===o)scan.date=n;
   /* والمركونة ورا التعديل أو ورا «اتبرعت» كمان */
-  [editHold&&editHold.draft,editHold&&editHold.draftO,editHold&&editHold.scan.stage==='idle'&&editHold.scan,draftHold].forEach(x=>{if(x&&x.date===o)x.date=n;});
+  [[editHold&&editHold.draft,newDraft()],[editHold&&editHold.draftO,newDraftO()],[draftHold,newDraft()]].forEach(([x,nd])=>{if(x&&mv(x,nd))x.date=n;});
+  if(editHold&&editHold.scan.stage==='idle'&&editHold.scan.date===o)editHold.scan.date=n;
   /* دفعة اشتراك في ميعادها: تاريخها الميعاد مش النهارده */
   const ps=paySubFor&&(D.subs||[]).find(x=>x.id===paySubFor);
   if(payCard.date===o)payCard.date=n;if(paySubDate===o&&!(ps&&ps.next===o))paySubDate=n;if(retDate===o)retDate=n;if(closeTo===o)closeTo=n;
@@ -11710,7 +11855,7 @@ function render(){
   if(_lvPg!==pageKey()){lvMoreT={};insStopD=null;rbackFor=null;rbackAcc={};_lvPg=pageKey();}
   if(_clPg!==pageKey()){closeOpen=false;closeDtOpen=false;closeMode='carry';closeAcct='';closeFee=undefined;closeFeeAmt='';closeShared='';closeCash='';closeTo=today();_clPg=pageKey();}
   const _ac=document.querySelector('.ach-sc'), _acx=(_ac&&_acPg===pageKey())?_ac.scrollLeft:null;
-  const _html=(showWel?vWelcome():views[tab]())+imgViewHtml(), _k=formKey(), _kv=_k===_fKey?keptVals():null;_fKey=_k;
+  const _html=futMark(showWel?vWelcome():views[tab]())+imgViewHtml(), _k=formKey(), _kv=_k===_fKey?keptVals():null;_fKey=_k;
   document.getElementById('view').innerHTML=_html;
   putVals(_kv);
   payLock();
@@ -11724,6 +11869,7 @@ function render(){
   [['.hero .pv',17,11],['.hero .pm',10.5,8],['.hero .hb',38,24],['.alert .side .vl',15,10]].forEach(([q,f0,mn])=>document.querySelectorAll(q).forEach(el=>{el.style.fontSize='';let f=f0;while(el.scrollWidth>el.clientWidth+1&&f>mn){f--;el.style.fontSize=f+'px';}}));
   keepPills();
   navSlot();
+  draftSave();
   document.querySelectorAll('nav button:not(.fab)').forEach(x=>x.classList.toggle('on',x.dataset.tab===((tab==='month'||tab==='period')?'home':tab)));
 }
 
@@ -11932,6 +12078,7 @@ function legacyReceiptOp(t){
 }
 function openOp(id){
   const op=D.ops&&D.ops[id];if(!op)return false;
+  vOldOp=D.txns.some(t=>t.op===id&&t.account&&t.kind==='expense'&&(t.voucher||t.vouchers)&&(Number(t.amount)||0)<=0.004)?id:'';
   /* رقم تسجيل الدخل اللي بيتعدل (الحفظ بيشيل الحركة القديمة قبل ما يسأل «بيتقسم إزاي؟») */
   {const it=D.txns.find(x=>x.op===id&&x.kind==='income');splEdQ=it?{_q:it._q,spl:it.spl,_ic:icatOf(it).id}:null;}
   const inl=_inlNext;_inlNext=false;
@@ -12150,9 +12297,10 @@ function opWrap(o,f,k,args){
   const spec=JSON.parse(JSON.stringify(form==='entry'?draft:form==='office'?draftO:scan));
   /* إجابات الشاشة بس (مش جوه العملية): بترجع لو الحفظ ماتمّش */
   const uiKeep={extra:spec.extra,noteOn:spec.noteOn,dpOpen:spec.dpOpen};
+  if(form!=='office'&&vNo(form==='entry'?'entry':'scan')){const z=vNoSpec();Object.keys(z).forEach(k=>{if(k in spec)spec[k]=z[k];});}
   delete spec.catPicked;delete spec.catAuto;delete spec.ocatPicked;delete spec.ocatAuto;delete spec.feeAuto;
   /* الصور والكلام المطبوع ونتايج المراجعة مش جزء من العملية */
-  ['imgs','readTot','readCnt','points','busy','cut','more','extra','noteOn','dpOpen','rid','bk'].forEach(k=>{delete spec[k];});
+  ['imgs','readTot','readCnt','points','busy','cut','more','extra','noteOn','dpOpen','rid','bk','sid','imgWait'].forEach(k=>{delete spec[k];});
   if(Array.isArray(spec.items))spec.items.forEach(i=>{if(i){delete i.raw;delete i.learned;delete i.unh;delete i.cs;delete i.catPick;}});
   const inl=editInline, inlNm=inlineFocusName();
   /* عملية مكتب قديمة: نوع الدخل اللي اتملى من الدخل الموجود مش تغيير */
@@ -12274,7 +12422,7 @@ function overPay(old,k){
   const only=k==='closePeriod'?((D.closings||[]).slice(-1)[0]||{}).shared||'-':'', over=[];
   for(const bk of (only?['me']:['me','office']))for(const x of D.accounts){
     if(only&&x.id!==only||isStash(x)||(bk==='office'?x.credit||x.scope==='me':x.scope==='office'))continue;
-    const n=now[bk][x.id]||0, o=a[bk][x.id]||0;if(n<-0.004&&n<o-0.004)over.push({x,bk,n,o});}
+    const n=now[bk][x.id]||0, o=a[bk][x.id]||0;if(n<accFloor(x)-0.004&&n<o-0.004)over.push({x,bk,n,o});}
   if(!over.length||jeq(old.txns,D.txns))return null;
   /* العمليات اللي اتغيرت: اللي فيها دفع من الحساب بتتحسب بصافي سطورها كلها (دفعت 500 منهم 400 من فلوسك = 100)،
      واللي داخل منها بس (دخل أو عهدة أو تحويل قلّ) مش دفع */
@@ -12286,14 +12434,17 @@ function overPay(old,k){
   return over.find(v=>paid(v.bk,v.x.id)>0.004)||null;}
 function overWhy(v,edit,html){
   const m=x=>(html?'<span class="n">'+fmt(x)+'</span>':fmt(x))+(isFxAcc(v.x.id)?' '+fxName(accCur(v.x.id)):''), n0=v.bk==='office'?offAccLabel(v.x):v.x.name, nm='«'+(html?'<bdi>'+esc(n0)+'</bdi>':n0)+'»';
-  return edit?'كده '+nm+' هيبقى بالسالب ('+m(-v.n)+').':v.o<=0.004?nm+' مافيهوش فلوس'+(v.o<-0.004?' (بالسالب '+m(-v.o)+')':'')+'.':nm+(v.x.credit?' المتاح فيه ':' فيه ')+m(v.o)+' بس.';}
+  /* الكارت: المتاح ومعاه اللي مسموح يعدّي بيه الحد */
+  if(v.x.credit){const k=Math.round((v.o+overLim(v.x))*100)/100;
+    return k<=0.004?nm+' وصل لآخر اللي مسموح بيه.':nm+' المتاح فيه '+m(v.o)+(overLim(v.x)>0?'، ومسموح تعدّي الحد بـ'+m(overLim(v.x))+' بس.':' بس.');}
+  return edit?'كده '+nm+' هيبقى بالسالب ('+m(-v.n)+').':v.o<=0.004?nm+' مافيهوش فلوس'+(v.o<-0.004?' (بالسالب '+m(-v.o)+')':'')+'.':nm+' فيه '+m(v.o)+' بس.';}
 /* النصيحة على قد اللي في الفورم: «حساب تاني» بس لو الفورم فيه «جزء من حساب تاني» */
 function overDo(v,k){
-  const form=k==='oSave'||k==='saveReceipt'||(k==='saveEntry'&&draft.kind==='expense'), first=v.x.credit?'سدد من اللي على الكارت الأول':'لو دخله فلوس ومااتسجلتش سجّلها الأول';
+  const form=k==='oSave'||k==='saveReceipt'||(k==='saveEntry'&&draft.kind==='expense'), first=v.x.credit?'سدد من اللي على الكارت الأول':'لو دخله فلوس ولسه ماسجلتهاش، سجّلها الأول';
   if(k==='closePeriod')return first+'، أو اختار «الباقي ينتقل».';
   if(k==='hdSettleSave')return 'اختار حساب تاني، أو اختار «لأ» في «اديتهوله دلوقتي؟» لحد ما توصلك عهدة.';
   if(k==='addIns')return first+'، أو راجع المبلغ.';
-  if(v.bk==='office'&&!v.x.credit)return form&&k==='oSave'&&draftO.kind==='expense'?'لو كمّلت من فلوسك اختار «جزء من فلوسي»، ولو وصلتك عهدة ومااتسجلتش سجّلها الأول.':'لو وصلتك عهدة ومااتسجلتش سجّلها الأول.';
+  if(v.bk==='office'&&!v.x.credit)return form&&k==='oSave'&&draftO.kind==='expense'?'لو كمّلت من فلوسك اختار «جزء من فلوسي»، ولو وصلتك عهدة ولسه ماسجلتهاش سجّلها الأول.':'لو وصلتك عهدة ولسه ماسجلتهاش سجّلها الأول.';
   return first+(form?'، أو ادفع الباقي من حساب تاني.':/^(confirmPaySub|addRepeat|doUpgrade|negSave|takeOfee|clTake)$/.test(k)?'.':'، أو قلّل المبلغ.');}
 /* خانات الفورمات الصغيرة (دفع اشتراك، قسط، جمعية…) زي ما هي قبل الحفظ */
 const FORMV={openRow:[()=>openRow,v=>openRow=v],catAll:[()=>catAll,v=>catAll=v],confirmKey:[()=>confirmKey,v=>confirmKey=v],
@@ -12347,10 +12498,10 @@ const maxWhy=s=>{if(!s)return '';const p=String(s).split('|');return numVal(p[0]
 /* data-after: خانة تاريخ|التاريخ اللي لازم تبقى بعده|السطر. اللي كان متسجل قبل كده ومااتغيرش مابيقفلش */
 const afterWhy=s=>{if(!s)return '';const p=String(s).split('|'), e=document.getElementById(p[0]);return e&&e.value&&e.value!==e.defaultValue&&e.value<=p[1]?esc(p[2]):'';};
 function needLock(){
-  document.querySelectorAll('#view button.btn[onclick]').forEach(b=>{const d=b.dataset;if(!d||(!d.need&&!d.max&&!d.after))return;
+  document.querySelectorAll('#view button.btn[onclick]').forEach(b=>{const d=b.dataset;if(!d||(!d.need&&!d.max&&!d.after&&!d.fut))return;
     const h=b.previousElementSibling, H=h&&h.classList.contains('needmsg')?h:null;
     const oth=b.disabled&&!d.nd&&!d.over;   /* مقفول لحاجة تانية ناقصة: السطر بس بيبان */
-    const miss=!needOk(d.need), why=miss?esc(d.why||''):maxWhy(d.max)||afterWhy(d.after), bad=miss||!!why;
+    const miss=!needOk(d.need), why=miss?esc(d.why||''):maxWhy(d.max)||afterWhy(d.after)||(d.fut?futMsg:''), bad=miss||!!why;
     if(oth);else if(bad){b.disabled=true;d.nd='1';delete d.over;const p=h&&h.classList.contains('paymsg')?h:null;if(p)p.remove();}
     else if(d.nd){b.disabled=false;delete d.nd;}
     if(!why){if(H)H.remove();return;}
@@ -12385,6 +12536,7 @@ if(document.addEventListener)document.addEventListener('click',e=>{
 function wrapAct(o,f,k){
   return function(){
     if(actDepth>0)return f.apply(o,arguments);
+    if(futActs[k]){app.toast('التاريخ ده لسه ماجاش');return;}
     /* اللي اتسجل في شباك تاني بييجي الأول. لو الحركة اللي بتتعدل اتغيرت هناك، التعديل بيتقفل ومفيش حاجة بتتحفظ */
     const ed0=editOp, et0=eTxn;if(lsTake()&&((ed0&&editOp!==ed0)||(et0&&!eTxn))){render();return;}
     actDepth++;
@@ -12501,7 +12653,7 @@ const appRaw={
     /* الكارت للمصروف بس */
     if(k!=='expense'&&isCreditAcc(draftO.account)){draftO.account='';draftO.cardFrom='';draftO.cardTo='';}
     if(k==='xfer'&&draftO.to&&draftO.to===draftO.account)draftO.to='';render();},
-  oAccount(id){draftO.account=id;if(draftO.kind==='xfer'&&draftO.to===id)draftO.to='';if(draftO.partAcc===id)draftO.partAcc='';draftO.cardFrom='';draftO.cardTo='';draftO.xFee=undefined;draftO.xFeeAmt='';
+  oAccount(id){draftO.account=id;autoOff('account');if(draftO.kind==='xfer'&&draftO.to===id)draftO.to='';if(draftO.partAcc===id)draftO.partAcc='';draftO.cardFrom='';draftO.cardTo='';draftO.xFee=undefined;draftO.xFeeAmt='';
     if(draftO.swap&&draftO.myAcc&&!swapMyList(id).some(a=>a.id===draftO.myAcc))draftO.myAcc='';render();},
   oCat(id){draftO.ocat=id;draftO.ocatPicked=true;draftO.ocatAuto=false;render();},
   oDir(d){draftO.dir=d;render();},
@@ -12537,7 +12689,7 @@ const appRaw={
   oXFee(v){draftO.xFee=!!v;if(draftO.xFee&&!draftO.xFeeAmt)draftO.xFeeAmt=feeStr(xfeeCfg().atm);render();},
   oSwap(v){draftO.swap=!!v;draftO.account='';render();},
   oSdir(v){draftO.sdir=v;render();},
-  oMyAcc(v){draftO.myAcc=v;render();},
+  oMyAcc(v){draftO.myAcc=v;autoOff('myAcc');render();},
   oShared(v){draftO.shared=v;render();},
   oSave(){
     if(ynLast||feeMiss('office'))return;
@@ -13194,9 +13346,9 @@ const appRaw={
 
   /* --- إضافة --- */
   setFrom(v){draft.from=String(draft.from||'').trim()===v?'':v;render();},
-  setLoan(v){draft.loan=v==='loan';draft.sale=v==='sale';render();},
+  setLoan(v){draft.loan=v==='loan';draft.sale=v==='sale';if(!draft.sale)draftFit();render();},
   partOn(f){const d=partD(f);d.partOn=!d.partOn;
-    if(d.partOn){if(!d.partAcc){const L=partList(partBk(f),partMain(f)), c=L.find(a=>moneyKind(a)==='cash');d.partAcc=(c||L[0]||{}).id||'';}}
+    if(d.partOn){if(!d.partAcc){const L=partList(partBk(f),partMain(f)).filter(a=>!accDry(a,partBk(f))), c=L.find(a=>moneyKind(a)==='cash');d.partAcc=(c||L[0]||{}).id||'';}}
     else{d.partOn=false;d.partAcc='';d.partAmt='';}
     app._partFee(f);render();},
   partAcc(f,id){partD(f).partAcc=id;app._partFee(f);render();},
@@ -13214,6 +13366,8 @@ const appRaw={
     /* «الأصول كلها» وكتبت رقم تاني: بقى «مبلغ تاني» */
     if(k==='amount'&&draft.xall==='all'){const X=xallX();if(X!==null&&Math.abs((Number(onlyNum(v))||0)-X)>0.004){draft.xall='part';
       const r=document.getElementById('xallrow');if(r)r.outerHTML=xallCard();}}
+    /* الفاوتشرات بقت مغطية المبلغ كله (أو مابقتش): صف الحساب بيختفي أو بيرجع */
+    if(vNo('entry')!==vNoDrawn){render();return;}
     setDisabled('entrysave',entryOk());
     if(saleK()&&(k==='amount'||k==='saleGotAmt')){const h=document.getElementById('salehint');if(h)h.innerHTML=saleHintTxt();}
     /* المصروف: التصنيف من آخر مرة بنفس الملاحظة أو المكان (لو لسه مااخترتوش بنفسك) */
@@ -13274,8 +13428,8 @@ const appRaw={
   },
   setPSwap(v){draft.swap=!!v;render();},
   setPSdir(v){draft.sdir=v;render();},
-  setPSmy(v){draft.sMy=v;render();},
-  setPSoff(v){draft.sOff=v;if(draft.sMy&&!swapMyList(v).some(a=>a.id===draft.sMy))draft.sMy='';render();},
+  setPSmy(v){draft.sMy=v;autoOff('sMy');render();},
+  setPSoff(v){draft.sOff=v;autoOff('sOff');if(draft.sMy&&!swapMyList(v).some(a=>a.id===draft.sMy))draft.sMy='';render();},
   setPSshared(v){draft.sShared=v;render();},
   setFloatAcct(v){draft.floatAcct=v;render();},
   setSvFee(v){draft.svFee=!!v;if(draft.svFee&&!draft.svFeeAmt){draft.svFeeAmt=svFeeCalc();draft.svFeeAuto=true;}render();},
@@ -13288,7 +13442,7 @@ const appRaw={
   donGo(){editInline=null;if(editOp)editEnd();draftNew();draft.kind='expense';draft.cat='donation';draft.catPicked=true;book='me';tab='add';render();window.scrollTo(0,0);},
   donSkip(){const L=salaryDatesAll().slice(-1)[0];if(!L)return;D.donSkip=L;save();render();},
   setKind(k){draft.kind=k;if(k==='transfer')draft.cur='EGP';draftFit();render();},
-  setAccount(id){draft.account=id;
+  setAccount(id){draft.account=id;autoOff('account');
     /* «حد دفعهالي»: «فلوس ليا عند حد» و«جزء من العهدة» مالهمش مكان معاها */
     if(id==='__other__'){draft.owed=false;draft.owedPeople=[{name:'',amount:''}];draft.fromFloat=false;draft.floatAmt='';}if(draft.partAcc===id)draft.partAcc='';draft.svFee=undefined;draft.svFeeAmt='';
     if(draft.to===id)draft.to='';draft.toAmt='';draft.fxOf='';if(!isCreditAcc(id))draft.cur='EGP';
@@ -13440,7 +13594,7 @@ const appRaw={
   setSaleGot(v){draft.saleGot=v;render();},
   hdOpen(id,mode){if(!id||hdFor===id){hdFor=null;hdMode='';hdD={};render();return;}
     const h=holderOf(id);hdFor=id;hdMode=mode||'';
-    hdD={date:today(),acc:mode==='give'?officeCashId():'',amt:mode==='pay'&&h?n2(-holderBal(h.id)):'',lines:[]};render();},
+    hdD={date:today(),acc:mode==='give'?wetFirst(hdAccs(),'office',officeCashId()):'',amt:mode==='pay'&&h?n2(-holderBal(h.id)):'',lines:[]};render();},
   hdSet(k,v){hdD[k]=v;const h=holderOf(hdFor);
     if(k==='feeAmt')hdD.feeAuto=false;
     else if(hdD.fee&&hdD.feeAuto){hdD.feeAmt=feeStr(autoFee(hdD.acc,hdFeeBase()));const fe=document.getElementById('hdfeeamt');if(fe)fe.value=hdD.feeAmt;}
@@ -13560,6 +13714,7 @@ const appRaw={
     /* لسه فيه سؤال ماتجاوبش أو نوع دخل مااتختارش */
     if(saleK()||ynLast||(draft.kind==='income'&&!draft.loan&&!draftIcat())||(splNeed()&&!draft.spl)||(wsvNeed()&&!draft.wsv)||(fuelNeed()&&!draft.fuelType)||feeMiss('entry'))return;
     if(fxOver()){app.toast('ده أكتر من اللي في الحساب');return;}
+    if(vNo('entry'))Object.assign(draft,vNoSpec());
     const amt=Number(onlyNum(draft.amount))||0;
     if(draft.kind==='income'&&!draft.loan&&!draft.icatPicked){const g=draftIcat();draft.salary=g==='salary';draft.icat=g==='salary'?'':g;}
     if(draft.kind!=='transfer'&&isStash((D.accounts||[]).find(a=>a.id===draft.account))){app.toast('ده حساب بتحوّش فيه — حوّل منه الأول');return;}
@@ -13662,7 +13817,7 @@ const appRaw={
     if(fromFloat>0){
       if(!D.floatLoans)D.floatLoans=[];
       D.floatLoans.push({id:uid(),dir:'take',amount:fromFloat,date:draft.date,srcTxn:srcTxnId,
-        acct:draft.floatAcct||officeCashId(),mig:1,note:draft.note||catOf(draft.cat).label});
+        acct:flAcct(draft),mig:1,note:draft.note||catOf(draft.cat).label});
       const m=D.txns.find(x=>x.id===srcTxnId);
       if(m){
         const L=m.link||uid();m.link=L;
@@ -13819,10 +13974,25 @@ const appRaw={
     needsTxn=nt?nt.id:null;
     if(nt)needsFor=null;
     tab='scan';window.scrollTo(0,0);
+    return app._scanRead(rid,nt,async()=>{const tiles=await shrinkAll(f);let img='';try{img=await shrinkKeep(f);}catch(e){}
+      /* الصورة بتتخزن قبل القراية: لو البرنامج اتقفل في النص بترجع */
+      const s=S();if(s){if(!s.sid)s.sid=uid();_picSig=s.sid+'|r';picPut(s.sid,{tiles,imgs:img?[img]:[]});}
+      return {tiles,img};});
+  },
+  /* فاتورة البرنامج اتقفل وهو بيقراها: بتتقرا تاني لما تدوس بس (كل قراية على حساب المفتاح) */
+  scanResume(){
+    const p=scanTiles;if(scan.stage!=='held'||!p||p.sid!==scan.sid)return;
+    const nt=needsTxn?D.txns.find(x=>x.id===needsTxn&&x.needs):null, rid=++scanSeq;scanLive=scan.rid=rid;
+    return app._scanRead(rid,nt||null,async()=>p);
+  },
+  draftDrop(){if(tab==='scan'&&scan.stage!=='idle')app.cancelScan();else app.clearEntry();app.toast('اتمسح');},
+  async _scanRead(rid,nt,pics){
+    const S=()=>scanOf(rid);
     sms.err='';scan.stage='working';priceFor=null;render();
     try{
-      const r=await readReceiptAll(await shrinkAll(f),null,()=>scanMore(rid));
-      const items=scanItemsFrom(r);let img='';try{img=await shrinkKeep(f);}catch(e){}
+      const P=await pics(), img=P.img;if(!S())return;
+      const r=await readReceiptAll(P.tiles,null,()=>scanMore(rid));
+      const items=scanItemsFrom(r);
       const scan=S();if(!scan)return;
       /* الخصم بيتكتب في سطر «خصم» — ولو جه كصنف بالسالب اسمه خصم بينتقل له */
       let dsc=Math.abs(aiNum(r.discount));
@@ -14099,6 +14269,7 @@ const appRaw={
   },
   saveReceipt(){
     if(!scanSaveOk())return;
+    if(vNo('scan'))Object.assign(scan,vNoSpec());
     scan.items=(scan.items||[]).filter(i=>!itemBlank(i));
     scan.items.forEach(i=>{if(typeof i.name==='string')i.name=cleanNm(i.name);});
     /* الاقتراح من القراءة («أبطّله / أقلله / لأ») بيروح القايمة للأصناف اللي لسه مالهاش رأي منك.
@@ -14198,7 +14369,7 @@ const appRaw={
       /* جزء من كاش العهدة: زي «إضافة» بالظبط */
       {const m=D.txns.find(x=>x.id===txnId), fl=scan.fromFloat?Math.min(Number(onlyNum(scan.floatAmt))||0,Number(m.amount)||0):0;
         if(fl>0){if(!D.floatLoans)D.floatLoans=[];const L=m.link||uid();m.link=L;
-          D.floatLoans.push({id:uid(),dir:'take',amount:fl,date:scan.date,srcTxn:txnId,acct:scan.floatAcct||officeCashId(),mig:1,note:scan.merchant||'فاتورة'});
+          D.floatLoans.push({id:uid(),dir:'take',amount:fl,date:scan.date,srcTxn:txnId,acct:flAcct(scan),mig:1,note:scan.merchant||'فاتورة'});
           D.txns.unshift({id:uid(),book:'me',kind:'settle',dir:'in',amount:fl,account:m.account,date:m.date,flIn:true,link:L,note:'من العهدة — '+(scan.merchant||'فاتورة')});}}
 
       if(!D.owed)D.owed=[];
@@ -14587,7 +14758,7 @@ const appRaw={
   /* خدتها من فلوس الدفتر بدل التحويل: برضه بتتحسب على التقفيل القديم */
   clTake(id){
     const x=oldOwed().find(o=>o.c.id===id);if(!x)return;
-    const from=flPay.bfrom||officeCashId(), f=D.accounts.find(a=>a.id===from);
+    const from=flBfrom(), f=D.accounts.find(a=>a.id===from);
     const to=(f&&f.scope==='both')?from:pickIn(myKindList(from),flPay.bto);
     if(!from||!to){app.toast('اختار حساب من نفس النوع');return;}
     const td=today(), oid=fixId('ct:'+id), L=oid+':k', rd=clRnd(x);
@@ -14607,7 +14778,7 @@ const appRaw={
     {
       if(!D.floatLoans)D.floatLoans=[];
       if(loanNow()>0){
-        const from=flPay.from||(myOnly()[0]||{}).id, to=pickIn(offKindList(from),flPay.to), td=today();
+        const from=flFrom(), to=pickIn(offKindList(from),flPay.to), td=today();
         if(!to){app.toast('اختار حساب من نفس النوع');return;}
         /* فلوس العهدة: اللي اتاخد من حساب واتسدد على حساب تاني بيتنقل بينهم */
         if(v>loanNow()+0.005){app.toast('ده أكتر من اللي عليك ('+fmt(loanNow())+')');return;}
@@ -14634,7 +14805,7 @@ const appRaw={
         sortTxns();
       }else{
         const u=Math.min(v,Math.abs(loanNow())),td=today();
-        const from=flPay.bfrom||officeCashId(), f=D.accounts.find(a=>a.id===from);
+        const from=flBfrom(), f=D.accounts.find(a=>a.id===from);
         const to=(f&&f.scope==='both')?from:pickIn(myKindList(from),flPay.bto);
         if(!to){app.toast('اختار حساب من نفس النوع');return;}
         /* فرق التقريب: آخر حاجة بتتاخد، وبتدخل «باقي تقريب» مش رجوع فلوس */
@@ -14655,7 +14826,7 @@ const appRaw={
   negOpen(id){negFor=negFor===id?null:id;negTo='';render();},
   negPick(id){negTo=id;render();},
   negSave(id){
-    const v=r2s(-(balances('office')[id]||0)), from=pickIn(negList(id),negTo);if(!(v>0.004)||!from)return;
+    const v=r2s(-(balances('office')[id]||0)), from=pickIn(negList(id),negTo2(negList(id)));if(!(v>0.004)||!from)return;
     const L=uid(), fid=uid(), dt=closedDay(today())?dayShift(D.lastClose,1):today(), nt='كمّلت '+accName(id);
     D.txns.unshift({id:fid,book:'office',kind:'float',amount:v,account:id,date:dt,link:L,note:'من فلوسي — '+nt});
     D.txns.unshift({id:uid(),book:'me',kind:'settle',dir:'out',amount:v,account:from,date:dt,omine:true,link:L,note:'حطيت في '+bookName()+' — '+nt});
@@ -14865,7 +15036,7 @@ const appRaw={
     if(!subOk())return;
     D.subs.push({id:uid(),name:subDraft.name.trim(),
       amount:(subDraft.cycle==='trial'&&!subDraft.willRenew)?0:Number(onlyNum(subDraft.amount))||0,
-      cur:subDraft.cur,cycle:cycNorm(subDraft.cycle,subDraft.every).cycle,every:cycNorm(subDraft.cycle,subDraft.every).every,next:subDraft.next,
+      cur:(subDraft.cycle==='trial'&&!subDraft.willRenew)?undefined:subDraft.cur,cycle:cycNorm(subDraft.cycle,subDraft.every).cycle,every:cycNorm(subDraft.cycle,subDraft.every).every,next:subDraft.next,
       account:subDraft.account||subDefAcc(),day:Number(String(subDraft.next||'').slice(8,10))||undefined,cat:'subs',cancelAtEnd:false,payments:[],dues:[],at:subDraft.at||'',
       owner:subDraft.owner==='me'?undefined:subDraft.owner,
       ownerName:subDraft.owner==='other'?String(subDraft.ownerName||'').trim():undefined,
@@ -15239,7 +15410,7 @@ const appRaw={
     if(convFor===id){convFor=null;render();return;}
     const s=D.subs.find(x=>x.id===id);if(!s)return;
     convFor=id;
-    convDraft={cur:s.cur||'EGP',amount:s.amount?String(s.amount):'',willRenew:s.willRenew!==false,afterCycle:s.afterCycle||'monthly',
+    convDraft={cur:s.cur||(Number(s.amount)>0?'EGP':''),amount:s.amount?String(s.amount):'',willRenew:s.willRenew!==false,afterCycle:s.afterCycle||'monthly',
       afterEvery:s.afterEvery?String(s.afterEvery):'',afterOther:false,next:s.next};
     render();
   },
@@ -15752,6 +15923,7 @@ const appRaw={
       if(a.credit){
         a.stmtDay=clampDay(Number(onlyNum(c.stmtDay))||20);
         a.graceDay=clampDay(Number(onlyNum(c.graceDay))||15);
+        {const p=Number(onlyNum(c.overPct));if(p!==overPct(a))a.overPct=p;}
         if(a.insure===undefined)a.insure=true;
         a.insureRate=a.insure?(Number(onlyNum(c.insureRate))||0):0;
         if(a.stamp===undefined)a.stamp=true;
@@ -15890,6 +16062,9 @@ const appRaw={
   },
   saveWithdrawDone(id){const a=saveAcc(id);if(!a)return;delete a.saveWithdraw;save();render();},
   openRow(k){if(k)openRow[k]='open';render();},
+  /* حساب باهت (مافيهوش فلوس): السبب بس */
+  deadTap(id,bk){const x=D.accounts.find(a=>a.id===id);if(!x)return;const v=balOf(x,bk);
+    app.toast(overWhy({x,bk,n:v,o:v},false)+' '+(x.credit?'سدد منه الأول.':bk==='office'?'لو وصلتك عهدة ولسه ماسجلتهاش سجّلها الأول.':'لو دخله فلوس ولسه ماسجلتهاش، سجّلها الأول.'));},
   shutRow(k){if(k)openRow[k]='shut';},
   toggleGhHelp(){showGhHelp=!showGhHelp;render();},
   ghConnect(){return ghConnect();},
@@ -16011,10 +16186,14 @@ const numInputFix=el=>{if(!el||el.tagName!=='INPUT'||!el.getAttribute)return;
   const v=toEn(el.value).replace(/\u066B/g,'.');
   if(v!==el.value){const p=el.selectionStart;el.value=v;try{if(p!=null)el.setSelectionRange(p,p);}catch(_){}}};
 if(document.addEventListener)document.addEventListener('input',e=>numInputFix(e.target),true);
-if(document.addEventListener)document.addEventListener('visibilitychange',()=>{if(!document.hidden){lsTake();dayRoll();ghMaybePull();runAuto();bgRender();fxFetch();}});
+if(document.addEventListener)document.addEventListener('visibilitychange',()=>{if(document.hidden)draftSave();else{lsTake();dayRoll();ghMaybePull();runAuto();bgRender();fxFetch();}});
+draftLoad();
 runAuto();
 render();
+picSweep();
 fxFetch();
+if(document.addEventListener){['input','change'].forEach(e=>document.addEventListener(e,()=>draftSave()));}
+if(window.addEventListener)window.addEventListener('pagehide',()=>draftSave());
 /* اقتراحات «أقلله / أبطّله» اللي مستنية تتبعت: بعد ما البرنامج يفتح بشوية، ولما النت يرجع */
 lvAutoSoon(8000);
 if(window.addEventListener)window.addEventListener('online',()=>lvAutoSoon(1500));
@@ -16022,6 +16201,10 @@ if(window.addEventListener)window.addEventListener('online',()=>lvAutoSoon(1500)
 if(window.addEventListener)window.addEventListener('storage',e=>{
   if(e.key===null||[GKEY,GIDKEY,GREPOKEY].indexOf(e.key)>-1){ghToken=ghGetToken();ghGist=ghGetGistId();ghRepo=lsGet(GREPOKEY);baseMem=null;bgRender();}
   if((e.key===null||e.key===SKEY)&&lsTake())bgRender();
+  /* نفس اللي رجع كان مفتوح في الشباكين واتحفظ أو اتمسح هناك: بيتشال من هنا لو ماغيّرتش فيه حاجة */
+  if(e.key===DKEY&&e.newValue===null&&_dfLast!==null&&!editOp&&(restOn.entry||restOn.office||restOn.scan)){const st=draftState(), a=JSON.parse(_dfLast);
+    const z=x=>x?JSON.stringify(Object.assign({},x,{book:'',tab:''})):'';
+    if(z(st)===z(a)){draft=newDraft();draftO=newDraftO();draftHold=null;scan=scan0();needsTxn=null;scanLive=0;restOn={};bgRender();}}
 });
 </script>
 </body>
