@@ -4919,7 +4919,7 @@ const DKEY=KP+'draft';
 const dWork=(d,nd)=>{const c=Object.assign({},d), n=Object.assign({},nd);
   ['owedPeople','people'].forEach(k=>{if(Array.isArray(c[k])&&c[k].every(p=>!String(p.name||'').trim()&&!String(p.amount||'').trim()))delete c[k];delete (c[k]?{}:n)[k];});
   ['cur','sdir','fuelType'].forEach(k=>{delete c[k];delete n[k];});return dTyped(c,n);};
-let _dfLast=null, _picSig='', restOn={}, scanTiles=null;
+let _dfLast=null, _dfKey='', _picSig='', restOn={}, scanTiles=null;
 function draftState(){
   const F=editOp&&editHold?editHold:{draft,draftO,scan,needsTxn}, s=F.scan, on=s.stage!=='idle';
   const e=!(editOp&&!editHold)&&dWork(F.draft,newDraft()), o=!(editOp&&!editHold)&&dWork(F.draftO,newDraftO()), h=draftHold&&dWork(draftHold,newDraft());
@@ -4932,12 +4932,16 @@ const picPut=(sid,o)=>idbTx('readwrite',s=>{s.put(o,'draft:'+sid);});
 function draftSave(){
   if(dryRun)return;
   const st=draftState();
-  if(!st){if(_dfLast!==null){if(lsGet(DKEY)===_dfLast)lsDel(DKEY);_dfLast=null;}
+  if(!st){if(_dfLast!==null){if(lsGet(DKEY)===_dfLast)lsDel(DKEY);_dfLast=null;}_dfKey='';
     if(_picSig){const k='draft:'+_picSig.split('|')[0];_picSig='';idbTx('readwrite',s=>{s.delete(k);});}scanTiles=null;return;}
   const s=editOp&&editHold?editHold.scan:scan;
   if(st.scan&&s.stage==='review'&&!s.imgWait){const g=s.sid+'|'+(s.imgs||[]).length;
     if(g!==_picSig&&((s.imgs||[]).length||_picSig.split('|')[0]===s.sid)){_picSig=g;scanTiles=null;picPut(s.sid,{imgs:(s.imgs||[]).slice()});}}
-  const t=JSON.stringify(st);if(t===_dfLast)return;
+  /* k: رقم اللي بيتكتب. الشباكين بيفضلوا على نفس الرقم طول ما واحد بس بيكتب، ولو كل واحد كتب حاجة بيتفصلوا */
+  const T=()=>JSON.stringify(Object.assign({k:_dfKey},st));
+  if(_dfKey&&T()===_dfLast)return;
+  if(!_dfKey||lsGet(DKEY)!==_dfLast)_dfKey=uid();
+  const t=T();
   try{localStorage.setItem(DKEY,t);_dfLast=t;}catch(e){}}
 /* حساب أو تصنيف أو فاوتشر اتشال من وقتها: الخانة بترجع فاضية */
 function draftClean(d){
@@ -4964,7 +4968,7 @@ function draftLoad(){
         if(s.stage==='held'||n)scanPics(s,n);}}
     if(officeOn()&&u.book)book=u.book;else book='me';
     if(u.tab)tab=u.tab==='scan'&&scan.stage!=='idle'?'scan':'add';
-    _dfLast=t;
+    _dfLast=t;_dfKey=u.k||'';
   }catch(e){draft=newDraft();draftO=newDraftO();scan=scan0();draftHold=null;needsTxn=null;restOn={};tab='home';lsDel(DKEY);}
 }
 /* صور الفاتورة اللي رجعت: الحفظ مقفول لحد ما تيجي. لو ماكانتش لحقت تتخزن بنقول، والأصناف بتفضل */
@@ -5250,7 +5254,7 @@ function hdSettleForm(h,v){
     <button class="btn ghost" style="margin-top:0" onclick="app.hdLineAdd()">ضيف بند</button>
     <div class="hint" id="hdrest">${hdSettleHint(v)}</div>
     ${rest>0.005?`<label class="f">رجّعلك كام؟</label>
-      <input class="f" type="text" inputmode="decimal" placeholder="${esc(n2(rest))}" value="${esc(hdD.back||'')}" oninput="app.hdSet('back',numFix(this,1))">
+      <input class="f" id="hdback" type="text" inputmode="decimal" placeholder="${esc(n2(rest))}" value="${esc(hdD.back||'')}" oninput="app.hdSet('back',numFix(this,1))">
       ${hdNum('back')>0?`<label class="f">على أنهي حساب؟ <b>*</b></label>${pickRow('hdbacc',hdAccs().map(x=>({id:x.id,label:esc(offAccLabel(x))})),hdOnly(1),'app.hdAcc',1)}`:''}`
     :rest<-0.005?`<label class="f">اديتهوله دلوقتي؟</label>${yesNo('hdpaynow',hdD.payNow,'app.hdPayNow')}
       ${hdD.payNow?`<label class="f">من أنهي حساب؟ <b>*</b></label>${pickRow('hdpacc',srcItems(hdAccs(),'office'),hdOnly(),'app.hdAcc',1)}${hdFeeHtml(hdD.acc)}`:''}`:''}
@@ -9190,6 +9194,9 @@ function scanSums(){
 /* كل الأرقام اللي بتعتمد على الأصناف والخصم بتتحدث مع بعض من غير ما الشاشة تترسم تاني */
 function scanTotalsLive(){
   const S=scanSums();
+  /* الفاوتشرات اللي بقت أكبر من الفاتورة بتتشال (من الآخر) */
+  {const L=scanVchs();let a=0;const keep=L.filter(id=>{const v=(D.vouchers||[]).find(x=>x.id===id);if(!v)return false;a+=Number(v.amount)||0;return a<=S.net+scanMoved()+0.005;});
+    if(keep.length!==L.length){if(Array.isArray(scan.vchIds))scan.vchIds=keep;else scan.voucherId=keep[0]||'';}}
   if(scan.hasFee&&scan.feeAuto){scan.feeAmt=feeStr(autoFee(feeAccS(),feeBaseS()));const fe=document.getElementById('sfeeamt');if(fe)fe.value=scan.feeAmt;}
   {const c=document.getElementById('scanchk');if(c)c.innerHTML=scanCheckHtml();}
   setText('rsum',fmt(S.raw));setText('rtot',fmt(S.net));
@@ -9197,9 +9204,6 @@ function scanTotalsLive(){
   const cn=document.getElementById('catneed');if(cn)cn.style.display=scanCatMissing()?'':'none';
   {const e=document.getElementById('scanshare');if(e)e.innerHTML=scanShareTxt();}
   {const h=document.getElementById('parthint-scan');if(h)h.innerHTML=partHint('scan');}
-  /* الفاوتشرات اللي بقت أكبر من الفاتورة بتتشال (من الآخر) */
-  {const L=scanVchs();let a=0;const keep=L.filter(id=>{const v=(D.vouchers||[]).find(x=>x.id===id);if(!v)return false;a+=Number(v.amount)||0;return a<=S.net+scanMoved()+0.005;});
-    if(keep.length!==L.length){if(Array.isArray(scan.vchIds))scan.vchIds=keep;else scan.voucherId=keep[0]||'';}}
   if(book!=='office'&&vNo('scan')!==vNoScan){render();return;}
   const box=document.getElementById('vchbox');
   if(box&&book!=='office')box.innerHTML=vchPickerScan(S.net+scanMoved());
@@ -13407,7 +13411,7 @@ const appRaw={
     if(k==='amount'&&draft.xall==='all'){const X=xallX();if(X!==null&&Math.abs((Number(onlyNum(v))||0)-X)>0.004){draft.xall='part';
       const r=document.getElementById('xallrow');if(r)r.outerHTML=xallCard();}}
     /* الفاوتشرات بقت مغطية المبلغ كله (أو مابقتش): صف الحساب بيختفي أو بيرجع */
-    if(vNo('entry')!==vNoDrawn){render();return;}
+    if(vNo('entry')!==vNoDrawn){if(k!=='feeAmt'&&draft.feeAuto&&draft.hasFee)draft.feeAmt=feeStr(autoFee(feeAccE(),feeBaseE()));render();return;}
     setDisabled('entrysave',entryOk());
     if(saleK()&&(k==='amount'||k==='saleGotAmt')){const h=document.getElementById('salehint');if(h)h.innerHTML=saleHintTxt();}
     /* المصروف: التصنيف من آخر مرة بنفس الملاحظة أو المكان (لو لسه مااخترتوش بنفسك) */
@@ -13650,6 +13654,7 @@ const appRaw={
     const h=holderOf(hdFor);if(!h)return;const v0=holderBal(h.id), r0=Math.round((v0-hdSpent())*100)/100;
     const sg=x=>x>0.005?1:x<-0.005?-1:0;
     if(k==='amount'&&sg(r0)!==hdD._sg){hdD._sg=sg(r0);render();return;}
+    {const b=document.getElementById('hdback');if(b&&r0>0)b.placeholder=n2(r0);}
     const e=document.getElementById('hdrest');if(e)e.innerHTML=hdSettleHint(v0);setDisabled('hdsave',hdSettleOk(v0));},
   hdLineAdd(){hdD.lines.push({item:'',ocat:'',amount:''});render();},
   hdLineDel(i){hdD.lines.splice(i,1);render();},
@@ -16243,9 +16248,8 @@ if(window.addEventListener)window.addEventListener('storage',e=>{
   if(e.key===null||[GKEY,GIDKEY,GREPOKEY].indexOf(e.key)>-1){ghToken=ghGetToken();ghGist=ghGetGistId();ghRepo=lsGet(GREPOKEY);baseMem=null;bgRender();}
   if((e.key===null||e.key===SKEY)&&lsTake())bgRender();
   /* نفس اللي بيتكتب كان مفتوح في الشباكين واتحفظ أو اتمسح هناك: بيتشال من هنا لو ماغيّرتش فيه حاجة */
-  if(e.key===DKEY&&e.newValue===null&&_dfLast!==null&&!editOp){const st=draftState(), a=JSON.parse(_dfLast);
-    const z=x=>x?JSON.stringify(Object.assign({},x,{book:'',tab:''})):'';
-    if(z(st)===z(a)){draft=newDraft();draftO=newDraftO();draftHold=null;scan=scan0();needsTxn=null;scanLive=0;restOn={};bgRender();}}
+  if(e.key===DKEY&&e.newValue===null&&_dfKey&&!editOp){let o;try{o=JSON.parse(e.oldValue||'null');}catch(x){}
+    if(o&&o.k===_dfKey){draft=newDraft();draftO=newDraftO();draftHold=null;scan=scan0();needsTxn=null;scanLive=0;restOn={};_dfLast=null;bgRender();}}
 });
 </script>
 </body>

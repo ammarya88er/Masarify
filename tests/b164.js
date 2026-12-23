@@ -154,11 +154,6 @@ block('اللي كان بيتكتب بيرجع', async()=>{
   t('رجعت بزرار ومابتتقراش لوحدها', y.run('scan.stage')==='held'&&y.on('scanResume')&&y.run('__n')===0, J([y.run('scan.stage'),y.btn('scanResume')]));
   y.run('app.scanResume();0');await tick();t('دوست: اتقرت من نفس الصور', J(y.J('__p'))===J(['t1','t2'])&&y.run('scan.stage')==='review'&&J(y.J('scan.imgs'))===J(['k1']), J([y.J('__p'),y.run('scan.stage'),y.run('scan.err')]));
   {const raw=Object.assign({},x.store);boot.raw=raw;const z=wrap(boot(null,NOW));await tick();z.run('render()');t('الصورة ضاعت: رسالة وفورم عادي', z.run('scan.stage')==='idle'&&/صوّر الفاتورة تاني/.test(z.txt()), z.run('scan.stage'));}
-  /* شباكين */
-  x=mk();x.run("app.go('add');app.dset('place','مطعم');app.dset('amount','75');render()");const a=again(x), b=again(x);
-  a.run(YN+"app.setAccount('cash');app.setCat('eatout');app['saveEntry']()");b.store['masarify:v3']=a.store['masarify:v3'];delete b.store['masarify:draft'];
-  b.fire('storage',{key:'masarify:draft',newValue:null},1);t('اتحفظ في شباك: التاني بيشيل نسخته', b.run('draft.amount')==='', b.run('draft.amount'));
-  const c=again(x);c.run("app.dset('amount','80')");c.fire('storage',{key:'masarify:draft',newValue:null},1);t('ولو غيّرت فيها هناك: بتفضل', c.run('draft.amount')==='80');
   {const w=mk();w.store['masarify:draft']='x';w.run("app.go('home')");t('شباك مش بيكتب مابيمسحش بتاع التاني', w.store['masarify:draft']==='x');}
   boot.idb=false;
 });
@@ -212,8 +207,32 @@ block('مراجعة: تواريخ وتنبيهات', ()=>{
   x=mk({accounts:ACC({card:{opening:-5000,limit:42000}})});x.run("alertsOpen=true;render()");t('وفوق المسموح: التنبيه موجود', /كارت المشتريات بالسالب/.test(x.txt()));
 });
 block('مراجعة: اللي بيتكتب في شباكين', ()=>{
-  const x=mk();x.run(entry(75));const b=again(x);t('الشباك التاني فتح عليها', b.run('draft.amount')==='75');
-  b.run(YN+"render();app['saveEntry']()");x.store['masarify:v3']=b.store['masarify:v3'];delete x.store['masarify:draft'];x.fire('storage',{key:'masarify:draft',newValue:null},1);
-  t('اتحفظت هناك: الأصلي مابقاش فاتح عليها', x.run('draft.amount')==='', x.run('draft.amount'));
+  /* الشباكين على نفس الذاكرة: كل كتابة في واحد بتوصل للتاني زي المتصفح */
+  const K=['masarify:draft','masarify:v3'], pass=(from,to)=>{K.slice().reverse().forEach(k=>{const n=from.store[k], o=to.store[k];if(n===o)return;if(n===undefined)delete to.store[k];else to.store[k]=n;
+    to.fire('storage',{key:k,newValue:n===undefined?null:n,oldValue:o===undefined?null:o},1);});};
+  const say=(x,o)=>x.run("app.go('add');app.setKind('expense');"+Object.keys(o).map(k=>`app.dset('${k}','${o[k]}');`).join('')+'render();');
+  const save=x=>x.run(YN+"app.setAccount('cash');app.setCat('eatout');render();app['saveEntry']()");
+  let a=mk();say(a,{place:'مطعم',amount:'75'});let b=again(a);t('الشباك التاني فتح عليها', b.run('draft.amount')==='75');
+  b.run(YN+"app.setAccount('cash')");pass(b,a);b.run("app.setCat('eatout');render()");pass(b,a);save(b);pass(b,a);
+  t('اتحفظت في التاني: الأصلي مابقاش فاتح عليها', a.run('draft.amount')===''&&a.J('D.txns.length')===1, a.run('draft.amount'));
+  /* كل شباك فيه حاجة غير التاني */
+  a=mk();b=again(a);say(a,{amount:'75'});pass(a,b);say(b,{amount:'200'});pass(b,a);save(b);pass(b,a);
+  t('كل شباك بيكتب حاجة: اللي في الأول بيفضل', a.run('draft.amount')==='75'&&a.J('D.txns[0].amount')===200, a.run('draft.amount'));
+  a.run("app.dset('amount','76');render()");t('وبيتخزن تاني مع أول كتابة', /"76"/.test(a.store['masarify:draft']||''));
+  /* نفس الحاجة واتغيرت في الشباكين */
+  a=mk();say(a,{amount:'75'});b=again(a);b.run("app.dset('amount','80');render()");pass(b,a);a.run("app.dset('amount','90');render()");pass(a,b);b.run("app.dset('amount','85');render()");pass(b,a);save(b);pass(b,a);
+  t('غيّرت فيها في الشباكين: بتفضل في اللي ماتحفظش', a.run('draft.amount')==='90'&&a.J('D.txns[0].amount')===85, a.run('draft.amount'));
+  /* فاتورة بتتراجع */
+  a=mk();b=again(a);a.run("tab='scan';scan=Object.assign(scan0(),{stage:'review',merchant:'محل',items:[{name:'صنف',amount:20,cat:'grocery',qty:1}]});render()");pass(a,b);say(b,{amount:'200'});pass(b,a);save(b);pass(b,a);
+  t('فاتورة بتتراجع في شباك: مابتروحش', a.run('scan.stage')==='review'&&a.J('scan.items.length')===1);
+});
+block('مراجعة: وانت بتكتب والفاوتشر بيتشال أو بيبطّل يغطي', ()=>{
+  const rc=(acc,p,fee)=>`tab='scan';book='me';scan=Object.assign(scan0(),{stage:'review',merchant:'محل',account:'${acc}',date:'2026-09-25',items:[{name:'صنف',amount:${p},cat:'grocery',qty:1}],split:false,hasFee:${fee},fromFloat:false,extra:false});render();app.scanVch('v1');`;
+  let x=mk({vouchers:[V('v1',500)]});x.run(rc('',1200,'undefined')+"app.iset(0,'amount','120')");
+  t('الفاوتشر بقى أكبر من الفاتورة واتشال: «احفظ» مقفول من غير حساب', x.J('scan.vchIds.length')===0&&x.doc.getElementById('saveRec').disabled===true);
+  x=mk({vouchers:[V('v1',500)]});x.run(rc('cib',5000,'false')+"app.scanYn('hasFee',true);app.iset(0,'amount','300')");
+  t('والرسوم على المبلغ بعد ما اتشال', x.J('scan.vchIds.length')===0&&x.run('scan.feeAmt')==='0.5'&&!x.doc.getElementById('saveRec').disabled, x.run('scan.feeAmt'));
+  x=mk({vouchers:[V('v1',500)]});x.run(entry(700,'cib')+"app.setVch('v1');app.setHasFee(true);app.dset('amount','500');app.dset('amount','5000')");
+  t('المصروف: الرسوم بتتملى لما الفاوتشر يبطّل يغطي الكل', x.run('draft.feeAmt')==='4.5'&&x.on('saveEntry'), J([x.run('draft.feeAmt'),x.btn('saveEntry')]));
 });
 (async()=>{for(const [n,f] of B){try{await f();}catch(e){t(n+': وقف '+(e&&e.stack||e).toString().slice(0,400),false);}}done();})();
