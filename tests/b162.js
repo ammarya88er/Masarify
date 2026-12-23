@@ -50,8 +50,8 @@ const rec="scan=Object.assign(scan0(),{stage:'review',items:[{name:'لبن',amou
 /* 5 */
 { const x=mk();x.run("app.go('wallet');app.setWtab('accounts');app.editAccount('cash');");
   t('5: ظبّط الرصيد مفتوح والرقم موجود', x.btn('setBalance').off===false);x.type('balin','');t('خانة فاضية: مقفول', x.btn('setBalance').off===true);
-  x.run("app.setBalance('cash',5000);");t('والرصيد زي ما هو', x.B('me','cash')===5000);x.type('balin','0');t('صفر مكتوب: مفتوح', x.btn('setBalance').off===false);
-  x.run("app.setBook('office');app.go('wallet');app.editAccount('ocash');");x.type('obalin','');x.run("app.setOfficeBalance('ocash',3000);");t('والمكتب كمان', x.btn('setOfficeBalance').off===true&&x.B('office','ocash')===3000); }
+  x.run("app.setBalance('cash');");t('والرصيد زي ما هو', x.B('me','cash')===5000);x.type('balin','0');t('صفر مكتوب: مفتوح', x.btn('setBalance').off===false);
+  x.run("app.setBook('office');app.go('wallet');app.editAccount('ocash');");x.type('obalin','');x.run("app.setOfficeBalance('ocash');");t('والمكتب كمان', x.btn('setOfficeBalance').off===true&&x.B('office','ocash')===3000); }
 /* 6 */
 { const x=mk(), tap=(dt,px)=>{x.now=(x.now||NOW)+dt;x.setNow(x.now);let stop=false;x.fire('click',{detail:1,clientX:100+(px||0),clientY:200,preventDefault(){},stopPropagation(){stop=true;}});return stop;};
   t('6: أول دوسة بتعدي', tap(1000)===false);x.run("save();");t('دوسة تانية في نفس المكان بعد ما الأولى سجّلت: مابتتحسبش', tap(200)===true);t('والتالتة كمان', tap(100)===true);
@@ -82,6 +82,11 @@ const rec="scan=Object.assign(scan0(),{stage:'review',items:[{name:'لبن',amou
     x.run("app.scanGo();");t('«ارجعلها» بيرجّعك لدفترها', x.run("book")==='me'&&x.run("tab")==='scan'&&x.V().indexOf('class="receipt"')>-1); }
   { const x=mkR();x.run("app.go('add');");await x.pick('a');x.run("app.cancelScan();");await x.pick('b');await x.reply(1,'التانية');await x.reply(0,'الأولى');
     t('9د: رد الصورة القديمة مابيبدّلش الجديدة', x.J("scan.items.map(i=>i.name)").join()==='التانية', J(x.J("scan.items.map(i=>i.name)"))); }
+  { const x=mkR();x.run(rec+"tab='scan';app.saveReceipt();app.go('add');");const id=x.run("D.txns[0].id");await x.pick('a');x.run(`app.go('log');app.startTxnEdit({stopPropagation(){}},'${id}');`);
+    x.run("app.addPhoto({files:[{name:'b'}],value:''});");await x.tick();t('«صوّر الباقي» والأولى لسه بتتقرا: بيقولك تستنى', x.run("__q.length")===1&&x.run("_lastToast")==='فيه فاتورة لسه بتتقرا');
+    await x.reply(0,'الأولى');x.run("app.cancelEditOp();");t('والأولى بتوصل عادي', x.run("scan.stage")==='review'&&x.J("scan.items.map(i=>i.name)").join()==='الأولى'); }
+  { const x=mkR();x.run(rec+"tab='scan';app.saveReceipt();");const id=x.run("D.txns[0].id");x.run(rec+"scan.bk='me';scan.items[0].name='مركونة';tab='scan';render();app.go('log');app.startTxnEdit({stopPropagation(){}},'"+id+"');tab='scan';render();app.setBook('office');");
+    t('فاتورة مركونة ورا تعديل: مابتتنقلش للمكتب لما تغيّر الدفتر', x.run("scan.bk")==='me'&&x.run("scan.items[0].name")==='مركونة'&&x.run("tab")!=='scan', x.run("scan.bk+tab")); }
   { const x=mkR();x.run("app.go('add');");await x.pick('a');t('13: شاشة القراية فيها «إلغاء»', x.V().indexOf('app.cancelScan()')>-1&&x.V().indexOf('class="spin"')>-1);
     x.run("app.cancelScan();");await x.reply(0,'لبن');t('9هـ: لغيتها: مابترجعش لوحدها', x.run("scan.stage")==='idle'&&x.run("tab")!=='x'); }
   { const x=mkR();x.run("app.go('add');");await x.pick('a');x.run("__q[0].no(aiErr('slow','slow'));");await x.tick();t('القراية وقفت: السبب مكتوب وتقدر تبدأ تاني', x.run("scan.stage")==='idle'&&!!x.run("scan.err")&&x.V().indexOf('class="snap"')>-1); }
@@ -111,6 +116,17 @@ const rec="scan=Object.assign(scan0(),{stage:'review',items:[{name:'لبن',amou
   t('فاضل حتة: بيقول فاضل كام', at(17,9,{txns:paid(500)}).includes('فاضل 800'));
   t('فاضل بالظبط حركات آخر أيام (البنك لسه مانزّلهاش): مفيش سطر', !at(17,9,{txns:paid(1000)}).includes('فات ميعاد'));
   t('الكشف المكتوب بيكسب: اتسدد مبلغه', !at(17,9,{txns:paid(900),cardStmts:[{id:'s',acct:'card',key:'2026-09',amt:900,min:50,due:'2026-10-15'}]}).includes('فات ميعاد')); }
+{ const x=mk();x.run("app.go('wallet');app.setWtab('accounts');app.editAccount('card');");x.type('balin','41000');x.run("app.setBalance('card');app.go('home');alertsOpen=true;render();");
+  t('ظبّطت الكارت دلوقتي على إن عليه 1,000: مش «فات ميعاد» كشف قديم', x.B('me','card')===41000&&!x.V().includes('فات ميعاد سداد'));
+  x.setNow(Date.UTC(2026,9,17,9));x.run("app.go('home');alertsOpen=true;render();");t('ولو ميعاد كشفه الجاي فات: بيبان', strip(x.V()).includes('فات ميعاد سداد كارت المشتريات من يومين')&&strip(x.V()).includes('فاضل 1,000')); }
+{ const x=mk({txns:[{id:'e',book:'me',kind:'expense',amount:1000.4,account:'card',cat:'eatout',date:'2026-09-10'},{id:'p',book:'me',kind:'transfer',amount:1000,account:'cib',to:'card',date:'2026-10-14'}]},Date.UTC(2026,9,17,9));
+  x.run("app.go('home');alertsOpen=true;render();");t('فاضل قروش بس: مفيش «فات ميعاد»', !x.V().includes('فات ميعاد سداد')); }
+/* رسوم مستنية: خانة فاضية مابتمسحش التنبيه */
+{ const x=mk({arrPend:[{id:'a1',amount:9,acct:'card',date:'2026-09-20',note:'س'}]});x.run("app.go('home');alertsOpen=true;app.startFeeFix('arr|a1');");x.type('feein','');
+  t('تدبير فاضي: مقفول', x.btn('confirmArr').off===true);x.run("app.confirmArr('a1');");t('والتنبيه لسه موجود ومفيش «اتسجلت»', x.run("D.arrPend.length===1&&D.txns.length===0&&_lastToast")==='');
+  x.type('feein','9');x.run("app.confirmArr('a1');");t('مكتوبة: بتتسجل', x.run("D.arrPend.length===0&&D.txns[0].amount")===9); }
+{ const x=mk({ofees:[{id:'o1',type:'pay',amount:300,date:'2026-09-20'}]});x.run("app.go('home');alertsOpen=true;app.startOfee();app.setOfeeMode('part');");x.type('ofeein','900');
+  t('أكتر من اللي ليك والحساب لسه ماتختارش: السبب باين برضو', x.btn('takeOfee').off===true&&x.btn('takeOfee').line==='الرسوم اللي ليك 300 بس', J(x.btn('takeOfee'))); }
 /* 14 و15: المزامنة */
 { const F='/repos/u/r/contents/data/masarify-data.json';
   const srv=()=>{const S={files:{},n:0,fail:null,key:null,async fetch(u,o){o=o||{};const m=o.method||'GET',p=decodeURIComponent(String(u).replace('https://api.github.com',''));
@@ -133,7 +149,7 @@ const rec="scan=Object.assign(scan0(),{stage:'review',items:[{name:'لبن',amou
     t('أول ربط بمفتاح غلط: الرسالة عن المفتاح نفسه', x.run("ghState.msg")==='المفتاح غلط أو وقف. راجع خطوات المفتاح.', x.run("ghState.msg")); }
 /* شباكين */
   const two=()=>{const A=mk();const S=A.store;boot.lsHook=ls=>{ls.getItem=k=>k in S?S[k]:null;ls.setItem=(k,v)=>{S[k]=String(v);};ls.removeItem=k=>{delete S[k];};};
-    const B=boot(null,NOW);B.J=c=>JSON.parse(B.run('JSON.stringify('+c+')'));return {A,B,disk:()=>JSON.parse(S['masarify:v3']).txns.map(t=>t.amount).sort((a,b)=>a-b).join()};};
+    const B=boot(null,NOW);B.J=c=>JSON.parse(B.run('JSON.stringify('+c+')'));B.type=(id,v)=>{const e=B.doc.getElementById(id);e.value=v;e.tagName='INPUT';e.closest=()=>({});B.fire('input',{target:e});};return {A,B,disk:()=>JSON.parse(S['masarify:v3']).txns.map(t=>t.amount).sort((a,b)=>a-b).join()};};
   const add=k=>entry(k)+"app.saveEntry();";
   { const {A,B,disk}=two();A.run(add(101));B.run(add(202));t('شباكين: كل واحد سجّل حاجة، الاتنين محفوظين', disk()==='101,202'&&B.B('me','cash')===5000-303, disk());
     B.run("app.undoLast();");t('تراجع في التاني: بتروح بتاعته بس', disk()==='101', disk());
@@ -141,6 +157,14 @@ const rec="scan=Object.assign(scan0(),{stage:'review',items:[{name:'لبن',amou
     A.run("app.delTxn({stopPropagation(){}},D.txns[0].id);");if(A.run("D.txns.length"))A.run("app.delTxn({stopPropagation(){}},D.txns[0].id);");B.run(add(303));t('مسحت في شباك: مابترجعش من التاني', disk()==='303', disk()); }
   { const {A,B,disk}=two();A.run(add(101));B.run("save();");t('حفظ من غير دوسة (تسجيل تلقائي): مابيمسحش اللي في التاني', disk()==='101', disk());
     const id=A.run("D.txns[0].id");A.run(`app.go('log');app.startTxnEdit({stopPropagation(){}},'${id}');`);B.run(add(55));A.run("app.dset('amount','120');app.saveEntry();");t('تعديل في شباك وتسجيل في التاني: الاتنين بيتحفظوا', disk()==='55,120', disk()); }
+  { const {A,B,disk}=two();A.run(add(100));const id=A.run("D.txns[0].id"), op=`app.go('log');app.startTxnEdit({stopPropagation(){}},'${id}');`;B.fire('storage',{key:'masarify:v3'},1);B.run(op);
+    A.run(op+"app.dset('amount','200');app.saveEntry();");B.run("app.dset('note','س');app.saveEntry();");t('الحركة اتعدلت في شباك وهي مفتوحة في التاني: بيتقفل ويقولك، والمبلغ الجديد بيفضل', disk()==='200'&&!B.run("editOp")&&/اتعدلت من مكان تاني/.test(B.run("_lastToast")), disk()+B.run("_lastToast"));
+    B.run(op);A.run(`app.delTxn({stopPropagation(){}},'${id}');`);if(A.run("D.txns.length"))A.run(`app.delTxn({stopPropagation(){}},'${id}');`);B.run("app.saveEntry();");t('اتمسحت هناك: مابترجعش', disk()===''&&/اتمسحت من مكان تاني/.test(B.run("_lastToast")), disk()); }
+  { const {A,B}=two();B.run("app.go('wallet');app.setWtab('accounts');app.editAccount('cash');");A.run(add(100));B.type('balin','4800');B.run("app.setBalance('cash');");t('ظبّطت على 4,800 بعد ما شباك تاني صرف: الرصيد 4,800 بالظبط', B.B('me','cash')===4800, B.B('me','cash'));
+    B.run("app.setBook('office');app.go('wallet');app.editAccount('ocash');");A.run("app.setBook('office');app.go('add');app.oKind('expense');app.oAccount('ocash');app.oCat('c1');app.oSet('item','ورق');app.oSet('amount','100');draftO.extra=false;app.oSave();");
+    B.type('obalin','2500');B.run("app.setOfficeBalance('ocash');");t('والمكتب كمان', A.B('office','ocash')===2900&&B.B('office','ocash')===2500, A.B('office','ocash')+' '+B.B('office','ocash')); }
+  { const {A,B,disk}=two();A.run(add(101));B.run("globalThis.FileReader=function(){this.readAsText=()=>{this.result=JSON.stringify({accounts:[{id:'x'}],txns:[{id:'q',kind:'expense',account:'x',amount:1,book:'me'}],ops:5,subs:7});this.onload();};};globalThis.confirm=()=>true;app.importData({files:[{}],value:''});save();");
+    t('ملف نسخة بايظ في شباك: اللي اتسجل في التاني بيفضل', disk()==='101', disk()); }
   { const {A,B,disk}=two(), s=srv();dev(A,s);dev(B,s);A.run(add(101));await A.run("ghSync()");B.run(add(202));await B.run("ghSync()");await A.run("ghSync()");
     const r=()=>JSON.parse(s.files[F].t).txns.map(t=>t.amount).sort((a,b)=>a-b).join();t('والمزامنة شغالة: اللي اتزامن من شباك مابيتمسحش من التاني ولا من GitHub', r()==='101,202'&&disk()==='101,202', r()+' / '+disk());
     A.run("D.txns=D.txns.filter(t=>t.amount!==101);save();");await A.run("ghSync()");await B.run("ghSync()");t('مسح في شباك واتزامن: بيفضل ممسوح', r()==='202'&&disk()==='202', r()); } }

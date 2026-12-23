@@ -934,8 +934,8 @@ function lsTake(){
   [here,there,base].forEach(o=>{if(o)legStrip(o,null);});
   const at=[here.ghLastSync,there.ghLastSync].filter(Boolean).sort().pop();
   D=syncMerge(base,here,there);if(at)D.ghLastSync=at;
-  normalizeData();insStopFit();takesFit();refOweFit();sortTxns();legApply(D,mk);
-  _pIx=null;_lrC=null;_nmIdx=null;_plIdx=null;
+  normalizeData();insStopFit();takesFit();refOweFit();sortTxns();
+  _pIx=null;_lrC=null;_nmIdx=null;_plIdx=null;legApply(D,mk);
   return true;
 }
 function load(){
@@ -2857,8 +2857,9 @@ function cardNextDue(a){
 function cardOverdue(a){
   let k=stmtKey(today(),a),g=0;while(stmtDue(k,a)>=today()&&g++<3)k=mAdd(k,-1);
   if(stmtDue(k,a)>=today())return null;
-  const left=stmtLeft(a,k);if(left<=0.01)return null;
-  if(!stmtEntry(a.id,k)&&cardPaidAfter(a,stmtDate(k,a))>0.004&&stmtLate(a,k,left))return null;
+  const typed=!!stmtEntry(a.id,k), left=stmtLeft(a,k);if(left<1)return null;   /* قروش فاضلة من سداد متقرّب */
+  if(!typed&&a.balOn&&a.balOn>stmtDue(k,a))return null;
+  if(!typed&&cardPaidAfter(a,stmtDate(k,a))>0.004&&stmtLate(a,k,left))return null;
   return {key:k,due:stmtDue(k,a),left};
 }
 /* اللي فاضل من كشف معيّن: المصروف لحد يوم الكشف ناقص السداد لحد يومه، وبعدين أي سداد بعده.
@@ -3042,7 +3043,7 @@ function feeDownHtml(e){
     <input class="f" id="feein" type="text" inputmode="decimal" value="${e.amount}" oninput="numFix(this,1)">
     <label class="f">نزل إمتى؟</label>
     ${dateField(feeDate||e.date,'app.setFeeDate')}
-    <button class="btn" onclick="app.confirmArr('${e.id}')">احفظ</button>
+    <button class="btn" data-need="+feein" onclick="app.confirmArr('${e.id}')">احفظ</button>
     <button class="btn ghost" onclick="app.noArr('${e.id}')">مانزلش</button>
     <button class="btn ghost" onclick="app.cancelFee()">إلغاء</button>
   </div>`;
@@ -3053,7 +3054,7 @@ function feeConfirmHtml(val,okFn,noFn){
     <input class="f" id="feein" type="text" inputmode="decimal" value="${val}" oninput="numFix(this,1)">
     <label class="f">اتخصم إمتى؟</label>
     ${dateField(feeDate||today(),'app.setFeeDate')}
-    <button class="btn" onclick="${okFn}">أكد</button>
+    <button class="btn" data-need="+feein" onclick="${okFn}">أكد</button>
     <button class="btn ghost" onclick="${noFn}">مفيش تدبير</button>
     <button class="btn ghost" onclick="app.cancelFee()">إلغاء</button>
   </div>`;
@@ -7599,7 +7600,7 @@ ${s.cycle==='trial'
     </div>`:`<div class="inline">
       <label class="f">اتخصم كام بالجنيه؟</label>
       <input class="f" id="feein" type="text" inputmode="decimal" value="${n2(p.paid)}" oninput="numFix(this,1)">
-      <button class="btn" onclick="app.confirmFee('${esc(key)}')">أكد</button>
+      <button class="btn" data-need="+feein" onclick="app.confirmFee('${esc(key)}')">أكد</button>
       <button class="btn ghost" onclick="app.cancelFee()">إلغاء</button>
     </div>`;})():feeConfirmHtml(p.fee||0,`app.confirmFee('${esc(key)}')`,`app.noFee('${esc(key)}')`)):''}`);
   }));
@@ -9388,7 +9389,7 @@ function wOAccounts(){
         <label class="f" style="margin-top:12px">رصيد العهدة الحالي في الحساب ده</label>
         <input class="f" id="obalin" type="text" inputmode="decimal" value="${n2(b[a.id]||0)}" oninput="numFix(this,1)">
         <div class="hint">لو معاك باقي من تقفيل قديم مش مسجل هنا، اكتب الرقم الصح وهيتسجل كرصيد فتح للعهدة.</div>
-        <button class="btn" data-need="obalin" style="margin-top:14px" onclick="app.setOfficeBalance('${a.id}',${b[a.id]||0})">ظبّط الرصيد</button>
+        <button class="btn" data-need="obalin" style="margin-top:14px" onclick="app.setOfficeBalance('${a.id}')">ظبّط الرصيد</button>
       </div>`:''}`).join('')}
     </div>
     <div class="hint" style="margin-top:14px">أرصدة العهدة بتتحسب من رصيد الفتح والعهد اللي استلمتها، ناقص اللي صرفته.
@@ -9633,7 +9634,7 @@ function wAccounts(){
           <button class="btn ghost" onclick="app.addGoal('${a.id}')">ضيف</button>`:''}
         <label class="f" style="margin-top:12px">الرصيد الحالي</label>
         <input class="f" id="balin" type="text" inputmode="decimal" value="${n2(b[a.id])}" oninput="numFix(this,1)">
-        <button class="btn ghost" data-need="balin" style="margin-top:14px" onclick="app.setBalance('${a.id}',${b[a.id]})">ظبّط الرصيد</button>
+        <button class="btn ghost" data-need="balin" style="margin-top:14px" onclick="app.setBalance('${a.id}')">ظبّط الرصيد</button>
       </div>`:''}
       ${payCard.id===a.id?`<div id="payc-${a.id}" style="padding:4px 16px 20px;background:var(--surf2)">
         <div class="sec-h" style="margin:14px 0 4px"><h3 style="font-size:14px">سداد ${esc(a.name)}</h3>
@@ -11754,13 +11755,25 @@ function legStrip(o,keep){
 }
 /* اللي مفتوح للتعديل دلوقتي: علامته بتتحط تاني بعد ما المزامنة تبدّل البيانات */
 function legMarks(o){
-  const p=editOp&&o.ops&&o.ops[editOp];if(!p||!p.leg)return null;
+  const p=editOp&&o.ops&&o.ops[editOp];
+  if(eTxn||(p&&!p.leg))return {sig:editSig(o)};
+  if(!p)return null;
   const ids={};OPCOLS.forEach(c=>ids[c]=(o[c]||[]).filter(x=>x&&x.op===editOp).map(x=>x.id));return {k:editOp,p:p,ids:ids};
 }
+/* شكل الحركة اللي مفتوحة للتعديل (كل سطورها والفورم بتاعها): لو اتغير من مكان تاني، الحفظ من هنا كان هيرجّعه */
+function editSig(o){
+  const L=eTxn?{txns:(o.txns||[]).filter(t=>t&&t.id===eTxn.id)}:OPCOLS.reduce((a,c)=>(a[c]=(o[c]||[]).filter(x=>x&&x.op===editOp),a),{});
+  const s=JSON.parse(JSON.stringify({L,p:eTxn?null:(o.ops||{})[editOp]||null}));
+  Object.keys(s.L).forEach(c=>{s.L[c].forEach(x=>delete x._q);s.L[c].sort((a,b)=>a.id<b.id?-1:1);});return s;
+}
+function editGone(gone){if(eTxn)app.cancelTxnEdit();else app.cancelEditOp();app.toast(gone?'الحركة دي اتمسحت من مكان تاني':'الحركة دي اتعدلت من مكان تاني — افتحها تاني');}
 function legApply(o,mk){
-  if(!mk||editOp!==mk.k||!(o.txns||[]).some(t=>mk.ids.txns.indexOf(t.id)>-1))return;
-  /* الجهاز التاني عدّلها وحفظها بعلامة تانية: بتاعته هي اللي بتفضل، والفورم اللي مفتوح بيتقفل */
-  if(OPCOLS.some(c=>(o[c]||[]).some(x=>x&&mk.ids[c].indexOf(x.id)>-1&&x.op&&x.op!==mk.k))){app.cancelEditOp();app.toast('الحركة دي اتعدلت من جهاز تاني — افتحها تاني');return;}
+  if(!mk)return;
+  if(mk.sig){if(!eTxn&&!editOp)return;const s=editSig(o);if(!jeq(s,mk.sig))editGone(!OPCOLS.some(c=>(s.L[c]||[]).length));return;}
+  if(editOp!==mk.k)return;
+  if(!(o.txns||[]).some(t=>mk.ids.txns.indexOf(t.id)>-1)){editGone(true);return;}
+  /* اتعدلت واتحفظت من مكان تاني بعلامة تانية: اللي هناك هو اللي بيفضل، والفورم اللي مفتوح بيتقفل */
+  if(OPCOLS.some(c=>(o[c]||[]).some(x=>x&&mk.ids[c].indexOf(x.id)>-1&&x.op&&x.op!==mk.k))){editGone(false);return;}
   if(!o.ops)o.ops={};o.ops[mk.k]=JSON.parse(JSON.stringify(mk.p));
   OPCOLS.forEach(c=>(o[c]||[]).forEach(x=>{if(x&&mk.ids[c].indexOf(x.id)>-1){x.op=mk.k;if(mk.p.leg.fk&&x.id===mk.p.leg.fk.id)delete x.feeOf;}}));
 }
@@ -12225,9 +12238,9 @@ const maxWhy=s=>{if(!s)return '';const p=String(s).split('|');return numVal(p[0]
 function needLock(){
   document.querySelectorAll('#view button.btn[onclick]').forEach(b=>{const d=b.dataset;if(!d||(!d.need&&!d.max))return;
     const h=b.previousElementSibling, H=h&&h.classList.contains('needmsg')?h:null;
-    if(b.disabled&&!d.nd&&!d.over){if(H)H.remove();return;}   /* مقفول لسبب تاني */
+    const oth=b.disabled&&!d.nd&&!d.over;   /* مقفول لحاجة تانية ناقصة: السطر بس بيبان */
     const miss=!needOk(d.need), why=miss?esc(d.why||''):maxWhy(d.max), bad=miss||!!why;
-    if(bad){b.disabled=true;d.nd='1';delete d.over;const p=h&&h.classList.contains('paymsg')?h:null;if(p)p.remove();}
+    if(oth);else if(bad){b.disabled=true;d.nd='1';delete d.over;const p=h&&h.classList.contains('paymsg')?h:null;if(p)p.remove();}
     else if(d.nd){b.disabled=false;delete d.nd;}
     if(!why){if(H)H.remove();return;}
     if(H){if(H.innerHTML!==why)H.innerHTML=why;}else b.insertAdjacentHTML('beforebegin',`<div class="hint xmiss needmsg" role="status">${why}</div>`);
@@ -12262,7 +12275,7 @@ function wrapAct(o,f,k){
   return function(){
     if(actDepth>0)return f.apply(o,arguments);
     /* اللي اتسجل في شباك تاني بييجي الأول. لو الحركة اللي بتتعدل اتغيرت هناك، التعديل بيتقفل ومفيش حاجة بتتحفظ */
-    const ed0=editOp;if(lsTake()&&ed0&&editOp!==ed0){render();return;}
+    const ed0=editOp, et0=eTxn;if(lsTake()&&((ed0&&editOp!==ed0)||(et0&&!eTxn))){render();return;}
     actDepth++;
     const pre=JSON.stringify(D), ui=uiSnap(), my=++actSeq, fs=PAYSAVE[k]?formSnap():null;_lastToast='';
     let r;
@@ -12344,9 +12357,9 @@ const appRaw={
     const t=document.getElementById('toast');if(t)t.classList.remove('on');
     app.toast('اترجعت');
   },
-  setBook(bk){editInline=null;logShow=LOG_STEP;if(editOp)editEnd();
+  setBook(bk){editInline=null;logShow=LOG_STEP;const wasEd=!!editOp;if(wasEd)editEnd();
     /* الفاتورة اللي على الشاشة بتتنقل معاك للدفتر التاني، واللي لسه بتتقرا أو مركونة بتفضل في دفترها */
-    if(tab==='scan'&&scan.stage==='review')scan.bk=bk;else if(tab==='scan'&&scanBusy()&&scanBook()!==bk)tab='home';
+    if(tab==='scan'&&scan.stage==='review'&&!wasEd)scan.bk=bk;else if(tab==='scan'&&scanBusy()&&scanBook()!==bk)tab='home';
     rememberY();book=bk;try{localStorage.setItem(BKEY,bk);}catch(e){}fMonth='';fCat='';fAcct='';fDir='';openRow={};alertsOpen=false;eTxn=null;
     /* بتفضل في نفس الصفحة؛ تبويب المحفظة اللي مش موجود في الدفتر التاني بيرجع «الحسابات» */
     if(tab==='wallet'&&!WTABS[bk].some(x=>x[0]===wtab))wtab='accounts';
@@ -13657,6 +13670,7 @@ const appRaw={
   /* «صوّر الباقي»: الجزء الناقص من الفاتورة، والأصناف الجديدة بس بتتضاف */
   async addPhoto(el){
     const f=el.files&&el.files[0];el.value='';if(!f||scan.stage!=='review'||scan.busy)return;
+    if(scanLive&&scanOf(scanLive)){app.toast('فيه فاتورة لسه بتتقرا');return;}
     const rid=++scanSeq, S=()=>scanOf(rid);scanLive=scan.rid=rid;
     scan.err='';scan.busy=true;render();
     try{
@@ -14117,9 +14131,9 @@ const appRaw={
     payCard={id:null,mode:'full',amount:'',from:'',date:today()};
     save();render();app.toast('اتسجل السداد');
   },
-  setOfficeBalance(id,cur){
+  setOfficeBalance(id){
     if(!inNum('obalin'))return;
-    const v=numVal('obalin');
+    const v=numVal('obalin'), cur=balances('office')[id]||0;
     const a=D.accounts.find(x=>x.id===id);if(!a)return;
     const dv=Math.round((v-cur)*100)/100;
     if(D.lastClose){
@@ -14134,10 +14148,12 @@ const appRaw={
     }else a.openingOffice=(Number(a.openingOffice)||0)+dv;
     editAcct=null;save();render();app.toast('اتظبط');
   },
-  setBalance(id,cur){
+  setBalance(id){
     if(!inNum('balin'))return;
-    const v=numVal('balin');
+    const v=numVal('balin'), cur=balances()[id]||0;
     const a=D.accounts.find(x=>x.id===id);
+    /* كارت زاد اللي عليه بالتظبيط: كشف فات ميعاده قبل كده مانعرفش كان فيه إيه، فمابيتحسبش متأخر */
+    if(a.credit&&v<cur-0.004)a.balOn=today();
     a.opening=(Number(a.opening)||0)+(v-cur);
     if(isFxAcc(id)&&!a.openRate)a.openRate=fxRate(accCur(id))||undefined;
     editAcct=null;save();render();
@@ -14914,12 +14930,12 @@ const appRaw={
   setFeeDate(v){feeDate=v;render();},
   confirmArr(id){
     const e=(D.arrPend||[]).find(x=>x.id===id);if(!e)return;
-    const v=numVal('feein');
-    if(v>0&&e.fee){
+    const v=numVal('feein');if(!(v>0))return;
+    if(e.fee){
       /* نفس الـ id: لو اتسجل من جهاز تاني مايتكررش */
       if(!D.txns.some(t=>t.id===e.id))D.txns.unshift(Object.assign({id:e.id,book:'me',kind:'expense',amount:v,cat:'fees',account:e.acct,
         date:feeDate||e.date,note:e.note},e.fee==='ins'?{insFee:true}:{stampFee:true}));
-    }else if(v>0){const src=e.src?D.txns.find(x=>x.id===e.src):null;
+    }else{const src=e.src?D.txns.find(x=>x.id===e.src):null;
       D.txns.unshift({id:uid(),book:'me',kind:'expense',amount:v,cat:'fees',account:e.acct,
         date:feeDate||today(),arrFee:true,arrOf:e.src||undefined,link:src&&src.link?src.link:undefined,
         note:'مصاريف تدبير'+(e.note?' — '+e.note:'')});}
@@ -14931,7 +14947,7 @@ const appRaw={
     const [id,tid]=String(key).split('|');
     const s=D.subs.find(x=>x.id===id);if(!s)return;
     const p=(s.payments||[]).find(x=>x.t===tid);if(!p){feeFor=null;render();return;}
-    const v=numVal('feein');
+    const v=numVal('feein');if(!(v>0))return;
     if(s.cur==='USD'){
       // بالدولار: بنظبط المبلغ الحقيقي بالجنيه
       const t=D.txns.find(x=>x.id===p.t);
@@ -15796,14 +15812,14 @@ const appRaw={
     const f=el.files&&el.files[0];el.value='';if(!f)return;
     const r=new FileReader();
     /* بنجرّب الملف الأول على نسخة، ولو فيه مشكلة بياناتك بتفضل زي ما هي */
-    r.onload=()=>{const keep=D;try{const d=JSON.parse(r.result);
+    r.onload=()=>{lsTake();let keep=D;try{const d=JSON.parse(r.result);
       const ok=dataOk(d)&&d.accounts.length&&d.accounts.every(a=>a&&typeof a==='object'&&a.id)&&d.txns.every(t=>t&&typeof t==='object'&&t.id&&t.kind);
       if(!ok)throw new Error('bad');
       /* فيه بيانات على الموبايل: بيقولك إيه اللي هيحصل الأول */
       const say=L=>'فيها '+nTx(L.length)+(L.length?'، آخرها يوم '+dLabelY(L.map(t=>String(t.date||'')).sort().slice(-1)[0]):'');
       if((D.txns||[]).length&&!confirm('النسخة دي '+say(d.txns)+'.\nبياناتك دلوقتي '+say(D.txns)+'.\n\n'+(ghOn()
         ?'النسخة هتيجي مكان بياناتك هنا وعلى GitHub وباقي أجهزتك، واللي اتسجل بعدها هيتشال.':'النسخة هتيجي مكان بياناتك دلوقتي، واللي اتسجل بعدها هيتشال.')+'\nترجّعها؟'))return;
-      lsTake();const pre=JSON.stringify(D), ui=uiSnap();
+      lsTake();keep=D;const pre=JSON.stringify(D), ui=uiSnap();
       D=d;editOp=null;editBack=null;editHold=null;editInline=null;eTxn=null;normalizeData();sortTxns();balances('me');balances('office');vHome();
       /* المزامنة مفصولة: لما تتوصل تاني، الناحيتين بيتجمعوا زي أول ربط (اللي على GitHub مايتمسحش من غير ما تعرف) */
       if(!ghOn())baseDrop();else try{localStorage.setItem(REPKEY,'1');}catch(e){}
