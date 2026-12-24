@@ -194,7 +194,6 @@ header{padding:calc(18px + env(safe-area-inset-top)) 16px 0;
 .mpills{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch;}
 .mpills::-webkit-scrollbar{display:none;}
 /* تبويبات المحفظة: كلها باينة على سطرين بدل ما نصها يستخبى */
-.mpills.wrap{flex-wrap:wrap;overflow:visible;}
 .mpills.tri{display:grid;grid-template-columns:repeat(3,1fr);overflow:visible;}
 .mpills.tri .mpill{padding-inline:6px;text-align:center;}
 .mpill{flex:none;background:var(--surf);border:1px solid var(--line);color:var(--muted);
@@ -1874,6 +1873,8 @@ function saveMonthAcc(a,flows,from,to){
   return acc;
 }
 /* الصندوق اليومي: اللي اتجمع ومالوش سطر (القيمة دلوقتي − رصيده بالسطور) */
+/* الرصيد اللي باين على الشاشة: في الادخار اليومي معاه عائد الشهر ده اللي لسه ماتقيّدش */
+const shownBal=a=>Math.round(((balances()[a.id]||0)+(isSave(a)?saveAccrued(a):0))*100)/100;
 function saveAccrued(a){
   if(isDayFund(a))return r2i(fundVal(a,today())-(balances('me')[a.id]||0));
   /* ادخار يومي برّه حساب الاستثمار: اللي اتجمع الشهر ده لحد إمبارح (بيتقيّد آخر الشهر) */
@@ -3321,7 +3322,10 @@ function subFeeCat(t){
   if(t.kind!=='expense'||t.feeOf||(t.cat?t.cat!=='fees':!t.arrFee&&!t.refFee))return '';
   const find=id=>D.txns.find(x=>x.id===id), pays=f=>(D.subs||[]).some(s=>(s.payments||[]).some(f));let m='';
   if(!t.refFee){m=t.subFee||'';if(!m)pays(p=>{if(p.t&&(p.feeTxn===t.id||p.t===t.arrOf)){m=p.t;return true;}});}
-  else{const r=find(t.refFee), o=r&&(r.refundOf||r.retOf);if(o&&(pays(p=>p.t===o)||D.txns.some(x=>x.subFee===o)))m=o;}
+  else{const r=find(t.refFee), o=r&&(r.refundOf||r.retOf);
+    /* مرتجع الباقة القديمة (غيّرت الباقة) بس هو اللي مش مربوط بعملية: تصنيفه هو تصنيف الاشتراك */
+    if(r&&!o)return r.cat&&r.cat!=='lentcat'?r.cat:'subs';
+    if(o&&(pays(p=>p.t===o)||D.txns.some(x=>x.subFee===o)))m=o;}
   if(!m)return '';
   const c=(find(m)||{}).cat;return c&&c!=='lentcat'?c:'subs';
 }
@@ -6413,7 +6417,7 @@ function cardFifo(){
        الدخل اللي نزل على الكارت (كاش باك مثلًا) مالوش دعوة بالأجزاء (زي ما كان)؛
        وسداد قبل بداية التقسيم (pay0) فلوسه خرجت قبل البداية، فمابيقللش الالتزامات (بس فلوس الأكل) */
     const cr=[];
-    if(a.limit&&o>0.004)q.push({d:'',l:0,e:o});else if(a.limit&&o<-0.004)cr.push({v:-o,src:''});
+    if(o>0.004)q.push({d:'',l:0,e:o});else if(a.limit&&o<-0.004)cr.push({v:-o,src:''});
     /* دفع: بياكل من أول الطابور؛ مرتجع: من نفس نوعه الأول */
     /* فلوس الأكل: كل سطر على الكارت معاه جزء الأكل اللي فيه (f من e)، والسداد بياخد منه بنفس النسبة.
        المرتجع: جزء الأكل فيه بيتشال من سطره نفسه (لو لسه على الكارت)، وإلا بيرجع لفلوس الأكل (fback)؛
@@ -8881,17 +8885,18 @@ const arrAsk=()=>draft.kind==='expense'&&draft.cur!=='USD'&&isCreditAcc(draft.ac
 const extraAny=()=>extraOpts().some(o=>o[2]);
 function extraSync(){
   if(draft.kind!=='expense'||saleK())return;
+  /* «مصاريف تدبير» بقى ليها مكان: اللي كنت مختاره بيرجع، ولو جاوبت «لأ» وهي مش باينة السؤال بيتفتح تاني */
+  if(arrAsk()){if(draft.arrWas)draft.arr=true;draft.arrWas=undefined;if(draft.extra===false&&draft.arr===undefined)draft.extra=undefined;}
   if(draft.extra!==true&&extraAny())draft.extra=true;
 }
 /* الحساب أو العملة اتغيروا فالاختيار مابقاش ليه مكان: بيتشال، ولو كان هو الوحيد السؤال بيرجع من غير إجابة */
-function arrOff(){if(!draft.arr){draft.arr=undefined;return;}draft.arr=undefined;if(draft.extra===true&&!extraAny())draft.extra=undefined;}
+function arrOff(){if(!draft.arr){draft.arr=undefined;return;}draft.arr=undefined;draft.arrWas=true;if(draft.extra===true&&!extraAny())draft.extra=undefined;}
 function oPaidOff(){if(!draftO.paidOn)return;draftO.paidOn=false;draftO.paid='';draftO.diffTo='';if(draftO.extra===true&&!oExtraAny())draftO.extra=undefined;}
 /* حاجة كانت بتتكتب على نسخة قديمة: الملاحظة كانت جوه «فيها حاجة تانية؟»، والتدبير كان سؤال لوحده.
-   «أيوه» اللي كانت عشان الملاحظة بس بتبقى «لأ»، والتدبير اللي لسه ماتجاوبش بيرجّع السؤال من غير إجابة */
+   «أيوه» اللي كانت عشان الملاحظة بس بتبقى «لأ»، والتدبير اللي لسه ماتجاوبش بيرجّع السؤال من غير إجابة (extraSync) */
 function noteOut(d){const n=d.noteOn;delete d.noteOn;if(d.kind!=='expense')return;
   if(d===draftO){if(n&&d.extra===true&&!oExtraAny())d.extra=false;return;}
-  if(n&&d.extra===true&&!extraAny())d.extra=false;
-  if(d.extra===false&&d.arr===undefined&&arrAsk())d.extra=undefined;}
+  if(n&&d.extra===true&&!extraAny())d.extra=false;}
 /* السطر الصغير تحت «فيها حاجة تانية؟» والزراير بحدود متقطعة. hid: فيه اختيار متعلّم بس الفاوتشرات غطت المبلغ كله
    فمخبياه (بيرجع لو شلت الفاوتشر)، فالسؤال متجاوب */
 function extraHtml(q,on,fn,opts,tog,hid){
@@ -10006,7 +10011,7 @@ function wAccounts(){
           </div>
           <button class="btn ghost" data-need="~goalnm +goalamt" onclick="app.addGoal('${a.id}')">ضيف</button>`:''}
         <label class="f" style="margin-top:12px">${a.credit?'المتاح دلوقتي':'الرصيد الحالي'}</label>
-        <input class="f" id="balin" type="text" inputmode="decimal" value="${n2(b[a.id])}" oninput="numFix(this,1)">
+        <input class="f" id="balin" type="text" inputmode="decimal" value="${n2(isSave(a)?shownBal(a):b[a.id])}" oninput="numFix(this,1)">
         <button class="btn ghost" data-need="balin" style="margin-top:14px" onclick="app.setBalance('${a.id}')">ظبّط الرصيد</button>
       </div>`:''}
       ${payCard.id===a.id?`<div id="payc-${a.id}" style="padding:4px 16px 20px;background:var(--surf2)">
@@ -12270,6 +12275,7 @@ function openOp(id){
   if(op.f==='entry'&&d.kind==='transfer'&&!d.wsv&&wsvAsk(d.account,d.to)){const t0=D.txns.find(t=>t.op===id&&t.kind==='transfer'&&t.account===d.account);d.wsv=(t0&&t0.wsv)||'spend';if(!(t0&&t0.wsv))d.wsvOld=1;}
   if(op.f==='entry'){draft=Object.assign(op.v===2?newDraft():draftDef(),d);if(draft.cat)draft.catPicked=true;book='me';tab='add';
     if(draft.extra===undefined)draft.extra=extraAny();
+    if(draft.kind==='expense'&&!draft.arr)draft.arr=arrAsk()?false:undefined;
     /* نوع البنزين من السطر نفسه (لو مفيش نوع متسجل: فاضي ولازم تختار) */
     if(draft.cat==='fuel'){const tf=D.txns.find(t=>t.op===id&&t.kind==='expense'&&t.cat==='fuel'&&!t.partOf);if(tf)draft.fuelType=toEn(tf.fuelType||'');}
     /* «بتتخصم من» بتاعة مصاريف الأصل من السطر نفسه (اللي اتسجلت قبل الاختيار ده بتفضل زي ما كانت بتتحسب) */
@@ -12417,6 +12423,8 @@ function opKeepIds(id,gone,oldSpec,spec){
   /* حاجات اتقفلت بعد التسجيل (مصاريف تدبير اتأكدت أو اتلغت، شخص اتشال) مابترجعش لو خانتها ماتغيرتش */
   if(oldSpec&&spec){
     if(!(gone.all_arrPend||[]).length&&!!oldSpec.arr===!!spec.arr)D.arrPend=(D.arrPend||[]).filter(e=>e.op!==id);
+    /* تدبيرها نزل واتأكد قبل كده: مايستناش تاني */
+    {const own=new Set(D.txns.filter(x=>x.op===id).map(x=>x.id));if(D.txns.some(x=>x.arrFee&&own.has(x.arrOf)))D.arrPend=(D.arrPend||[]).filter(e=>e.op!==id);}
     const oldNames=(oldSpec.owedPeople||[]).map(p=>pk(p.name)), had=(gone.all_owed||[]).map(o=>pk(o.who));
     if(oldSpec.owed&&spec.owed){const keep=o=>o.op!==id||had.indexOf(pk(o.who))>-1||oldNames.indexOf(pk(o.who))<0;
       gone.dropOwed=(D.owed||[]).filter(o=>!keep(o));D.owed=(D.owed||[]).filter(keep);}
@@ -12472,11 +12480,11 @@ function opWrap(o,f,k,args){
   /* «جزء من العهدة» طلع من حساب غير المعتاد من غير ما تختاره: بيتثبت في العملية عشان التعديل مايغيّروش */
   if(form!=='office'&&spec.fromFloat&&!spec.floatAcct){const a=flAcct(spec);if(a!==officeCashId())spec.floatAcct=(form==='entry'?draft:scan).floatAcct=a;}
   /* إجابات الشاشة بس (مش جوه العملية): بترجع لو الحفظ ماتمّش */
-  const uiKeep={extra:spec.extra,paidOn:spec.paidOn,placeOn:spec.placeOn,dpOpen:spec.dpOpen,moved:spec.moved,movedL:spec.movedL};
+  const uiKeep={extra:spec.extra,arrWas:spec.arrWas,paidOn:spec.paidOn,placeOn:spec.placeOn,dpOpen:spec.dpOpen,moved:spec.moved,movedL:spec.movedL};
   if(form!=='office'&&vNo(form==='entry'?'entry':'scan')){const z=vNoSpec();Object.keys(z).forEach(k=>{if(k in spec)spec[k]=z[k];});}
   delete spec.catPicked;delete spec.catAuto;delete spec.ocatPicked;delete spec.ocatAuto;delete spec.feeAuto;
   /* الصور والكلام المطبوع ونتايج المراجعة مش جزء من العملية */
-  ['imgs','readTot','readCnt','points','busy','cut','more','extra','paidOn','placeOn','dpOpen','rid','bk','sid','imgWait','moved','movedL','noPic'].forEach(k=>{delete spec[k];});
+  ['imgs','readTot','readCnt','points','busy','cut','more','extra','arrWas','paidOn','placeOn','dpOpen','rid','bk','sid','imgWait','moved','movedL','noPic'].forEach(k=>{delete spec[k];});
   if(Array.isArray(spec.items))spec.items.forEach(i=>{if(i){delete i.raw;delete i.learned;delete i.unh;delete i.cs;delete i.catPick;}});
   const inl=editInline, inlNm=inlineFocusName();
   /* عملية مكتب قديمة: نوع الدخل اللي اتملى من الدخل الموجود مش تغيير */
@@ -13437,7 +13445,7 @@ const appRaw={
     /* مرتجع عملية من حسابين: سطوره بتتمسح مع بعض */
     D.txns.filter(x=>x.refundOf&&ids.indexOf(x.id)>-1).forEach(x=>refundsOf(x).forEach(y=>{if(ids.indexOf(y.id)<0)ids.push(y.id);}));
     for(let n0=-1,g=0;n0!==ids.length&&g<6;g++){n0=ids.length;
-    D.txns.forEach(x=>{if((x.refundOf&&ids.indexOf(x.refundOf)>-1)||(x.arrOf&&ids.indexOf(x.arrOf)>-1)||(subFee[x.id]&&ids.indexOf(subFee[x.id])>-1)||(x.retOf&&ids.indexOf(x.retOf)>-1)||(x.itemOf&&ids.indexOf(x.itemOf)>-1)||(x.refFx&&ids.indexOf(x.refFx)>-1)||(x.refFee&&ids.indexOf(x.refFee)>-1)||(x.feeOf&&ids.indexOf(x.feeOf)>-1)){if(ids.indexOf(x.id)<0)ids.push(x.id);
+    D.txns.forEach(x=>{if((x.refundOf&&ids.indexOf(x.refundOf)>-1)||(x.arrOf&&ids.indexOf(x.arrOf)>-1)||(subFee[x.id]&&ids.indexOf(subFee[x.id])>-1)||(x.subFee&&ids.indexOf(x.subFee)>-1)||(x.retOf&&ids.indexOf(x.retOf)>-1)||(x.itemOf&&ids.indexOf(x.itemOf)>-1)||(x.refFx&&ids.indexOf(x.refFx)>-1)||(x.refFee&&ids.indexOf(x.refFee)>-1)||(x.feeOf&&ids.indexOf(x.feeOf)>-1)){if(ids.indexOf(x.id)<0)ids.push(x.id);
       /* صنف اتحول للمكتب: سطوره في الدفترين مربوطة ببعض */
       if(x.itemOf&&x.link)D.txns.forEach(y=>{if(y.link===x.link&&ids.indexOf(y.id)<0)ids.push(y.id);});}});}
     if(D.lastClose&&D.txns.some(x=>ids.indexOf(x.id)>-1&&(x.closeSet||offClosed(x)))){no('اتراجع عن التقفيل الأول');return;}
@@ -13668,6 +13676,7 @@ const appRaw={
   setFuelType(f){draft.fuelType=f;render();},
   /* «فيها حاجة تانية؟»: «لأ» بتشيل كل اللي كان متعلّم، و«أيوه» بتفتح الاختيارات (كلها مقفولة لحد ما تختار) */
   setExtra(v){draft.extra=v;['hasDisc','owed','fromFloat','arr'].forEach(k=>{if(!v||draft[k]===undefined)draft[k]=false;});
+    draft.arrWas=undefined;if(!draft.arr&&!arrAsk())draft.arr=undefined;
     if(!v){draft.discAmt='';draft.floatAmt='';draft.owedPeople=[{name:'',amount:''}];
       if(draft.partOn){draft.partOn=false;draft.partAcc='';draft.partAmt='';app._partFee('entry');}
       if(draft.hasFee&&draft.feeAuto){draft.feeAmt=feeStr(autoFee(feeAccE(),feeBaseE()));}}
@@ -14635,11 +14644,12 @@ const appRaw={
   },
   setBalance(id){
     if(!inNum('balin'))return;
-    const v=numVal('balin'), cur=balances()[id]||0;
-    const a=D.accounts.find(x=>x.id===id);
+    const v=numVal('balin'), a=D.accounts.find(x=>x.id===id), cur=isSave(a)?shownBal(a):balances()[id]||0;
     /* كارت زاد اللي عليه بالتظبيط: كشف فات ميعاده قبل كده مانعرفش كان فيه إيه، فمابيتحسبش متأخر */
     if(a.credit&&v<cur-0.004)a.balOn=today();
     a.opening=(Number(a.opening)||0)+(v-cur);
+    /* عائد الشهر ده بيتغير مع الرصيد نفسه، فبيتظبط لحد ما الباين يبقى اللي كتبته */
+    if(isSave(a)&&v!==cur)for(let k=0;k<8;k++){const df=Math.round((v-shownBal(a))*100)/100;if(Math.abs(df)<0.01)break;a.opening=Math.round((a.opening+df)*100)/100;}
     if(isFxAcc(id)&&!a.openRate)a.openRate=fxRate(accCur(id))||undefined;
     editAcct=null;save();render();
   },
@@ -14741,7 +14751,7 @@ const appRaw={
     if(accDraft.atype==='save'){const na=D.accounts[D.accounts.length-1];na.scope='me';applySaveCfg(na,accDraft);
       /* لو بدأ قبل النهارده: عائد الأيام اللي فاتت جوه الرقم اللي كتبته، مش زيادة عليه */
       if(na.saveStart<today())for(let k=0;k<8;k++){D.txns=D.txns.filter(t=>!(t.saveInt&&t.account===na.id));delete na.saveBooked;delete na.saveLast;_svDay='';
-        saveAccrueAll();const df=r2(bal-(balances()[na.id]||0));if(Math.abs(df)<0.01)break;na.opening=r2(na.opening+df);}}
+        saveAccrueAll();const df=r2(bal-shownBal(na));if(Math.abs(df)<0.01)break;na.opening=r2(na.opening+df);}}
     accDraft=accNew();
     accCfg=null;showAddAcc=false;
     save();render();

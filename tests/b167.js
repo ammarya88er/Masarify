@@ -42,7 +42,12 @@ block('مصاريف التدبير', ()=>{
   x.run("app.setExtra(true)");t('اختيار جوه «فيها حاجة تانية؟»', /app\.xtra\('arr'\)/.test(x.V())&&x.off('entrysave')===true);
   x.run("app.xtra('arr')");t('اخترته: الحفظ اتفتح', x.run('draft.arr')===true&&x.off('entrysave')===false);
   x.run("app.setAccount('cash')");t('رحت للكاش: اتشال، والسؤال رجع من غير إجابة', !x.run('draft.arr')&&x.run('draft.extra===undefined')&&!/app\.xtra\('arr'\)/.test(x.V()));
-  x.run("app.setAccount('card');app.setExtra(true);app.xtra('arr');app.setExtra(false)");t('«لأ» بتشيله', x.run('draft.arr')===false&&x.off('entrysave')===false);
+  x.run("app.setAccount('card')");t('رجعت للكارت: اختيارك رجع', x.run('draft.arr')===true&&x.run('draft.extra')===true&&x.off('entrysave')===false);
+  x.run("app.xtra('disc');app.dset('discAmt','10');app.setAccount('cash');app.setAccount('card')");t('ومعاه خصم: الاتنين رجعوا', x.run('draft.arr')===true&&x.run('draft.hasDisc')===true);
+  x.run("app.setAccount('cash');app.setExtra(false)");t('كاش و«لأ»: مفتوح', x.off('entrysave')===false);
+  x.run("app.setAccount('card')");t('وبعدها كارت: السؤال اتفتح تاني والحفظ مقفول', x.run('draft.extra===undefined')&&x.off('entrysave')===true);
+  x.run("app.setExtra(false)");t('«لأ» والكارت: مفتوح', x.off('entrysave')===false&&x.run('draft.arr')===false);
+  x.run("app.setExtra(true);app.xtra('arr');app.setExtra(false)");t('«لأ» بتشيله', x.run('draft.arr')===false&&x.off('entrysave')===false);
   x.run("app.setExtra(true);app.xtra('arr');draft.vchIds=['v1'];render()");
   t('فاوتشر غطّى كله: بيستخبى ومابيقفلش الحفظ', !/app\.xtra\('arr'\)/.test(x.V())&&x.run('draft.arr')===true&&x.off('entrysave')===false);
   x.run("draft.vchIds=[];render()");t('والفاوتشر اتشال: رجع زي ما هو', /app\.xtra\('arr'\)/.test(x.V())&&x.run('draft.arr')===true);
@@ -50,6 +55,22 @@ block('مصاريف التدبير', ()=>{
   const id=x.run('D.txns[0].id'), a=x.run('JSON.stringify([D.txns,D.arrPend])');
   x.run(`app.go('log');app.startTxnEdit(${EV},'${id}')`);t('فتحتها تتعدل: «أيوه» والتدبير متعلّم', x.run('draft.extra')===true&&x.run('draft.arr')===true);
   x.run("app['saveEntry']()");const op=s=>s.replace(/"op":"[^"]*",?/g,'');t('حفظ من غير تغيير: زي ما كانت', op(x.run('JSON.stringify([D.txns,D.arrPend])'))===op(a));
+});
+block('التدبير مع التعديل', ()=>{
+  const x=mk(), M="D.txns.find(t=>t.cat==='devices')", N=()=>x.J("[D.arrPend.length,D.txns.filter(t=>t.arrFee).length]").join();
+  x.run(EC+"app.setExtra(true);app.xtra('arr');app['saveEntry']();document.getElementById('feein').value='30';app.confirmArr(D.arrPend[0].id)");t('التدبير اتأكد: مفيش حاجة مستنية', N()==='0,1', N());
+  x.run(`app.go('log');app.startTxnEdit(${EV},${M}.id);app.setAccount('cash');app.setExtra(false);app['saveEntry']()`);
+  x.run(`app.go('log');app.startTxnEdit(${EV},${M}.id);app.setAccount('card')`);t('كاش اتعدل لكارت: لازم تجاوب', x.off('entrysave')===true);
+  x.run("app.setExtra(true);app.xtra('arr');app['saveEntry']()");t('التدبير مارجعش يستنى تاني', N()==='0,1'&&x.run(M+'.account')==='card', N());
+  const y=mk();y.run(E+"app.setExtra(false);app['saveEntry']();app.go('log');app.startTxnEdit("+EV+",D.txns[0].id)");t('تعديل كاش من غير تغيير: مفتوح', y.off('entrysave')===false);
+});
+block('كارت من غير حد', ()=>{
+  const x=mk({foodAmt:3000,txns:[{id:'sal',book:'me',kind:'income',amount:9000,salary:true,icat:'salary',account:'cib',date:'2026-09-02',_q:1}]});
+  x.run("app.go('wallet');app.setWtab('accounts');showAddAcc=true;render();app.accSet('name','كارت تاني');app.accType('credit');app.accPickSec(false);app.accPickIns(false);app.accPickStamp(false);app.accSet('bal','1200');app.addAccount();");
+  const id=x.run('D.accounts[D.accounts.length-1].id');x.run(`app.startPayCard('${id}');app.setPayCardFrom('cib');render();app.doPayCard('${id}',payCardDue('${id}'))`);
+  t('سددت الـ1200', x.J(`cardDebt(D.accounts[D.accounts.length-1])`)===0);
+  x.run(`app.go('add');app.setKind('expense');app.dset('amount','500');app.setAccount('${id}');app.setCat(foodCatIds()[0]);app.setExtra(false);app['saveEntry']()`);
+  t('أكل بـ500 على الكارت لسه ماتسددش: فلوس الأكل زي ما هي', x.J('partsView().food.left')===3000&&x.J('cardDebt(D.accounts[D.accounts.length-1])')===500, x.run('JSON.stringify(partsView().food)'));
 });
 block('المكتب: المبلغ المختلف والمحل', ()=>{
   let x=mk();x.run(O+"draftO.account='ocash';app.oSetExtra(true)");
@@ -101,9 +122,12 @@ block('ضيف حساب', ()=>{
   t('الكارت: المتاح 8800 وعليك 1200', c.limit===10000&&c.opening===8800&&x.run("cardDebt(D.accounts[D.accounts.length-1])")===1200&&c.balOn==='2026-09-25', JSON.stringify(c));
   t('ومفيش كشف فات ميعاده', !/فات ميعاد/.test((x.run("app.go('home')"),x.txt())));
   x=mk();x.run(open+"app.accSet('name','توفير');app.accType('save');app.svSet('new','saveRate','12',1);app.svSet('new','saveStart','2026-07-01',1);app.accSet('bal','20000');app.addAccount();");
-  let sv=x.run('D.accounts[D.accounts.length-1].id');t('ادخار بدأ من شهور: رصيده دلوقتي اللي كتبته', Math.abs(bal(x,sv)-20000)<0.02, bal(x,sv));
-  x.run("render();saveAccrueAll();render();");t('وبيفضل كده بعد الرسم', Math.abs(bal(x,sv)-20000)<0.02, bal(x,sv));
+  let sv=x.run('D.accounts[D.accounts.length-1].id');const row=()=>(x.run("app.go('home')"),(x.txt().match(/توفير ([\d,.]+)/)||[])[1]);t('ادخار بدأ من شهور: الشاشة فيها اللي كتبته بالظبط', row()==='20,000', row());
+  x.run("render();saveAccrueAll();render();");t('وبيفضل كده بعد الرسم', row()==='20,000', row());
   t('والعائد اللي فات متسجل جوه الرقم', x.J("D.txns.filter(t=>t.account==='"+sv+"'&&t.saveInt).length")===2&&x.J("D.accounts[D.accounts.length-1].opening")<20000);
+  x.run("app.goAccounts();editAcct='"+sv+"';render()");t('«الرصيد الحالي» بيفتح على نفس رقم الشاشة', /id="balin"[^>]*value="20000"/.test(x.V()));
+  x.run("document.getElementById('balin').value='25000';app.setBalance('"+sv+"')");t('ظبّطته على 25000: الشاشة 25,000', row()==='25,000', row());
+  x.run("app.goAccounts();editAcct='"+sv+"';render()");const op0=x.J("D.accounts[D.accounts.length-1].opening");x.run("document.getElementById('balin').value='25000';app.setBalance('"+sv+"')");t('ظبّطته من غير تغيير: مفيش حاجة اتغيرت', x.J("D.accounts[D.accounts.length-1].opening")===op0);
 });
 block('سداد الكارت', ()=>{
   const ins=[{id:'i',name:'جهاز',monthly:1000,months:6,paid:0,account:'cib',src:'card',start:'2026-09-22',payments:[]}];
@@ -143,6 +167,19 @@ block('تدبير الاشتراك', ()=>{
   x.run("fCat='';app.delSub('s');app.delSub('w')");c=cats();t('مسحت الاشتراكات: نفس الأرقام', c.subs===209&&c.fees===30&&L()===l0, JSON.stringify(c)+L());
   x.run(`app.go('log');app.toggleTxn('f');app.startTxnEdit(${EV},'f')`);t('تعديل التدبير: بيقول تصنيفه', /بيتحسب في «اشتراكات» مع اشتراكه/.test(x.V()));
   const y=mk(S());y.run("app.toggleCats&&app.go('home');catsOpen=true;render()");t('الرئيسية زي الملخص', y.J("monthStats().byCat.find(e=>e[0]==='subs')[1]")===209);
+});
+block('تدبير الباقة القديمة', ()=>{
+  [['me',{}],['other',{owner:'other',ownerName:'سامي'}]].forEach(([w,o])=>{
+    const x=mk({subs:[Object.assign({id:'s',name:'برنامج',amount:1000,cycle:'monthly',cur:'EGP',next:'2026-10-10',account:'card',cat:'subs',arr:true,payments:[{d:'2026-09-10',t:'p',feeTxn:'f',fee:30,paid:1000}]},o)],
+      txns:[{id:'p',book:'me',kind:'expense',amount:1000,cat:w==='me'?'subs':'lentcat',account:'card',date:'2026-09-10',note:'برنامج',_q:1},{id:'f',book:'me',kind:'expense',amount:30,cat:'fees',account:'card',date:'2026-09-12',arrFee:true,note:'مصاريف تدبير — برنامج',_q:2}]});
+    const C=()=>{const o={};x.J("periodSummary('2026-09-01','2026-09-30').byCat").forEach(e=>{o[e[0]]=e[1];});return o;};
+    x.run("app.startUpgrade('s');app.upSet('amount','2000');app.upSet('refund','600');app.doUpgrade('s')");
+    /* 30 دفعهم − 18 راجعين = 12، ومعاهم 1000 + 2000 − 600 لو الاشتراك بتاعي */
+    const want=w==='me'?2412:12;let c=C();t(w+': التدبير الراجع في «اشتراكات»', c.subs===want&&!c.fees, JSON.stringify(c));
+    x.run("app.refArrived(D.txns.find(t=>t.refWait&&!t.refFee).id)");c=C();t(w+': وبعد «وصل» كمان', c.subs===want&&!c.fees, JSON.stringify(c));});
+  const x=mk({subs:[{id:'s',name:'برنامج',amount:1000,cycle:'monthly',next:'2026-10-10',account:'card',cat:'subs',payments:[{d:'2026-09-10',t:'p',feeTxn:'f',fee:30,paid:1000}]}],
+    txns:[{id:'p',book:'me',kind:'expense',amount:1000,cat:'subs',account:'card',date:'2026-09-10',note:'برنامج',_q:1},{id:'f',book:'me',kind:'expense',amount:30,cat:'fees',account:'card',date:'2026-09-12',note:'مصاريف تدبير — برنامج',_q:2}]});
+  x.run(`app.delSub('s');confirmKey='txnp';app.delTxn(${EV},'p')`);t('مسحت الاشتراك وبعده الدفعة: التدبير اتمسح معاها', x.J('D.txns.length')===0, x.run('JSON.stringify(D.txns)'));
 });
 block('صفوف مقفولة', ()=>{
   const it=n=>({name:n,amount:20,cat:'snacks'}), P={};
