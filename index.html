@@ -267,7 +267,6 @@ input[type=time].f::-webkit-datetime-edit{padding:0;line-height:1;}
 .chip.sm{padding:7px 12px;font-size:12px;border-radius:11px;}
 .frow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;margin-top:12px;}
 .frow .btn{width:auto;margin-top:0;padding:12px 20px;font-size:14px;border-radius:14px;}
-.f2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
 .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
 .grid4 .chip{width:100%;text-align:center;padding-left:4px;padding-right:4px;}
 .drow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
@@ -875,11 +874,18 @@ let payCard={id:null,mode:'full',amount:'',from:'bank',date:today()};
 let eTxn=null;
 let fMonth='', fCat='', fAcct='', fDir='';
 let accCfg=null;
-function accCfgInit(){accCfg={};D.accounts.forEach(a=>accCfg[a.id]={
+/* نسخة من البيانات في فورم مفتوح: اللي مااتلمسش بيمشي مع البيانات (تراجع، أو تغيير جه من جهاز أو شباك تاني)، واللي اتكتب بيفضل.
+   d = النسخة، w = البيانات وقت ما اتاخدت، n = البيانات دلوقتي. بترجّع w الجديدة */
+const draftSync=(d,w,n)=>{Object.keys(n).forEach(k=>{if(jeq(d[k],w[k]))d[k]=n[k];});return n;};
+let accWas={};
+function accCfgInit(){accCfg={};accWas={};accCfgSync();}
+/* قبل الرسم وقبل الحفظ: الحفظ مايرجّعش قيمة قديمة فوق حاجة اتغيرت من برا */
+function accCfgSync(){if(!accCfg)accCfg={};D.accounts.forEach(a=>{const n=accCfgNow(a);if(accCfg[a.id]&&accWas[a.id])accWas[a.id]=draftSync(accCfg[a.id],accWas[a.id],n);else{accCfg[a.id]=n;accWas[a.id]=Object.assign({},n);}});}
+const accCfgNow=a=>({
   name:a.name,credit:!!a.credit,atype:a.atype||'cash',limit:a.limit?String(a.limit):'',
   accNo:a.accNo||'',last4:a.last4||'',
   stmtDay:String(a.stmtDay||20),graceDay:String(a.graceDay||15),
-  overPct:String(overPct(a)),insureRate:String(a.insureRate!==undefined?a.insureRate:0.9),stampRate:String(a.stampRate!==undefined?a.stampRate:0.05),cur:a.cur||'EGP',color:aColor(a.id)});}
+  overPct:String(overPct(a)),insureRate:String(a.insureRate!==undefined?a.insureRate:0.9),stampRate:String(a.stampRate!==undefined?a.stampRate:0.05),cur:a.cur||'EGP',color:aColor(a.id)});
 /* «احفظ» في إعدادات الحساب: الاسم، وفي الكارت أيامه ونسبه، والحد لو كان ليه حد */
 function accCfgOk(id){const a=(D.accounts||[]).find(x=>x.id===id), c=accCfg&&accCfg[id];if(!a||!c)return false;
   const num=v=>/\d/.test(onlyNum(v)), pos=v=>Number(onlyNum(v))>0;
@@ -2787,8 +2793,10 @@ function recordAccFee(a,f,amt){
   const t={id:uid(),book:'me',kind:'expense',amount:amt,cat:'fees',account:a.id,date:f.next,note:f.name,accFee:f.id};
   D.txns.unshift(t);f.next=feeNext(f);sortTxns();
 }
+const feeEdNow=f=>({name:f.name,amount:Number(f.amount)>0?String(f.amount):'',cycle:f.cycle||'m',next:f.next});
+function feeEdSync(){if(!feeEd||!feeEd.id)return;const a=D.accounts.find(x=>x.id===feeEd.acc), f=((a&&a.fees)||[]).find(x=>x.id===feeEd.id);if(f)feeEd.was=draftSync(feeEd,feeEd.was,feeEdNow(f));}
 function accFeesHtml(a){
-  const L=a.fees||[], ed=feeEd&&feeEd.acc===a.id?feeEd:null;
+  const L=a.fees||[], ed=feeEd&&feeEd.acc===a.id?feeEd:null;feeEdSync();
   const form=`<div class="inline">
       <label class="f">الاسم</label>
       <input class="f" value="${esc(ed?ed.name:'')}" placeholder="رسوم الحساب" oninput="app.feeEdSet('name',this.value)">
@@ -5548,7 +5556,7 @@ function vWelcome(){
     ${yesNo('welfx',wel.fx,'app.welFx')}
     ${wel.fx?`<label class="f">أنهي عملات؟</label>
       <div class="chips">${FXLIST.map(x=>`<button class="chip sm${(wel.fxCurs||[]).indexOf(x[0])>-1?' on':''}" onclick="app.welFxCur('${x[0]}')">${esc(x[1])}</button>`).join('')}</div>
-      <div class="hint">تعمل الحسابات بيها بعدين من الإعدادات.</div>`:''}
+      <div class="hint">تعمل الحسابات بيها بعدين من المحفظة.</div>`:''}
 
     <div class="sec-h" style="margin-top:26px"><h3>6 · التصنيفات</h3></div>
     <p class="hint" style="margin-top:-4px">دي التصنيفات الجاهزة. شيل اللي مش هتستخدمه وضيف اللي ناقصك.</p>
@@ -8865,7 +8873,7 @@ function snapHtml(){
     </div>
     <button class="lnk" onclick="app.manualBill()">أو اكتب فاتورة بأصنافها بإيدك</button>
     ${!getKey()?`<div class="note warn">قراءة الفواتير ورسايل البنك محتاجة مفتاح (إلا رسايل كشف الكارت والفاوتشرات) — كل حاجة تانية شغالة عادي.
-      <div class="chips" style="margin-top:10px"><button class="chip sm" onclick="app.go('settings')">فين أحط المفتاح؟</button></div></div>`:''}
+      <div class="chips" style="margin-top:10px"><button class="chip sm" onclick="app.openSet('key')">فين أحط المفتاح؟</button></div></div>`:''}
     ${sms.err?`<div class="note err">${esc(sms.err)}</div>`:''}
     ${scan.err?`<div class="note err">${esc(scan.err)}</div>`:''}`;
 }
@@ -11443,11 +11451,12 @@ function msGet(){if(!msDraft){msDraft=msNow();msDraft.was=msNow();}return msDraf
 const msWhy=()=>{const v=msGet().day.trim(), n=Number(onlyNum(v));return v&&!(n>=1&&n<=31&&n%1===0)?'المرتب: اكتب يوم من <span class="n">1</span> لـ <span class="n">31</span>.':'';};
 function monthSetHtml(){
   const m=msGet(), au=salDayAuto();
+  {const n=msNow(), sp=draftSync(m.spl,m.was.spl,n.spl);delete n.spl;m.was=draftSync(m,m.was,n);m.was.spl=sp;}
   return stc('الشهر بيبدأ إمتى؟',pickRow('monthmode',[{id:'salary',label:'من المرتب'},{id:'cal',label:'من أول الشهر'}],m.mode,'app.msMode',1)
       +'<div class="hint">بيفرق في أرقام الشهر بس. الأقساط بتفضل مربوطة بالمرتب في الحالتين.</div>')
     +stc('المرتب بينزل يوم كام في الشهر؟',`<input class="f num" type="text" inputmode="numeric" value="${esc(m.day)}" oninput="app.msSet('day',numFix(this))">
       <div class="hint">لو سبتها فاضية، البرنامج بيعرفه من مرتباتك اللي فاتت${au?' (دلوقتي يوم <span class="n">'+au+'</span>)':''}. اللي ميعاده يوم المرتب بيتحسب على الفترة اللي بتخلص.</div>`)
-    +stc('أنهي دخل بيتقسم على الأصول والالتزامات والمصاريف؟',`<div class="chips">${msIds().map(c=>`<button class="chip sm${m.spl[c.id]===undefined?(icatSplits(c.id)?' on':''):m.spl[c.id]?' on':''}" onclick="app.msSplit('${c.id}')">${esc(c.label)}</button>`).join('')}</div>
+    +stc('أنهي دخل بيتقسم على الأصول والالتزامات والمصاريف؟',`<div class="chips">${msIds().map(c=>`<button class="chip sm${m.spl[c.id]?' on':''}" onclick="app.msSplit('${c.id}')">${esc(c.label)}</button>`).join('')}</div>
       <div class="hint">بيتقسم تلت تلت تلت، أو كله للادخار لو اخترت كده وانت بتسجله. عائد الشهادات كله للأصول.</div>`)
     +stc('لو فضل من فلوس الأصول أقل من كام جنيه، البرنامج مايفكّركش بيه؟',`<input class="f num" type="text" inputmode="decimal" value="${esc(m.tol)}" oninput="app.msSet('tol',numFix(this,1))">
       <div class="hint">يعني لو كتبت <span class="n">10</span>، وحوّلت وفضل <span class="n">4</span> جنيه: التنبيه بيختفي، والـ<span class="n">4</span> جنيه بيروحوا للمصاريف.</div>`)
@@ -11482,15 +11491,15 @@ function foodSetHtml(){
 }
 const atypeLabel=a=>a.credit?'كارت ائتماني':({cash:'كاش',bank:'حساب بنكي',wallet:'محفظة موبايل',prepaid:'كارت مسبق الدفع',save:'ادخار',invest:'استثمار',stock:'سهم'}[a.atype]||'كاش');
 /* تعديل التصنيف: الاسم، والمسح جوه هنا بس (عشان مايتداسش بالغلط) */
-function catEditHtml(){
-  const k=catEdit.kind, id=catEdit.id;
+function catEditHtml(c){
+  const k=catEdit.kind, id=catEdit.id;catEdit.was=draftSync(catEdit,catEdit.was,{val:c.label});
   const m={me:['cat','delCat',LOCKED],i:['icat','icatDel',ILOCKED],o:['ocat','ocatDel',[]]}[k]||['cat','delCat',LOCKED];
   const canDel=m[2].indexOf(id)<0;
   return `<div style="margin:6px 0 8px"><div class="frow">
       <input class="f" id="catedin" value="${esc(catEdit.val)}" oninput="app.catEditSet(this.value)">
       <button class="btn" data-need="~catedin" onclick="app.catEditSave()">احفظ</button>
-      <button class="btn ghost" onclick="app.catEditCancel()">إلغاء</button>
     </div>
+    <button class="btn ghost" onclick="app.catEditCancel()">إلغاء</button>
     ${canDel?(confirmKey===m[0]+id
       ?`<button class="btn ghost" style="color:var(--clay)" onclick="app.${m[1]}('${id}')">أكّد مسح التصنيف</button>`
       :`<button class="btn ghost" onclick="app.askDel('${m[0]}${id}')">امسح التصنيف</button>`):''}</div>`;
@@ -11511,7 +11520,7 @@ function feeSetHtml(){
     +stc('المحفظة',`<div class="g3">${n('wfix','التحويل')}${n('wrate','سحب الكاش ٪')}${n('wmin','أقل حاجة للسحب')}</div>`)
     +stc('السحب من مكنة',`<div class="g3">${n('atm','العمولة')}</div>`)
     +`<div class="hint">بتتملى لوحدها في خانة الرسوم لما تختار «أيوه»، وتقدر تغيّرها وقتها. الكسور بتتقرب لفوق.</div>
-    <button class="btn" data-need="${XFK.map(k=>'xf_'+k).join(' ')}" onclick="app.xfeeSave()">احفظ</button>`;
+    <button class="btn" data-need="${XFK.map(k=>'xf_'+k).join(' ')}" data-why="فيه خانة فاضية — اكتب رقمها" onclick="app.xfeeSave()">احفظ</button>`;
 }
 /* الإعدادات ← «الأسعار والعملات» */
 function priceSetHtml(){
@@ -11529,7 +11538,7 @@ function priceSetHtml(){
         <div class="g3">${C.map(c=>setNum('fxr_'+c,D.fx.rates[c]||'',0,esc(fxName(c))+(D.fx.manual[c]?' · يدوي':''))).join('')}</div>
         <div class="hint">بتتجدد لوحدها مرة في اليوم${D.fx.at?' (آخر مرة '+dLabel(D.fx.at)+')':''}. لو كتبت سعر بإيدك هيفضل زي ما هو لحد ما ترجّعه تلقائي.</div>`:''}
       ${man.length?`<div class="chips" style="margin-top:12px">${man.map(c=>`<button class="chip sm" onclick="app.fxAuto('${c}')">رجّع ${esc(fxName(c))} تلقائي</button>`).join('')}</div>`:''}`)
-    +`<button class="btn" data-need="+ratein${D.p92>0?' +p92in':''}${D.p95>0?' +p95in':''}${C.filter(c=>Number(D.fx.rates[c])>0).map(c=>' +fxr_'+c).join('')}" onclick="app.savePrices()">احفظ</button>`;
+    +`<button class="btn" data-need="+ratein${D.p92>0?' +p92in':''}${D.p95>0?' +p95in':''}${C.filter(c=>Number(D.fx.rates[c])>0).map(c=>' +fxr_'+c).join('')}" data-why="فيه سعر ناقص — اكتبه الأول." onclick="app.savePrices()">احفظ</button>`;
 }
 /* الإعدادات ← «دفتر المكتب»: مفتوح ولا مقفول، والاسم وحد الرسوم بـ«احفظ» واحد، ومسح بياناته */
 function officeSetHtml(){
@@ -11539,7 +11548,7 @@ function officeSetHtml(){
         <div class="hint">الاسم ده بيظهر فوق جنب «فلوسي»، وفي عناوين الدفتر.</div>`)
       +stc('حد الرسوم',`${setNum('ofeelim',D.ofeeLimit)}
         <div class="hint">رسوم مصاريف الدفتر بتتحسب عليك، ولما توصل الحد ده بيجيلك تنبيه تاخدها.</div>`)
-      +`<button class="btn" data-need="+ofeelim" onclick="app.saveBook()">احفظ</button>`:'')
+      +`<button class="btn" data-need="+ofeelim" data-why="حد الرسوم لازم يبقى أكبر من 0." onclick="app.saveBook()">احفظ</button>`:'')
     +((on&&hasOfficeData())?`
         <div class="note warn">فيه بيانات مسجلة في الدفتر ده، فمش هينفع تقفله. امسحها الأول.</div>
         ${(function(){
@@ -11566,7 +11575,7 @@ const lineSetHtml=()=>stc('بياخد كام % من اللي بتدفعه؟',`${
       <div class="hint">النسبة دي للحساب بالتقريب بس — الرصيد الحقيقي بتكتبه وقت الشحن والتجديد.</div>`)
     +stc('قرّب الشحن لأقرب كام لفوق؟',setNum('lc_step',lineStep(),1))
     +stc('فكّرني قبل التجديد بكام يوم؟',setNum('lc_ahead',lineAhead(),1))
-    +'<button class="btn" data-need="+lc_pct +lc_step +lc_ahead" onclick="app.lineCfgSave()">احفظ</button>';
+    +'<button class="btn" data-need="+lc_pct +lc_step +lc_ahead" data-why="فيه خانة فاضية أو فيها 0 — اكتب رقمها." onclick="app.lineCfgSave()">احفظ</button>';
 const vchSetHtml=()=>stc('الفاوتشرات جاية من أنهي حساب؟',vchBanks().length?pickRow('vchacct',vchBanks().map(a=>({id:a.id,label:esc(a.name)})),D.vchAcct,'app.setVchAcct',1)
         :'<div class="hint" style="margin-top:0">مفيش حساب بنك — ضيف واحد من المحفظة.</div>')
     +stc('آخر 6 أرقام من البطاقة',`<input class="f num" id="vchcard" type="text" inputmode="numeric" maxlength="6" style="letter-spacing:1px" value="${esc(D.cardDigits||'')}" oninput="this.value=onlyDigits(this.value)">`)
@@ -11610,7 +11619,7 @@ const nameSetHtml=()=>stc('الأصناف',(G=>`
           <button class="chip sm" onclick="app.placeGroupNo('${jsArg(g.key)}')">دول مختلفين</button>
         </div></div>`;}).join(''):'<div class="hint">مفيش أماكن شبه بعض دلوقتي.</div>'}`)(placeGroups()),'setplaces');
 const catSetHtml=()=>stc('',`
-    <div>${D.cats.map(c=>`${catEdit&&catEdit.kind==='me'&&catEdit.id===c.id?catEditHtml():`<span class="catchip" style="cursor:pointer" onclick="app.catEditOpen('me','${c.id}')"><b style="background:${c.color}"></b>${esc(c.label)}</span>`}`).join('')}</div>
+    <div>${D.cats.map(c=>`${catEdit&&catEdit.kind==='me'&&catEdit.id===c.id?catEditHtml(c):`<span class="catchip" style="cursor:pointer" onclick="app.catEditOpen('me','${c.id}')"><b style="background:${c.color}"></b>${esc(c.label)}</span>`}`).join('')}</div>
     <div class="hint">دوس على اسم التصنيف عشان تغيّره أو تمسحه.</div>
     <div class="frow">
       <input class="f" id="newcat" placeholder="تصنيف جديد">
@@ -11618,7 +11627,7 @@ const catSetHtml=()=>stc('',`
     </div>`);
 const icatSetHtml=()=>stc('',`
       <p class="hint" style="margin-top:0">اللي بتختار منها وأنت بتسجل دخل، وبيتجمع بيها «جه منين».</p>
-      <div style="margin-top:10px">${D.icats.map(c=>`${catEdit&&catEdit.kind==='i'&&catEdit.id===c.id?catEditHtml():`<span class="catchip" style="cursor:pointer" onclick="app.catEditOpen('i','${c.id}')"><b style="background:${c.color}"></b>${esc(c.label)}</span>`}`).join('')}</div>
+      <div style="margin-top:10px">${D.icats.map(c=>`${catEdit&&catEdit.kind==='i'&&catEdit.id===c.id?catEditHtml(c):`<span class="catchip" style="cursor:pointer" onclick="app.catEditOpen('i','${c.id}')"><b style="background:${c.color}"></b>${esc(c.label)}</span>`}`).join('')}</div>
       <div class="hint">دوس على اسم النوع عشان تغيّره أو تمسحه.</div>
       <div class="frow">
         <input class="f" id="newicat" placeholder="نوع جديد">
@@ -11626,7 +11635,7 @@ const icatSetHtml=()=>stc('',`
       </div>`);
 const ocatSetHtml=()=>stc('',`
       <p class="hint" style="margin-top:0">اللي بتختار منها وأنت بتسجل مصروف عهدة.</p>
-      <div style="margin-top:10px">${D.ocats.map(c=>`${catEdit&&catEdit.kind==='o'&&catEdit.id===c.id?catEditHtml():`<span class="catchip" style="cursor:pointer" onclick="app.catEditOpen('o','${c.id}')"><b style="background:#8C7BF0"></b>${esc(c.label)}</span>`}`).join('')}</div>
+      <div style="margin-top:10px">${D.ocats.map(c=>`${catEdit&&catEdit.kind==='o'&&catEdit.id===c.id?catEditHtml(c):`<span class="catchip" style="cursor:pointer" onclick="app.catEditOpen('o','${c.id}')"><b style="background:#8C7BF0"></b>${esc(c.label)}</span>`}`).join('')}</div>
       <div class="hint">دوس على اسم التصنيف عشان تغيّره أو تمسحه.</div>
       <div class="frow">
         <input class="f" id="newocat" placeholder="تصنيف جديد">
@@ -11739,7 +11748,7 @@ const wipeSetHtml=()=>stc('',`
       ?`<button class="btn danger" onclick="app.wipe()">أكّد مسح كل البيانات</button>
         <button class="btn ghost" onclick="app.cancelDel()">إلغاء</button>`
       :`<button class="btn danger" onclick="app.askDel('wipe')">امسح كل البيانات</button>`}`);
-const accSetHtml=()=>`
+const accSetHtml=()=>{accCfgSync();return `
       <p class="hint" style="margin-top:0">دوس على الحساب عشان تعدّل فيه.</p>
       ${D.accounts.filter(a=>!a.inv&&!isInv(a)).map(a=>{const c=(accCfg&&accCfg[a.id])||{name:a.name,credit:!!a.credit,limit:a.limit?String(a.limit):''};
       if(accOpen!==a.id)return `<div class="arow" style="background:var(--surf);border:1px solid var(--line);border-radius:14px;margin-top:10px;cursor:pointer" onclick="app.openAccCfg('${a.id}')">
@@ -11806,7 +11815,7 @@ const accSetHtml=()=>`
         </div>`:''}
         <button class="btn" id="accsave${a.id}" ${accCfgOk(a.id)?'':'disabled'} onclick="app.saveAccount('${a.id}')">احفظ</button>
         <button class="btn ghost" onclick="app.openAccCfg('')">إلغاء</button>
-      </div>`}).join('')}`;
+      </div>`}).join('')}`;};
 const sugN=n=>n?plural(n,'اقتراح واحد','اقتراحين','اقتراحات','اقتراح'):'';
 const catN=n=>plural(n,'تصنيف واحد','تصنيفين','تصنيفات','تصنيف');
 const SETPGS={
@@ -13095,14 +13104,14 @@ const appRaw={
   feeEdOpen(acc,fid){
     const a=D.accounts.find(x=>x.id===acc);if(!a)return;
     const f=fid?(a.fees||[]).find(x=>x.id===fid):null;
-    feeEd=f?{acc:acc,id:f.id,name:f.name,amount:Number(f.amount)>0?String(f.amount):'',cycle:f.cycle||'m',next:f.next}
+    feeEd=f?Object.assign({acc:acc,id:f.id,was:feeEdNow(f)},feeEdNow(f))
       :{acc:acc,id:'',name:'',amount:'',cycle:'m',next:''};
     render();},
   feeEdSet(k,v){if(!feeEd)return;feeEd[k]=v;setDisabled('feeedsave',!!(String(feeEd.name||'').trim()&&feeEd.next));},
   feeEdPick(k,v){if(!feeEd)return;feeEd[k]=v;render();},
   feeEdCancel(){feeEd=null;render();},
   feeEdSave(){
-    if(!feeEd)return;const a=D.accounts.find(x=>x.id===feeEd.acc);if(!a)return;
+    if(!feeEd)return;feeEdSync();const a=D.accounts.find(x=>x.id===feeEd.acc);if(!a)return;
     const nm=String(feeEd.name||'').trim();if(!nm||!feeEd.next)return;
     if(!a.fees)a.fees=[];
     const amt=Number(onlyNum(feeEd.amount))||0, day=Number(String(feeEd.next).slice(8,10))||1;
@@ -16061,7 +16070,7 @@ const appRaw={
     save();render();
   },
   saveAccount(id){
-    if(!accCfg)accCfgInit();
+    accCfgSync();
     if(!accCfgOk(id))return;
     {const a=D.accounts.find(x=>x.id===id), nm=String(accCfg[id].name).trim();if(nm!==String(a.name||'').trim()&&accNameUsed(nm,id)){app.toast('الاسم ده مستخدم');return;}}
     D.accounts.filter(a=>a.id===id).forEach(a=>{const c=accCfg[a.id];if(!c)return;
@@ -16211,8 +16220,8 @@ const appRaw={
   },
   /* صفحة من الإعدادات (من القايمة أو من تنبيه)، و'' = القايمة نفسها */
   openSet(k){if(tab!=='settings')app.go('settings');else rememberY();
-    setPg=k||'';setReset();render();if(setPg)toTop();else restoreY();},
-  catEditOpen(kind,id){const L=kind==='o'?D.ocats:kind==='i'?D.icats:D.cats;const c=(L||[]).find(x=>x.id===id);if(!c)return;catEdit={kind:kind,id:id,val:c.label};render();},
+    setPg=k||'';setReset();openRow={};render();if(setPg)toTop();else restoreY();},
+  catEditOpen(kind,id){const L=kind==='o'?D.ocats:kind==='i'?D.icats:D.cats;const c=(L||[]).find(x=>x.id===id);if(!c)return;catEdit={kind:kind,id:id,val:c.label,was:{val:c.label}};render();},
   catEditSet(v){if(catEdit)catEdit.val=v;},
   catEditCancel(){catEdit=null;render();},
   catEditSave(){

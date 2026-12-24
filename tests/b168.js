@@ -60,6 +60,27 @@ block('اللي مااتلمسش مابيتكتبش فوق تغيير جه من 
   t('الرسوم: المكنة 7 والنسبة اللي جت من برا فضلت', x.run('xfeeCfg().atm')===7&&x.run('xfeeCfg().rate')===0.3);
   x.open('food');x.run("D.foodAmt=900;app.foodSave();");t('فلوس الأكل: ماكتبتش حاجة فمااتغيرتش', x.run('D.foodAmt')===900);
 });
+block('صفحة مفتوحة والبيانات اتغيرت من تحتها', ()=>{
+  const u=x=>x.run("app.undoLast()");
+  const x=mk({salDay:9});x.open('month');x.run("app.msSplit('diff');app.msSet('day','17');app.msMode('salary');app.msSave();");
+  x.open('month');u(x);
+  t('«تراجع» والصفحة مفتوحة تاني: الشاشة بتقول اللي متسجل', x.run('D.salDay')===9&&x.run('msGet().day')==='9'&&x.run("msGet().spl.diff")===false&&x.run('msGet().mode')==='cal'&&x.V().indexOf('value="9"')>-1&&x.V().indexOf('value="17"')<0, x.run('msGet().day'));
+  x.run("app.msSet('day','17');app.msSplit('diff');app.msSave();");t('والحفظ بعدها بيحفظ بجد', x.run('D.salDay')===17&&x.run("icatSplits('diff')")===true);
+  x.open('month');x.run("app.msSet('tol','25');D.salDay=21;render();");t('تغيير جه من جهاز تاني: بيبان، واللي كتبته فضل', x.run('msGet().day')==='21'&&x.run('msGet().tol')==='25');
+  x.run("app.msSave();");t('والحفظ سابه زي ما هو', x.run('D.salDay')===21&&x.run('D.psplitTol')===25);
+  const a=mk();a.open('accs');a.run("app.openAccCfg('cib');app.accCfgSet('cib','name','اسم جديد');app.saveAccount('cib');");
+  t('اسم الحساب اتحفظ', a.run("accName('cib')")==='اسم جديد');
+  a.run("app.openAccCfg('cib')");u(a);t('الحساب: «تراجع» رجّع الاسم في الخانة كمان', a.run("accName('cib')")==='حساب CIB'&&a.run('accCfg.cib.name')==='حساب CIB');
+  a.run("app.openAccCfg('cib');app.accCfgSet('cib','last4','1234');D.accounts.find(z=>z.id==='cib').name='من جهاز تاني';app.saveAccount('cib');");
+  t('وحفظ حاجة في الحساب مابيرجّعش اسم اتغير من جهاز تاني', a.run("accName('cib')")==='من جهاز تاني'&&a.run("D.accounts.find(z=>z.id==='cib').last4")==='1234');
+  a.run("app.feeEdOpen('cib','');app.feeEdSet('name','رسوم تجربة');app.feeEdPick('next','2026-10-20');app.feeEdSave();app.feeEdOpen('cib',D.accounts.find(z=>z.id==='cib').fees[0].id);app.feeEdSet('amount','30');D.accounts.find(z=>z.id==='cib').fees[0].name='اسم تاني';app.feeEdSave();");
+  t('ومصاريف الحساب زيها', a.J("D.accounts.find(z=>z.id==='cib').fees.map(f=>[f.name,f.amount])").join()==='اسم تاني,30');
+  const c=mk();c.open('cats');c.run("app.catEditOpen('me','grocery');");const was=c.run('catEdit.val');c.run("app.catEditSet('تصنيف تجربة');app.catEditSave();app.catEditOpen('me','grocery');");u(c);
+  t('والتصنيف زيه', c.run('catEdit?catEdit.val:""')===was&&was!=='تصنيف تجربة'&&c.V().indexOf('تصنيف تجربة')<0);
+  const o=mk();o.open('month');o.run("app.shutRow('monthmode');app.msMode('salary');");t('صف الاختيارات اتلم', o.V().indexOf('من أول الشهر')<0);
+  o.run("app.openSet('');app.openSet('month');");t('وبيرجع مفتوح لما تخرج وتدخل تاني', o.V().indexOf('من أول الشهر')>-1&&o.V().indexOf('من المرتب')>-1);
+  o.run("app.go('add');app.openSet('key');");t('«فين أحط المفتاح؟» بيفتح صفحته', o.pg()==='key'&&o.run('tab')==='settings');
+});
 block('الاسم وحد الرسوم مع بعض', ()=>{
   const x=mk();x.open('daftar');x.type('bknamein','الورشة');x.type('ofeelim','500');x.run("app.saveBook();");
   t('«احفظ» واحد للاتنين', x.run('D.ofeeLimit')===500&&x.run('bookName()')==='الورشة'&&x.pg()==='');
