@@ -506,11 +506,9 @@ Scope:
 - The look is measured at 402×874 too (his phone's size), next to 390px.
 - 4 agents, they only report: three together («فلوسي» figures; the office book, data and sync; behavior), then the look, after the fixes. Without agents, by Claude: the salary day on a copy of his data, and a test of every two actions meeting each other (stays in `tests/`).
 - Clear bugs get fixed after being reproduced. A clear visual bug (cut text, something touching an edge) too. Any change to order, look or colors goes to him with a before / after picture and waits. Everything that needs his opinion goes into one list at the end.
-- Status (24 Dec): everything found, with its scripts, is in the notes repo `review/deep/` (`me/FINDINGS.md`; `a1`–`a3/FINDINGS.md` are the agents' reports, `BRIEF.md` their instructions, `wk/` the Safari-like browser).
-  - Done by Claude: the salary day; every shape of an entry edited into every other shape (both books and receipts); every two actions one after the other, then deleting everything; every main screen in a Safari-like browser (WebKitGTK), light and dark.
-  - Fixed on the session branch, not on `main` yet (`tests/b170.js`, `b171.js`): me M1, M1b, M3; a1 B1 (and the same in income types); a2 1 and 2 (upload when leaving the app, pull while it's open); a3 B1 and B2. Still to do before `main`: the reviewer, the full suite, `inv.js` and `sweep.js`.
-  - Reported, not reproduced or fixed yet: a1 B2 (late salary asks for two installments), B3 (asset name in the chart), B4 (a purchase moved from the card to the bank keeps its installment plan); a3 B3 (report groups saved while typing), B4 (first opening adds the salary to the balance), B5 (a receipt saved at 0).
-  - Left: the rest of the agents' parts, a compact version of Claude's tests in `tests/`, the look agent, then one opinion list (me M2, a1 O1–O3, and what the agents add).
+- Status (24 Dec): the three agents and Claude's two parts are finished. Start from the notes repo's `review/deep/NEXT.md`: what's fixed, the fixes left in three batches, what comes after them, the opinion list (asked once, at the end), and what nobody checked. The reports and scripts are next to it.
+  - Fixed on the session branch, not on `main` yet: `tests/b170.js`, `b171.js` (the full suite passes; the `reviewer` agent hasn't seen them). They go to `main` with batch 1.
+  - Left: batches 1–3, a compact version of Claude's tests in `tests/`, the look agent, the opinion list.
 
 His two requests of 24 Dec (batches 3 and 4 above):
 1. **Settings redesign:** done (batch 3 above).
