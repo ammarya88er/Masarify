@@ -129,6 +129,11 @@ block('مسح تصنيف', ()=>{
   const y=mk(), a=y.exp('ورق',100);y.ok(a);y.run("app.ocatDel('c1')");y.edit(a,"draftO.onote='ملاحظة'");
   t('تعديل المصروف بعدها: بيفضل في «أخرى»', y.J("D.txns.find(t=>t.book==='office').ocat")==='oother'&&y.w()==='', y.w());
   y.run("Object.keys(D.ops).forEach(k=>{D.ops[k].d.ocat='c1';})");y.run(`app.setBook('office');app.go('log');app.startTxnEdit(${E},'${a}')`);t('العملية لسه عليها التصنيف القديم: بناخده من السطر', y.J('draftO.ocat')==='oother');
+  /* «أخرى» نفسها: مفيش تصنيف تاني تروحله، فمابتتمسحش وعليها مصاريف */
+  const n0=JSON.stringify(x.J('[D.txns,D.subs,D.ocats,D.ofile,D.ops]'));x.run("app.ocatDel('oother')");t('«أخرى» عليها مصاريف: مابتتمسحش، ومفيش حاجة اتغيرت', JSON.stringify(x.J('[D.txns,D.subs,D.ocats,D.ofile,D.ops]'))===n0&&/مفيش تصنيف تاني/.test(x.J('_lastToast')), x.J('_lastToast'));
+  const q=mk({ocats:[{id:'c1',label:'شركات'},{id:'oother',label:'أخرى'}]});q.run("app.ocatDel('oother')");t('و«أخرى» الفاضية بتتمسح', q.J('D.ocats.length')===1);
+  /* تصنيف الاشتراك اتغيّر: اللي فات بيفضل على تصنيفه، والجاي على الجديد */
+  const k=S();k.run("app.setBook('me');paySubFor='s';paySubDate='2026-09-25';paySubTake=false;app.confirmPaySub('s')");k.ok(k.J('fileWait()[0].id'));k.run("D.subs[0].ocat='c3';subOffAll();save()");t('تصنيف الاشتراك اتغيّر: اللي اتدفع بيفضل زي ما هو', k.w()===''&&k.J("D.txns.find(t=>t.sof&&t.kind==='expense').ocat")==='c1', k.w());
   const z=mk(), b=z.exp('حبر',100,'c3'), c=z.exp('ورق',50,'c3'), d=z.exp('كرسي',70,'c3');[b,c,d].forEach(i=>z.ok(i));z.run("app.fileCatTog('c3')");z.del(b);z.edit(c,"draftO.amount='60'");
   const w=z.w();z.run("app.ocatDel('c3')");t('تصنيف مقفول اتمسح: اللي كان مستخبي مابيظهرش', w===''&&z.w()==='', w+' / '+z.w());
   z.edit(d,"draftO.amount='75'");t('واللي في الملف زي ما هو لو اتعدل بعدها: «عدّله»', z.w()==='edit:كرسي:75', z.w());
@@ -156,5 +161,6 @@ block('جهاز مسح التصنيف والتاني سجّل', ()=>{
   A.tick();A.run("app.ocatDel('c1')");B.ok(a);
   const mg=(l,r)=>{const m=mk(null,base);m.run(`D=syncMerge(${JSON.stringify(base)},${JSON.stringify(l)},${JSON.stringify(r)});normalizeData();sortTxns()`);return m;}, p=mg(A.D(),B.D()), q=mg(B.D(),A.D());
   t('اللي اتسجل خلاص، والتاني لسه مستني', p.w()==='new:حبر:40'&&q.w()==='new:حبر:40'&&p.J('D.ofile.r')[a][1]==='oother', p.w()+' // '+q.w());
+  B.edit(a,"draftO.ocat='c3'");const u=mg(A.D(),B.D()), v=mg(B.D(),A.D());t('والتاني غيّر تصنيفه بعد ما سجله: «عدّله» بتفضل', u.w()==='edit:ورق:70 | new:حبر:40'&&v.w()===u.w(), u.w()+' // '+v.w());
 });
 done();
