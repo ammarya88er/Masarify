@@ -39,7 +39,7 @@ const cardWith=(o)=>{const s=seed();const c=s.accounts.find(a=>a.id==='card');Ob
   const L=[v('a','90000000000001','2026-12-01',{used:true,usedOn:'2026-09-03'}),v('b','9000000000002','2026-12-07',{used:true,usedBy:'سامي',usedOn:'2026-09-09'}),
     v('c','9000000000003','2026-12-09',{used:true,usedOn:'2026-09-11'}),v('d','9000000000004','2026-12-28',{used:true,usedBy:'سامي',usedOn:'2026-09-25',added:'2026-09-25'}),
     v('e','111','2026-11-01',{added:'2026-09-20'}),v('f','222','2026-12-15',{added:'2026-09-01'})];
-  const {run,V}=boot(seed({vouchers:L}));run('app.goVouchers();');const h=V(),p=c=>h.indexOf('>'+c+'<');
+  const {run,V}=boot(seed({vouchers:L}));run("app.goVouchers();app.lvMore('vch');");const h=V(),p=c=>h.indexOf('>'+c+'<');
   t('الشغال: اللي ينتهي بعدين فوق', p('222')<p('111'));
   t('المستخدم: ٢٨ ← ٩ ← ٧ ← ١ ديسمبر', p('111')<p('9000000000004')&&p('9000000000004')<p('9000000000003')&&p('9000000000003')<p('9000000000002')&&p('9000000000002')<p('90000000000001'));
 }

@@ -18,7 +18,7 @@ run("app.toggleSet('fx');");v=V();
 t('الملخص فيه اسم العملة، وزرار «رجّع تلقائي»', v.indexOf('دولار')>-1&&v.indexOf('رجّع دولار تلقائي')>-1);
 // حساب بالدولار
 run("app.go('wallet');showAddAcc=true;app.setWtab('accounts');");
-run("app.accSet('name','دولار كاش');app.accType('cash');app.accCurPick('USD');app.addAccount();");
+run("app.accSet('name','دولار كاش');app.accType('cash');app.accCurPick('USD');app.accSet('bal','0');app.addAccount();");
 const uid_=run("D.accounts.find(a=>a.name==='دولار كاش').id");
 t('الحساب اتعمل بالدولار ولفلوسي بس', run("accCur('"+uid_+"')")==='USD'&&run("D.accounts.find(a=>a.id==='"+uid_+"').scope")==='me');
 // الكارت مالوش عملة

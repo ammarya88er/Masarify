@@ -41,8 +41,9 @@ const S=()=>seed({txns:[
 }
 { // الملخص: نفس الحاجة بحجم مختلف = حاجة واحدة
   const {run}=boot(S());
-  const h=JSON.parse(run("JSON.stringify(periodSummary('2026-09-01','2026-09-30').high.map(i=>i.name+':'+i.n))"));
-  t('زبدة المراعي 100 و200 اتحسبوا مع بعض', h.some(x=>x.indexOf('زبدة المراعي')===0&&/:2$/.test(x)), h.join());
+  run("D.cutPick={};D.cutPick[lvKey('زبدة المراعي 100 جرام')]='less';");
+  const h=run("lvSumHtml({from:'2026-09-01',to:'2026-09-30'})");
+  t('زبدة المراعي 100 و200 اتحسبوا مع بعض', (h.match(/زبدة المراعي/g)||[]).length===1&&h.indexOf('أقلله · مرتين')>-1, h);
 }
 { // مراجعة: التوحيد في نفس التصنيف بس، والتراجع باسم العملية، والاسم اللي فيه سطر جديد
   const s=S();s.txns.push(rc('h','2026-09-08',[{name:'مونستر',amount:30,cat:'other'}]),rc('h2','2026-09-08',[{name:'مونستر',amount:60,cat:'stimulants'}]));

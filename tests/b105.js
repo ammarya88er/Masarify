@@ -35,7 +35,7 @@ const sub=o=>Object.assign({id:'s1',name:'اشتراك',amount:100,cur:'EGP',cyc
   t('التجربة اتحولت أسبوعي', run("D.subs[0].cycle")==='weekly'&&run("D.subs[0].afterCycle")===undefined);}
 // رجوع التجديد للمتوقف
 {const {run,V}=boot(seed({subs:[sub({id:'st',cancelAtEnd:true,next:'2026-11-01'})]}),NOW);
-  run("app.go('wallet');wtab='subs';app.resOpen('st');");t('«رجّع التجديد» فيه نفس الصفوف', V().indexOf('>كل 3 شهور<')>-1);
+  run("app.go('wallet');wtab='subs';render();app.lvMore('subs');app.resOpen('st');");t('«رجّع التجديد» فيه نفس الصفوف', V().indexOf('>كل 3 شهور<')>-1);
   run("app.cycSet('res','','every','3');app.resDo('st');");t('رجع كل 3 شهور', run("D.subs[0].every")===3&&run("D.subs[0].cancelAtEnd")===false);}
 // الباقات بالتاريخ وعنوان «اشتراكات»
 {const L=[{id:'a',name:'فليكس',price:115,period:30,next:'2026-12-18',log:[{t:'set',bal:0}]},{id:'b',name:'النت',price:520,period:30,next:'2026-12-04',log:[{t:'set',bal:0}]}];

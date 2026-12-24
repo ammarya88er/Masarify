@@ -61,7 +61,9 @@ const src=fs.readFileSync(process.env.MASARIFY_HTML||__dirname+'/../index.html',
       vch({id:'a1',code:'A1',added:'2026-08-01'}),vch({id:'a2',code:'A2',added:'2026-09-05'}),
       vch({id:'u2',code:'U2',used:true,usedBy:'سامي',usedOn:'2026-09-09',added:'2026-09-25'})];
     const {run,V}=boot(seed({vouchers:L,cardDigits:'900001',phone:'01011112222',vchAcct:'cib'}));
-    run("app.goVouchers();");const v=V();
+    run("app.goVouchers();");
+    t('اللي خلصت: صف واحد مقفول بعددها', V().indexOf('فاوتشرات خلصت <span class="mini">· 2<')>-1&&V().indexOf('>U2<')<0&&V().indexOf('>G1<')>-1);
+    run("app.lvMore('vch');");const v=V();
     const pos=c=>v.indexOf('>'+c+'<');
     t('الترتيب: شغال (الأجدد فوق) ← مبعوت ← مستخدم (الأجدد فوق)', pos('A2')<pos('A1')&&pos('A1')<pos('G1')&&pos('G1')<pos('U2')&&pos('U2')<pos('U1'), [pos('A2'),pos('A1'),pos('G1'),pos('U2'),pos('U1')].join());
     t('«استخدمته» و«استخدمه سامي»', v.indexOf('استخدمته في')>-1&&v.indexOf('استخدمه سامي')>-1);

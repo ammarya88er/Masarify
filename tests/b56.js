@@ -64,7 +64,7 @@ const pay=(run)=>{run("app.paySub('s1');app.confirmPaySub('s1');");return JSON.p
   t('اللون اتغير واتحفظ', run("aColor('cash')")==='#8C7BF0');
   run("D.accounts=D.accounts.filter(a=>a.id!=='card');");
   t('مسح حساب مش بيغير ألوان الباقي', run("aColor('cash')")==='#8C7BF0'&&run("aColor('bank')")==='#0A4C8A');
-  run("accDraft.name='جديد';app.addAccount();");
+  run("accDraft.name='جديد';accDraft.bal='0';app.addAccount();");
   const nc=run("D.accounts[D.accounts.length-1].color");
   t('حساب جديد: لون مش مستخدم', nc&&run("D.accounts.filter(a=>a.color==='"+nc+"').length")===1);
 }

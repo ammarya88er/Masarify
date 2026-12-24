@@ -21,6 +21,8 @@ const sub=o=>Object.assign({id:'a',name:'خدمة',amount:100,cur:'EGP',cycle:'m
 { // ٢ الاشتراكات المتوقفة
   const S=seed({txns:[sal],subs:[sub({id:'z',name:'متوقف',next:'2026-10-20',cancelAtEnd:true}),sub({id:'y',name:'هيقف',next:'2026-11-01',cancelAtEnd:true}),sub({id:'a',name:'شغال',next:'2026-11-20'})]});
   const {run,V}=boot(S,NOW);run("app.go('wallet');wtab='subs';render();");
+  t('اللي وقفت خلاص: صف واحد مقفول، واللي لسه هيقف باين', V().indexOf('اشتراكات وقّفتها <span class="mini">· 1<')>-1&&V().indexOf('id="sub-z"')<0&&V().indexOf('id="sub-y"')>-1);
+  run("app.lvMore('subs');");
   const v=V(), i1=v.indexOf('id="sub-a"'), i2=v.indexOf('id="sub-y"'), i3=v.indexOf('id="sub-z"');
   t('المتوقفة تحت (حتى اللي لسه مدته ماخلصتش)', i1>-1&&i1<i2&&i1<i3, [i1,i2,i3].join());
   t('باهتة', /id="sub-y" style="[^"]*opacity:\.5/.test(v)&&/id="sub-z" style="[^"]*opacity:\.5/.test(v));
