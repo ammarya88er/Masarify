@@ -1338,7 +1338,38 @@ function normalizeData(){
   }
   /* سطور الرسوم القديمة اللي اتسجلت لوحدها بتتربط بعمليتها (مرة واحدة، بعد ترتيب التسجيل) */
   if(!D._feeLink1){stampQ();feeLinkOld();D._feeLink1=1;}
+  fileInit();
 }
+/* ---------- ملف الحساب (المكتب) ----------
+   كل مصروف في دفتر المكتب بيتكتب كمان في ملف برا البرنامج. D.ofile.r[رقم المصروف] = اللي متسجل هناك [المبلغ، التصنيف، الاسم، التاريخ]،
+   أو [null، التصنيف] = اتسجل هنا وتصنيفه كان مقفول، فمابنسألش عليه. D.ofile.off[تصنيف] = مابيتسجلش في الملف، والقيمة آخر رقم تسجيل (_q) وقت ما اتقفل.
+   أول مرة: كل اللي متسجل هنا بيتحسب إنه في الملف. القايمة برا الحركات نفسها، فالتعديل والمسح والمزامنة مابيضيعوهاش */
+function fileExps(){const E={}, L=[], O=D.txns.filter(t=>t.book==='office'&&t.kind==='expense'&&!t.adj);
+  O.forEach(t=>{if(t.partOf)return;const it=t.item||t.merchant||'', nt=String(t.note||'').trim();
+    L.push(E[t.id]={id:t.id,t:t,a:Number(t.amount)||0,c:t.ocat||'',q:Number(t._q)||0,d:t.date,n:(!nt||nt===it?it:!it||t.sof||t.retOf?nt:it+' — '+nt)||'مصروف'});});
+  /* «جزء من حساب تاني» مع مصروفه: مصروف واحد */
+  O.forEach(t=>{const e=t.partOf&&E[t.partOf];if(e){e.a+=Number(t.amount)||0;e.q=Math.min(e.q,Number(t._q)||0);}});
+  L.forEach(e=>{e.a=Math.round(e.a*100)/100;});return L;}
+const fileMoveCat=(a,b)=>{const R=D.ofile.r;Object.keys(R).forEach(k=>{if(R[k][1]===a){R[k]=R[k].slice();R[k][1]=b;}});};
+/* مصاريف مابنسألش عليها: اتسجلت وتصنيفها مقفول */
+const fileSkip=f=>{fileExps().forEach(e=>{if(!D.ofile.r[e.id]&&f(e))D.ofile.r[e.id]=[null,e.c];});};
+/* f بتفتح تصنيف: اللي من غير تصنيف واتسجل قبلها مابنسألش عليه لو ماكانش بيتسجل */
+function fileOpen(f){const was=fileCatOn(''), old=(D.ocats||[]).map(c=>c.id);f();if(!was&&fileCatOn(''))fileSkip(e=>old.indexOf(e.c)<0);}
+const fileV=v=>(v<0?'−':'')+fmt(Math.abs(v));
+const fileRec=e=>[e.a,e.c,e.n,e.d];
+function fileInit(){
+  if(!D.ofile){D.ofile={r:{},off:{}};if((D.ocats||[]).some(c=>c.id==='shared'))D.ofile.off.shared=-1;
+    fileExps().forEach(e=>{if(fileCatOn(e.c))D.ofile.r[e.id]=fileRec(e);});}
+  if(!D.ofile.r)D.ofile.r={};if(!D.ofile.off)D.ofile.off={};}
+/* من غير تصنيف (أو تصنيف اتمسح): بيتسجل طول ما فيه تصنيف واحد على الأقل بيتسجل */
+const fileCatOn=id=>{const o=D.ofile.off, L=D.ocats||[];return L.some(c=>c.id===id)?o[id]===undefined:L.some(c=>o[c.id]===undefined);};
+/* اللي مستني: new = لسه مااتكتبش في الملف، edit = اتغير مبلغه أو تصنيفه بعد ما اتكتب، del = اتمسح من هنا */
+function fileWait(){const R=D.ofile.r, has={}, out=[];
+  fileExps().forEach(e=>{has[e.id]=1;const w=R[e.id], on=fileCatOn(e.c);
+    if(!w||w[0]===null){if(on&&!(w&&w[1]===e.c)&&Math.abs(e.a)>=0.005)out.push(Object.assign(e,{k:'new'}));return;}
+    if((Math.abs(w[0]-e.a)>=0.005||w[1]!==e.c)&&(on||fileCatOn(w[1])))out.push(Object.assign(e,{k:'edit',w:w}));});
+  Object.keys(R).forEach(id=>{const w=R[id];if(!has[id]&&w[0]!==null&&fileCatOn(w[1]))out.push({id:id,k:'del',a:w[0],c:w[1],n:w[2],d:w[3]});});
+  return out;}
 /* الحفظ على الموبايل مانفعش: المساحة خلصت، ولا الصفحة في تصفح خاص */
 const saveErrTxt=e=>e&&(/quota/i.test(String(e.name||''))||e.code===22||e.code===1014)
   ?'المساحة اللي الموبايل بيديها للبرنامج خلصت، وآخر حاجة عملتها ماتحفظتش عليه. '+(ghOn()?'ماتقفلش البرنامج غير لما المزامنة تخلص: آخر نسخة هتبقى على GitHub.':'نزّل نسخة من بياناتك دلوقتي من الإعدادات قبل ما تقفل البرنامج.')
@@ -7399,6 +7430,18 @@ function alertsPanel(){
         <span class="s" style="display:block">${s}</span></span>
       <div class="side"><button class="chip sm" onclick="app.clNoteOk('${esc(n.id)}')">شفتها</button></div>
     </div>`);});
+  /* مصروف لسه مااتكتبش في ملف الحساب، أو اتغير أو اتمسح بعد ما اتكتب */
+  if(book==='office')fileWait().forEach(e=>{const lb=c=>(D.ocats||[]).some(x=>x.id===c)?ocatOf(c).label:'', cat=lb(e.c), S=[];
+    if(e.k==='del')S.push('مسحته من هنا');
+    if(e.k==='edit'){if(Math.abs(e.w[0]-e.a)>=0.005)S.push(`كان <span class="n">${fileV(e.w[0])}</span> وبقى <span class="n">${fileV(e.a)}</span>`);
+      if(e.w[1]!==e.c&&lb(e.w[1]))S.push(`كان في «<bdi>${esc(lb(e.w[1]))}</bdi>»`);}
+    rows.push(`<div class="alert">
+      ${RAIL(4,e.d)}
+      <span class="g"><span class="t">${esc(e.n)}</span>
+        <span class="s" style="display:block"><b>${e.k==='new'?'سجله':'عدّله'} في ملف الحساب</b>${S.map(x=>'<br>'+x).join('')}<br>${cat?`<bdi>${esc(cat)}</bdi> · `:''}<span style="white-space:nowrap">${dLabel(e.d)}</span></span></span>
+      <div class="side"><span class="vl"><span class="n">${fileV(e.a)}</span></span>
+        <button class="chip sm" onclick="app.fileOk('${esc(e.id)}')">${e.k==='new'?'سجلته':'عدّلته'}</button></div>
+    </div>`);});
   /* اقتراحات «أقلله / أبطّله» مستنية رأيك */
   if(book==='me'){const n=lvSugList().length;if(n)rows.push(`<div class="alert">
       ${RAIL(4,'')}
@@ -9910,6 +9953,7 @@ function wClose(){
       ${closeOpen?`<div class="sec-h"><h3>اقفل الفترة</h3></div>
         ${pickRow('closemode',[{id:'carry',label:'الباقي ينتقل'},{id:'settle',label:r.actResult<0?'استلمت الفرق':'سدّدت الباقي'}],closeMode,'app.setCloseMode',1)}
         ${closeMode==='carry'?'':closeHeldNote()}
+        ${closeFileNote()}
         ${closeMode==='carry'?'<div class="hint">الباقي هيفضل في حسابات الدفتر ويبقى رصيد مرحّل للفترة الجاية.</div>':closeSettleForm(r)}
         ${closeWhy()?`<div class="note warn" style="margin-top:12px">${closeWhy()}</div>`
           :`<button class="btn" id="closebtn" ${closeOk(r)?'':'disabled'} onclick="app.closePeriod()">أكّد — اقفل لحد ${dLabelY(closeTo)}</button>`}
@@ -9959,6 +10003,10 @@ function closeHeldNote(){const h=heldAt(closeTo);if(!h.who)return '';
   return `<div class="note warn" style="margin-top:12px">${h.v>0?`لسه <span class="n">${fmt(h.v)}</span> من العهدة مع <bdi>${esc(h.who)}</bdi>، ومش محسوبين في الباقي اللي هتسدده.`
     :h.v<0?`لسه على ${esc(bookName())} <span class="n">${fmt(-h.v)}</span> <bdi>${esc(toName(h.who))}</bdi>، ومش محسوبين في السداد.`
     :`العهدة اللي مع <bdi>${esc(h.who)}</bdi> لسه ماتصفتش.`} الأحسن تصفّي الأول وبعدين تقفل — ولو قفلت دلوقتي هتفضل مستنية التصفية.</div>`;}
+/* مصاريف الفترة اللي لسه مااتكتبتش (أو مااتعدلتش) في ملف الحساب: تنبيه بس، والتقفيل عادي */
+function closeFileNote(){const L=fileWait().filter(e=>(e.t?effD(e.t):e.d)<=closeTo), a=L.filter(e=>e.k==='new').length, b=L.length-a;if(!L.length)return '';
+  const f=(n,v)=>n===1?`مصروف واحد لسه ${v}هوش`:`${plural(n,'','مصروفين','مصاريف','مصروف')} لسه ${v}همش`;
+  return `<div class="note warn" style="margin-top:12px">فيه ${[a?f(a,'ماسجلت'):'',b?f(b,'ماعدّلت'):''].filter(Boolean).join('، و')} في ملف الحساب. لو قفلت دلوقتي ${L.length===1?'هيفضل في «محتاج انتباهك» لحد ما تخلّصه':'هيفضلوا في «محتاج انتباهك» لحد ما تخلّصهم'}.</div>`;}
 function closeSettleForm(r){
   const sh=sharedAccs(), S=closeShAcc(), recv=r.actResult<0;
   if(!sh.length)return `<div class="hint">هتتسجل تسوية بالباقي في كل حساب${closeZero()?'، وأرصدة الدفتر هترجع صفر':''}.</div>`;
@@ -11641,6 +11689,10 @@ const ocatSetHtml=()=>stc('',`
         <input class="f" id="newocat" placeholder="تصنيف جديد">
         <button class="btn" data-need="~newocat" onclick="app.ocatAdd()">ضيف</button>
       </div>`);
+const fileSetHtml=()=>stc('',`
+      <p class="hint" style="margin-top:0">كل مصروف في ${esc(bookName())} بيستناك في «محتاج انتباهك» لحد ما تسجله في ملف الحساب وتدوس «سجلته». دوس على التصنيفات اللي بتسجلها في الملف.</p>
+      <div class="chips" style="margin-top:12px">${D.ocats.map(c=>`<button class="chip sm${fileCatOn(c.id)?' on':''}" onclick="app.fileCatTog('${c.id}')">${esc(c.label)}</button>`).join('')}</div>
+      <div class="hint">التصنيف اللي تختاره دلوقتي بيبدأ من المصاريف الجاية بس.</div>`);
 const groupSetHtml=()=>stc('',`
     <p class="hint" style="margin-top:0">البنود اللي جوه المجموعة بتتسجل مفصّلة زي ما هي، بس بتظهر في تقرير التقفيل في سطر واحد باسم المجموعة.</p>
     <div class="panel" style="margin-top:12px">
@@ -11834,6 +11886,7 @@ const SETPGS={
   catdup:{on:()=>catDupes().length>0,t:()=>'أصناف بأكتر من تصنيف',v:()=>nItems(catDupes().length),b:dupSetHtml},
   daftar:{t:()=>'دفتر '+bookName(),s:()=>officeOn()?'الاسم وحد الرسوم':'',v:()=>officeOn()?'شغّال':'مقفول',b:officeSetHtml},
   ocats:{on:officeOn,t:()=>'تصنيفات '+bookName(),v:()=>catN(D.ocats.length),b:ocatSetHtml},
+  ofile:{on:()=>officeOn()&&D.ocats.length>0,t:()=>'ملف الحساب',s:()=>'أنهي مصاريف بتسجلها فيه',v:()=>{const n=D.ocats.filter(c=>fileCatOn(c.id)).length;return n===0?'مقفول':n===D.ocats.length?'كل التصنيفات':catN(n);},b:fileSetHtml},
   groups:{on:officeOn,t:()=>'تجميع البنود في التقرير',v:()=>{const n=(D.groups||[]).length;return n?plural(n,'مجموعة واحدة','مجموعتين','مجموعات','مجموعة'):'';},b:groupSetHtml},
   data:{t:()=>'المزامنة والنسخة الاحتياطية',v:()=>!ghOn()?'مش مربوطة':ghState.msg&&!ghState.busy?'المزامنة واقفة':D.ghLastSync?agoTxt(D.ghLastSync):'مربوطة',b:dataSetHtml},
   key:{t:()=>'قراءة الفواتير',v:()=>getKey()?'شغّالة':'من غير مفتاح',b:keySetHtml},
@@ -11842,7 +11895,7 @@ const SETPGS={
   wipe:{t:()=>'مسح البيانات',red:1,b:wipeSetHtml}};
 const SETGRPS=[[()=>'فلوسك',['accs','month','food','xfee','prices','vch','lines']],
   [()=>'التصنيفات والأسامي',['cats','icats','cutlv','names','catdup']],
-  [()=>bookName(),['daftar','ocats','groups']],
+  [()=>bookName(),['daftar','ocats','ofile','groups']],
   [()=>'البرنامج',['data','key','theme','inst']],
   [null,['wipe']]];
 const setHas=k=>!!SETPGS[k]&&(!SETPGS[k].on||SETPGS[k].on());
@@ -13065,7 +13118,7 @@ const appRaw={
     const el=document.getElementById('newocat'),n=el?el.value.trim():'';
     if(!n)return;
     if(D.ocats.some(c=>String(c.label).trim()===n)){app.toast('الاسم ده مستخدم');return;}
-    D.ocats.push({id:uid(),label:n});clrIn('newocat');save();render();app.toast('اتضاف');
+    fileOpen(()=>{D.ocats.push({id:uid(),label:n});});clrIn('newocat');save();render();app.toast('اتضاف');
   },
   icatAdd(){
     const el=document.getElementById('newicat'),n=el?el.value.trim():'';
@@ -13083,8 +13136,12 @@ const appRaw={
     if(D.txns.some(t=>t.ocat===id)){
       let o=D.ocats.find(c=>c.id!==id&&/^(اخري|متنوع|متفرقات)/.test(normTxt(c.label)));
       if(!o){o={id:'oother',label:'أخرى'};if(!D.ocats.some(c=>c.id==='oother'))D.ocats.push(o);else o=D.ocats.find(c=>c.id==='oother');}
+      /* ملف الحساب: نقل التصنيف مش تعديل، واللي تصنيفه كان مقفول مابنسألش عليه */
+      if(!fileCatOn(id))fileSkip(e=>e.c===id);
+      fileMoveCat(id,o.id);
       D.txns.forEach(t=>{if(t.ocat===id)t.ocat=o.id;});}
-    D.ocats=D.ocats.filter(c=>c.id!==id);confirmKey='';save();render();},
+    else fileMoveCat(id,'');
+    D.ocats=D.ocats.filter(c=>c.id!==id);delete D.ofile.off[id];confirmKey='';save();render();},
   toast(m){
     if(dryRun)return;
     if(saveBad===actSeq)m='مااتحفظش على الموبايل';
@@ -14910,6 +14967,15 @@ const appRaw={
   },
   goPayCard(id){rememberY();tab='wallet';wtab='accounts';alertsOpen=false;
     payCard=payCardNew(id);editAcct=null;render();window.scrollTo(0,0);},
+  /* «سجلته / عدّلته»: اللي في الملف بقى زي اللي هنا */
+  fileOk(id){const e=fileWait().find(x=>x.id===id);if(!e)return;
+    if(e.k==='del')delete D.ofile.r[id];else D.ofile.r[id]=fileRec(e);
+    _undoLbl=(e.k==='new'?'سجلت ':'عدّلت ')+String(e.n).slice(0,30)+' في ملف الحساب';save();render();app.toast('تمام');},
+  fileCatTog(id){const f=D.ofile, q=f.off[id];
+    if(q===undefined)f.off[id]=Number(D._qmax)||0;
+    /* اللي سجلته والتصنيف مقفول مابنسألش عليه، واللي كان مستني قبل ما يتقفل بيرجع */
+    else fileOpen(()=>{delete f.off[id];fileSkip(e=>e.c===id&&e.q>q);});
+    save();render();},
   clNoteOk(id){D.clNotes=(D.clNotes||[]).filter(n=>n.id!==id);if(!D.clNotes.length)delete D.clNotes;save();render();},
   fuelSeen(vid){const f=fuelPair(vid);if(!f)return;if(!D.fuelSeen)D.fuelSeen={};D.fuelSeen[vid]=f.t.id;save();render();},
   seeDue(id,due){const a=D.accounts.find(x=>x.id===id);if(a){a.dueSeen={due:due,q:Number(D._qmax||0)};save();render();}},
