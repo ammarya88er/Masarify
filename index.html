@@ -4414,11 +4414,19 @@ function holdAuto(){
   autoHold=true;clearTimeout(autoHoldT);
   autoHoldT=setTimeout(()=>{if(autoHold){autoHold=false;_svDay='';runAuto();bgRender();}},60000);
 }
+const GH_WAIT=1000;
 function scheduleGhPush(){
   if(!ghOn())return;
   clearTimeout(ghPushTimer);
-  ghPushTimer=setTimeout(()=>ghSync(),2500);
+  ghPushTimer=setTimeout(()=>{ghPushTimer=null;ghSync();},GH_WAIT);
 }
+/* البرنامج بيتقفل أو بيروح ورا وفيه حاجة لسه ماترفعتش: تترفع دلوقتي (الموبايل بيوقّف العدّاد في الخلفية) */
+function ghPushNow(){
+  if(!ghPushTimer||!ghOn())return;
+  clearTimeout(ghPushTimer);ghPushTimer=null;ghSync();
+}
+/* البرنامج مفتوح قدامك (على الـMac مثلًا): كل كام دقيقة يشوف الجديد */
+const GH_TICK=300000, ghTick=()=>{if(!document.hidden&&navigator.onLine!==false)ghMaybePull();};
 /* --------------------------------------------------------------------------
    صور الفواتير: كل فاتورة صورها في gist سري لوحده على حساب GitHub بتاع المزامنة (مش على الموبايل،
    ومش جوه نسخة البيانات عشان المزامنة تفضل سريعة). D.rcImgs فيه رقم الـgist بس، وبعد 3 شهور بتتمسح لوحدها.
@@ -16475,17 +16483,19 @@ const numInputFix=el=>{if(!el||el.tagName!=='INPUT'||!el.getAttribute)return;
   const v=toEn(el.value).replace(/\u066B/g,'.');
   if(v!==el.value){const p=el.selectionStart;el.value=v;try{if(p!=null)el.setSelectionRange(p,p);}catch(_){}}};
 if(document.addEventListener)document.addEventListener('input',e=>numInputFix(e.target),true);
-if(document.addEventListener)document.addEventListener('visibilitychange',()=>{if(document.hidden)draftSave();else{lsTake();dayRoll();ghMaybePull();runAuto();bgRender();fxFetch();}});
+if(document.addEventListener)document.addEventListener('visibilitychange',()=>{if(document.hidden){draftSave();ghPushNow();}else{lsTake();dayRoll();ghMaybePull();runAuto();bgRender();fxFetch();}});
 draftLoad();
 runAuto();
 render();
 picSweep();
 fxFetch();
 if(document.addEventListener){['input','change'].forEach(e=>document.addEventListener(e,()=>draftSave()));}
-if(window.addEventListener)window.addEventListener('pagehide',()=>draftSave());
+if(window.addEventListener)window.addEventListener('pagehide',()=>{draftSave();ghPushNow();});
 /* اقتراحات «أقلله / أبطّله» اللي مستنية تتبعت: بعد ما البرنامج يفتح بشوية، ولما النت يرجع */
 lvAutoSoon(8000);
-if(window.addEventListener)window.addEventListener('online',()=>lvAutoSoon(1500));
+if(window.addEventListener)window.addEventListener('online',()=>{lvAutoSoon(1500);ghLastPull=0;ghTick();});
+if(window.addEventListener)window.addEventListener('focus',()=>ghTick());
+if(typeof setInterval==='function')setInterval(ghTick,GH_TICK);
 /* شباك تاني سجّل حاجة أو ربط المزامنة أو فصلها: بييجي هنا على طول */
 if(window.addEventListener)window.addEventListener('storage',e=>{
   if(e.key===null||[GKEY,GIDKEY,GREPOKEY].indexOf(e.key)>-1){ghToken=ghGetToken();ghGist=ghGetGistId();ghRepo=lsGet(GREPOKEY);baseMem=null;bgRender();}
