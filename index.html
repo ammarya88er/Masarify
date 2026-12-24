@@ -12314,6 +12314,11 @@ function openOp(id){
   const d=JSON.parse(JSON.stringify(op.d));
   /* تصنيف المكتب اتمسح بعدها (على جهاز تاني مثلًا): من سطر العملية نفسه */
   if(d.ocat&&!(D.ocats||[]).some(c=>c.id===d.ocat)){const l=D.txns.find(t=>t.op===id&&t.book==='office'&&t.kind==='expense'&&(D.ocats||[]).some(c=>c.id===t.ocat));d.ocat=l?l.ocat:'';}
+  /* ونفس الكلام لتصنيف المصروف ونوع الدخل وتصنيف كل صنف */
+  {const ok=c=>(D.cats||[]).some(x=>x.id===c), L=D.txns.filter(t=>t.op===id&&(t.book||'me')==='me');
+    if(d.cat&&!ok(d.cat)){const l=L.find(t=>t.kind==='expense'&&t.cat!=='fees'&&ok(t.cat))||L.find(t=>t.kind==='expense'&&ok(t.cat));if(l)d.cat=l.cat;}
+    (Array.isArray(d.items)?d.items:[]).forEach(i=>{if(!i||!i.cat||ok(i.cat))return;const n=[].concat(...L.map(t=>t.items||[])).find(y=>y.name===i.name&&ok(y.cat));if(n)i.cat=n.cat;});
+    if(d.icat&&!(D.icats||[]).some(c=>c.id===d.icat)){const l=L.find(t=>t.kind==='income');if(l)d.icat=icatOf(l).id;}}
   /* عملية قديمة اتحفظت وفيها اختيار متعلّم وفاضي: كان مالوش أثر، فبيتفتح من غيره عشان الحفظ مايقفلش */
   {const nz=v=>Number(onlyNum(v))>0, none=L=>!(L||[]).some(p=>nz(p.amount));
     if(d.hasDisc&&!nz(d.discAmt))d.hasDisc=false;if(d.fromFloat&&!nz(d.floatAmt))d.fromFloat=false;
@@ -12448,7 +12453,9 @@ function srcSync(t,old,same){
 /* السطور الجديدة بتاخد نفس أرقام القديمة (نفس النوع بنفس الترتيب)، عشان أي حاجة بتشاور عليها
    تفضل شغالة، والتعديل من غير تغيير مايغيّرش حاجة */
 function opKeepIds(id,gone,oldSpec,spec){
-  const sig=(c,x)=>c==='txns'?[x.book||'me',x.kind,x.dir||'',x.flIn?1:0,x.ocard?1:0,x.omine?1:0,x.debt?1:0,x.icat==='diff'?1:0,x.partOf?1:0].join('|')
+  /* سطر الرسوم جنب العملية بيتطابق مع سطر رسوم زيه بس: مصروف بقى تحويل مايدّيش خاناته (فاوتشراته مثلًا) لرسوم التحويل */
+  const side=L=>{const m=L.some(y=>y.cat!=='fees'&&!y.partOf);return y=>m&&y.cat==='fees'?1:0;}, sdO=side(gone.all_txns||[]), sdN=side((D.txns||[]).filter(y=>y.op===id));
+  const sig=(c,x,sd)=>c==='txns'?[x.book||'me',x.kind,x.dir||'',x.flIn?1:0,x.ocard?1:0,x.omine?1:0,x.debt?1:0,x.icat==='diff'?1:0,x.partOf?1:0,sd(x)].join('|')
     :c==='owed'?pk(x.who):c==='floatLoans'?(x.dir||''):'';
   const map={}, links={};
   /* الأرقام القديمة بترجع هنا، ففهرس «باقي الدفع» (partIx) اللي اتبنى على المؤقتة مابقاش صح */
@@ -12468,7 +12475,7 @@ function opKeepIds(id,gone,oldSpec,spec){
         /* خصم بالدولار اتأكد مبلغه بعد التسجيل: لو المبلغ بالدولار والحساب زي ما هما، يفضل المتأكد */
         if(o.usd&&x.usd===o.usd&&x.account===o.account)['amount','rate','hold','pending','egp'].forEach(k=>{if(o[k]===undefined)delete x[k];else x[k]=o[k];});}};
     const done=new Set();
-    order.forEach(x=>{const k=sig(c,x);const i=old.findIndex((o,j)=>!used[j]&&sig(c,o)===k);if(i>-1){take(x,i);done.add(x);}});
+    order.forEach(x=>{const k=sig(c,x,sdN);const i=old.findIndex((o,j)=>!used[j]&&sig(c,o,sdO)===k);if(i>-1){take(x,i);done.add(x);}});
     /* اللي ماتطابقش بالاسم (زي اسم شخص اتغير): بالترتيب */
     if(c!=='txns')order.forEach(x=>{if(done.has(x))return;const i=old.findIndex((o,j)=>!used[j]);if(i>-1)take(x,i);});
   });
@@ -12894,7 +12901,10 @@ const appRaw={
     {const h=document.getElementById('o5hint');if(h&&(k==='amount'||k==='paid'||k==='mineAmt'))h.innerHTML=o5Hint();}
     const ph=document.getElementById('parthint-office');if(ph&&k==='amount')ph.innerHTML=partHint('office');
     {const e=document.getElementById('oamtfeehint');if(e)e.innerHTML=oAmtFeeTxt();}},
-  oKind(k){draftO.kind=k;
+  oKind(k){
+    /* «لأنهي حساب؟» في التحويل غير «هيدخل على أنهي حساب من حساباتي؟» في المصروف: كل واحدة بتتسأل من الأول */
+    if(k!==draftO.kind){draftO.to='';draftO.xFee=undefined;draftO.xFeeAmt='';}
+    draftO.kind=k;
     /* الكارت للمصروف بس */
     if(k!=='expense'&&isCreditAcc(draftO.account)){draftO.account='';draftO.cardFrom='';draftO.cardTo='';}
     if(k==='xfer'&&draftO.to&&draftO.to===draftO.account)draftO.to='';render();},
@@ -13156,6 +13166,7 @@ const appRaw={
   icatDel(id){catEdit=null;
     if(ILOCKED.indexOf(id)>-1)return;
     D.txns.forEach(t=>{if(t.icat===id)delete t.icat;if(t.fxIcat===id)t.fxIcat='other_in';});
+    Object.keys(D.ops||{}).forEach(k=>{const d=D.ops[k].d;if(d&&d.icat===id)d.icat='other_in';});
     D.icats=D.icats.filter(c=>c.id!==id);confirmKey='';save();render();
   },
   ocatDel(id){catEdit=null;
@@ -13520,6 +13531,8 @@ const appRaw={
     D.owed=(D.owed||[]).filter(o=>!has(o.srcTxn)||o.got||(Number(o.gotAmount)||0)>0);
     /* اللي فضل منها (اتحصّل جزء منه) مابقاش مربوط بحركة اتمسحت، والباقي مابقاش عليه */
     const closeRest=o=>{if(!has(o.srcTxn))return;delete o.srcTxn;
+      /* دفع نصيبه كله: مسح التحصيل بعد كده مايرجّعش عليه حاجة لعملية اتمسحت */
+      if(o.got&&o.restDrop===undefined&&(o.gotTxns||[]).length)o.restDrop=0;
       if(!o.got){o.orig=owedFull(o);o.got=true;o.gotOn=today();o.restDrop=Math.round((Number(o.amount)||0)*100)/100;}};
     D.owed.forEach(closeRest);
     D.floatLoans=(D.floatLoans||[]).filter(l=>!has(l.srcTxn));
@@ -13777,9 +13790,9 @@ const appRaw={
     if(a){const h=document.getElementById('invhint');if(h)h.innerHTML=invHint(a,invParts(a));}
     setDisabled('invsave',invOk());},
   invPick(k,v){if(!invF)return;invF[k]=v;render();},
-  setXall(v){const X=xallX();if(X===null)return;draft.xall=v;draft.amount=v==='all'?String(X):'';render();},
+  setXall(v){const X=xallX();if(X===null)return;if(v==='all')draft.amount=String(X);else if(draft.xall==='all')draft.amount='';draft.xall=v;render();},
   invAll(v){if(!invF)return;const a=D.accounts.find(x=>x.id===invF.id), X=a&&invAll(a,invF);if(!X)return;
-    invF.xall=v;invF.amt=v==='all'?String(X.x):'';render();},
+    if(v==='all')invF.amt=String(X.x);else if(invF.xall==='all')invF.amt='';invF.xall=v;render();},
   invDate(v){if(invF){invF.date=v;render();}},
   invRevGo(id){tab='assets';atab='inv';invF={id:id,k:'rev',date:today()};render();
     setTimeout(()=>{const el=document.getElementById('inv-'+id);if(el&&el.scrollIntoView)el.scrollIntoView({block:'start'});},60);},
@@ -16102,6 +16115,8 @@ const appRaw={
     if(LOCKED.indexOf(id)>-1)return;
     D.txns.forEach(t=>{if(t.cat===id)t.cat='other';(t.items||[]).forEach(i=>{if(i.cat===id)i.cat='other';});});
     D.subs.forEach(s=>{if(s.cat===id)s.cat='subs';});
+    /* والعمليات المحفوظة، عشان تعديل قديمة مايرجّعش التصنيف اللي اتمسح */
+    Object.keys(D.ops||{}).forEach(k=>{const d=D.ops[k].d;if(!d)return;if(d.cat===id)d.cat='other';(Array.isArray(d.items)?d.items:[]).forEach(i=>{if(i&&i.cat===id)i.cat='other';});});
     /* الفلوس اللي عند الناس على التصنيف ده بتتنقل معاه */
     (D.owed||[]).forEach(o=>{if(o.cat===id)o.cat='other';});
     (D.installments||[]).forEach(i=>{if(i.cat===id)i.cat='other';});
