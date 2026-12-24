@@ -8,23 +8,22 @@ const exp=(run,acc)=>run("app.go('add');app.setKind('expense');app.setAccount('"
 // --- فلوسي: «فيها حاجة تانية؟» لازم تتجاوب، و«لأ» بتفتح الحفظ
 {const x=boot(seed(),NOW);const run=x.run;
   exp(run,'cash');let v=x.V();
-  t('السؤال ظاهر من غير اختيار، وتحته الاختيارات', v.indexOf('فيها حاجة تانية؟')>-1&&run("draft.extra")===undefined&&/class="moreh">خصم، فلوس ليا عند حد، جزء من العهدة، جزء من حساب تاني، ملاحظة</.test(v));
+  t('السؤال ظاهر من غير اختيار، وتحته الاختيارات', v.indexOf('فيها حاجة تانية؟')>-1&&run("draft.extra")===undefined&&/class="moreh">خصم، فلوس ليا عند حد، جزء من العهدة، جزء من حساب تاني</.test(v)&&v.indexOf('ملاحظة (اختياري)')>-1);
   t('مفيش «فيها خصم؟» ولا «دي ليك عند حد؟» ولا «فيه جزء من كاش العهدة؟» لوحدهم', v.indexOf('فيها خصم؟')<0&&v.indexOf('دي ليك عند حد؟')<0&&v.indexOf('فيه جزء من كاش العهدة؟')<0);
   t('الحفظ مقفول لحد ما تجاوب', run("entryOk()")===false);
   run("app.setExtra(false);");
   t('«لأ»: الحفظ اتفتح والأسئلة القديمة بقت لأ', run("entryOk()")===true&&run("draft.hasDisc===false&&draft.owed===false&&draft.fromFloat===false"));
   run("app['saveEntry']();");t('اتحفظ', run("D.txns.length")===1&&run("D.txns[0].amount")===100);
-  t('«فيها حاجة تانية؟» وعلامة الملاحظة مش جوه العملية المتسجلة', run("(()=>{const d=D.ops[D.txns[0].op].d;return d.extra===undefined&&d.noteOn===undefined;})()"));
+  t('«فيها حاجة تانية؟» وعلامة الملاحظة مش جوه العملية المتسجلة', run("(()=>{const d=D.ops[D.txns[0].op].d;return d.extra===undefined&&!('note' in d);})()"));
 }
 // --- «أيوه» من غير ما تختار حاجة: الحفظ مقفول؛ والاختيارات بتتقفل وتتفتح
 {const x=boot(seed(),NOW);const run=x.run;
   exp(run,'cash');run("app.setExtra(true);");let v=x.V();
-  t('«أيوه»: «اختار اللي فيها» والزراير بحدود متقطعة', v.indexOf('اختار اللي فيها:')>-1&&(v.match(/class="chip sm mchip"/g)||[]).length===5);
+  t('«أيوه»: «اختار اللي فيها» والزراير بحدود متقطعة', v.indexOf('اختار اللي فيها:')>-1&&(v.match(/class="chip sm mchip"/g)||[]).length===4);
   t('«أيوه» من غير اختيار: الحفظ مقفول', run("entryOk()")===false);
-  run("app.xtra('note');app.dset('note','غدا');");
-  t('ملاحظة: الخانة ظهرت والحفظ اتفتح', x.V().indexOf('<label class="f">ملاحظة</label>')>-1&&run("entryOk()")===true);
-  run("app.xtra('note');");t('شيلتها: الملاحظة اتمسحت', run("draft.note")===''&&run("draft.noteOn")===false);
-  run("app.xtra('disc');app.dset('discAmt','20');app.xtra('note');app.dset('note','عشا');app['saveEntry']();");
+  run("app.dset('note','غدا');");
+  t('الملاحظة لوحدها مش إجابة: الحفظ لسه مقفول', run("entryOk()")===false);
+  run("app.xtra('disc');app.dset('discAmt','20');app.dset('note','عشا');app['saveEntry']();");
   t('الخصم والملاحظة اتسجلوا', run("D.txns[0].amount")===80&&run("D.txns[0].note")==='عشا');
 }
 // --- «فلوس ليا عند حد»: «متقسمة / كلها ليا عند حد» من غير اختيار
@@ -41,13 +40,13 @@ const exp=(run,acc)=>run("app.go('add');app.setKind('expense');app.setAccount('"
 }
 // --- «لأ» بعد «أيوه» بتشيل كل اللي اتختار
 {const x=boot(seed(),NOW);const run=x.run;
-  exp(run,'cash');run("app.setExtra(true);app.xtra('disc');app.dset('discAmt','10');app.xtra('note');app.dset('note','س');app.setExtra(false);");
-  t('«لأ» شالت الخصم والملاحظة', run("draft.hasDisc===false&&draft.discAmt===''&&draft.note===''&&draft.noteOn===false"));
+  exp(run,'cash');run("app.setExtra(true);app.xtra('disc');app.dset('discAmt','10');app.dset('note','س');app.setExtra(false);");
+  t('«لأ» شالت الخصم وسابت الملاحظة', run("draft.hasDisc===false&&draft.discAmt===''&&draft.note==='س'"));
 }
-// --- ملاحظة جاية من برّه (رسالة البنك): «أيوه» لوحدها
+// --- ملاحظة جاية من برّه (رسالة البنك): بتبان في خانتها، والسؤال لسه مستني إجابة
 {const x=boot(seed(),NOW);const run=x.run;
   run("app.go('add');app.setKind('expense');draft.note='من الرسالة';render();");
-  t('الملاحظة اللي اتملت لوحدها: «أيوه» و«ملاحظة» متعلّمين', run("draft.extra")===true&&run("draft.noteOn")===true);
+  t('الملاحظة اللي اتملت لوحدها باينة والسؤال من غير إجابة', run("draft.extra")===undefined&&x.V().indexOf('value="من الرسالة"')>-1);
 }
 // --- الدخل والتحويل: الملاحظة لوحدها زي ما هي
 {const x=boot(seed(),NOW);const run=x.run;
@@ -80,11 +79,11 @@ const exp=(run,acc)=>run("app.go('add');app.setKind('expense');app.setAccount('"
 // --- المكتب: «المبلغ ده جالي أنا» و«جزء من فلوسي» جوه «فيها حاجة تانية؟»
 {const x=boot(seed(),NOW);const run=x.run;
   run("app.setBook('office');app.go('add');app.oKind('expense');app.oAccount('ocash');app.oSet('item','ورق');app.oCat('c1');app.oSet('amount','500');");let v=x.V();
-  t('المكتب: السؤال والاختيارات', v.indexOf('فيها حاجة تانية؟')>-1&&/class="moreh">المبلغ ده جالي أنا، جزء من فلوسي، جزء من حساب تاني، ملاحظة</.test(v)&&v.indexOf('المبلغ ده جالي أنا؟')<0&&v.indexOf('فيه جزء من فلوسك؟')<0&&v.indexOf('ملاحظات (اختياري)')<0);
+  t('المكتب: السؤال والاختيارات', v.indexOf('فيها حاجة تانية؟')>-1&&/class="moreh">المبلغ ده جالي أنا، جزء من فلوسي، جزء من حساب تاني، خرج من العهدة مبلغ مختلف، المحل أو المكان</.test(v)&&v.indexOf('ملاحظة (اختياري)')>-1&&v.indexOf('المبلغ ده جالي أنا؟')<0&&v.indexOf('فيه جزء من فلوسك؟')<0&&v.indexOf('ملاحظات (اختياري)')<0);
   t('المكتب: الحفظ مقفول لحد ما تجاوب', run("oOk()")===false);
-  run("app.oSetExtra(true);app.oXtra('note');app.oSet('onote','للطابعة');");
-  t('المكتب: «ملاحظة» اتفتحت والحفظ اتفتح', x.V().indexOf('<label class="f">ملاحظة</label>')>-1&&run("oOk()")===true);
-  run("app.oSave();");t('المكتب: البند اتسجل بالملاحظة', run("D.txns.some(z=>z.book==='office'&&z.item==='ورق'&&z.amount===500)"));
+  run("app.oSetExtra(true);app.oXtra('place');app.oSet('place','مكتبة');app.oSet('onote','للطابعة');");
+  t('المكتب: «المحل أو المكان» اتفتحت والحفظ اتفتح', /<label class="f">المحل أو المكان<\/label>/.test(x.V())&&run("oOk()")===true);
+  run("app.oSave();");t('المكتب: البند اتسجل بالملاحظة والمكان', run("D.txns.some(z=>z.book==='office'&&z.item==='ورق'&&z.amount===500&&z.note==='للطابعة'&&z.place==='مكتبة')"));
 }
 {const x=boot(seed(),NOW);const run=x.run;
   run("app.setBook('office');app.go('add');app.oKind('expense');app.oAccount('ocash');app.oSet('item','ورق');app.oCat('c1');app.oSet('amount','500');app.oSetExtra(true);app.oXtra('mine');");

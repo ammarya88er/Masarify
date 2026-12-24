@@ -53,8 +53,8 @@ function boot(seed,nowUtc){
       if(typeof fuelNeed==='function'&&fuelNeed()&&!draft.fuelType&&!editOp)draft.fuelType='92';}
     if(typeof YN_OFFICE!=='undefined')YN_OFFICE.forEach(k=>{if(draftO[k]===undefined)draftO[k]=false;});
     /* «فيها حاجة تانية؟»: «أيوه» لو الاختبار فتح حاجة منها، وإلا «لأ» */
-    if(draft.extra===undefined)draft.extra=!!(draft.hasDisc||draft.owed||draft.fromFloat||draft.partOn||String(draft.note||'').trim());
-    if(draftO.extra===undefined)draftO.extra=!!(draftO.toMe||draftO.mine||draftO.partOn||String(draftO.onote||'').trim());
+    if(draft.extra===undefined)draft.extra=typeof extraAny==='function'?extraAny():!!(draft.hasDisc||draft.owed||draft.fromFloat||draft.partOn||String(draft.note||'').trim());
+    if(draftO.extra===undefined)draftO.extra=typeof oExtraAny==='function'?oExtraAny():!!(draftO.toMe||draftO.mine||draftO.partOn||String(draftO.onote||'').trim());
     if(typeof scan!=='undefined'&&scan&&scan.split===undefined)scan.split=false;
     if(typeof scan!=='undefined'&&scan&&scan.hasFee===undefined)scan.hasFee=false;
     if(typeof scan!=='undefined'&&scan&&scan.fromFloat===undefined)scan.fromFloat=false;

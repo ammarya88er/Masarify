@@ -5,8 +5,8 @@ function oexp(run,acc,extra){run("app.setBook('office');app.go('add');app.oKind(
 { // ٦٢–٦٥ شاشة المكتب
   const {run,B,V,doc}=boot(seed());
   oexp(run,'ocash');let v=V();
-  const iD=v.indexOf('>التاريخ<'),iP=v.indexOf('اللي خرج من العهدة (لو مختلف)'),iM=v.indexOf('class="money'),iMine=v.indexOf('فيها حاجة تانية؟');
-  t('٦٢ «اللي خرج من العهدة» تحت التاريخ وقبل المبلغ', iD>-1&&iD<iP&&iP<iM&&iMine<iD, [iMine,iD,iP,iM].join());
+  const iD=v.indexOf('>التاريخ<'),iP=v.indexOf('خرج من العهدة مبلغ مختلف'),iM=v.indexOf('class="money'),iMine=v.indexOf('فيها حاجة تانية؟');
+  t('٦٢ «خرج من العهدة مبلغ مختلف» جوه «فيها حاجة تانية؟»، وقبل التاريخ والمبلغ', iMine>-1&&iMine<iP&&iP<iD&&iD<iM, [iMine,iD,iP,iM].join());
   run("app.oSet('paid','510');");
   let x=doc.getElementById('opaidx').innerHTML;
   t('٦٤ الشرح وسؤال الفرق بيظهروا وانت بتكتب', x.indexOf('510')>-1&&x.indexOf('الفرق هيدخل على')>-1);

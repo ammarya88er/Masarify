@@ -71,7 +71,7 @@ const sumBd=(x,op)=>JSON.parse(x.run("JSON.stringify((()=>{const c={};D.txns.fil
   run("app.go('log');openTxn='"+p.id+"';render();app.delTxn("+E+",'"+p.id+"');");
   t('المسح من الجزء بيمسح العملية كلها', run("D.txns.some(t=>t.op==='"+m.op+"')")===false&&x.B('me','cash')===c0);
   run("app.undoLast();");t('والتراجع بيرجّع كل حاجة زي ما كانت', run("JSON.stringify(dCmp(JSON.stringify(D)))")===pre2);
-  run("app.go('log');openTxn='"+m.id+"';render();app.startTxnEdit("+E+",'"+m.id+"');app.partOn('entry');app.saveEntry();");
+  run("app.go('log');openTxn='"+m.id+"';render();app.startTxnEdit("+E+",'"+m.id+"');app.partOn('entry');app.setExtra(false);app.saveEntry();");
   t('قفل الزرار في التعديل: الجزء اتشال والكارت رجع 300', run("D.txns.some(t=>t.partOf)")===false&&run("D.txns.find(t=>t.id==='"+m.id+"').amount")===300&&x.B('me','cash')===c0);}
 // مع خصم وجزء من العهدة: الجزء من الصافي، والعهدة مابتعديش الباقي
 {const x=boot(seed(),NOW);const run=x.run;

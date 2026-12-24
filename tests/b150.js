@@ -178,7 +178,7 @@ const CLEAR='5000,10030,42000';
       if(a===3){const L=x.J("D.txns.filter(t=>t.refundOf||t.retOf).map(t=>t.id)");if(L.length){const r=P(L), b=snap();x.del(r);if(snap()!==b){nm='مسح';if(rnd()<.5){x.run('app.undoLast()');if(snap()!==b)hit('undo',log);nm='مسح وتراجع';}}}}
       if(a===4){const L=()=>x.run('JSON.stringify([D.txns,D.owed])'), b=L();open();x.run(sv);if(x.run('editOp'))x.run('app.cancelEditOp()');if(L()!==b)hit('nochange',log);nm='تعديل من غير تغيير';}
       if(a===5){const L=()=>x.J("D.txns.map(t=>[t.amount,t.account,t.refundOf?1:0,t.retOf?1:0].join()).sort()").join('|')+x.J("openOwed().map(o=>o.amount)").join(), b=L();
-        open();x.run(items?`scan.merchant='م'+uid();${sv}`:`app.setExtra(true);app.dset('note','ن'+uid());${sv}`);if(x.run('editOp')){x.run('app.cancelEditOp()');hit('editfail',log);}if(L()!==b)hit('edit',log);nm='تعديل';}
+        open();x.run(items?`scan.merchant='م'+uid();${sv}`:`app.dset('note','ن'+uid());${sv}`);if(x.run('editOp')){x.run('app.cancelEditOp()');hit('editfail',log);}if(L()!==b)hit('edit',log);nm='تعديل';}
       if(nm){log.push(nm);seen[nm]=(seen[nm]||0)+1;}
       if(x.J("D.txns.filter(t=>t.kind==='expense').reduce((a,t)=>a+t.amount,0)")<-0.02)hit('money',log);
       if(Object.values(x.cat()).some(v=>v<-0.02))hit('cat',log.concat(x.cat()));

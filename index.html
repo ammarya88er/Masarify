@@ -1701,7 +1701,7 @@ const icatOf=t=>{const L=D.icats||DEF_ICATS;
 /* تصنيف الدخل بيتختار من دخلك اللي فات: نفس الوصف، وبعده نفس الشخص، وبعده الرقم:
    فيه قروش أو مش بيخلص بصفر أو أقل من ٥٠ (وأقل من ١٠٠٠) ← «فرق فلوس». مفيش أسامي ثابتة في الكود. */
 function icatSuggest(note,from,amt,opt){
-  const L=D.txns.filter(t=>(t.book||'me')==='me'&&t.kind==='income'&&!t.repay&&(t.icat||t.salary))
+  const L=D.txns.filter(t=>(t.book||'me')==='me'&&t.kind==='income'&&!t.repay&&t.icat!=='certint'&&(t.icat||t.salary))
     .sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(b._q||0)-(a._q||0));
   const ok=id=>(D.icats||[]).some(c=>c.id===id)?id:'';
   if(opt&&opt.fromOffice){const h=L.find(t=>t.fromOffice);return h?ok(icatOf(h).id):'';}
@@ -4971,9 +4971,9 @@ function draftLoad(){
   const t=lsGet(DKEY);if(!t)return;let u;try{u=JSON.parse(t);}catch(e){}
   if(!u||u.v!==1){lsDel(DKEY);return;}
   try{
-    if(u.draft){draft=draftClean(Object.assign(newDraft(),u.draft));restOn.entry=1;}
-    if(u.draftO&&officeOn()){draftO=draftClean(Object.assign(newDraftO(),u.draftO));restOn.office=1;}
-    if(u.hold){draftHold=draftClean(Object.assign(newDraft(),u.hold));restOn.entry=1;}
+    if(u.draft){draft=draftClean(Object.assign(newDraft(),u.draft));noteOut(draft);restOn.entry=1;}
+    if(u.draftO&&officeOn()){draftO=draftClean(Object.assign(newDraftO(),u.draftO));noteOut(draftO);restOn.office=1;}
+    if(u.hold){draftHold=draftClean(Object.assign(newDraft(),u.hold));const d=draft;draft=draftHold;noteOut(draft);draft=d;restOn.entry=1;}
     if(u.scan&&(u.scan.bk!=='office'||officeOn())){const s=draftClean(Object.assign(scan0(),u.scan)), n=s.n;delete s.n;
       const nt=u.needsTxn&&D.txns.find(x=>x.id===u.needsTxn&&x.needs);if(s.match&&!D.txns.some(x=>x.id===s.match)){s.match='';s.matchYes=undefined;}
       if(u.needsTxn&&!nt&&s.stage!=='review'){}else{
@@ -8060,7 +8060,7 @@ function txnRow(t,noDate,grp){
     ${(!(editOp&&editInline===t.id)&&t.op&&(t.book||'me')==='me'&&t.kind==='expense'&&!txnLock(t)&&(t.items||[]).some(i=>!i.returned&&!i.who&&!i.off&&Number(i.amount)>0))?'<div class="hint" style="margin:2px 0 8px">دوس على الصنف عشان ترجّعه أو تختار «أقلله / أبطّله».</div>':''}
     ${(function(){
       if(editOp&&editInline===t.id)return `<div class="inedit">${inlineForm()}</div>`;
-      const icq=(t.fromOffice&&t.kind==='income'&&(t.book||'me')==='me')?`<div style="margin-top:8px"><div class="hint" style="margin:0 0 6px">نوعه في دخلك:</div>${pickRow('ticat'+t.id,D.icats.filter(c=>c.id!=='salary').map(c=>({id:c.id,label:esc(c.label)})),icatOf(t).id,"((x)=>app.setTxnIcat('"+t.id+"',x))",1)}</div>`:'';
+      const icq=(t.fromOffice&&t.kind==='income'&&(t.book||'me')==='me')?`<div style="margin-top:8px"><div class="hint" style="margin:0 0 6px">نوعه في دخلك:</div>${pickRow('ticat'+t.id,icatPickL(icatOf(t).id).filter(c=>c.id!=='salary').map(c=>({id:c.id,label:esc(c.label)})),icatOf(t).id,"((x)=>app.setTxnIcat('"+t.id+"',x))",1)}</div>`:'';
       const locked=txnLock(t);
       if(locked)return icq+`<div class="hint">${locked==='set'?'دي عملية من التقفيل.':'العملية دي جوه فترة متقفلة.'} عشان تعدلها اتراجع عن التقفيل الأول.</div>`;
       if(qstFor===t.id&&canQst(t))return qstForm(t);
@@ -8127,7 +8127,7 @@ function extraMiss(f){
   const xo=(f==='entry'?extraOpts():f==='office'?oExtraOpts():scanExtraOpts()).filter(o=>o[2]);
   /* الناس: كل سطر فيه حاجة لازم اسمه ونصيبه، و«كلها ليا عند حد» الاسم كفاية */
   const ppl=(L,lent)=>{const R=(L||[]).filter(p=>txt(p.name)||num(p.amount)>0);return (!!R.length||(lent&&!!editOp))&&R.every(p=>(txt(p.name)||editOp)&&(lent||num(p.amount)>0));};
-  const ok={disc:()=>num(d.discAmt)>0,note:()=>txt(f==='office'?d.onote:d.note),float:()=>num(d.floatAmt)>0,
+  const ok={disc:()=>num(d.discAmt)>0,arr:()=>true,place:()=>txt(d.place),paid:()=>num(d.paid)>0,float:()=>num(d.floatAmt)>0,
     owed:()=>!d.owedKind||ppl(d.owedPeople,d.owedKind==='lent'),split:()=>ppl(d.people),part:()=>!!d.partAcc&&num(d.partAmt)>0,
     tome:()=>!!d.to,mine:()=>!!oMineSel()&&!!d.mineFrom&&(oMineSel()!=='part'||num(d.mineAmt)>0||oPaidShort())};
   if(feeMiss(f))return FEEWHY;
@@ -8144,7 +8144,7 @@ function extraMiss(f){
 /* المبلغ مكتوب والحفظ لسه مقفول: السطر اللي فوق الزرار بيقول ناقص إيه (للعرض بس، الشروط نفسها في entryOk / oOk / scanSaveOk) */
 function saveWhy(f){
   const m=extraMiss(f);if(m)return m;
-  const d=f==='entry'?draft:f==='office'?draftO:scan, txt=v=>!!String(v||'').trim(), L=[], need=(bad,w)=>{if(bad)L.push(w);};
+  const d=f==='entry'?draft:f==='office'?draftO:scan, txt=v=>!!String(v||'').trim(), num0=v=>Number(onlyNum(v))||0, L=[], need=(bad,w)=>{if(bad)L.push(w);};
   if(f==='scan'){
     if(d.stage!=='review'||scanSaveOk()||scanCatMissing()||!(scanSums().raw>0))return '';
     need(!d.account&&!vNo('scan'),'دفعت من إيه');
@@ -8161,7 +8161,10 @@ function saveWhy(f){
     }else{
       need((k==='expense'||k==='float')&&!d.account&&!oMineAll(),k==='float'?'دخلت فين':'دفعت من إيه');
       if(k==='xfer'){need(!d.account,'من أنهي حساب');need(!d.to,'لأنهي حساب');}
-      if(k==='expense'){need(isCreditAcc(d.account)&&!d.cardFrom,'خدت الفلوس من فين');need(!txt(d.item),'اسم البند');need(!d.ocat,'التصنيف');}
+      if(k==='expense'){need(isCreditAcc(d.account)&&!d.cardFrom,'خدت الفلوس من فين');need(!txt(d.item),'اسم البند');need(!d.ocat,'التصنيف');
+        /* المبلغ اللي خرج من العهدة أكبر أو أصغر: الفرق رايح أو جاي على أنهي حساب عندك */
+        const A=num0(d.amount), P=oPaidAsk()&&!isCreditAcc(d.account)?num0(d.paid):0;
+        need(P>0&&P<A-0.005&&!d.mineFrom,'الفرق طلع من أنهي حساب عندك');need(P>A+0.005&&!D.accounts.some(x=>x.id===d.diffTo),'الفرق يدخل على أنهي حساب');}
     }
   }
   return L.length?'فاضل: '+L.join('، '):'';
@@ -8238,13 +8241,20 @@ function oExtraOpts(){
   if(!cr)L.push(['tome','المبلغ ده جالي أنا',!!draftO.toMe]);
   if(!cr)L.push(['mine','جزء من فلوسي',!!draftO.mine]);
   if(partAsk('office'))L.push(['part','جزء من حساب تاني',!!draftO.partOn]);
-  L.push(['note','ملاحظة',!!draftO.noteOn]);
+  if(oPaidAsk())L.push(['paid','خرج من العهدة مبلغ مختلف',!!draftO.paidOn]);
+  L.push(['place','المحل أو المكان',!!draftO.placeOn]);
   return L;
 }
+/* «اللي خرج من العهدة»: مالوش مكان لو المبلغ كله من فلوسك، أو مدفوع من حسابين، أو بالكارت وهتاخدها بعدين */
+const oPaidAsk=()=>draftO.kind==='expense'&&!oMineAll()&&!partUsed('office')&&!(isCreditAcc(draftO.account)&&draftO.cardFrom==='later');
+/* اللي متسجل في العملية (المكان، واللي خرج من العهدة) بيتعلّم لوحده، ولو فيه حاجة باينة يبقى الإجابة «أيوه» */
+function oExtraAny(){
+  if(String(draftO.place||'').trim())draftO.placeOn=true;
+  if(Number(onlyNum(draftO.paid))>0)draftO.paidOn=true;
+  return oExtraOpts().some(o=>o[2]);
+}
 function oExtraSync(){
-  if(draftO.kind!=='expense')return;
-  if(String(draftO.onote||'').trim())draftO.noteOn=true;
-  if(draftO.extra!==true&&(draftO.toMe||draftO.mine||draftO.partOn||draftO.noteOn))draftO.extra=true;
+  if(draftO.kind==='expense'&&oExtraAny()&&draftO.extra!==true)draftO.extra=true;
 }
 function oOnly(){const d=draftO, k=d.kind, L=officeAccs().filter(x=>!isFxAcc(x.id));
   const put=d.sdir==='put', S=(v,L,bk,on)=>on?only1S(v,L,bk):only1(v,L);
@@ -8319,7 +8329,7 @@ function vAddOffice0(){
         return (f&&f.scope!=='both')?kindPick('ودخلت على أنهي حساب عندك؟','ودخلت على',draftO.cardTo,'app.oCardTo',draftO.cardFrom,'cardTo','cardFrom'):'';})()}
       <div class="hint">${draftO.cardFrom==='later'
         ?'الكارت هيتخصم منه المبلغ، و'+esc(bookName())+' هيتسجل عليه ليك لحد ما تاخدها.'+'<span id="o5hint">'+o5Hint()+'</span>'
-        :'الكارت هيتخصم منه المبلغ، والفلوس اللي خدتها من '+esc(bookName())+' هتدخل حسابك — ومش هيتحسب مصروف عليك.'}</div>`:''}</div>`}
+        :'الكارت هيتخصم منه المبلغ، والفلوس اللي خدتها من '+esc(bookName())+' هتدخل حسابك — ومش هيتحسب مصروف عليك.<span id="o5hint">'+o5Hint()+'</span>'}</div>`:''}</div>`}
 
     ${k==='xfer'?'':k==='loan'?`<div class="fcard">
       <label class="f">على إيه؟ (اختياري)</label>
@@ -8337,9 +8347,6 @@ function vAddOffice0(){
       ${D.ocats.length?'':'<div class="hint">مفيش تصنيفات لسه — ضيفها من الإعدادات.</div>'}</div>
 
       ${k==='expense'?`
-        <div class="fcard"><label class="f">المحل أو المكان (اختياري)</label>
-        <input class="f" value="${esc(draftO.place)}" oninput="app.oSet('place',this.value)"></div>
-
         ${feeAcc(oFeeAcc())?`<div class="fcard">${ynRow('فيها عمولات ورسوم؟',draftO.hasFee,'app.oHasFee')}
         ${draftO.hasFee?`<label class="f">قيمة الرسوم</label>
           <input class="f" id="ofeeamt" type="text" inputmode="decimal" value="${esc(draftO.feeAmt)}" oninput="app.oSet('feeAmt',numFix(this,1))">
@@ -8348,7 +8355,7 @@ function vAddOffice0(){
         <div class="fcard">${extraHtml('فيها حاجة تانية؟',draftO.extra,'app.oSetExtra',xo,'app.oXtra')}
         ${xon('tome')?`<label class="f">المبلغ ده جالي أنا</label>${kindPick('يدخل على أنهي حساب من حساباتي؟','هيدخل على',draftO.to,'app.oTo',draftO.account,'to','account')}
           <label class="f">نوعه في دخلك؟</label>
-          ${pickRow('otomeicat',D.icats.filter(c=>c.id!=='salary').map(c=>({id:c.id,label:esc(c.label)})),oToMeIcat(),'app.oToMeIcat',1)}
+          ${pickRow('otomeicat',icatPickL(oToMeIcat()).filter(c=>c.id!=='salary').map(c=>({id:c.id,label:esc(c.label)})),oToMeIcat(),'app.oToMeIcat',1)}
           ${(!draftO.toMeIcat&&oToMeIcat())?'<div class="hint">ده التصنيف اللي اخترته آخر مرة سجلت حاجة زيها — غيّره لو مش هو.</div>':''}
           <div class="hint">هيتسجل بند منصرف على العهدة باسمه وتصنيفه، ودخل ليك بنفس المبلغ. لو نفس الحساب، الفلوس مش هتتحرك فعليًا — بس هتخرج من نصيب ${esc(bookName())} وتدخل نصيبك.</div>`:''}
         ${xon('mine')?`<label class="f">جزء من فلوسي</label>${pickRow('omineall',[{id:'all',label:'كلها'},{id:'part',label:'جزء منها'}],oMineSel(),'app.oMineAll',1)}
@@ -8358,19 +8365,19 @@ function vAddOffice0(){
           <div class="hint">${oMineAll()?'المبلغ كله هيتخصم من حسابك ويتسجل إن '+esc(bookName())+' عليه ليك.<span id="o5hint">'+o5Hint()+'</span>'
             :`هيتخصم من ${esc(bookName())} <span class="n" id="ominehint">${fmt(Math.max(0,(Number(onlyNum(draftO.amount))||0)-(Number(onlyNum(draftO.mineAmt))||0)))}</span> جنيه، والباقي هيتخصم من حسابك ويتسجل إن ${esc(bookName())} عليه ليك.<span id="o5hint">${o5Hint()}</span>`}</div>`:''}`:''}
         ${xon('part')?partHtml('office'):''}
-        ${xon('note')?`<label class="f">ملاحظة</label>
-          <input class="f" value="${esc(draftO.onote)}" oninput="app.oSet('onote',this.value)">`:''}
+        ${xon('paid')?`<label class="f">اللي خرج من العهدة</label>
+          <input class="f" type="text" inputmode="decimal" value="${esc(draftO.paid)}" oninput="app.oSet('paid',numFix(this,1))">
+          <div id="opaidx">${oPaidInfo()}</div>`:''}
+        ${xon('place')?`<label class="f">المحل أو المكان</label>
+          <input class="f" value="${esc(draftO.place)}" oninput="app.oSet('place',this.value)">`:''}
         </div>
+        <div class="fcard"><label class="f">ملاحظة (اختياري)</label>
+        <input class="f" value="${esc(draftO.onote)}" oninput="app.oSet('onote',this.value)"></div>
       `:''}
     `}
 
     <div class="fcard"><label class="f">التاريخ</label>
     ${dateField(draftO.date,'app.oDate','','',D.lastClose||'')}</div>
-
-    ${(k==='expense'&&!oMineAll()&&!partUsed('office')&&!(isCreditAcc(draftO.account)&&draftO.cardFrom==='later'))?`<div class="fcard"><label class="f">اللي خرج من العهدة (لو مختلف)</label>
-    <input class="f" type="text" inputmode="decimal" placeholder="سيبها فاضية لو نفس المبلغ"
-      value="${esc(draftO.paid)}" oninput="app.oSet('paid',numFix(this,1))">
-    <div id="opaidx">${oPaidInfo()}</div></div>`:''}
 
     <div class="money amtc" style="margin-top:10px" data-l="المبلغ">
       <input type="text" inputmode="decimal" placeholder="0" value="${esc(draftO.amount)}" oninput="app.oSet('amount',numFix(this,1))">
@@ -8404,13 +8411,15 @@ const oMineSel=()=>draftO.mineAll===true?'all':(draftO.mineAll===false||(draftO.
 const oMineAll=()=>draftO.kind==='expense'&&!isCreditAcc(draftO.account)&&!!draftO.mine&&draftO.mineAll===true;
 /* اللي هيتسجل على المكتب ليك لأقرب 5 */
 function o5Hint(){const a=Number(onlyNum(draftO.amount))||0;if(!(a>0))return '';
+  /* كتبت اللي خرج من العهدة بنفسك: بيتسجل زي ما كتبته، وشرحه تحت خانته */
+  if(isCreditAcc(draftO.account)&&draftO.cardFrom!=='later'&&oPaidAsk()&&Number(onlyNum(draftO.paid))>0)return '';
   return off5Hint(isCreditAcc(draftO.account)||oMineAll()?r2s(a-(partUsed('office')?Math.min(a,partAmt('office')):0)):Math.min(a,Number(onlyNum(draftO.mineAmt))||0));}
 /* شرح «اللي خرج من العهدة» وسؤال الفرق — بيتحدثوا وانت بتكتب */
 function oPaidInfo(){
   oFixKinds();
   const a=Number(onlyNum(draftO.amount))||0, p=Number(onlyNum(draftO.paid))||0, d=Math.round(Math.abs(p-a)*100)/100;
-  if(!p&&a&&isCreditAcc(draftO.account)&&off5(a)-a>0.004)return `<div class="hint">لو سيبتها فاضية هتتسجل <span class="n">${fmt(off5(a))}</span> (لأقرب 5)، والفرق «باقي تقريب» ليك.</div>`;
-  if(!p||!a||d<0.005)return '<div class="hint">سيبها فاضية لو اللي خرج من العهدة هو نفس المصروف بالظبط.</div>';
+  if(!p||!a)return '';
+  if(d<0.005)return isCreditAcc(draftO.account)&&off5(a)-a>0.004?`<div class="hint">هيتسجل <span class="n">${fmt(a)}</span> بالظبط، من غير تقريب لأقرب 5.</div>`:'';
   const bn=esc(bookName());
   if(isCreditAcc(draftO.account))return p>a
     ?`<div class="hint">الكارت هيتخصم منه <span class="n">${fmt(a)}</span>، و${bn} هيتسجل عليه <span class="n">${fmt(p)}</span>، والفرق <span class="n">${fmt(d)}</span> هيتسجل دخل ليك.</div>`
@@ -8506,7 +8515,9 @@ function entryLvHtml(){
     ${lvEntryOpen?`<div style="margin-top:8px">${lvCatNote(draft.cat,cur)?`<div class="hint" style="margin-top:0">${lvCatNote(draft.cat,cur).slice(3)}</div>`:''}${lvChips(cur||'','app.lvEntrySet','')}</div>`:''}
     ${l?lvLiveLine([l.id],{[l.id]:Number(onlyNum(draft.amount))||0}):''}`;
 }
-const icatRow=()=>pickRow('icat',D.icats.map(c=>({id:c.id,label:esc(c.label)})),draftIcat(),'app.setIcat',1)
+/* «عائد الشهادات» بيتسجل من الشهادة نفسها: مش بيتعرض في الاختيار إلا لو السطر متسجل عليه */
+const icatPickL=sel=>D.icats.filter(c=>c.id!=='certint'||sel==='certint');
+const icatRow=()=>pickRow('icat',icatPickL(draftIcat()).map(c=>({id:c.id,label:esc(c.label)})),draftIcat(),'app.setIcat',1)
   +(draftIcat()==='salary'?'<div class="hint">شهرك المالي بيبدأ من يوم المرتب ده لحد المرتب اللي بعده.</div>':'');
 function fromField(label,req){
   const n=personNames();
@@ -8628,15 +8639,15 @@ function txnEditForm(t){
       <input class="f" value="${esc(eTxn.note)}" oninput="app.eTxnSet('note',this.value)">
       ${isOffice&&t.kind==='expense'?`<label class="f">ملاحظات</label>
         <input class="f" value="${esc(eTxn.onote)}" oninput="app.eTxnSet('onote',this.value)">`:''}
-      <label class="f">المحل أو المكان (اختياري)</label>
-      <input class="f" value="${esc(eTxn.place)}" oninput="app.eTxnSet('place',this.value)">
+      ${t.kind==='expense'||String(t.place||'').trim()?`<label class="f">المحل أو المكان (اختياري)</label>
+      <input class="f" value="${esc(eTxn.place)}" oninput="app.eTxnSet('place',this.value)">`:''}
       ${isOffice&&t.kind==='expense'?itemSuggestions('app.eTxnItem'):''}`}
 
     ${isOffice&&t.kind==='expense'?`<label class="f">التصنيف</label>
       ${pickRow('etocat',D.ocats.map(c=>({id:c.id,label:esc(c.label)})),eTxn.ocat,"((v)=>app.eTxnPick('ocat',v))",1)}`:''}
 
     ${!isOffice&&t.kind==='income'&&!t.repay?`<label class="f">نوع الدخل</label>
-      ${pickRow('eticat',D.icats.map(c=>({id:c.id,label:esc(c.label)})),eTxn.icat,"((v)=>app.eTxnPick('icat',v))",1)}
+      ${pickRow('eticat',icatPickL(eTxn.icat).map(c=>({id:c.id,label:esc(c.label)})),eTxn.icat,"((v)=>app.eTxnPick('icat',v))",1)}
       ${(!t.fromOffice&&splitAsk(eTxn.icat,t,eTxn.account||t.account))?`<label class="f">بيتقسم إزاي؟ <b>*</b></label>
       ${pickRow('etspl',[{id:'n',label:'تقسيم عادي'},{id:'save',label:'كله للادخار'}],eTxn.spl,"((v)=>app.eTxnPick('spl',v))",1)}`:''}
       <label class="f">من مين؟ (اختياري)</label>
@@ -8844,18 +8855,30 @@ function extraOpts(){
   if(!fxA&&!oth)L.push(['owed','فلوس ليا عند حد',!!draft.owed]);
   if(!fxA&&!oth&&!vNo('entry')&&officeOn()&&floatAsk())L.push(['float','جزء من العهدة',!!draft.fromFloat]);
   if(partAsk('entry'))L.push(['part','جزء من حساب تاني',!!draft.partOn]);
-  L.push(['note','ملاحظة',!!draft.noteOn]);
+  if(arrAsk())L.push(['arr','مصاريف تدبير',!!draft.arr]);
   return L;
 }
-/* لو فيه حاجة متسجلة (ملاحظة من رسالة البنك، أو عملية بتتعدل) يبقى الإجابة «أيوه» */
+/* «مصاريف تدبير» بتظهر في مصروف بالجنيه على الكارت، لو الفاوتشرات مش مغطياه كله */
+const arrAsk=()=>draft.kind==='expense'&&draft.cur!=='USD'&&isCreditAcc(draft.account)&&!vNo('entry');
+/* لو فيه حاجة متسجلة وباينة (عملية بتتعدل) يبقى الإجابة «أيوه» */
+const extraAny=()=>extraOpts().some(o=>o[2]);
 function extraSync(){
   if(draft.kind!=='expense'||saleK())return;
-  if(String(draft.note||'').trim())draft.noteOn=true;
-  if(draft.extra!==true&&(draft.hasDisc||draft.owed||draft.fromFloat||draft.partOn||draft.noteOn))draft.extra=true;
+  if(draft.extra!==true&&extraAny())draft.extra=true;
 }
-/* السطر الصغير تحت «فيها حاجة تانية؟» والزراير بحدود متقطعة */
-function extraHtml(q,on,fn,opts,tog){
-  const any=opts.some(o=>o[2]);
+/* الحساب أو العملة اتغيروا فالاختيار مابقاش ليه مكان: بيتشال، ولو كان هو الوحيد السؤال بيرجع من غير إجابة */
+function arrOff(){if(!draft.arr){draft.arr=undefined;return;}draft.arr=undefined;if(draft.extra===true&&!extraAny())draft.extra=undefined;}
+function oPaidOff(){if(!draftO.paidOn)return;draftO.paidOn=false;draftO.paid='';draftO.diffTo='';if(draftO.extra===true&&!oExtraAny())draftO.extra=undefined;}
+/* حاجة كانت بتتكتب على نسخة قديمة: الملاحظة كانت جوه «فيها حاجة تانية؟»، والتدبير كان سؤال لوحده.
+   «أيوه» اللي كانت عشان الملاحظة بس بتبقى «لأ»، والتدبير اللي لسه ماتجاوبش بيرجّع السؤال من غير إجابة */
+function noteOut(d){const n=d.noteOn;delete d.noteOn;if(d.kind!=='expense')return;
+  if(d===draftO){if(n&&d.extra===true&&!oExtraAny())d.extra=false;return;}
+  if(n&&d.extra===true&&!extraAny())d.extra=false;
+  if(d.extra===false&&d.arr===undefined&&arrAsk())d.extra=undefined;}
+/* السطر الصغير تحت «فيها حاجة تانية؟» والزراير بحدود متقطعة. hid: فيه اختيار متعلّم بس الفاوتشرات غطت المبلغ كله
+   فمخبياه (بيرجع لو شلت الفاوتشر)، فالسؤال متجاوب */
+function extraHtml(q,on,fn,opts,tog,hid){
+  const any=hid||opts.some(o=>o[2]);
   if(on&&!any)ynOpen++;
   return ynRow(q,on,fn)+(on!==true?`<div class="moreh">${opts.map(o=>o[1]).join('، ')}</div>`
     :`<label class="f">اختار اللي فيها:</label><div class="chips">${opts.map(o=>`<button class="chip sm mchip${o[2]?' on':''}" onclick="${tog}('${o[0]}')">${o[2]?'✓ ':'+ '}${o[1]}</button>`).join('')}</div>`);
@@ -8914,9 +8937,6 @@ function vAdd0(){
     ${isCreditAcc(draft.account)&&k!=='transfer'&&!saleK()&&!vn?`<div class="fcard"><label class="f">العملة</label>
       ${pickRow('cur',[{id:'EGP',label:'بالجنيه'},{id:'USD',label:'بالدولار'}],draft.cur,'app.setCur',1)}</div>`:''}
 
-    ${(exp&&!vn&&draft.cur!=='USD'&&isCreditAcc(draft.account))?`<div class="fcard">${ynRow('فيها مصاريف تدبير؟',draft.arr,'app.setArr')}
-    ${draft.arr?`<div class="hint">مش هتتخصم دلوقتي. هتظهر في التنبيهات بحوالي <span class="n" id="arrprev">${fmt(arrEst(Number(onlyNum(draft.amount))||0))}</span> جنيه (<span class="n">${ARRRATE}%</span>)، وتأكدها لما تتخصم فعلًا.</div>`:''}</div>`:''}
-
     ${(k==='transfer'&&!draft.swap)?`<div class="fcard"><label class="f">لأنهي حساب؟ <b>*</b></label>${draft.account?payChips(draft.to,'app.setTo',draft.account,'me','to',1,{fx:1,only:xferToIds(draft.account)}):'<div class="hint" style="margin-top:0">اختار «من أنهي حساب» الأول.</div>'}
       ${walletOut(draft.account,draft.to)?'<div class="hint">ده سحب كاش من المحفظة.</div>':''}
       ${wsvNeed()?wsvCard(draft.wsv,'app.setWsv','wsv'):''}
@@ -8940,7 +8960,7 @@ function vAdd0(){
     ${(exp&&!(draft.owed&&draft.owedKind==='lent'))?`<div class="fcard"><label class="f">التصنيف <b>*</b></label>
       <div id="catrow">${catRowHtml()}</div></div>`:''}
 
-    ${saleK()?'':`<div class="fcard"><label class="f">المحل أو المكان (اختياري)</label>
+    ${saleK()||!(exp||String(draft.place||'').trim())?'':`<div class="fcard"><label class="f">المحل أو المكان (اختياري)</label>
     <input class="f" value="${esc(draft.place)}" oninput="app.dset('place',this.value)"></div>`}
 
     ${(exp&&!fxA&&vehOn()&&(draft.cat==='fuel'||draft.cat==='repair'))?`<div class="fcard">
@@ -8963,7 +8983,7 @@ function vAdd0(){
         <input class="f" id="feeamt" type="text" inputmode="decimal" value="${esc(draft.feeAmt)}" oninput="app.dset('feeAmt',numFix(this,1))">
         <div class="hint">هتتسجل عملية لوحدها بتصنيف عمولات ورسوم.</div>`:''}</div>`:''}
 
-    ${(exp&&!saleK())?`<div class="fcard">${extraHtml('فيها حاجة تانية؟',draft.extra,'app.setExtra',xo,'app.xtra')}
+    ${(exp&&!saleK())?`<div class="fcard">${extraHtml('فيها حاجة تانية؟',draft.extra,'app.setExtra',xo,'app.xtra',vn&&(draft.fromFloat||draft.partOn||draft.arr))}
       ${(draft.extra===true&&xon('disc'))?`<label class="f">قيمة الخصم</label>
         <input class="f" type="text" inputmode="decimal" value="${esc(draft.discAmt)}" oninput="app.dset('discAmt',numFix(this,1))">
         <div class="hint">اكتب المبلغ قبل الخصم تحت، واللي هيتسجل <span class="n" id="dischint">${fmt(Math.max(0,(Number(onlyNum(draft.amount))||0)-(Number(onlyNum(draft.discAmt))||0)))}</span> جنيه.</div>`:''}
@@ -8986,11 +9006,11 @@ function vAdd0(){
         <input class="f" type="text" inputmode="decimal" value="${esc(draft.floatAmt)}" oninput="app.dset('floatAmt',numFix(this,1))">
         <div class="hint">هيتخصم من حسابك <span class="n" id="floathint">${fmt(Math.max(0,(Number(onlyNum(draft.amount))||0)-(Number(onlyNum(draft.floatAmt))||0)))}</span> جنيه، والباقي هيتسجل إنه عليك للعهدة.</div>`:''}
       ${(draft.extra===true&&xon('part'))?partHtml('entry'):''}
-      ${(draft.extra===true&&xon('note'))?`<label class="f">ملاحظة</label>
-        <input class="f" value="${esc(draft.note)}" oninput="app.dset('note',this.value)">`:''}
+      ${(draft.extra===true&&xon('arr'))?`<label class="f">مصاريف تدبير</label>
+        <div class="hint">مش هتتخصم دلوقتي. هتظهر في التنبيهات بحوالي <span class="n" id="arrprev">${fmt(arrEst(Number(onlyNum(draft.amount))||0))}</span> جنيه (<span class="n">${ARRRATE}%</span>)، وتأكدها لما تتخصم فعلًا.</div>`:''}
     </div>`:''}
 
-    ${(saleK()||exp)?'':`<div class="fcard"><label class="f">ملاحظة (اختياري)</label>
+    ${saleK()?'':`<div class="fcard"><label class="f">ملاحظة (اختياري)</label>
     <input class="f" value="${esc(draft.note)}" oninput="app.dset('note',this.value)"></div>`}
 
     <div class="fcard"><label class="f">التاريخ</label>
@@ -9188,9 +9208,9 @@ function simFor(name,cat){
   return best;
 }
 /* سطر التصنيف وسهم السعر تحت الصنف — بيتحدث وانت بتكتب الاسم */
-function itemSubHtml(it,k){return `<span class="ct${it.cat?'':' ph'}"><span class="ctl">${it.cat?esc(catOf(it.cat).label):'اختار تصنيف'}</span>${it.cat&&!it.who&&!it.off?lvDot(lvOf(it.cat,it.name)):''}${chev('down')}<select aria-label="التصنيف" onchange="app.setItemCat(${k},this.value)">
+function itemSubHtml(it,k){return `${book==='office'?'':`<span class="ct${it.cat?'':' ph'}"><span class="ctl">${it.cat?esc(catOf(it.cat).label):'اختار تصنيف'}</span>${it.cat&&!it.who&&!it.off?lvDot(lvOf(it.cat,it.name)):''}${chev('down')}<select aria-label="التصنيف" onchange="app.setItemCat(${k},this.value)">
             ${it.cat?'':'<option value="" selected disabled hidden>التصنيف</option>'}${D.cats.map(c=>`<option value="${c.id}"${c.id===it.cat?' selected':''}>${esc(c.label)}</option>`).join('')}
-          </select></span>${(function(){const h=itemLast(it.name,it.amount,it.qty);return h&&Math.abs(h.pct)>=1?`<button class="pa2 ${h.pct>0?'up':'down'}" aria-label="${h.pct>0?'السعر زاد':'السعر قل'}" onclick="app.priceFor(${k})">${h.pct>0?'↑ أغلى':'↓ أرخص'}</button>`:'';})()}`;}
+          </select></span>`}${(function(){const h=itemLast(it.name,it.amount,it.qty);return h&&Math.abs(h.pct)>=1?`<button class="pa2 ${h.pct>0?'up':'down'}" aria-label="${h.pct>0?'السعر زاد':'السعر قل'}" onclick="app.priceFor(${k})">${h.pct>0?'↑ أغلى':'↓ أرخص'}</button>`:'';})()}`;}
 /* التنبيهات تحت الصنف: اسم شبهه، وتصنيف غير آخر مرة، ومكان كان أرخص فيه */
 function itemHints(it,k){return simHint(it,k)+catHint(it,k)+cheapHint(it);}
 function catHint(it,k){
@@ -9321,7 +9341,8 @@ function vchPickerScan(total){
 }
 /* صنف فاضي خالص (من غير اسم ولا مبلغ) بيتشال وقت الحفظ */
 const itemBlank=i=>!String(i.name||'').trim()&&!(Number(i.amount)>0);
-const scanCatMissing=()=>(scan.items||[]).some(i=>!itemBlank(i)&&!i.cat);
+/* في المكتب الفاتورة كلها على تصنيف واحد من تصنيفاته، فمفيش تصنيف لكل صنف */
+const scanCatMissing=()=>book!=='office'&&(scan.items||[]).some(i=>!itemBlank(i)&&!i.cat);
 function scanSaveOk0(){
   const its=scan.items||[];
   if(scan.imgWait||scanSplitOver())return false;
@@ -9386,7 +9407,7 @@ function vScan0(){
       <div class="receipt">
         <div class="rh"><b>${esc(scan.merchant||(scan.manual?'فاتورة بإيدك':'فاتورة'))}</b><div style="direction:rtl;font-family:var(--f-body)">${scan.date?dLabelY(scan.date)+' · ':''}${nItems(scan.items.length)}</div></div>
         ${scan.items.map((it,k)=>`${delItemBar(k)}
-        <div class="rl r1${(!itemBlank(it)&&!it.cat)?' rneed':''}" onfocusin="scanFocusK=${k}">
+        <div class="rl r1${(book!=='office'&&!itemBlank(it)&&!it.cat)?' rneed':''}" onfocusin="scanFocusK=${k}">
           <div class="nmb">
             <div class="nml"><span class="qx${Number(it.qty)>1?' on':''}" dir="ltr">×<input aria-label="العدد" type="text" inputmode="numeric" value="${Number(it.qty)||1}" onfocus="this.select()" oninput="app.iset(${k},'qty',numFix(this,0))" onchange="app.qtyDone()"></span><textarea class="nm" rows="1" aria-label="اسم الصنف" placeholder="اسم الصنف" oninput="app.iset(${k},'name',this.value);fitNm(this)" onchange="app.itemNameDone(${k})">${esc(it.name)}</textarea></div>
             <div class="sub" id="rsub${k}">${itemSubHtml(it,k)}</div>
@@ -9436,7 +9457,7 @@ function vScan0(){
         ${scan.hasFee?`<label class="f">قيمة الرسوم</label>
           <input class="f" id="sfeeamt" type="text" inputmode="decimal" value="${esc(scan.feeAmt||'')}" oninput="app.scanVal('feeAmt',numFix(this,1))">
           ${book==='office'?`<div class="hint">الرسوم بتتحسب عليك أنت، ولما توصل <span class="n">${fmt(D.ofeeLimit)}</span> جنيه هفكرك تاخدها من العهدة.</div>`:''}`:''}</div>`:''}`}
-      ${xo.length?`<div class="fcard">${extraHtml('فيها حاجة تانية؟',scan.extra,'app.scanExtra',xo,'app.scanXtra')}
+      ${xo.length?`<div class="fcard">${extraHtml('فيها حاجة تانية؟',scan.extra,'app.scanExtra',xo,'app.scanXtra',vNo('scan')&&(scan.fromFloat||scan.partOn))}
         ${xon('split')?`<label class="f">قسّمها مع ناس</label>
           ${(scan.people||[]).map((p,i)=>`<div style="display:grid;grid-template-columns:1fr 100px 34px;gap:8px;margin-bottom:8px">
             <input class="f" placeholder="الاسم" value="${esc(p.name)}" oninput="app.scanPerson(${i},'name',this.value)">
@@ -12210,7 +12231,7 @@ function openOp(id){
   {const nz=v=>Number(onlyNum(v))>0, none=L=>!(L||[]).some(p=>nz(p.amount));
     if(d.hasDisc&&!nz(d.discAmt))d.hasDisc=false;if(d.fromFloat&&!nz(d.floatAmt))d.fromFloat=false;
     if(d.split&&none(d.people)){d.split=false;delete d.people;}if(d.owed&&d.owedKind!=='lent'&&none(d.owedPeople)){d.owed=false;delete d.owedPeople;}
-    if(d.extra===true&&!(d.hasDisc||d.owed||d.fromFloat||d.split||d.partOn||d.toMe||d.mine||String(d.note||d.onote||'').trim()))d.extra=false;}
+    if(d.extra===true&&!(d.hasDisc||d.owed||d.fromFloat||d.split||d.partOn||d.toMe||d.mine||d.arr||Number(onlyNum(d.paid))>0||String(d.place||'').trim()))d.extra=false;}
   /* عمليات قديمة اتسجلت بتاريخ يومها ماكانش التاريخ بيتحفظ فيها: بناخده من سطورها */
   if(!d.date){const t0=D.txns.find(t=>t.op===id)||(D.floatLoans||[]).find(l=>l.op===id);if(t0&&t0.date)d.date=t0.date;}
   if(d.fromFloat&&!d.floatAcct){const l=(D.floatLoans||[]).find(l=>l.op===id&&l.dir==='take'&&l.acct);if(l&&l.acct!==officeCashId())d.floatAcct=l.acct;}
@@ -12218,14 +12239,14 @@ function openOp(id){
   const t0=tab;
   if(op.f==='entry'&&d.kind==='transfer'&&!d.wsv&&wsvAsk(d.account,d.to)){const t0=D.txns.find(t=>t.op===id&&t.kind==='transfer'&&t.account===d.account);d.wsv=(t0&&t0.wsv)||'spend';if(!(t0&&t0.wsv))d.wsvOld=1;}
   if(op.f==='entry'){draft=Object.assign(op.v===2?newDraft():draftDef(),d);if(draft.cat)draft.catPicked=true;book='me';tab='add';
-    if(draft.extra===undefined)draft.extra=!!(draft.hasDisc||draft.owed||draft.fromFloat||draft.partOn||String(draft.note||'').trim());
+    if(draft.extra===undefined)draft.extra=extraAny();
     /* نوع البنزين من السطر نفسه (لو مفيش نوع متسجل: فاضي ولازم تختار) */
     if(draft.cat==='fuel'){const tf=D.txns.find(t=>t.op===id&&t.kind==='expense'&&t.cat==='fuel'&&!t.partOf);if(tf)draft.fuelType=toEn(tf.fuelType||'');}
     /* «بتتخصم من» بتاعة مصاريف الأصل من السطر نفسه (اللي اتسجلت قبل الاختيار ده بتفضل زي ما كانت بتتحسب) */
     if(draft.mas&&draft.masWas){const tm=D.txns.find(t=>t.op===id&&t.kind==='expense'&&t.mas&&!t.partOf);
       if(tm)draft.masLia=tm.lia?true:tm.nolia?false:(LIAB_CATS.indexOf(tm.cat)>-1||(tm.items||[]).some(i=>LIAB_CATS.indexOf(i.cat)>-1));}}
   else if(op.f==='office'){draftO=Object.assign(op.v===2?newDraftO():draftODef(),d);if(draftO.ocat)draftO.ocatPicked=true;
-    if(draftO.extra===undefined)draftO.extra=!!(draftO.toMe||draftO.mine||draftO.partOn||String(draftO.onote||'').trim());
+    if(draftO.extra===undefined)draftO.extra=oExtraAny();
     if(draftO.toMe&&!draftO.toMeIcat){const mi=D.txns.find(x=>x.op===id&&x.fromOffice&&x.kind==='income');if(mi)draftO.toMeIcat=icatOf(mi).id;}
     book='office';tab='add';}
   else{if(d.match&&d.matchYes===undefined)d.matchYes=false;
@@ -12421,11 +12442,11 @@ function opWrap(o,f,k,args){
   /* «جزء من العهدة» طلع من حساب غير المعتاد من غير ما تختاره: بيتثبت في العملية عشان التعديل مايغيّروش */
   if(form!=='office'&&spec.fromFloat&&!spec.floatAcct){const a=flAcct(spec);if(a!==officeCashId())spec.floatAcct=(form==='entry'?draft:scan).floatAcct=a;}
   /* إجابات الشاشة بس (مش جوه العملية): بترجع لو الحفظ ماتمّش */
-  const uiKeep={extra:spec.extra,noteOn:spec.noteOn,dpOpen:spec.dpOpen,moved:spec.moved,movedL:spec.movedL};
+  const uiKeep={extra:spec.extra,paidOn:spec.paidOn,placeOn:spec.placeOn,dpOpen:spec.dpOpen,moved:spec.moved,movedL:spec.movedL};
   if(form!=='office'&&vNo(form==='entry'?'entry':'scan')){const z=vNoSpec();Object.keys(z).forEach(k=>{if(k in spec)spec[k]=z[k];});}
   delete spec.catPicked;delete spec.catAuto;delete spec.ocatPicked;delete spec.ocatAuto;delete spec.feeAuto;
   /* الصور والكلام المطبوع ونتايج المراجعة مش جزء من العملية */
-  ['imgs','readTot','readCnt','points','busy','cut','more','extra','noteOn','dpOpen','rid','bk','sid','imgWait','moved','movedL','noPic'].forEach(k=>{delete spec[k];});
+  ['imgs','readTot','readCnt','points','busy','cut','more','extra','paidOn','placeOn','dpOpen','rid','bk','sid','imgWait','moved','movedL','noPic'].forEach(k=>{delete spec[k];});
   if(Array.isArray(spec.items))spec.items.forEach(i=>{if(i){delete i.raw;delete i.learned;delete i.unh;delete i.cs;delete i.catPick;}});
   const inl=editInline, inlNm=inlineFocusName();
   /* عملية مكتب قديمة: نوع الدخل اللي اتملى من الدخل الموجود مش تغيير */
@@ -12776,6 +12797,7 @@ const appRaw={
     if(el)el.textContent=fmt(Math.max(0,(Number(onlyNum(draftO.amount))||0)-(Number(onlyNum(draftO.mineAmt))||0)));
     const px=document.getElementById('opaidx');
     if(px&&(k==='amount'||k==='paid'))px.innerHTML=oPaidInfo();
+    {const h=document.getElementById('o5hint');if(h&&(k==='amount'||k==='paid'||k==='mineAmt'))h.innerHTML=o5Hint();}
     const ph=document.getElementById('parthint-office');if(ph&&k==='amount')ph.innerHTML=partHint('office');
     {const e=document.getElementById('oamtfeehint');if(e)e.innerHTML=oAmtFeeTxt();}},
   oKind(k){draftO.kind=k;
@@ -12787,21 +12809,23 @@ const appRaw={
   oCat(id){draftO.ocat=id;draftO.ocatPicked=true;draftO.ocatAuto=false;render();},
   oDir(d){draftO.dir=d;render();},
   oMine(v){draftO.mine=v;if(!v){draftO.mineAmt='';draftO.mineAll=undefined;}render();},
-  oMineAll(v){draftO.mineAll=v==='all';if(draftO.mineAll){draftO.mineAmt='';draftO.paid='';draftO.diffTo='';}render();},
+  oMineAll(v){draftO.mineAll=v==='all';if(draftO.mineAll){draftO.mineAmt='';draftO.paid='';draftO.paidOn=false;draftO.diffTo='';}render();},
   oHasFee(v){draftO.hasFee=v;if(!v){draftO.feeAmt='';draftO.feeAuto=false;}
     else if(!draftO.feeAmt){draftO.feeAuto=true;draftO.feeAmt=feeStr(autoFee(oFeeAcc(),oFeeBase()));}
     render();},
   oToMe(v){draftO.toMe=v;if(!v)draftO.to='';render();},
   /* «فيها حاجة تانية؟» في المكتب: «لأ» بتشيل كل اللي كان متعلّم */
   oSetExtra(v){draftO.extra=v;['toMe','mine'].forEach(k=>{if(!v||draftO[k]===undefined)draftO[k]=false;});
-    if(!v){draftO.to='';draftO.mineAmt='';draftO.mineAll=undefined;draftO.noteOn=false;draftO.onote='';
+    if(!v){draftO.to='';draftO.mineAmt='';draftO.mineAll=undefined;draftO.mineFrom='';draftO.paidOn=draftO.placeOn=false;draftO.paid='';draftO.diffTo='';draftO.place='';ocatAutoSet(draftO,draftO.item,draftO.onote,'');
+      if(draftO.hasFee&&draftO.feeAuto)draftO.feeAmt=feeStr(autoFee(oFeeAcc(),oFeeBase()));
       if(draftO.partOn){draftO.partOn=false;draftO.partAcc='';draftO.partAmt='';app._partFee('office');}}
     render();},
   oXtra(k){
     if(k==='tome')app.oToMe(!draftO.toMe);
     else if(k==='mine'){openRow.omineall='';app.oMine(!draftO.mine);}
     else if(k==='part')app.partOn('office');
-    else if(k==='note'){draftO.noteOn=!draftO.noteOn;if(!draftO.noteOn)draftO.onote='';render();}},
+    else if(k==='paid'){draftO.paidOn=!draftO.paidOn;if(!draftO.paidOn)app.oSet('paid','');if(!draftO.paidOn)draftO.diffTo='';render();}
+    else if(k==='place'){draftO.placeOn=!draftO.placeOn;if(!draftO.placeOn)app.oSet('place','');render();}},
   oToMeIcat(id){draftO.toMeIcat=id;render();},
   /* نوع دخل جالك من المكتب: يتغيّر من السجل على طول، ويتحفظ في العملية */
   setTxnIcat(id,ic){const t=D.txns.find(x=>x.id===id);if(!t||ic==='salary'||icatOf(t).id===ic)return;
@@ -12809,7 +12833,7 @@ const appRaw={
     if(ic==='other_in')delete t.icat;else t.icat=ic;
     if(t.op&&D.ops&&D.ops[t.op]&&D.ops[t.op].f==='office')D.ops[t.op].d.toMeIcat=ic;save();render();},
   oDiffTo(id){draftO.diffTo=id;render();},
-  oCardFrom(id){draftO.cardFrom=id;draftO.cardTo='';render();},
+  oCardFrom(id){draftO.cardFrom=id;draftO.cardTo='';if(id==='later')oPaidOff();render();},
   oCardTo(id){draftO.cardTo=id;render();},
   oMineFrom(id){draftO.mineFrom=id;render();},
   oItemPick(v){draftO.item=v;if(draftO.kind==='expense')ocatAutoSet(draftO,draftO.item,draftO.onote,draftO.place);render();},
@@ -13562,7 +13586,7 @@ const appRaw={
   setPSshared(v){draft.sShared=v;render();},
   setFloatAcct(v){draft.floatAcct=v;render();},
   setSvFee(v){draft.svFee=!!v;if(draft.svFee&&!draft.svFeeAmt){draft.svFeeAmt=svFeeCalc();draft.svFeeAuto=true;}render();},
-  setCur(c){draft.cur=c;render();},
+  setCur(c){draft.cur=c;if(c==='USD')arrOff();render();},
   /* «إلغاء» في «إضافة»: بيمسح اللي اتكتب وبيسيبك في نفس الصفحة بنفس النوع */
   clearEntry(){if(book==='office'){const k=draftO.kind;draftO=newDraftO();draftO.kind=k;}else if(draftHold)draftBack();else{const k=draft.kind;draft=newDraft();draft.kind=k;}
     openRow={};catAll=false;render();window.scrollTo(0,0);},
@@ -13574,7 +13598,7 @@ const appRaw={
   setAccount(id){draft.account=id;autoOff('account');
     /* «حد دفعهالي»: «فلوس ليا عند حد» و«جزء من العهدة» مالهمش مكان معاها */
     if(id==='__other__'){draft.owed=false;draft.owedPeople=[{name:'',amount:''}];draft.fromFloat=false;draft.floatAmt='';}if(draft.partAcc===id)draft.partAcc='';draft.svFee=undefined;draft.svFeeAmt='';
-    if(draft.to===id)draft.to='';draft.toAmt='';draft.fxOf='';if(!isCreditAcc(id))draft.cur='EGP';
+    if(draft.to===id)draft.to='';draft.toAmt='';draft.fxOf='';if(!isCreditAcc(id)){draft.cur='EGP';arrOff();}
     if(draft.hasFee&&draft.feeAuto)draft.feeAmt=feeStr(autoFee(feeAccE(),feeBaseE()));
     /* الوجهة اللي ماينفعش يتحوّل لها من الحساب ده بتتشال، ولو فاضل وجهة واحدة بس بتتختار */
     if(draft.kind==='transfer'){const L=xferToIds(id);if(draft.to&&L.indexOf(draft.to)<0)draft.to='';if(!draft.to&&L.length===1)draft.to=L[0];}
@@ -13609,8 +13633,8 @@ const appRaw={
   setVeh(id){draft.veh=id;render();},
   setFuelType(f){draft.fuelType=f;render();},
   /* «فيها حاجة تانية؟»: «لأ» بتشيل كل اللي كان متعلّم، و«أيوه» بتفتح الاختيارات (كلها مقفولة لحد ما تختار) */
-  setExtra(v){draft.extra=v;['hasDisc','owed','fromFloat'].forEach(k=>{if(!v||draft[k]===undefined)draft[k]=false;});
-    if(!v){draft.discAmt='';draft.floatAmt='';draft.owedPeople=[{name:'',amount:''}];draft.noteOn=false;draft.note='';
+  setExtra(v){draft.extra=v;['hasDisc','owed','fromFloat','arr'].forEach(k=>{if(!v||draft[k]===undefined)draft[k]=false;});
+    if(!v){draft.discAmt='';draft.floatAmt='';draft.owedPeople=[{name:'',amount:''}];
       if(draft.partOn){draft.partOn=false;draft.partAcc='';draft.partAmt='';app._partFee('entry');}
       if(draft.hasFee&&draft.feeAuto){draft.feeAmt=feeStr(autoFee(feeAccE(),feeBaseE()));}}
     render();},
@@ -13619,7 +13643,7 @@ const appRaw={
     else if(k==='owed'){if(draft.owed)app.setOwed(false);else{draft.owed=true;draft.owedKind=undefined;draft.owedPeople=[{name:'',amount:''}];openRow.owedk='';render();}}
     else if(k==='float')app.setFromFloat(!draft.fromFloat);
     else if(k==='part')app.partOn('entry');
-    else if(k==='note'){draft.noteOn=!draft.noteOn;if(!draft.noteOn)draft.note='';render();}},
+    else if(k==='arr')app.setArr(!draft.arr);},
   setOwed(v){draft.owed=v;if(!v||!draft.owedPeople)draft.owedPeople=[{name:'',amount:''}];render();},
   setOwedKind(k){draft.owed=true;draft.owedKind=k;if(!draft.owedPeople)draft.owedPeople=[{name:'',amount:''}];render();},
   owedPerson(i,k,v){
