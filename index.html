@@ -6269,7 +6269,7 @@ function spendCalc(){
   const owe=r2(L.reduce((x,g)=>x+(g.debtTot||0),0));
   const R=L.filter(g=>(g.recTot||0)>0.004).map(g=>({label:g.who||'من غير اسم',amt:g.recTot}));
   /* «ولو رجعلك اللي ليك»: كمان المرتجعات المحجوزة واللي الدفتر التاني عليه ليك — مالهاش ميعاد مضمون */
-  D.txns.filter(t=>t.refWait&&(t.book||'me')==='me'&&refV(t)>0.004).forEach(t=>R.push({label:'مرتجع محجوز — '+(String(t.note||'').replace(/^مرتجع — /,'')||accName(t.account)),amt:r2(refV(t))}));
+  D.txns.filter(t=>t.refWait&&(t.book||'me')==='me'&&refV(t)>0.004).forEach(t=>R.push({label:'مرتجع محجوز — '+(String(t.note||'').replace(/^مرتجع (— )?/,'')||accName(t.account)),amt:r2(refV(t))}));
   /* نفس أسامي التنبيهات: «العهدة عليها ليك»، و«رسوم … ليك» بس لما توصل الحد اللي في الإعدادات */
   if(officeOn()){const o=r2(Math.max(0,-loanBalance()));if(o>0.004)R.push({label:'العهدة عليها ليك',amt:o});
     const f=ofeeBalance();if(f>0.004&&f>=Number(D.ofeeLimit||200))R.push({label:'رسوم '+bookName()+' ليك',amt:r2(f)});}
@@ -15274,7 +15274,7 @@ const appRaw={
     if(refund>0&&own==='office'&&lp&&lp.off){
       /* مرتجع اشتراك المكتب: فلوس المكتب، بيقلل اللي عليه ليك (لما يوصل)، والإجمالي بيتقرب تاني */
       const pt=D.txns.find(x=>x.id===lp.t), L=pt&&pt.link?pt.link:uid(), card=isCreditAcc(acct);
-      const r={id:uid(),book:'me',kind:'settle',dir:'in',amount:refund,account:acct,date:d,note:'مرتجع '+bookName()+' — مرتجع الباقة القديمة '+s.name,
+      const r={id:uid(),book:'me',kind:'settle',dir:'in',amount:refund,account:acct,date:d,note:'مرتجع '+bookName()+' — الباقة القديمة '+s.name,
         refWait:true,usdRef:s.cur==='USD'?true:undefined,ocard:card?true:undefined,omine:card?undefined:true,link:L,sofP:lp.off.k,sofRef:true};
       D.txns.unshift(r);
       if(feeBack){const v=arrEst(refund);if(v>0)D.txns.unshift({id:uid(),book:'me',kind:'settle',dir:'in',amount:v,account:acct,date:d,
