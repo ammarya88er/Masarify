@@ -104,4 +104,57 @@ block('جهازين ونسخة قديمة', ()=>{
   const o0=cp(base);delete o0.ofile;t('أول مزامنة بعد التحديث: المستني بيفضل', mg(A.D(),o0).J('Object.keys(D.ofile.r).length')>0&&(()=>{const m=mk(null,base);m.run(`D=syncMerge(${JSON.stringify(o0)},${JSON.stringify(base)},${JSON.stringify(o0)});normalizeData()`);return m.w()==='new:حبر:50 | new:ورق:100';})());
   const r=mk(null,o0);t('رجّعت نسخة من قبل الميزة: كله محسوب في الملف', r.w()===''&&r.J('Object.keys(D.ofile.r).length')===3, r.w());
 });
+/* المصروف خد رقم جديد بعد التعديل: نفس المصروف في الملف */
+block('الحساب اتغيّر', ()=>{
+  const x=mk(), a=x.exp('ورق',500);x.ok(a);
+  x.edit(a,"draftO.account='card';draftO.cardFrom='later'");const a2=x.J("D.txns.find(t=>t.book==='office'&&t.kind==='expense').id");
+  t('من كاش العهدة للكارت: السطر رقمه اتغيّر ومفيش تنبيه', a2!==a&&x.w()==='', x.w());
+  x.edit(a2,"draftO.amount='600'");t('والمبلغ بعدها اتغيّر: «عدّله» مرة واحدة', x.w()==='edit:ورق:600', x.w());x.ok(x.J('fileWait()[0].id'));t('و«عدّلته» بتخلّصه', x.w()==='');
+  x.del(x.J("D.txns.find(t=>t.book==='office'&&t.kind==='expense').id"));t('واتمسح: «مسحته من هنا» مرة واحدة', x.w()==='del:ورق:600', x.w());x.ok(x.J('fileWait()[0].id'));t('وبيخلص', x.w()===''&&Object.keys(x.J('D.ofile.r')).length===0);
+  const b=x.exp('حبر',300,'c1',{account:'card',cardFrom:'later'});x.edit(b,"draftO.account='ocash';draftO.cardFrom=undefined");t('لسه مااتسجلش واتغيّر حسابه: مستني مرة واحدة', x.w()==='new:حبر:300', x.w());
+  const y=mk(), c=y.exp('ورق',500);y.ok(c);y.edit(c,"app.oKind('float')");t('المصروف بقى عهدة: بيتشال من الملف', y.w()==='del:ورق:500', y.w());
+  y.edit(y.J("D.txns.find(t=>t.book==='office'&&t.kind==='float').id"),"app.oKind('expense');draftO.item='ورق';draftO.ocat='c1'");t('ورجع مصروف زي ما كان: مفيش تنبيه', y.w()==='', y.w());
+  const z=mk();z.run("app.setBook('me');app.go('add');scan=Object.assign(scan0(),{stage:'review',merchant:'سوق',date:'2026-09-24',account:'cash',oitem:'أدوات',ocat:'c1',items:[{name:'عيش',amount:'50',cat:'grocery'},{name:'ورق',amount:'80',cat:'grocery',off:true}]});tab='scan';render();app.saveReceipt()");
+  const w=z.w();z.ok(z.J('fileWait()[0].id'));const m=z.J("D.txns.find(t=>t.book==='me'&&t.kind==='expense').id");
+  z.tick();z.run(`app.setBook('me');app.go('log');app.startTxnEdit(${E},'${m}');scan.account='card';app.saveReceipt()`);
+  t('فاتورتي وفيها صنف للمكتب اتنقلت للكارت: مفيش تنبيه', w==='new:أدوات:80'&&z.J(`D.txns.some(t=>t.book==='me'&&t.kind==='expense'&&t.account==='card')`)&&z.w()==='', w+' / '+z.w());
+  /* قديم من غير رقم عملية: رقم السطر مابيتغيرش */
+  const o=mk({txns:[old('a')]});o.run(`app.setBook('office');app.go('log');app.startTxnEdit(${E},'a');eTxn.account='cib';app.saveTxnEdit('a')`);t('القديم اتنقل لحساب تاني: مفيش تنبيه', o.J("D.txns[0].account")==='cib'&&o.w()==='', o.w());
+});
+block('مسح تصنيف', ()=>{
+  const S=()=>mk({subs:[{id:'s',name:'موقع',amount:99,cur:'EGP',cycle:'monthly',next:'2026-09-25',account:'cib',owner:'office',ocat:'c1',payments:[]}]});
+  const x=S();x.run("app.setBook('me');paySubFor='s';paySubDate='2026-09-25';paySubTake=false;app.confirmPaySub('s')");x.ok(x.J('fileWait()[0].id'));
+  x.run("app.ocatDel('c1');subOffAll();save()");t('اشتراك المكتب راح «أخرى» وفضل عليها', x.w()===''&&x.J('D.subs[0].ocat')==='oother'&&x.J("D.txns.find(t=>t.sof&&t.kind==='expense'&&t.book==='office').ocat")==='oother', x.w());
+  const e=S();e.run("app.ocatDel('c1')");t('اشتراك لسه مااتدفعش: تصنيفه برضه «أخرى»', e.J('D.subs[0].ocat')==='oother'&&e.J("D.ocats.some(c=>c.id==='oother')"));
+  const y=mk(), a=y.exp('ورق',100);y.ok(a);y.run("app.ocatDel('c1')");y.edit(a,"draftO.onote='ملاحظة'");
+  t('تعديل المصروف بعدها: بيفضل في «أخرى»', y.J("D.txns.find(t=>t.book==='office').ocat")==='oother'&&y.w()==='', y.w());
+  y.run("Object.keys(D.ops).forEach(k=>{D.ops[k].d.ocat='c1';})");y.run(`app.setBook('office');app.go('log');app.startTxnEdit(${E},'${a}')`);t('العملية لسه عليها التصنيف القديم: بناخده من السطر', y.J('draftO.ocat')==='oother');
+  const z=mk(), b=z.exp('حبر',100,'c3'), c=z.exp('ورق',50,'c3'), d=z.exp('كرسي',70,'c3');[b,c,d].forEach(i=>z.ok(i));z.run("app.fileCatTog('c3')");z.del(b);z.edit(c,"draftO.amount='60'");
+  const w=z.w();z.run("app.ocatDel('c3')");t('تصنيف مقفول اتمسح: اللي كان مستخبي مابيظهرش', w===''&&z.w()==='', w+' / '+z.w());
+  z.edit(d,"draftO.amount='75'");t('واللي في الملف زي ما هو لو اتعدل بعدها: «عدّله»', z.w()==='edit:كرسي:75', z.w());
+});
+block('أول فتح على جهازين', ()=>{
+  const s=mk({txns:[old('a'),old('b'),old('d'),old('sh',{ocat:'shared'})]}).D();delete s.ofile;const base=cp(s);
+  const mg=(l,r)=>{const m=mk(null,base);m.run(`D=syncMerge(${JSON.stringify(base)},${JSON.stringify(l)},${JSON.stringify(r)});normalizeData();sortTxns()`);return m;};
+  const go=(n,fa,fb,want,more)=>{const A=mk(null,base);A.tick();fa(A);A.tick();
+    /* B اتفتح بعد A */
+    const raw=cp(base), B=mk(null,raw);B.run('D.ofile.at+=5000');if(fb)fb(B);const p=mg(A.D(),B.D()), q=mg(B.D(),A.D());
+    t(n+' (الناحيتين زي بعض)', p.w()===want&&q.w()===want&&JSON.stringify(p.J('D.ofile.off'))===JSON.stringify(q.J('D.ofile.off'))&&JSON.stringify(Object.entries(p.J('D.ofile.r')).sort())===JSON.stringify(Object.entries(q.J('D.ofile.r')).sort())&&(!more||more(p)), p.w()+' // '+q.w());};
+  const ed=(x,id,a)=>{x.tick();x.run(`app.setBook('office');app.go('log');app.startTxnEdit(${E},'${id}');eTxn.amount='${a}';app.saveTxnEdit('${id}')`);};
+  go('مسح وخلّص هنا، والتاني لسه بيتفتح', A=>{A.del('a');A.ok('a');},null,'');
+  go('عدّل وخلّص هنا', A=>{ed(A,'b',150);A.ok('b');},null,'');
+  go('فتح المشترك هنا', A=>A.run("app.fileCatTog('shared')"),null,'',m=>m.J('D.ofile.off').shared===undefined);
+  go('عدّل هنا ولسه', A=>ed(A,'b',150),null,'edit:قديم b:150');
+  go('عدّل وخلّص على التاني', A=>A.exp('ورق',10),B=>{ed(B,'d',120);B.ok('d');},'new:ورق:10');
+  go('مسح وخلّص على التاني', A=>{},B=>{B.del('d');B.ok('d');},'');
+  go('سجّل على التاني', A=>{},B=>{const i=B.exp('سلك',15);B.ok(i);B.exp('لمبة',20);},'new:لمبة:20');
+  /* مصروف اتسجل على التاني قبل التحديث ولسه ماوصلش */
+  {const A=mk(null,base), b2=cp(base);b2.txns.unshift(old('z'));const B=mk(null,b2);B.run('D.ofile.at+=5000');t('اللي اتسجل على التاني قبل التحديث: محسوب في الملف', mg(A.D(),B.D()).w()===''&&mg(B.D(),A.D()).w()==='');}
+});
+block('جهاز مسح التصنيف والتاني سجّل', ()=>{
+  const x=mk(), a=x.exp('ورق',70), b=x.exp('حبر',40);const base=x.D(), A=mk(null,base), B=mk(null,base);
+  A.tick();A.run("app.ocatDel('c1')");B.ok(a);
+  const mg=(l,r)=>{const m=mk(null,base);m.run(`D=syncMerge(${JSON.stringify(base)},${JSON.stringify(l)},${JSON.stringify(r)});normalizeData();sortTxns()`);return m;}, p=mg(A.D(),B.D()), q=mg(B.D(),A.D());
+  t('اللي اتسجل خلاص، والتاني لسه مستني', p.w()==='new:حبر:40'&&q.w()==='new:حبر:40'&&p.J('D.ofile.r')[a][1]==='oother', p.w()+' // '+q.w());
+});
 done();

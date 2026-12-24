@@ -1341,9 +1341,9 @@ function normalizeData(){
   fileInit();
 }
 /* ---------- ملف الحساب (المكتب) ----------
-   كل مصروف في دفتر المكتب بيتكتب كمان في ملف برا البرنامج. D.ofile.r[رقم المصروف] = اللي متسجل هناك [المبلغ، التصنيف، الاسم، التاريخ]،
-   أو [null، التصنيف] = اتسجل هنا وتصنيفه كان مقفول، فمابنسألش عليه. D.ofile.off[تصنيف] = مابيتسجلش في الملف، والقيمة آخر رقم تسجيل (_q) وقت ما اتقفل.
-   أول مرة: كل اللي متسجل هنا بيتحسب إنه في الملف. القايمة برا الحركات نفسها، فالتعديل والمسح والمزامنة مابيضيعوهاش */
+   كل مصروف في دفتر المكتب بيتكتب كمان في ملف برا البرنامج. D.ofile.r[رقم المصروف] = اللي متسجل هناك [المبلغ، التصنيف، الاسم، التاريخ، رقم العملية، 1 = محسوب من البداية]،
+   أو [null، التصنيف، '', '', رقم العملية] = اتسجل هنا وتصنيفه كان مقفول، فمابنسألش عليه. D.ofile.off[تصنيف] = مابيتسجلش في الملف، والقيمة آخر رقم تسجيل (_q) وقت ما اتقفل.
+   أول مرة (at / id): كل اللي متسجل هنا بيتحسب إنه في الملف. القايمة برا الحركات نفسها، فالتعديل والمسح والمزامنة مابيضيعوهاش */
 function fileExps(){const E={}, L=[], O=D.txns.filter(t=>t.book==='office'&&t.kind==='expense'&&!t.adj);
   O.forEach(t=>{if(t.partOf)return;const it=t.item||t.merchant||'', nt=String(t.note||'').trim();
     L.push(E[t.id]={id:t.id,t:t,a:Number(t.amount)||0,c:t.ocat||'',q:Number(t._q)||0,d:t.date,n:(!nt||nt===it?it:!it||t.sof||t.retOf?nt:it+' — '+nt)||'مصروف'});});
@@ -1351,24 +1351,32 @@ function fileExps(){const E={}, L=[], O=D.txns.filter(t=>t.book==='office'&&t.ki
   O.forEach(t=>{const e=t.partOf&&E[t.partOf];if(e){e.a+=Number(t.amount)||0;e.q=Math.min(e.q,Number(t._q)||0);}});
   L.forEach(e=>{e.a=Math.round(e.a*100)/100;});return L;}
 const fileMoveCat=(a,b)=>{const R=D.ofile.r;Object.keys(R).forEach(k=>{if(R[k][1]===a){R[k]=R[k].slice();R[k][1]=b;}});};
+/* مصروف -> [رقم علامته، العلامة]. التعديل ممكن يدّي المصروف رقم جديد (اتغيّر من كاش للكارت، أو بقى عهدة ورجع مصروف)، فالعلامة اللي مالهاش مصروف بتروح لمصروف نفس العملية */
+function fileMarks(E){const R=D.ofile.r, has={}, by={}, M={};E.forEach(e=>{has[e.id]=1;});
+  Object.keys(R).forEach(k=>{const op=R[k][4];if(!has[k]&&op)(by[op]=by[op]||[]).push(k);});
+  E.forEach(e=>{const k=R[e.id]?e.id:((e.t.op&&by[e.t.op])||[]).shift();if(k!==undefined)M[e.id]=[k,R[k]];});return M;}
+const fileNo=e=>[null,e.c,'','',e.t.op||''];
 /* مصاريف مابنسألش عليها: اتسجلت وتصنيفها مقفول */
-const fileSkip=f=>{fileExps().forEach(e=>{if(!D.ofile.r[e.id]&&f(e))D.ofile.r[e.id]=[null,e.c];});};
+const fileSkip=f=>{const E=fileExps(), M=fileMarks(E);E.forEach(e=>{if(!M[e.id]&&f(e))D.ofile.r[e.id]=fileNo(e);});};
+/* f بتغيّر التصنيفات بس: أي حاجة ماكانتش مستنية قبلها مابتظهرش بسببها */
+function fileQuiet(f){const was={};fileWait().forEach(e=>{was[e.id]=1;});f();
+  fileWait().forEach(e=>{if(was[e.id])return;if(e.o)delete D.ofile.r[e.o];if(e.k==='del')delete D.ofile.r[e.id];else D.ofile.r[e.id]=fileNo(e);});}
 /* f بتفتح تصنيف: اللي من غير تصنيف واتسجل قبلها مابنسألش عليه لو ماكانش بيتسجل */
 function fileOpen(f){const was=fileCatOn(''), old=(D.ocats||[]).map(c=>c.id);f();if(!was&&fileCatOn(''))fileSkip(e=>old.indexOf(e.c)<0);}
 const fileV=v=>(v<0?'−':'')+fmt(Math.abs(v));
-const fileRec=e=>[e.a,e.c,e.n,e.d];
+const fileRec=e=>[e.a,e.c,e.n,e.d,e.t.op||''];
 function fileInit(){
-  if(!D.ofile){D.ofile={r:{},off:{}};if((D.ocats||[]).some(c=>c.id==='shared'))D.ofile.off.shared=-1;
-    fileExps().forEach(e=>{if(fileCatOn(e.c))D.ofile.r[e.id]=fileRec(e);});}
+  if(!D.ofile){D.ofile={at:Date.now(),id:uid(),r:{},off:{}};if((D.ocats||[]).some(c=>c.id==='shared'))D.ofile.off.shared=-1;
+    fileExps().forEach(e=>{if(fileCatOn(e.c))D.ofile.r[e.id]=fileRec(e).concat(1);});}
   if(!D.ofile.r)D.ofile.r={};if(!D.ofile.off)D.ofile.off={};}
 /* من غير تصنيف (أو تصنيف اتمسح): بيتسجل طول ما فيه تصنيف واحد على الأقل بيتسجل */
 const fileCatOn=id=>{const o=D.ofile.off, L=D.ocats||[];return L.some(c=>c.id===id)?o[id]===undefined:L.some(c=>o[c.id]===undefined);};
 /* اللي مستني: new = لسه مااتكتبش في الملف، edit = اتغير مبلغه أو تصنيفه بعد ما اتكتب، del = اتمسح من هنا */
-function fileWait(){const R=D.ofile.r, has={}, out=[];
-  fileExps().forEach(e=>{has[e.id]=1;const w=R[e.id], on=fileCatOn(e.c);
+function fileWait(){const R=D.ofile.r, E=fileExps(), M=fileMarks(E), use={}, out=[];
+  E.forEach(e=>{const m=M[e.id], w=m&&m[1], on=fileCatOn(e.c);if(m){use[m[0]]=1;if(m[0]!==e.id)e.o=m[0];}
     if(!w||w[0]===null){if(on&&!(w&&w[1]===e.c)&&Math.abs(e.a)>=0.005)out.push(Object.assign(e,{k:'new'}));return;}
     if((Math.abs(w[0]-e.a)>=0.005||w[1]!==e.c)&&(on||fileCatOn(w[1])))out.push(Object.assign(e,{k:'edit',w:w}));});
-  Object.keys(R).forEach(id=>{const w=R[id];if(!has[id]&&w[0]!==null&&fileCatOn(w[1]))out.push({id:id,k:'del',a:w[0],c:w[1],n:w[2],d:w[3]});});
+  Object.keys(R).forEach(id=>{const w=R[id];if(!use[id]&&w[0]!==null&&fileCatOn(w[1]))out.push({id:id,k:'del',a:w[0],c:w[1],n:w[2],d:w[3]});});
   return out;}
 /* الحفظ على الموبايل مانفعش: المساحة خلصت، ولا الصفحة في تصفح خاص */
 const saveErrTxt=e=>e&&(/quota/i.test(String(e.name||''))||e.code===22||e.code===1014)
@@ -3655,7 +3663,7 @@ function subOffSync(s,p){
       .concat(nl.filter(x=>!used[x.id]));};
   const t=p.t&&D.txns.find(x=>x.id===p.t);if(!t){fin();return;}
   const keep=o=>{const w=old[o.id];if(w&&w._q!==undefined)o._q=w._q;return o;};
-  const L=t.link, nm=s.name, it='اشتراك '+nm, oc=s.ocat||defOcat(), card=isCreditAcc(t.account)?t.account:undefined;
+  const L=t.link, nm=s.name, it='اشتراك '+nm, isOc=c=>c&&(D.ocats||[]).some(x=>x.id===c)?c:'', oc=isOc(s.ocat)||isOc((old['so:'+key+':c']||{}).ocat)||defOcat(), card=isCreditAcc(t.account)?t.account:undefined;
   const c=r2s(t.amount);
   const fT=p.feeTxn&&D.txns.find(x=>x.id===p.feeTxn&&x.sofP===key), f=fT?r2s(fT.amount):0;
   const refs=D.txns.filter(x=>x.sofP===key&&x.sofRef), rf=r2s(refs.reduce((a,x)=>a+(Number(x.amount)||0),0));
@@ -4181,6 +4189,21 @@ function syncFixOwn(m,base){
     m.txns=m.txns.filter(t=>!(t.id===g||t.id.indexOf(g+':')===0));m.floatLoans=m.floatLoans.filter(l=>l.id!==g+':l');
     m.clNotes=(m.clNotes||[]).filter(n=>n.id!=='own:'+c.id).concat({id:'own:'+c.id,k:'own',cl:c.id,to:c.to});});
 }
+/* ملف الحساب: كل جهاز بدأ القايمة لوحده أول ما اتفتح بعد التحديث. الأقدم بيمشي، ومن التاني بناخد اللي عمله بنفسه بس (سجلته / عدّلته / الإعداد)، مش اللي اتحسب عنده من البداية */
+function syncFixFile(m,base,local,remote){
+  const ids=S=>{const o={};((S&&S.txns)||[]).forEach(t=>{o[t.id]=t;});return o;}, a=local.ofile, b=remote.ofile;
+  if(a&&b&&!(base&&base.ofile)&&a.id!==b.id){
+    const k=x=>String(1e14+(Number(x.at)||0))+'|'+x.id, sw=k(b)<k(a), F=sw?b:a, S=sw?a:b, fT=ids(sw?remote:local), sT=ids(sw?local:remote), bT=ids(base), r=Object.assign({},F.r);
+    Object.keys(S.r).forEach(x=>{const w=S.r[x], f=F.r[x];if(w[5]?!f&&!fT[x]&&!bT[x]:!f||f[5])r[x]=w;});
+    /* اتمسح على التاني وخلص منه هناك */
+    Object.keys(F.r).forEach(x=>{if(F.r[x][5]&&!S.r[x]&&bT[x]&&!sT[x])delete r[x];});
+    m.ofile={at:F.at,id:F.id,r:r,off:merge3((m.ocats||[]).some(c=>c.id==='shared')?{shared:-1}:{},F.off,S.off,true)};}
+  /* جهاز مسح تصنيف والتاني علّم مصروف عليه: العلامة بتمشي مع تصنيف المصروف دلوقتي */
+  if(m.ofile&&m.ofile.r){const O={}, T=ids(m), R=m.ofile.r;(m.ocats||[]).forEach(c=>{O[c.id]=1;});let n=null;
+    Object.keys(R).forEach(x=>{const w=R[x];if(!w[1]||O[w[1]])return;const t=T[x]||w[4]&&(m.txns||[]).find(y=>y.op===w[4]&&y.book==='office'&&y.kind==='expense'&&!y.partOf);
+      if(!n)n=Object.assign({},R);n[x]=w.slice();n[x][1]=(t&&t.ocat)||'';});
+    if(n)m.ofile=Object.assign({},m.ofile,{r:n});}
+}
 function syncMerge(base,local,remote){
   const strip=o=>{const c=Object.assign({},o);Object.keys(SYNC_SKIP).forEach(k=>delete c[k]);return c;};
   const lNew=(local._sv||0)>=(remote._sv||0);
@@ -4193,6 +4216,7 @@ function syncMerge(base,local,remote){
   syncFixRefs(m,base,local,remote);
   syncFixClose(m,base,local,remote);
   syncFixOwn(m,base);
+  syncFixFile(m,base,local,remote);
   /* بداية تقسيم الدخل: الأقدم (الجهاز التاني اتفتح بعد التحديث متأخر) */
   {const a=local.psplit,b=remote.psplit;
     /* نفس اليوم: الأصغر في رقم التسجيل، وبعده بالنص، عشان الجهازين يختاروا نفس الواحدة */
@@ -12287,6 +12311,8 @@ function openOp(id){
   editBack={tab,wtab,atab,book,openTxn,y:curY()};editOp=id;eTxn=null;openRow={};needsTxn=null;scanFocusK=null;
   draft=newDraft();draftO=newDraftO();scan=scan0();
   const d=JSON.parse(JSON.stringify(op.d));
+  /* تصنيف المكتب اتمسح بعدها (على جهاز تاني مثلًا): من سطر العملية نفسه */
+  if(d.ocat&&!(D.ocats||[]).some(c=>c.id===d.ocat)){const l=D.txns.find(t=>t.op===id&&t.book==='office'&&t.kind==='expense'&&(D.ocats||[]).some(c=>c.id===t.ocat));d.ocat=l?l.ocat:'';}
   /* عملية قديمة اتحفظت وفيها اختيار متعلّم وفاضي: كان مالوش أثر، فبيتفتح من غيره عشان الحفظ مايقفلش */
   {const nz=v=>Number(onlyNum(v))>0, none=L=>!(L||[]).some(p=>nz(p.amount));
     if(d.hasDisc&&!nz(d.discAmt))d.hasDisc=false;if(d.fromFloat&&!nz(d.floatAmt))d.fromFloat=false;
@@ -13132,16 +13158,17 @@ const appRaw={
     D.icats=D.icats.filter(c=>c.id!==id);confirmKey='';save();render();
   },
   ocatDel(id){catEdit=null;
-    /* مصاريف التصنيف اللي اتمسح بتروح «أخرى» بدل ما تبان «—» */
-    if(D.txns.some(t=>t.ocat===id)){
-      let o=D.ocats.find(c=>c.id!==id&&/^(اخري|متنوع|متفرقات)/.test(normTxt(c.label)));
-      if(!o){o={id:'oother',label:'أخرى'};if(!D.ocats.some(c=>c.id==='oother'))D.ocats.push(o);else o=D.ocats.find(c=>c.id==='oother');}
-      /* ملف الحساب: نقل التصنيف مش تعديل، واللي تصنيفه كان مقفول مابنسألش عليه */
-      if(!fileCatOn(id))fileSkip(e=>e.c===id);
-      fileMoveCat(id,o.id);
-      D.txns.forEach(t=>{if(t.ocat===id)t.ocat=o.id;});}
-    else fileMoveCat(id,'');
-    D.ocats=D.ocats.filter(c=>c.id!==id);delete D.ofile.off[id];confirmKey='';save();render();},
+    /* مصاريف التصنيف اللي اتمسح (واشتراكات المكتب اللي عليه) بتروح «أخرى» بدل ما تبان «—». في ملف الحساب ده نقل تصنيف مش تعديل */
+    fileQuiet(()=>{let to='';
+      if(D.txns.some(t=>t.ocat===id)||(D.subs||[]).some(s=>s.ocat===id)){
+        let o=D.ocats.find(c=>c.id!==id&&/^(اخري|متنوع|متفرقات)/.test(normTxt(c.label)));
+        if(!o){o={id:'oother',label:'أخرى'};if(!D.ocats.some(c=>c.id==='oother'))D.ocats.push(o);else o=D.ocats.find(c=>c.id==='oother');}
+        to=o.id;}
+      fileMoveCat(id,to);
+      D.txns.forEach(t=>{if(t.ocat===id)t.ocat=to;});(D.subs||[]).forEach(s=>{if(s.ocat===id)s.ocat=to;});
+      Object.keys(D.ops||{}).forEach(k=>{const d=D.ops[k].d;if(d&&d.ocat===id){if(to)d.ocat=to;else delete d.ocat;}});
+      D.ocats=D.ocats.filter(c=>c.id!==id);delete D.ofile.off[id];});
+    confirmKey='';save();render();},
   toast(m){
     if(dryRun)return;
     if(saveBad===actSeq)m='مااتحفظش على الموبايل';
@@ -14969,7 +14996,7 @@ const appRaw={
     payCard=payCardNew(id);editAcct=null;render();window.scrollTo(0,0);},
   /* «سجلته / عدّلته»: اللي في الملف بقى زي اللي هنا */
   fileOk(id){const e=fileWait().find(x=>x.id===id);if(!e)return;
-    if(e.k==='del')delete D.ofile.r[id];else D.ofile.r[id]=fileRec(e);
+    if(e.o)delete D.ofile.r[e.o];if(e.k==='del')delete D.ofile.r[id];else D.ofile.r[id]=fileRec(e);
     _undoLbl=(e.k==='new'?'سجلت ':'عدّلت ')+String(e.n).slice(0,30)+' في ملف الحساب';save();render();app.toast('تمام');},
   fileCatTog(id){const f=D.ofile, q=f.off[id];
     if(q===undefined)f.off[id]=Number(D._qmax)||0;
