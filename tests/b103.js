@@ -121,7 +121,7 @@ const P3=()=>boot(seed({txns:[OLDSAL,SAL],installments:[ins()]}),NOW);
   const bt=run("D.txns.find(x=>x.insBuy).id");
   run("month='2026-09';");const sep=JSON.parse(run("JSON.stringify(monthStats().byCat)"));
   t('سبتمبر: مش 1,999 يوم الشرا — أول قسط بس (333.17)', sep.some(x=>x[0]==='devices'&&Math.abs(x[1]-333.17)<0.01),JSON.stringify(sep));
-  run("month='2026-11';");t('نوفمبر: قسطه في شهره', JSON.parse(run("JSON.stringify(monthStats().byCat)")).some(x=>x[0]==='devices'&&x[1]>=333.16));
+  run("month='2026-11';");t('نوفمبر: قسطه في شهره', JSON.parse(run("JSON.stringify(monthStats().byCat)")).some(x=>x[0]==='devices'&&x[1]>=333.40));
   run("month='2026-12';");t('القسط الجاي لسه مااتحسبش', !JSON.parse(run("JSON.stringify(monthStats().byCat)")).some(x=>x[0]==='devices'));
   const s3=run("periodSummary('2026-09-01','2026-09-30').spent");t('ملخص الشهر بنفس الحساب', Math.abs(s3-333.17)<0.01,s3);
   // أصناف من تصنيفين: بيتوزع بنسبتها

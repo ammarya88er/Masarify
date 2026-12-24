@@ -7,8 +7,8 @@ const WAL={id:'vc',name:'فودافون كاش',atype:'wallet',opening:1000,open
 const S=o=>{const s=seed(o);s.accounts.push(WAL);return s;};
 
 // --- ٥) الباقات
-{const lines=[{id:'n',name:'باقة النت',price:520,period:30,next:'2026-11-28',since:'2026-10-01',log:[{t:'set',bal:19.15,d:'2026-10-27'},{t:'charge',bal:523.17,d:'2026-10-27',tx:'c1'},{t:'renew',bal:2.5,d:'2026-10-29',was:'2026-10-29'}]},
-   {id:'p',name:'باقة فليكس',price:115,period:30,next:'2026-11-20',since:'2026-10-01',log:[{t:'set',bal:13.04,d:'2026-10-03'},{t:'charge',bal:125.04,d:'2026-10-03',tx:'c2'},{t:'renew',bal:4.37,d:'2026-10-20',was:'2026-10-20'}]}];
+{const lines=[{id:'n',name:'باقة النت',price:520,period:30,next:'2026-11-28',since:'2026-10-01',log:[{t:'set',bal:20,d:'2026-10-27'},{t:'charge',bal:524,d:'2026-10-27',tx:'c1'},{t:'renew',bal:3.33,d:'2026-10-29',was:'2026-10-29'}]},
+   {id:'p',name:'باقة فليكس',price:115,period:30,next:'2026-11-20',since:'2026-10-01',log:[{t:'set',bal:8,d:'2026-10-03'},{t:'charge',bal:122,d:'2026-10-03',tx:'c2'},{t:'renew',bal:1.33,d:'2026-10-20',was:'2026-10-20'}]}];
   const tx=[SAL,{id:'c1',book:'me',kind:'expense',amount:720,cat:'bills',account:'cib',date:'2026-10-27',line:'n'},{id:'c2',book:'me',kind:'expense',amount:160,cat:'bills',account:'cib',date:'2026-10-03',line:'p'}];
   const {run,V}=boot(S({txns:tx,lines,lineRate:143}),Date.UTC(2026,10,5,9));
   t('متوسط الزيادة: فليكس 5.67 والنت 0.67', run("lineExtra(D.lines[1])")===5.67&&run("lineExtra(D.lines[0])")===0.67);
@@ -19,18 +19,18 @@ const S=o=>{const s=seed(o);s.accounts.push(WAL);return s;};
   t('مترتبين بميعاد التجديد (فليكس الأقرب فوق)', a.indexOf('فليكس تقريبًا')<a.indexOf('النت تقريبًا')&&a.indexOf('شحنت فليكس')<a.indexOf('شحنت النت'));
   // الشحن: 70% بالظبط
   run("app.lineGo('p','charge');app.lineSet('paid','160');app.lineAcct('cib');app.lineCharge('p');");
-  t('شحنت 160: الرصيد زاد 112 بالظبط', Math.abs(run("lineBal(D.lines[1])")-(4.37+112))<0.001);
+  t('شحنت 160: الرصيد زاد 112 بالظبط', Math.abs(run("lineBal(D.lines[1])")-(1.33+112))<0.001);
   run("app.lineGo('p','charge');app.lineSet('paid','40');app.lineAcct('cib');app.lineCharge('p');");
   run("app.lineGo('n','charge');app.lineSet('paid','720');app.lineAcct('cib');app.lineCharge('n');");
-  t('شحنت 720: زاد 504', Math.abs(run("lineBal(D.lines[0])")-(2.5+504))<0.001);
+  t('شحنت 720: زاد 504', Math.abs(run("lineBal(D.lines[0])")-(3.33+504))<0.001);
   // محتاج تشحن كام: على أساس النسبة وسعر الباقة ومتوسط الزيادة
   t('محتاج تشحن: (السعر + الزيادة − الرصيد) ÷ 70% متقرّب', run("lineNeed({id:'z',price:115,period:30,next:'2026-11-20',log:[{t:'set',bal:0}]},'2026-11-20').pay")===170);
   // التجديد: الرصيد المتوقع ومكتوب جنبه «تقريبًا»
   run("app.lineGo('p','renew');");const r=txt(V());
-  t('التجديد: الرصيد − الباقة − متوسط الزيادة (تقريبًا)', r.indexOf('ومتوسط الدمغة والرسوم ( 5.67 ): 23.70 تقريبًا')>-1,r.slice(r.indexOf('سيبها'),r.indexOf('سيبها')+120));
-  run("app.lineRenew('p');");t('سيبتها فاضية: اتخصم المتوقع', Math.abs(run("lineBal(D.lines[1])")-23.7)<0.001);
+  t('التجديد: الرصيد − الباقة − متوسط الزيادة (تقريبًا)', r.indexOf('ومتوسط الدمغة والرسوم ( 5.67 ): 20.66 تقريبًا')>-1,r.slice(r.indexOf('سيبها'),r.indexOf('سيبها')+120));
+  run("app.lineRenew('p');");t('سيبتها فاضية: اتخصم المتوقع', Math.abs(run("lineBal(D.lines[1])")-20.66)<0.001);
   // كتبت الرصيد الحقيقي: المتوسط بيتظبط
-  run("app.lineOpen('p','set');app.lineSet('bal','23.3');app.lineSetBal('p');");
+  run("app.lineOpen('p','set');app.lineSet('bal','20.26');app.lineSetBal('p');");
   t('كتبت رصيدك الحقيقي بعد التجديد: المتوسط اتظبط', run("lineExtra(D.lines[1])")===Math.round((5.67+6.07)/2*100)/100,run("lineExtra(D.lines[1])"));
   t('الإعداد: «بياخد كام % من اللي بتدفعه؟»', (run("app.go('settings');setsOpen.lines=1;render();"),V().indexOf('بياخد كام % من اللي بتدفعه؟')>-1));
 }
@@ -88,11 +88,11 @@ const S=o=>{const s=seed(o);s.accounts.push(WAL);return s;};
 }
 
 // --- ٩) ميعاد عائد الشهادة
-{const cert={id:'c1',name:'شهادة 1',amount:10000,monthly:162.5,start:'2026-08-10',day:10,account:'cib',bank:'cib',end:'2029-08-10',covered:'2026-09',payments:[{d:'2026-09-10',t:'x'}]};
+{const cert={id:'c1',name:'شهادة 1',amount:10000,monthly:187.5,start:'2026-08-10',day:10,account:'cib',bank:'cib',end:'2029-08-10',covered:'2026-09',payments:[{d:'2026-09-10',t:'x'}]};
   const {run,V}=boot(S({certs:[cert],_certp1:1}),Date.UTC(2026,9,9,9));
   t('10 أكتوبر 2026 سبت: الميعاد الخميس 8 أكتوبر', run("certPayDay(D.certs[0])")==='2026-10-08'&&run("certNext(D.certs[0])")==='2026-10-10');
   t('ومستني العائد من الخميس', run("certWaiting(D.certs[0])")===true);
-  run("app.go('assets');app.setAtab('certs');app.certPayOpen('c1');");t('التاريخ الأولاني الخميس والمبلغ 162.50', V().indexOf('value="2026-10-08"')>-1&&V().indexOf('162.50')>-1);
+  run("app.go('assets');app.setAtab('certs');app.certPayOpen('c1');");t('التاريخ الأولاني الخميس والمبلغ 187.50', V().indexOf('value="2026-10-08"')>-1&&V().indexOf('187.50')>-1);
   t('يوم عادي بيفضل زي ما هو (10 نوفمبر تلات)', run("bankDay('2026-11-10')")==='2026-11-10'&&run("bankDay('2026-11-13')")==='2026-11-12'&&run("bankDay('2026-11-14')")==='2026-11-12');
 }
 done();

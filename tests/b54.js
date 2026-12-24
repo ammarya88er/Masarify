@@ -9,7 +9,7 @@ function mk(resp,status){
   return x;
 }
 const ok=txt=>({candidates:[{finishReason:'STOP',content:{parts:[{text:'بفكر...',thought:true},{text:txt}]}}]});
-const good=ok('{"merchant":"talabat mart","date":"29/09/2026","items":[{"name":"كوكاكولا كوفي","qty":3,"amount":46.5,"cat":"drinks"}]}');
+const good=ok('{"merchant":"talabat mart","date":"29/09/2026","items":[{"name":"كوكاكولا كوفي","qty":3,"amount":45.5,"cat":"drinks"}]}');
 const gerr=(code,status,message)=>({error:{code,status,message}});
 async function scan(x){x.run("app.pickFile({files:[{}],value:''})");for(let i=0;i<10;i++)await tick();return x;}
 (async()=>{

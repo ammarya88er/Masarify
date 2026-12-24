@@ -28,7 +28,7 @@ const cardWith=(o)=>{const s=seed();const c=s.accounts.find(a=>a.id==='card');Ob
   const {run}=boot(cardWith({opening:40000,insLast:'2026-09'}),SEP);run('render();render();');
   t('الشهر متعلّم ومفيهوش تأمين: بيتحسب مرة واحدة', ins(run).length===1&&ins(run)[0].a===18&&run('D._insFix1')===1);
   const s=cardWith({opening:40000,insLast:'2026-09'});
-  s.txns=[{id:'m1',book:'me',kind:'expense',amount:16.43,cat:'fees',account:'card',date:'2026-09-01',note:'مصاريف تأمين'}];
+  s.txns=[{id:'m1',book:'me',kind:'expense',amount:15.43,cat:'fees',account:'card',date:'2026-09-01',note:'مصاريف تأمين'}];
   const x=boot(s,SEP);x.run('render();');
   t('لو سجلته بإيدك: مش بيتسجل تاني', ins(x.run).length===0);
   const y=boot(Object.assign(cardWith({opening:40000,insLast:'2026-09'}),{_insFix1:1}),SEP);y.run('render();');

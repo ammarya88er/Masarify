@@ -33,7 +33,7 @@ const sub=o=>Object.assign({id:'s1',name:'نت',amount:300,cur:'EGP',cycle:'mont
   run("app.go('wallet');app.setWtab('subs');showSub=true;render();");
   t('خانة الساعة اتشالت', V().indexOf('ساعة الخصم')<0);
 }
-const cert=o=>Object.assign({id:'c1',name:'شهادة 1',amount:10000,monthly:162.5,start:'2026-07-13',account:'cib',bank:'cib',end:'2029-07-13',covered:'2026-09',payments:[{d:'2026-09-13',t:'x'}]},o||{});
+const cert=o=>Object.assign({id:'c1',name:'شهادة 1',amount:10000,monthly:187.5,start:'2026-07-13',account:'cib',bank:'cib',end:'2029-07-13',covered:'2026-09',payments:[{d:'2026-09-13',t:'x'}]},o||{});
 { // العائد بيستنى «نزل»
   const {run,V,els}=boot(seed({certs:[cert()],_certp1:1}),OCT13);
   run("render();catchUp();app.go('home');alertsOpen=true;render();");
@@ -41,7 +41,7 @@ const cert=o=>Object.assign({id:'c1',name:'شهادة 1',amount:10000,monthly:16
   t('ظاهر «مستني العائد» وزرار «نزل»', V().indexOf('مستني العائد')>-1&&V().indexOf("app.certPayOpen('c1',1)")>-1);
   run("app.certPayOpen('c1');");
   t('الزرار بيفتح الشهادة ومعاها التاريخ والمبلغ', run("tab")==='assets'&&run("atab")==='certs'&&V().indexOf('id="cera"')>-1);
-  els['cerd']={value:'2026-10-13'};els['cera']={value:'165.20'};run("app.confirmCertEarly('c1');");
+  run("app.setCertEarlyD('2026-10-13')");els['cera']={value:'165.20'};run("app.confirmCertEarly('c1');");
   const tx=JSON.parse(run("JSON.stringify(D.txns.find(x=>/عائد/.test(x.note)))"));
   t('اتسجل بمبلغه وتاريخه', tx&&tx.amount===165.2&&tx.date==='2026-10-13');
   // مسح العائد: الشهر يرجع مستني
@@ -80,10 +80,10 @@ const cert=o=>Object.assign({id:'c1',name:'شهادة 1',amount:10000,monthly:16
 { // شهرين عائد متأخرين: التاني بيتسجل بتاريخه
   const c={id:'c1',name:'شهادة 1',amount:10000,monthly:100,start:'2026-07-13',account:'cib',bank:'cib',end:'',covered:'2026-09',payments:[{d:'2026-09-13'}]};
   const {run,els}=boot(seed({certs:[c],_certp1:1}),Date.UTC(2026,10,15,9));
-  els['cerd']={value:'2026-10-13'};els['cera']={value:'100'};run("app.certPayOpen('c1',1);app.confirmCertEarly('c1');");
-  els['cerd']={value:'2026-11-13'};els['cera']={value:'100'};run("app.certPayOpen('c1',1);app.confirmCertEarly('c1');");
+  els['cera']={value:'100'};run("app.certPayOpen('c1',1);app.setCertEarlyD('2026-10-13');app.confirmCertEarly('c1');");
+  els['cera']={value:'100'};run("app.certPayOpen('c1',1);app.setCertEarlyD('2026-11-13');app.confirmCertEarly('c1');");
   t('أكتوبر ونوفمبر اتسجلوا', run("D.txns.filter(x=>/عائد/.test(x.note)).length")===2&&run("D.certs[0].covered")==='2026-11');
-  els['cerd']={value:'2026-10-20'};run("app.certPayOpen('c1',1);app.confirmCertEarly('c1');");
+  run("app.certPayOpen('c1',1);app.setCertEarlyD('2026-10-20');app.confirmCertEarly('c1');");
   t('تاريخ قبل الميعاد بأكتر من أسبوع: مايتسجلش', run("D.txns.filter(x=>/عائد/.test(x.note)).length")===2);
 }
 done();

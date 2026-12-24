@@ -10,7 +10,7 @@ function mk(resp,opts){
   return x;
 }
 const ok=txt=>({stop_reason:'end_turn',content:[{type:'text',text:txt}]});
-const good=ok('{"merchant":"talabat mart","date":"29/09/2026 15:14","items":[{"name":"كوكاكولا كوفي 240 مل","qty":3,"amount":46.5,"cat":"drinks"},{"name":"رسوم خدمة","qty":1,"amount":14.9,"cat":"other"}],"total":61.4}');
+const good=ok('{"merchant":"talabat mart","date":"29/09/2026 15:14","items":[{"name":"كوكاكولا كوفي 240 مل","qty":3,"amount":45.5,"cat":"drinks"},{"name":"رسوم خدمة","qty":1,"amount":14.9,"cat":"other"}],"total":61.4}');
 const err=(type,msg)=>({type:'error',error:{type,message:msg}});
 async function scanWith(resp,opts){const x=mk(resp,opts);x.run("app.pickFile({files:[{}],value:''})");for(let i=0;i<10;i++)await tick();return x;}
 async function smsWith(resp){const x=mk(resp);x.run("app.readSmsNow('خصم 100 جنيه من كارت 1234')");for(let i=0;i<10;i++)await tick();return x;}

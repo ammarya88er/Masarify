@@ -98,10 +98,10 @@ const ids=s=>JSON.parse(s).txns.map(x=>x.id).sort().join(',');
   }
   { // تصنيفات الدخل
     const s=seed({icats:[{id:'salary',label:'مرتب'},{id:'other_in',label:'دخل تاني'},{id:'x1',label:'فرق فلوس'},{id:'x2',label:'شغل'}],
-      certs:[{id:'c1',name:'شهادة 1',amount:10000,monthly:162.5,start:'2026-07-13',account:'cib',covered:'2026-08',payments:[]}],
-      txns:[{id:'i1',book:'me',kind:'income',amount:147.34,account:'cib',date:'2026-09-01',note:'رسوم أيزوماتك',icat:'x1',from:'وليد'},
+      certs:[{id:'c1',name:'شهادة 1',amount:10000,monthly:187.5,start:'2026-07-13',account:'cib',covered:'2026-08',payments:[]}],
+      txns:[{id:'i1',book:'me',kind:'income',amount:140.34,account:'cib',date:'2026-09-01',note:'رسوم أيزوماتك',icat:'x1',from:'وليد'},
         {id:'i2',book:'me',kind:'income',amount:1000,account:'cib',date:'2026-09-02',note:'المؤسسة',icat:'x2',from:'عصام'},
-        {id:'i3',book:'me',kind:'income',amount:162.5,account:'cib',date:'2026-08-13',note:'شهادة 1 — فايدة'},
+        {id:'i3',book:'me',kind:'income',amount:187.5,account:'cib',date:'2026-08-13',note:'شهادة 1 — فايدة'},
         {id:'i4',book:'me',kind:'expense',amount:-1,cat:'snacks',account:'cash',date:'2026-09-03',note:'زيادة تحصيل من نهى'}]});
     const {run,V}=boot(s);
     t('«فرق فلوس» بقى الثابت ومعاه دخله', run("D.txns.find(x=>x.id==='i1').icat")==='diff'&&run("D.icats.filter(c=>c.label==='فرق فلوس').length")===1);

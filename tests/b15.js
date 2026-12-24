@@ -69,17 +69,17 @@ const {boot,seed,t,done,r2}=require('./harness');
   const {run,V}=boot(seed());
   run("app.go('wallet');wtab='subs';render();app.toggleSub();app.subSet('name','يوتيوب');app.subPick('cur','EGP');app.subSet('amount','110');");
   t('٤٤ سؤال السعر المخفض موجود', V().indexOf('فيه سعر مخفض لفترة؟')>0);
-  run("app.subPick_on(true);app.subSet('promoAmt','52.99');app.subPick('promoN','3');app.subPick('next','2026-09-25');");
+  run("app.subPick_on(true);app.subSet('promoAmt','59.99');app.subPick('promoN','3');app.subPick('next','2026-09-25');");
   t('٤٤ بيوري السعر العادي هيبدأ إمتى', V().indexOf('السعر العادي هيبدأ من دفعة 25 ديسمبر 2026')>0, (V().match(/السعر العادي هيبدأ[^<]*/)||[''])[0]);
   run("app.subPick('owner','me');app.subPick('split',false);app.addSub();");
   const s=JSON.parse(run("JSON.stringify(D.subs[0])"));
-  t('٤٤ اتحفظ', s.amount===110 && s.promo && s.promo.amount===52.99 && s.promo.left===3, JSON.stringify(s));
+  t('٤٤ اتحفظ', s.amount===110 && s.promo && s.promo.amount===59.99 && s.promo.left===3, JSON.stringify(s));
   run("render();");
-  t('٤٤ كارت الاشتراك بيوري المخفض', V().indexOf('>52.99<')>0 && V().indexOf('سعر مخفض — العادي')>0);
+  t('٤٤ كارت الاشتراك بيوري المخفض', V().indexOf('>59.99<')>0 && V().indexOf('سعر مخفض — العادي')>0);
   // ٣ دفعات مخفضة وبعدين العادي
   const pay=()=>{run("paySubDate=D.subs[0].next;app.confirmPaySub(D.subs[0].id);");return run("(function(){const s=D.subs[0];const p=s.payments[s.payments.length-1];return D.txns.find(x=>x.id===p.t).amount;})()");};
   const a=[pay(),pay(),pay()];
-  t('٤٤ أول ٣ دفعات بالمخفض', JSON.stringify(a)==='[52.99,52.99,52.99]', JSON.stringify(a));
+  t('٤٤ أول ٣ دفعات بالمخفض', JSON.stringify(a)==='[59.99,59.99,59.99]', JSON.stringify(a));
   run("app.go('home');alertsOpen=true;render();");
   run("D.subs[0].next='2026-09-27';render();");
   t('٤٤ التنبيه قبل الدفعة العادية بيقول كده', V().indexOf('الدفعة دي بالسعر العادي')>0 && V().indexOf('>110<')>0);
@@ -91,7 +91,7 @@ const {boot,seed,t,done,r2}=require('./harness');
   t('٤٤ التراجع بيرجّع دفعة مخفضة', run("D.subs[0].promo.left")===1 && run("D.subs[0].promo.done")===false);
   // التعديل
   run("app.go('wallet');wtab='subs';app.startSubEdit(D.subs[0].id);");
-  t('٤٤ التعديل فيه السعر المخفض', V().indexOf('فيه سعر مخفض لفترة؟')>0 && V().indexOf('value="52.99"')>0);
+  t('٤٤ التعديل فيه السعر المخفض', V().indexOf('فيه سعر مخفض لفترة؟')>0 && V().indexOf('value="59.99"')>0);
   run("app.sdPick_on(false);app.saveSubEdit(D.subs[0].id);");
   t('٤٤ شيل المخفض من التعديل', !run("D.subs[0].promo"));
 }
@@ -138,7 +138,7 @@ const {boot,seed,t,done,r2}=require('./harness');
   const {run,V,doc}=boot(S);
   run("app.go('home');alertsOpen=true;render();");
   t('٦١ العائد مااتسجلش لوحده وظاهر «مستني العائد»', run("D.txns.length")===0&&V().indexOf('مستني العائد')>-1&&V().indexOf("app.certPayOpen('c',1)")>-1);
-  run("app.certPayOpen('c');");doc.getElementById('cerd').value='2026-09-02';doc.getElementById('cera').value='800';
+  run("app.certPayOpen('c');");run("app.setCertEarlyD('2026-09-02')");doc.getElementById('cera').value='800';
   run("app.confirmCertEarly('c');");
   t('٦١ «نزل» سجّله بتاريخه', run("D.txns.length")===1&&run("D.txns[0].date")==='2026-09-02'&&run("D.certs[0].covered")==='2026-09');
 }

@@ -14,11 +14,11 @@ const {boot,seed,t,done,r2}=require('./harness');
   t('سابق: التظبيط حدّث السعر', run("D.rate")===52.3);
 }
 { // الاشتراك التلقائي بالجنيه على الكارت
-  const S=seed({subs:[{id:'a',name:'يوتيوب',amount:52.99,cur:'EGP',next:'2026-09-20',account:'card',cycle:'monthly',payments:[],dues:[]}]});
+  const S=seed({subs:[{id:'a',name:'يوتيوب',amount:59.99,cur:'EGP',next:'2026-09-20',account:'card',cycle:'monthly',payments:[],dues:[]}]});
   const {run}=boot(S);
   run("paySubDate='2026-09-20';app.confirmPaySub('a');");
   t('سابق: دفعة الاشتراك اتسجلت', run("D.txns.filter(x=>x.note==='يوتيوب').length")===1);
-  t('سابق: تقديره ١٫٥٨ (بيقطع)', run("D.subs[0].payments[0].fee")===1.58, run("JSON.stringify(D.subs[0].payments)"));
+  t('سابق: تقديره ١٫٧٩ (بيقطع)', run("D.subs[0].payments[0].fee")===1.79, run("JSON.stringify(D.subs[0].payments)"));
 }
 { // فلوس ليك: زيادة على اللي عليه
   const {run,B}=boot(seed({owed:[{id:'o',amount:100,who:'علي',date:'2026-09-01',cat:'lentcat',got:false,lent:true}]}));
@@ -37,11 +37,11 @@ const {boot,seed,t,done,r2}=require('./harness');
   t('سابق: التبديل', B('me','cash')===5500 && B('office','ocash')===2500 && B('office','cib')===20500 && B('me','cib')===9500);
 }
 { // التأمين
-  const S=seed({txns:[{id:'a',book:'me',kind:'expense',amount:8316.11,cat:'grocery',account:'card',date:'2026-08-18'}]});
+  const S=seed({txns:[{id:'a',book:'me',kind:'expense',amount:7871.5,cat:'grocery',account:'card',date:'2026-08-18'}]});
   S.accounts[2].insLast='2026-08';
   const {run}=boot(S);
   run("app.go('home');");
-  t('سابق: التأمين ٧٤٫٨٤ ومستني تنبيه (مش في السجل)', run("JSON.stringify(D.arrPend.filter(x=>x.fee==='ins').map(x=>x.amount))")==='[74.84]'&&!run("D.txns.some(x=>x.insFee)"));
+  t('سابق: التأمين ٧٠٫٨٤ ومستني تنبيه (مش في السجل)', run("JSON.stringify(D.arrPend.filter(x=>x.fee==='ins').map(x=>x.amount))")==='[70.84]'&&!run("D.txns.some(x=>x.insFee)"));
 }
 { // قسط الكارت
   const {run}=boot(seed());

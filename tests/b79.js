@@ -56,7 +56,7 @@ const J=(run,x)=>JSON.parse(run("JSON.stringify("+x+")"));
 { // ٦ الشهادات
   const s=seed();s.accounts.push({id:'nbe',name:'بنك تاني',opening:50000,scope:'me',atype:'bank'});
   const {run,els}=boot(s,Date.UTC(2026,9,18,9));
-  run("app.go('assets');app.setAtab('certs');app.toggleCert();app.certBank('cib');app.certSet('amount','10000');app.certDed(true);app.certSet('monthly','162.5');app.certSet('start','2026-10-15');app.certSet('end','2029-10-15');app.certAccount('cib');app.addCert();");
+  run("app.go('assets');app.setAtab('certs');app.toggleCert();app.certBank('cib');app.certSet('amount','10000');app.certDed(true);app.certSet('monthly','187.5');app.certSet('start','2026-10-15');app.certSet('end','2029-10-15');app.certAccount('cib');app.addCert();");
   const c=run("D.certs[0].id");
   run("app.certEditBank('"+c+"','nbe');");
   t('تغيير البنك نقل الشراء', run("D.txns.find(x=>x.certBuy).account")==='nbe'&&run("balances('me').cib")===10000);
@@ -139,7 +139,7 @@ const J=(run,x)=>JSON.parse(run("JSON.stringify("+x+")"));
   t('التحويل من غير تصنيف ولا مركبة', x.kind==='transfer'&&x.cat===undefined&&x.veh===undefined, JSON.stringify(x));
 }
 { // ١٤ الاسم القديم لسطر الكارت
-  const {run}=boot(seed({txns:[{id:'a',book:'me',kind:'settle',dir:'out',amount:524.4,account:'card',date:'2026-09-26',ocard:true,link:'L',note:'باقي تقريب — نت'},
+  const {run}=boot(seed({txns:[{id:'a',book:'me',kind:'settle',dir:'out',amount:530.4,account:'card',date:'2026-09-26',ocard:true,link:'L',note:'باقي تقريب — نت'},
     {id:'b',book:'office',kind:'expense',amount:525,account:'cib',date:'2026-09-26',item:'نت',link:'L',ocard:'card'}]}),NOW);
   t('اتصلح لـ«مصروف المكتب بالكارت»', run("D.txns.find(x=>x.id==='a').note")==='مصروف المكتب بالكارت — نت');
 }

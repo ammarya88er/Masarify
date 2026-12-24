@@ -106,7 +106,7 @@ const vS=()=>seed({monthMode:'',txns:[{id:'s',book:'me',kind:'income',amount:500
   const {run,V}=boot(seed({certs:[cert],_certp1:1}),Date.UTC(2026,10,12,9));
   run("app.go('assets');app.setAtab('certs');app.certPayOpen('c1');");
   t('«تاريخه في كشف البنك (اختياري)» في «نزل؟»', V().indexOf('تاريخه في كشف البنك (اختياري)')>-1);
-  run("document.getElementById('cerd').value='2026-11-12';document.getElementById('cera').value='150';document.getElementById('cerbd').value='2026-11-15';app.confirmCertEarly('c1');");
+  run("app.setCertEarlyD('2026-11-12');document.getElementById('cera').value='150';app.setCertEarlyBk('2026-11-15');app.confirmCertEarly('c1');");
   const x=JSON.parse(run("JSON.stringify(D.txns.find(t=>t.note==='شهادة 1 — عائد'))"));
   t('اتسجل بتاريخ نزوله وتاريخ الكشف', x&&x.date==='2026-11-12'&&x.bkDate==='2026-11-15', JSON.stringify(x));
   run("app.go('log');render();");

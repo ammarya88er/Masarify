@@ -57,7 +57,7 @@ const ex=(id,amount,o)=>Object.assign({id,book:'me',kind:'expense',amount,cat:'o
   t('المسح من دفترك شال الاتنين', run("D.txns.length")===0&&run("Object.keys(D.ops||{}).length")===0);
 }
 { // الحركات المربوطة القديمة: التعديل مابيمسحش حاجة
-  const s=seed({txns:[{id:'o1',book:'office',kind:'expense',amount:525,account:'cib',date:'2026-09-26',item:'نت',ocat:'shared',note:'نت',link:'L1',real:524.4,ocard:'card'},
+  const s=seed({txns:[{id:'o1',book:'office',kind:'expense',amount:525,account:'cib',date:'2026-09-26',item:'نت',ocat:'shared',note:'نت',link:'L1',real:530.4,ocard:'card'},
     {id:'m1',book:'me',kind:'income',amount:0.6,account:'cib',date:'2026-09-26',link:'L1',note:'باقي تقريب — نت'},
     {id:'s1',book:'office',kind:'transfer',amount:450,account:'cib',to:'ocash',date:'2026-10-06',link:'L2',swap:true,note:'تبديل مع العهدة'},
     {id:'s2',book:'me',kind:'transfer',amount:450,account:'cash',to:'cib',date:'2026-10-06',link:'L2',swap:true,note:'تبديل مع العهدة'}]});
@@ -74,7 +74,7 @@ const ex=(id,amount,o)=>Object.assign({id,book:'me',kind:'expense',amount,cat:'o
 }
 { // فاصلة كيبورد الأرقام العربي والأرقام الإنجليزي
   const {run,V}=boot(seed());
-  t('«٫» نقطة عشرية', run("onlyNum('١٤٧٫٣٤')")==='147.34');
+  t('«٫» نقطة عشرية', run("onlyNum('١٤٠٫٣٤')")==='140.34');
   t('الفاصلة وانت بتكتب = كسور', run("numFix({value:'147,5'},1)")==='147.5'&&run("numFix({value:'12،75'},1)")==='12.75');
   t('رسايل البنك: الفاصلة آلاف', run("onlyNum('1,250.00')")==='1250.00');
   run("app.go('settings');setsOpen={month:1};setSub='prices';render();");

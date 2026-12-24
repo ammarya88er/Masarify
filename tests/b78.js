@@ -61,8 +61,8 @@ const E='({stopPropagation(){}})';
   const dues=run("D.subs[0].dues.reduce((a,d)=>a+d.amount,0)"), paid=run("D.txns[0].amount");
   t('نصيب الناس بنفس نسبة العرض', paid===110&&Math.abs(dues-73.34)<0.02, dues);
   // دفعة اتغير مبلغها من مكان تاني
-  const r=boot(seed({subs:[Object.assign({},sub,{promo:undefined,people:[],payments:[{d:'2026-10-10',t:'x',paid:750}]})],txns:[ex('x',793.67,{cat:'subs'})]}),NOW);
-  t('مبلغ الدفعة بقى زي حركتها', r.run("D.subs[0].payments[0].paid")===793.67);
+  const r=boot(seed({subs:[Object.assign({},sub,{promo:undefined,people:[],payments:[{d:'2026-10-10',t:'x',paid:750}]})],txns:[ex('x',790.67,{cat:'subs'})]}),NOW);
+  t('مبلغ الدفعة بقى زي حركتها', r.run("D.subs[0].payments[0].paid")===790.67);
 }
 { // ٦ قسط سلفة مايتحولش لكارت من التعديل
   const S=seed({installments:[{id:'L1',name:'موبايل',monthly:1000,months:10,paid:2,day:5,account:'cash',covered:'2026-09',firstMonth:'2026-08',tail:0,payments:[],src:'office',from:'x',total:10000}]});

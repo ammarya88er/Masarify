@@ -157,6 +157,8 @@ const sumBd=(x,op)=>JSON.parse(x.run("JSON.stringify((()=>{const c={};D.txns.fil
   const accs=JSON.parse(run("JSON.stringify(D.accounts.filter(a=>!a.closed&&(a.scope==='me'||a.scope==='both')&&!isFxAcc(a.id)&&!isStash(a)).map(a=>({id:a.id,credit:!!a.credit,k:moneyKind(a)})))"));
   const card=accs.find(a=>a.credit), cash=accs.find(a=>!a.credit&&a.k==='cash');
   if(card&&cash){
+    /* الحسابات ممكن تكون فاضية دلوقتي: رصيد للاختبار، عشان الدفع مايترفضش */
+    run("D.accounts.filter(a=>a.scope!=='office'&&!a.closed&&!a.credit&&!isFxAcc(a.id)&&!isStash(a)).forEach((a,i)=>D.txns.unshift({id:'tst'+i,book:'me',kind:'settle',dir:'in',amount:20000,account:a.id,date:today(),note:'رصيد للاختبار'}));sortTxns();save();render();");
     const tot=()=>JSON.parse(run("JSON.stringify(balances('me'))"));
     const b0=tot(), pre0=run("JSON.stringify(dCmp(JSON.stringify(D)))");
     run("app.go('add');app.setKind('expense');app.setAccount('"+card.id+"');draft.cat=D.cats[0].id;draft.amount='123.45';app.partOn('entry');app.partAcc('entry','"+cash.id+"');app.partSetAmt('entry','23.45');app.saveEntry();");

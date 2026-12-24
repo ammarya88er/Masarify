@@ -50,6 +50,8 @@ if(!PART||PART==='edit'){ // ١) تعديل من غير تغيير
 }
 if(!PART||PART==='rand'){ // ٢ و٣) عمليات عشوائية وبعدين مسحها
   const {run}=boot(data(),NOW);run('render();');
+  /* رصيد للاختبار: لو الحسابات قربت تخلص، الدفع بيترفض والعمليات تقل */
+  run("D.accounts.filter(a=>a.scope!=='office'&&!a.closed&&!a.credit&&!isFxAcc(a.id)&&!isStash(a)).forEach((a,i)=>D.txns.unshift({id:'tst'+i,book:'me',kind:'settle',dir:'in',amount:20000,account:a.id,date:today(),note:'رصيد للاختبار'}));sortTxns();save();render();");
   const b0=bal(run), o0=orphans(run), n0=run('D.txns.length'), p0=parts(run);
   t('فلوس الأكل شغالة في الاختبار', run('!!foodSet()'));
   const accs=JSON.parse(run("JSON.stringify(accountsFor('me').filter(a=>!a.closed&&!isFxAcc(a.id)&&!isStash(a)).map(a=>a.id))"));

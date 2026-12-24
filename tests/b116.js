@@ -18,9 +18,9 @@ const ex=(id,amt,acc,d,o)=>Object.assign({id,book:'me',kind:'expense',amount:amt
 // --- الشخص: عدد الحاجات والمبلغ، والتفاصيل بتاريخها الأقدم فوق
 {const x=boot(seed({owed:[{id:'o2',amount:200,who:'سامي',date:'2026-11-25',note:'عشا',got:false},{id:'o1',amount:100,who:'سامي',date:'2026-10-03',note:'غدا',got:false}]}),NOW);
   x.run("app.go('home');alertsOpen=true;owedOpen=false;render();");let v=x.V();
-  t('الشخص: «حاجتين · 300» و«افتح التفاصيل»', /حاجتين · <span class="n" style="color:var\(--mint\)">300<\/span>/.test(v)&&v.indexOf('افتح التفاصيل')>-1&&v.indexOf('class="det2"')<0);
+  t('الشخص: «حاجتين · 300» و«افتح»', /حاجتين · <span class="n" style="color:var\(--mint\)">300<\/span>/.test(v)&&/class="tg"[^>]*>افتح</.test(v)&&v.indexOf('class="det2"')<0);
   x.run("app.toggleOwedPanel();");v=x.V();
-  t('التفاصيل: الأقدم فوق', v.indexOf('class="det2"')>-1&&v.indexOf('غدا')<v.indexOf('عشا')&&v.indexOf('اقفل التفاصيل')>-1);
+  t('التفاصيل: الأقدم فوق', v.indexOf('class="det2"')>-1&&v.indexOf('غدا')<v.indexOf('عشا')&&/class="tg"[^>]*>اقفل</.test(v));
   t('زراير الشخص: «استلمت» و«فكّره» من غير المبلغ جنبهم', /<div class="side">\s*<button class="chip sm" onclick="app\.startOwedGet/.test(v));
 }
 {// أكتر من شخص: كل واحد تفاصيله بتتفتح لوحدها
@@ -35,7 +35,7 @@ const ex=(id,amt,acc,d,o)=>Object.assign({id,book:'me',kind:'expense',amount:amt
   x.run("app.go('home');");const v=strip(x.V());
   const lim=x.run("D.accounts.find(a=>a.id==='card').limit");
   t('الكارت: «متاح … من …» و«عليك 2,400» و«سدد»', v.indexOf('متاح')>-1&&new RegExp('من '+String(lim).replace(/\B(?=(\d{3})+(?!\d))/g,',')).test(v)&&v.indexOf('عليك 2,400')>-1&&x.V().indexOf("app.payCardGo('card')")>-1&&x.V().indexOf('class="cbar"')>-1);
-  t('الحساب المشترك: «نصيب المكتب … · في الحساب …»', /نصيب المكتب [\d,]+ · في الحساب [\d,]+/.test(v));
+  t('الحساب المشترك: «نصيب المكتب … · إجمالي الحساب …»', /نصيب المكتب [\d,]+ · إجمالي الحساب [\d,]+/.test(v));
 }
 // --- الشهر ده: صرفت ودخلك، «راح فين» بيتفتح في مكانه، والفترة بتفتح شاشة الشهر
 {const x=boot(seed({monthMode:'',txns:[{id:'s',book:'me',kind:'income',amount:5000,account:'cib',date:'2026-11-20',salary:true,icat:'salary'},ex('a',120,'cash','2026-12-01')]}),NOW);
@@ -45,7 +45,7 @@ const ex=(id,amt,acc,d,o)=>Object.assign({id,book:'me',kind:'expense',amount:amt
   x.run("app.toggleCats();");t('بيتفتح في مكانه', x.V().indexOf('class="cats"')>-1);
   t('الفترة «من …» بتفتح شاشة الشهر', /app\.go\('month'\)">من 20 نوفمبر<svg/.test(v));
   x.run("app.go('month');");v=x.V();
-  t('شاشة الشهر: الشهور والملخص ورجوع', v.indexOf('class="mpills"')>-1&&v.indexOf('صرفت على إيه')>-1&&v.indexOf("app.go('home')")>-1);
+  t('شاشة الشهر: الشهور والملخص ورجوع', v.indexOf('class="mpills"')>-1&&v.indexOf('راح فين')>-1&&v.indexOf("app.go('home')")>-1);
   t('الرئيسية منوّرة تحت وانت في شاشة الشهر', /nav button:not\(\.fab\)'\)\.forEach\(x=>x\.classList\.toggle\('on',x\.dataset\.tab===\(\(tab==='month'\|\|tab==='period'\)\?'home':tab\)\)\)/.test(html));
   x.run("app.setBook('office');render();");t('المكتب مالوش شاشة شهر: بيرجع للرئيسية', x.run("tab")==='home');
 }
@@ -63,7 +63,7 @@ const ex=(id,amt,acc,d,o)=>Object.assign({id,book:'me',kind:'expense',amount:amt
   if(d){const x=boot(d,NOW);x.run("app.go('home');alertsOpen=true;render();");let v=x.V();
     t('بياناتك: الرئيسية من غير ▲▼', !/[▲▼]/.test(v)&&v.indexOf('الشهر ده')>-1);
     x.run("app.setBook('office');app.go('home');");t('بياناتك: رئيسية المكتب', x.V().indexOf('الفترة دي')>-1&&x.V().indexOf('رصيد العهدة معاك')>-1);
-    x.run("app.setBook('me');app.go('month');");t('بياناتك: شاشة الشهر', x.V().indexOf('صرفت على إيه')>-1);}
+    x.run("app.setBook('me');app.go('month');");t('بياناتك: شاشة الشهر', x.V().indexOf('راح فين')>-1);}
 }
 // --- مراجعة الدفعة: الشهر بيرجع للحالي، «سدد» لكارت من غير حد، ومن غير خط متقطع، و«أقلله» مستخبية وانت بتعدّل
 {const x=boot(seed({monthMode:'',txns:[{id:'s1',book:'me',kind:'income',amount:5000,account:'cib',date:'2026-10-20',salary:true,icat:'salary'},

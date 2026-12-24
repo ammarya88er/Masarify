@@ -79,7 +79,7 @@ block('19: باقي الزراير', ()=>{ const x=mk({certs:[cert({covered:'202
   x.run("app.go('home');alertsOpen=true;app.startFix('u','final');");x.type('fixin','');t('19: «المبلغ الحقيقي» فاضي: مقفول', x.off('confirmFix'), J(x.btn('confirmFix')));x.run("app.confirmFix('u');");t('19: ومابيقفلش من غير ما يحفظ', x.run("fixFor")==='u');
   x.run("app.startFix('u','hold');");t('19: «محجوز» من غير رصيد: مقفول', x.off('fixHold'), J(x.btn('fixHold')));
   x.run("app.go('wallet');app.setWtab('subs');app.startUpgrade('s');app.upSet('amount','');render();");t('19: الترقية بمبلغ فاضي: مقفول', x.off('doUpgrade'));x.run("app.doUpgrade('s');");t('19: ومابتقفلش', x.run("upFor")==='s');
-  x.run("app.certPayOpen('c');");if(x.btn('confirmCertEarly')){x.type('cera','');t('19: «نزل كام؟» فاضية: مقفول', x.off('confirmCertEarly'));x.type('cera','150');x.type('cerd','');t('19: والتاريخ الفاضي', x.off('confirmCertEarly'));}else t('19: فورم «نزل؟» اتفتح', false); 
+  x.run("app.certPayOpen('c');");if(x.btn('confirmCertEarly')){x.type('cera','');t('19: «نزل كام؟» فاضية: مقفول', x.off('confirmCertEarly'));x.type('cera','150');x.run("app.setCertEarlyD(yesterday());app.setCertEarlyD('')");t('19: مسحت التاريخ: القديم بيفضل', x.run('certEarlyD.d===yesterday()')===true);}else t('19: فورم «نزل؟» اتفتح', false); 
   const g=mk();g.run("app.go('settings');app.toggleSet('data');");t('19: «اربط» من غير مفتاح: مقفول', g.off('ghConnect'), J(g.btn('ghConnect'))); });
 
 block('20', ()=>{ const x=mk();x.run(entry('100')+"app.setExtra(true);app.xtra('owed');app.setOwedKind('lent');app.owedPerson(0,'name','سمير');draft.cat='';app.setAccount('__other__');app.setFrom('مصطفى');");
@@ -180,7 +180,7 @@ block('مراجعة: الأقفال', ()=>{
   x.run("app.dset('amount','100');");t('والرسوم اتملت', Number(x.run('draft.feeAmt'))>0&&x.run("extraMiss('entry')")==='');x.run("app.dset('feeAmt','');");t('مسحتها: السطر ظهر', /الرسوم/.test(x.run("extraMiss('entry')")));
   x=mk();x.run("book='office';app.go('add');app.oKind('expense');app.oAccount('cib');app.oHasFee(true);");t('والمكتب كمان', x.run("extraMiss('office')")==='');
   x=mk({txns:[exp('z0',{amount:0,vouchers:[{id:'vv',amount:50}]})],vouchers:[{id:'vv',code:'A',amount:50,used:true,usedOn:'2026-09-20',expiry:'2026-12-01'}]});
-  x.run("app.go('log');app.startTxnEdit({stopPropagation(){}},'z0');openTxn='z0';render();");t('عملية قديمة بصفر: «احفظ التعديل» مفتوح', x.on('saveTxnEdit'));x.run("app.eTxnSet('place','محل');app.saveTxnEdit('z0');");t('وبتتحفظ', x.run('D.txns[0].place')==='محل'&&!Number(x.run('D.txns[0].amount')));
+  x.run("app.go('log');app.startTxnEdit({stopPropagation(){}},'z0');openTxn='z0';render();");t('عملية قديمة بصفر: «احفظ» مفتوح', x.on('saveTxnEdit'));x.run("app.eTxnSet('place','محل');app.saveTxnEdit('z0');");t('وبتتحفظ', x.run('D.txns[0].place')==='محل'&&!Number(x.run('D.txns[0].amount')));
   const ins=o=>{const y=mk({installments:[Object.assign({id:'i1',name:'أ',monthly:1000,months:6,paid:2,account:'cash',src:'office',cat:'other',payments:[]},o)]});y.run("app.go('wallet');app.setWtab('ins');app.startInsEdit('i1');");return y.run('insEdOk(D.installments[0])');};
   t('قسط قديم من غير إجمالي: مفتوح', ins({})===true);t('وقسط بيوم ومن غير رقم اليوم: مفتوح', ins({total:6000,when:'day'})===true);
   x=mk({subs:[{id:'s1',name:'أ',amount:0,cur:'EGP',cycle:'monthly',next:'2026-10-02',account:'card',cat:'subs',payments:[],dues:[]}]});x.run("app.go('wallet');app.setWtab('subs');app.startSubEdit('s1');");t('اشتراك قديم بصفر: مفتوح', x.run('sdOk()')===true);

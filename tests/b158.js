@@ -36,7 +36,7 @@ const exp=(x,acc,amt,more)=>x.run(`app.setBook('me');app.go('add');app.setKind('
   const o=mk({txns:[{id:'old',book:'me',kind:'expense',amount:100,cat:'repair',account:'cash',date:'2026-09-20',note:'قديم'}]});
   o.run("app.go('log');openTxn='old';eTxn=JSON.parse(JSON.stringify(D.txns[0]));eTxn.amount='9000';app.saveTxnEdit('old')");t('الفورم الصغير: اترفض ولسه مفتوح', !!o.no()&&o.J('D.txns[0].amount')===100&&o.J('eTxn&&eTxn.amount')==='9000', o.run('JSON.stringify(eTxn)'));
   const s=mk({subs:[{id:'s1',name:'خدمة',amount:6000,cur:'EGP',next:'2026-09-25',account:'cash',cycle:'monthly',owner:'me',dues:[],payments:[]}]});
-  s.run("app.go('wallet');app.setWtab('subs');paySubFor='s1';paySubDate='2026-09-25';render()");t('الاشتراك: بيقول هيتخصم من إيه وفيه كام', /هيتخصم من كاش · 5,000/.test(s.T()));
+  s.run("app.go('wallet');app.setWtab('subs');paySubFor='s1';paySubDate='2026-09-25';render()");t('الاشتراك: بيقول هيتخصم من إيه وفيه كام', /هيتخصم من كاش \(فيه 5,000 ?\)/.test(s.T()));
   s.run("app.confirmPaySub('s1')");t('الاشتراك: اترفض ومربع الدفع لسه مفتوح', !!s.no()&&s.J('D.txns.length')===0&&s.J('D.subs[0].payments.length')===0&&s.J('D.subs[0].next')==='2026-09-25'&&s.run('paySubFor')==='s1');
   const c=mk({txns:[{id:'c1',book:'me',kind:'expense',amount:12000,cat:'repair',account:'card',date:'2026-09-20',note:'x'}]});
   c.run("app.go('wallet');payCard={id:'card',mode:'other',amount:'11000',from:'cib',date:'2026-09-25'};app.doPayCard('card')");t('سداد الكارت بأكتر من اللي في البنك: اترفض', !!c.no()&&c.J('D.txns.length')===1&&c.run('payCard.amount')==='11000'); }

@@ -70,9 +70,9 @@ const sal=(d,id,a)=>tx({id,kind:'income',salary:true,icat:'salary',amount:a||900
   t('السهم برا .nmx', /<span class="nmt"><span class="nmx">اسم طويل[^<]*<\/span><span class="hlk">/.test(V()));
 }
 { // «أصولك»: «قيمتها دلوقتي» تحت الصفوف، وبتجيب كام بالقروش
-  const {run,V}=boot(seed({monthMode:'',txns:[sal('2026-11-14','s1')],certs:[{id:'c1',type:'cert',amount:20000,monthly:162.5,start:'2026-07-04',end:'2029-07-04',account:'cib',bank:'cib',covered:'2026-10',payments:[]}],_certp1:1}),NOW);
+  const {run,V}=boot(seed({monthMode:'',txns:[sal('2026-11-14','s1')],certs:[{id:'c1',type:'cert',amount:20000,monthly:187.5,start:'2026-07-04',end:'2029-07-04',account:'cib',bank:'cib',covered:'2026-10',payments:[]}],_certp1:1}),NOW);
   run("app.go('assets');");const sv=strip(V());
-  t('الشهادات بالقروش، والمجموع تحتها قبل «ضيف أصل»', /أصولك الشهادات شهادة واحدة · حوالي 162.50 في الشهر 20,000 .*قيمتها دلوقتي بتجيبلك حوالي 162.50 في الشهر 20,000 ضيف أصل/.test(sv), sv.slice(0,400));
+  t('الشهادات بالقروش، والمجموع تحتها قبل «ضيف أصل»', /أصولك الشهادات شهادة واحدة · حوالي 187.50 في الشهر 20,000 .*قيمتها دلوقتي بتجيبلك حوالي 187.50 في الشهر 20,000 ضيف أصل/.test(sv), sv.slice(0,400));
 }
 { // الرسم: «دخلك من أصولك» تحت صفوف الأصول، و«مصاريفك» تحت الالتزامات وباقي المصاريف
   const {run,V}=boot(seed({monthMode:'',salDay:14,txns:[sal('2026-10-14','s0'),sal('2026-11-14','s1'),

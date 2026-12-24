@@ -9,7 +9,7 @@ const {boot,seed,t,done}=require('./harness');
   t('اتسجلت', run("D.gams.length")===1&&run("D.gams[0].turn")===2);
   t('قسط أغسطس متأخر وسبتمبر (بعد يوم ٥) مستحق', run("gamDue(D.gams[0])")===true&&run("gamNext(D.gams[0])")===1&&run("gamIdx(D.gams[0])")===2);
   run("app.go('home');alertsOpen=true;render();");v=V();
-  t('تنبيه القسط ودورك تقبض', (v.indexOf('قسط جمعية')>-1||v.indexOf('أقساط جمعية')>-1)&&v.indexOf('دورك تقبض الجمعية')>-1);
+  t('تنبيه القسط ودورك تقبض', (v.indexOf('قسط جمعية')>-1||v.indexOf('للجمعية')>-1)&&v.indexOf('دورك تقبض الجمعية')>-1);
   const c0=B('me','cash'), spent0=run("monthStats().spent");
   run("app.gamStart('"+g+"','pay');app.gamDo();");
   t('القسط اتخصم من الكاش ومش محسوب صرف', B('me','cash')===c0-1000&&run("monthStats().spent")===spent0);
@@ -76,6 +76,6 @@ const {boot,seed,t,done}=require('./harness');
 { // المتأخر والدفع قبل كده
   const {run,V}=boot(seed({gams:[{id:'g',name:'ج',role:'member',amount:500,months:10,start:'2026-06',turn:9,payMode:'day',day:1,prePaid:2,col:{}}]}));
   t('دفعت ٢ قبل كده: الجاي تالت قسط', run("gamNext(D.gams[0])")===3&&run("gamPaid(D.gams[0])")===1000);
-  run("app.go('home');alertsOpen=true;render();");t('التنبيه: عليك ٢ أقساط والجاي قسط', V().indexOf('عليك 2 أقساط جمعية · الجاي قسط')>-1);
+  run("app.go('home');alertsOpen=true;render();");t('التنبيه: عليك قسطين والجاي قسط', V().indexOf('عليك قسطين للجمعية · الجاي قسط')>-1);
 }
 done();

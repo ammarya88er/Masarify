@@ -65,7 +65,7 @@ const pay=(id,amount,date,o)=>tx(Object.assign({id,amount,date,account:'card',ca
 {const {run,V}=boot(seed({txns:sal.concat([tx({id:'b1',amount:150,date:'2026-09-21',cat:'bills'})])}),NOW);
   const M=JSON.parse(run("JSON.stringify(astChart())"));
   t('بالتقويم: عمود لكل شهر فيه حاجة', M&&M.map(x=>x.k).join()==='2026-09-01', M&&M.map(x=>x.k).join());
-  run("app.go('assets');");t('تحت العمود اسم الشهر بس', /<div class="ach-x">سبتمبر<small class="n">2026<\/small><\/div>/.test(V()));}
+  run("app.go('assets');");t('تحت العمود اسم الشهر بس', /<div class="ach-x" dir="rtl">سبتمبر<small class="n">2026<\/small><\/div>/.test(V()));}
 // مفيش بيانات: مفيش رسم
 {const {run,V}=boot(seed({txns:[tx({id:'e',amount:50,date:'2026-10-02',cat:'other'})]}),NOW);
   run("app.go('assets');");t('فيه مصاريف بس: الرسم ظاهر بعمود مصاريفك', V().indexOf('ach-sc')>-1);}

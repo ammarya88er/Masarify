@@ -20,7 +20,7 @@ const {boot,seed,t,done}=require('./harness');
 }
 { // الأرقام والعدد
   const {run}=boot(seed());
-  t('الكسر برقمين', run("fmt(162.5)")==='162.50'&&run("fmt(1430.57)")==='1,430.57'&&run("fmt(42000)")==='42,000'&&run("fmt(0.1+0.2)")==='0.30');
+  t('الكسر برقمين', run("fmt(187.5)")==='187.50'&&run("fmt(1430.57)")==='1,430.57'&&run("fmt(42000)")==='42,000'&&run("fmt(0.1+0.2)")==='0.30');
   t('العدد صح', run("nItems(1)")==='صنف واحد'&&run("nItems(2)")==='صنفين'&&run("nItems(3)")==='3 أصناف'&&run("nItems(11)")==='11 صنف');
 }
 { // «وصلك كام» لازم يتكتب فيها رقم
@@ -39,11 +39,11 @@ const {boot,seed,t,done}=require('./harness');
   t('تبويبات المحفظة شريط واحد بيتسحب (الشهادات راحت للأصول)', V().indexOf('class="mpills"')>-1&&V().indexOf('mpills wrap')<0&&V().indexOf('>الاشتراكات<')>-1&&V().indexOf('>الشهادات<')<0);
 }
 { // الشهادات: العائد الجاي في سطر لوحده، والتعديل بنفس ترتيب الإضافة
-  const c={id:'c1',name:'شهادة 1',amount:10000,monthly:162.5,start:'2026-08-10',account:'cib',bank:'cib',end:'2029-08-12',covered:'2026-09',payments:[]};
+  const c={id:'c1',name:'شهادة 1',amount:10000,monthly:187.5,start:'2026-08-10',account:'cib',bank:'cib',end:'2029-08-12',covered:'2026-09',payments:[]};
   const {run,V}=boot(seed({certs:[c]}));
   run("app.go('assets');app.setAtab('certs');");
   t('«العائد الجاي» سطر لوحده', V().indexOf('<span style="display:block">العائد الجاي 8 أكتوبر 2026</span>')>-1, (V().match(/.{80}العائد الجاي.{40}/)||[''])[0]);
-  t('العائد بالكسرين', V().indexOf('162.50')>-1);
+  t('العائد بالكسرين', V().indexOf('187.50')>-1);
   run("app.startCertEdit('c1');");const v=V();
   t('التعديل: الحساب ← المبلغ ← العائد', v.indexOf('تابعة لأنهي حساب؟')<v.indexOf('id="camt"')&&v.indexOf('id="camt"')<v.indexOf('id="cmo"'));
 }

@@ -10,24 +10,24 @@ const mk=()=>{const {run,V,B}=boot(seed({txns:[sal]}),NOW);
   const {run,V}=mk();
   t('النوع «باقة برصيد» وخاناته', V().indexOf('باقة برصيد')>-1&&V().indexOf('سعر الباقة بالرصيد')>-1&&V().indexOf('الاشتراك ده بتاع مين؟')<0);
   t('مايتحفظش ناقص', run("lineAddOk()")===false);
-  run("app.subSet('lprice','520');app.subSet('lperiod','30');app.subSet('lbal','19.15');app.subPick('lnext','2026-11-13');app.lineAdd();");
-  t('اتحفظ خط', run("D.lines.length")===1&&run("lineBal(D.lines[0])")===19.15&&run("D.subs.length")===0);
+  run("app.subSet('lprice','520');app.subSet('lperiod','30');app.subSet('lbal','21.15');app.subPick('lnext','2026-11-13');app.lineAdd();");
+  t('اتحفظ خط', run("D.lines.length")===1&&run("lineBal(D.lines[0])")===21.15&&run("D.subs.length")===0);
   t('الكارت: الرصيد ومحتاج تشحن متقرّب لأقرب 10', V().indexOf('باقات بالرصيد')>-1&&V().indexOf('محتاج تشحن تقريبًا <span class="n">720</span>')>-1);
 }
 { // الشحن
   const {run,V,B}=mk();
-  run("app.subSet('lprice','520');app.subSet('lperiod','30');app.subSet('lbal','19.15');app.subPick('lnext','2026-11-13');app.lineAdd();");
+  run("app.subSet('lprice','520');app.subSet('lperiod','30');app.subSet('lbal','21.15');app.subPick('lnext','2026-11-13');app.lineAdd();");
   const id=run("D.lines[0].id"), c0=B('me','cash');
   run("app.lineOpen('"+id+"','charge');app.lineSet('paid','720');");
   t('مايتحفظش من غير حساب', run("lineOk()")===false);
   run("app.lineAcct('cash');app.lineCharge('"+id+"');");
   t('اتسجل مصروف فواتير من الحساب', B('me','cash')===c0-720&&run("D.txns.some(x=>x.line==='"+id+"'&&x.cat==='bills'&&x.amount===720)"));
-  t('الرصيد بالتقدير لو سيبتها فاضية', Math.abs(run("lineBal(D.lines[0])")-(19.15+720*0.7))<0.01);
+  t('الرصيد بالتقدير لو سيبتها فاضية', Math.abs(run("lineBal(D.lines[0])")-(21.15+720*0.7))<0.01);
   run("app.lineOpen('"+id+"','charge');app.lineSet('paid','50');app.lineAcct('cib');app.lineSet('bal','560');app.lineCharge('"+id+"');");
   t('كتبت رصيدك بقى كام: بياخده هو', run("lineBal(D.lines[0])")===560);
   t('الكارت: الرصيد مكفّي', (run("render()"),V().indexOf('الرصيد مكفّي التجديد')>-1));
   const tx=run("D.txns.find(x=>x.amount===50).id");run("app.delTxn({stopPropagation(){}},'"+tx+"');");
-  t('مسح الشحنة: الرصيد يرجع للي قبلها', Math.abs(run("lineBal(D.lines[0])")-(19.15+720*0.7))<0.01);
+  t('مسح الشحنة: الرصيد يرجع للي قبلها', Math.abs(run("lineBal(D.lines[0])")-(21.15+720*0.7))<0.01);
   run("app.undoLast();");t('والتراجع بيرجّعها', run("lineBal(D.lines[0])")===560);
 }
 { // التجديد وظبط الرصيد
@@ -36,16 +36,16 @@ const mk=()=>{const {run,V,B}=boot(seed({txns:[sal]}),NOW);
   const id=run("D.lines[0].id"), n0=run("D.txns.length");
   run("app.lineOpen('"+id+"','renew');");
   t('جددت بدري: الميعاد الجاي محسوب من النهارده + المدة', run("lineDraft.next")==='2026-12-03');
-  run("app.lineSet('bal','75.5');app.lineRenew('"+id+"');");
-  t('اتجددت: مفيش مصروف، والرصيد اللي كتبته، والميعاد اتنقل', run("D.txns.length")===n0&&run("lineBal(D.lines[0])")===75.5&&run("D.lines[0].next")==='2026-12-03');
+  run("app.lineSet('bal','76.5');app.lineRenew('"+id+"');");
+  t('اتجددت: مفيش مصروف، والرصيد اللي كتبته، والميعاد اتنقل', run("D.txns.length")===n0&&run("lineBal(D.lines[0])")===76.5&&run("D.lines[0].next")==='2026-12-03');
   run("app.lineOpen('"+id+"','set');app.lineSet('bal','70');app.lineSetBal('"+id+"');");
   t('ظبّط الرصيد', run("lineBal(D.lines[0])")===70);
   run("app.lineOpen('"+id+"','edit');app.lineSet('period','29');app.lineEdit('"+id+"');");
   t('عدّل المدة', run("D.lines[0].period")===29);
 }
 { // التنبيهات و«تقدر تصرف»
-  const S=seed({txns:[sal],lines:[{id:'n',name:'النت',price:520,period:30,next:'2026-11-13',since:'2026-10-01',log:[{t:'set',bal:19.15,d:'2026-10-27'}]},
-    {id:'p',name:'التليفون',price:115,period:30,next:'2026-11-20',since:'2026-10-01',log:[{t:'set',bal:13.04,d:'2026-10-27'}]}]});
+  const S=seed({txns:[sal],lines:[{id:'n',name:'النت',price:520,period:30,next:'2026-11-13',since:'2026-10-01',log:[{t:'set',bal:21.15,d:'2026-10-27'}]},
+    {id:'p',name:'التليفون',price:115,period:30,next:'2026-11-20',since:'2026-10-01',log:[{t:'set',bal:14.04,d:'2026-10-27'}]}]});
   const {run,V}=boot(S,NOW);run("app.go('home');alertsOpen=true;render();");
   t('بعد المرتب: تنبيه واحد للخطين', (V().match(/>اشحن رصيد</g)||[]).length===1&&V().indexOf('النت تقريبًا <span class="n">720</span>')>-1&&V().indexOf('التليفون تقريبًا <span class="n">150</span>')>-1);
   const c=JSON.parse(run("JSON.stringify(spendCalc())"));

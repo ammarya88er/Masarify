@@ -40,14 +40,14 @@ const ex=(id,date,amount,o)=>Object.assign({id,book:'me',kind:'expense',amount,c
   const {run,V}=boot(seed());
   run("app.go('scan');app.manualBill();");
   t('أول صنف فاضي من غير تصنيف', run("scan.items[0].name===''&&scan.items[0].amount===0&&scan.items[0].cat===''"));
-  t('مكتوب «اختار تصنيف» والصنف متعلّم بالأصفر', /class="ct ph"><span class="ctl">اختار تصنيف<\/span>&nbsp;▾<select/.test(V())&&V().indexOf('rl r1 rneed')<0);
+  t('مكتوب «اختار تصنيف» والصنف متعلّم بالأصفر', /class="ct ph"><span class="ctl">اختار تصنيف<\/span><svg class=\"chev\"[^]*?<\/svg><select/.test(V())&&V().indexOf('rl r1 rneed')<0);
   run("app.addItem();");
   t('«ضيف صنف ناقص» فاضي برضو', run("scan.items[1].name===''&&scan.items[1].cat===''"));
   run("app.scanAccount('cash');app.iset(0,'name','عصير');app.iset(0,'amount','40');");
   t('الحفظ مقفول لحد ما تختار تصنيف', run("scanSaveOk()")===false&&run("document.getElementById('saveRec').disabled")===true);
   t('«اختار تصنيف لكل صنف»', run("document.getElementById('catneed').style.display")==='');
   run("render();");
-  t('الرسالة باينة في الشاشة', /id="catneed" style="text-align:center;margin-top:8px">اختار تصنيف لكل صنف/.test(V()));
+  t('الرسالة باينة في الشاشة', /id="catneed">اختار تصنيف لكل صنف/.test(V()));
   run("app.setItemCat(0,D.cats[0].id);");
   t('اختار التصنيف: الحفظ اتفتح والرسالة اختفت', run("__yn(),scanSaveOk()")===true&&/id="catneed" style="[^"]*display:none"/.test(V()), (V().match(/id="catneed"[^>]*>/)||[''])[0]);
   run("app.iset(1,'amount','5');");
