@@ -29,7 +29,7 @@ const sub=o=>Object.assign({id:'a',name:'خدمة',amount:100,cur:'EGP',cycle:'m
   const blk=v.slice(i2,i3);
   t('المتوقف: «رجّع التجديد» و«امسح» بس', blk.indexOf('رجّع التجديد')>-1&&blk.indexOf('سجّل الدفع')<0&&blk.indexOf('⋯')<0);
   run("app.resOpen('z');");
-  t('«رجّع التجديد» بيسأل: الميعاد النهارده والمبلغ والدورة', run("resDraft.next")===run("today()")&&run("resDraft.amount")==='100'&&V().indexOf('الخصم الجاي إمتى؟')>-1&&V().indexOf('الدورة')>-1);
+  t('«رجّع التجديد» بيسأل: الميعاد النهارده والمبلغ وكل قد إيه', run("resDraft.next")===run("today()")&&run("resDraft.amount")==='100'&&V().indexOf('الخصم الجاي إمتى؟')>-1&&V().indexOf('بيتجدد كل قد إيه؟')>-1);
   run("app.resSet('next','2026-11-15');app.resSet('amount','150');app.resSet('cycle','yearly');app.resDo('z');");
   const z=JSON.parse(run("JSON.stringify(D.subs.find(s=>s.id==='z'))"));
   t('رجع بالبيانات الجديدة', !z.cancelAtEnd&&z.next==='2026-11-15'&&z.amount===150&&z.cycle==='yearly'&&z.day===15);
@@ -69,14 +69,14 @@ const sub=o=>Object.assign({id:'a',name:'خدمة',amount:100,cur:'EGP',cycle:'m
 { // ٥ تذكير التبرع
   const {run,V}=boot(seed({txns:[sal,{id:'old',book:'me',kind:'expense',amount:500,cat:'donation',account:'cib',date:'2026-10-03'}]}),NOW);
   run("app.go('home');alertsOpen=true;render();");
-  t('بعد المرتب: التنبيه ظاهر', V().indexOf('>التبرع<')>-1&&V().indexOf('>اتبرعت<')>-1&&V().indexOf('>فوّت<')>-1);
+  t('بعد المرتب: التنبيه ظاهر', V().indexOf('>التبرع<')>-1&&V().indexOf('>اتبرعت<')>-1&&V().indexOf('>شفتها<')>-1);
   t('برّه «تقدر تصرف»', JSON.stringify(JSON.parse(run("JSON.stringify(spendCalc())")).X).indexOf('تبرع')<0);
   run("app.donGo();");
   t('«اتبرعت»: تسجيل على «تبرعات» والمبلغ والحساب فاضيين', run("tab")==='add'&&run("draft.cat")==='donation'&&run("draft.amount")===''&&run("draft.account")==='');
   run("app.setAccount('cash');app.dset('amount','300');app.saveEntry();app.go('home');alertsOpen=true;render();");
   t('بعد ما سجلته التنبيه راح', V().indexOf('>التبرع<')<0);
   const r=boot(seed({txns:[sal]}),NOW);r.run("app.donSkip();app.go('home');alertsOpen=true;render();");
-  t('«فوّت»: التنبيه راح', r.V().indexOf('>التبرع<')<0&&r.run("D.donSkip")==='2026-10-25');
+  t('«شفتها»: التنبيه راح', r.V().indexOf('>التبرع<')<0&&r.run("D.donSkip")==='2026-10-25');
   r.run("D.txns.push({id:'s2',book:'me',kind:'income',amount:10000,account:'cib',date:'2026-11-25',salary:true});");
   t('المرتب الجاي: التنبيه بيرجع', r.run("donDue()")===true);
   const n=boot(seed(),NOW);t('من غير مرتب: مفيش تنبيه', n.run("donDue()")===false);

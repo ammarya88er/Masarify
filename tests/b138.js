@@ -27,7 +27,7 @@ const sal=(d,id,a)=>tx({id,kind:'income',salary:true,icat:'salary',amount:a||900
   t('المربعات + المحجوز من المصاريف = الرقم الكبير', r2(pv.e+pv.P.l+pv.P.a+450+pv.stmtE+pv.oth+pv.over)===run("bookTotal('me')"));
   t('«الأصول»: «لسه ماحولتهاش»', /الأصول<\/div><div class="pv">[0-9,.]+<\/div><div class="pm">لسه ماحولتهاش</.test(V()));
   run("D.txns.unshift({id:'mv',book:'me',kind:'transfer',account:'cib',to:'sv',amount:"+pv.P.a+",date:'2026-11-16'});stampQ();save();render();");
-  t('حولت الأصول كلها: «حولتها كلها»', /<div class="pm">حولتها كلها</.test(V()), (V().match(/الأصول<\/div>.{0,120}/)||[''])[0]);
+  t('حولت الأصول كلها: «حولتها كلها»', /<div class="pt okb"><div class="pn">الأصول<\/div><div class="okt">حولتها كلها<\/div><div class="ock"><svg/.test(V())&&!/الأصول<\/div><div class="pv">/.test(V()), (V().match(/الأصول<\/div>.{0,120}/)||[''])[0]);
 }
 { // «التزاماتك» كل شهر: قسطين (من غير اللي خلص)، اشتراك أسبوعي محسوب على الشهر، والموقف مش داخل
   const s=seed({monthMode:'',salDay:14,txns:[sal('2026-11-14','s1')],

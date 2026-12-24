@@ -60,9 +60,9 @@ const obank={id:'obank',name:'بنك المكتب',opening:0,openingOffice:8000,
     const v=x.V();
     t('مفيش خانة ولا رسالة مثال', v.indexOf('smsbox')<0&&v.indexOf('530.40')<0&&v.indexOf('الصق رسالة البنك')>-1);
     x=mk("{readText:async()=>'  '}");x.run("app.go('scan');app.pasteSms();");for(let i=0;i<5;i++)await tick();
-    t('الحافظة فاضية', x.run("sms.err")==='مفيش رسالة في الحافظة. انسخ رسالة البنك الأول.'&&x.run("__sent")===null);
+    t('الحافظة فاضية', x.run("sms.err")==='مفيش رسالة منسوخة. انسخ رسالة البنك الأول.'&&x.run("__sent")===null);
     x=mk("{readText:async()=>{throw new Error('denied');}}");x.run("app.pasteSms();");for(let i=0;i<5;i++)await tick();
-    t('الموبايل رفض', x.run("sms.err")==='مقدرتش أوصل للحافظة.');
+    t('الموبايل رفض', x.run("sms.err")==='مقدرتش آخد اللي نسخته.');
     x=mk("undefined");x.run("app.pasteSms();");for(let i=0;i<5;i++)await tick();
     t('المتصفح مش بيسمح', x.run("sms.err")==='المتصفح ده مش بيسمح باللصق.');
     x=mk("{readText:async()=>'x'}");x.run("localStorage.removeItem(AKEY);app.pasteSms();");for(let i=0;i<5;i++)await tick();

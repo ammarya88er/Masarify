@@ -49,7 +49,7 @@ const src=fs.readFileSync(process.env.MASARIFY_HTML||__dirname+'/../index.html',
     run("navigator.clipboard={readText:async()=>'رقم 99887766'};app.pasteVchMsg();");for(let i=0;i<5;i++)await tick();
     t('رقم بس: بيتحط في خانة الرقم', run("vchDraft.code")==='99887766');
     run("navigator.clipboard={readText:async()=>'أهلا'};app.pasteVchMsg();");for(let i=0;i<5;i++)await tick();
-    t('مفيش حاجة: رسالة واضحة', run("vchMsg")==='مفيش رسالة فاوتشر ولا رقم في الحافظة.');
+    t('مفيش حاجة: رسالة واضحة', run("vchMsg")==='مفيش رسالة فاوتشر ولا رقم منسوخ.');
   }
   { const {run}=boot(seed());run("globalThis.__f=0;fetch=async()=>{__f++;throw new Error('x');};navigator.clipboard={readText:async()=>"+JSON.stringify(MSG)+"};app.go('scan');app.pasteSms();");
     for(let i=0;i<5;i++)await tick();

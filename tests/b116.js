@@ -84,8 +84,8 @@ const ex=(id,amt,acc,d,o)=>Object.assign({id,book:'me',kind:'expense',amount:amt
 }
 {const x=boot(seed({cutPick:{'شيبسي':'less'},txns:[ex('a',20,'cash','2026-12-01',{items:[{name:'شيبسي',amount:20,cat:'grocery'}]})]}),NOW);
   x.run("app.go('home');");const on=x.run("lvOn()");
-  t('«الحاجات اللي بتقللها» ظاهرة عادي', !on||x.V().indexOf('الحاجات اللي بتقللها')>-1);
+  t('«اللي بتقلله وتبطّله» ظاهرة عادي', !on||x.V().indexOf('اللي بتقلله وتبطّله')>-1);
   x.run("app.toggleTxn('a');app.startTxnEdit({stopPropagation(){}},'a');");
-  t('وانت بتعدّل من الرئيسية: مستخبية', x.run("editInline")!=='a'||x.V().indexOf('الحاجات اللي بتقللها')<0);
+  t('وانت بتعدّل من الرئيسية: مستخبية', x.run("editInline")!=='a'||x.V().indexOf('اللي بتقلله وتبطّله')<0);
 }
 done();

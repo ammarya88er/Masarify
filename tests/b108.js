@@ -54,7 +54,7 @@ const MSG=(l4,amt,mn,due,mon)=>'كشف حساب شهر '+mon+' لبطاقتك ا
     ex('d','2026-11-19',150,{place:'سبينيس',_q:4}),ex('e','2026-11-25',90,{_q:5})],cardStmts:[{id:'s',acct:'card',key:'2026-11',amt:1000,min:100,due:'2026-12-15'}]});
   const {run,V}=boot(S,at(11,26));run("app.go('home');alertsOpen=true;render();");
   const a0=txt(V()),a=a0.slice(a0.indexOf('لسه مانزلتش')-60,a0.indexOf('لسه مانزلتش')+400);
-  t('التنبيه بيقول أنهي حركات لسه مانزلتش', a.indexOf('3 حركات من 18 لـ 19 نوفمبر لسه مانزلتش — هتنزل في كشف ديسمبر')>-1, a.slice(a.indexOf('لسه مانزلتش')-80,a.indexOf('لسه مانزلتش')+40));
+  t('التنبيه بيقول أنهي حركات لسه مانزلتش', a.indexOf('3 عمليات من 18 لـ 19 نوفمبر لسه مانزلتش — هتنزل في كشف ديسمبر')>-1, a.slice(a.indexOf('لسه مانزلتش')-80,a.indexOf('لسه مانزلتش')+40));
   t('وتحته أساميها', a.indexOf('كارفور')>-1&&a.indexOf('سبينيس')>-1&&a.indexOf('حاجة c')>-1&&a.indexOf('حاجة e')<0);
   t('بيفضل لحد «تمام»', V().indexOf("app.stmtSeen('s')")>-1);
   run("app.stmtSeen('s');");t('«تمام»: اختفى', V().indexOf('لسه مانزلتش')<0);
@@ -67,7 +67,7 @@ const MSG=(l4,amt,mn,due,mon)=>'كشف حساب شهر '+mon+' لبطاقتك ا
   t('الكشف أكبر من البرنامج: التنبيه زي ما هو', txt(c.V()).indexOf('كشف كارت المشتريات — نوفمبر 2026')>-1);
   const S4=JSON.parse(JSON.stringify(S));S4.cardStmts[0].amt=1500;
   const d=boot(S4,at(11,26));d.run("app.go('home');alertsOpen=true;render();");
-  t('حركة واحدة: «حركة يوم 19 نوفمبر»', txt(d.V()).indexOf('حركة يوم 19 نوفمبر لسه مانزلتش')>-1);
+  t('حركة واحدة: «عملية يوم 19 نوفمبر»', txt(d.V()).indexOf('عملية يوم 19 نوفمبر لسه مانزلتش')>-1);
 }
 
 // ===== ٢) «مش فاكر» =====

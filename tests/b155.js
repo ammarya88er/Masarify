@@ -34,7 +34,7 @@ const same=(A,B)=>JSON.stringify(canon(A.J('D')))===JSON.stringify(canon(B.J('D'
   x.close(T,'carry');t('التقفيل: 250', x.old()==='0,1000,250,750', x.old());
   x.exp(30,T,'حبر');t('اللي بعده في الفترة الجديدة', x.rep()==='750,0,30,720'&&x.old()==='0,1000,250,750', x.rep());
   x.undo();t('اتلغى: الفترة المفتوحة فيها كله', x.al().includes('720')&&x.of()===720, x.al().slice(0,300));
-  x.run('app.goClose()');t('شاشة التقفيل بتقول إن فيه حركة محسوبة بعده', x.V().includes('حركة واحدة اتسجلت'));
+  x.run('app.goClose()');t('شاشة التقفيل بتقول إن فيه حركة محسوبة بعده', x.V().includes('عملية واحدة اتسجلت'));
   x.close(T,'carry');t('اتقفلت تاني لنفس اليوم: نفس الرقم، والحبر برّه', x.old()==='0,1000,250,750'&&x.rep()==='750,0,30,720', x.old()+' | '+x.rep());
   x.undo();const id=x.J("D.txns.find(t=>t.item==='حبر').id");
   x.tick();x.run(`app.setBook('office');app.go('log');app.startTxnEdit(${E},'${id}');draftO.amount='40';app.oSave()`);
@@ -50,7 +50,7 @@ const same=(A,B)=>JSON.stringify(canon(A.J('D')))===JSON.stringify(canon(B.J('D'
     const w=m+flip;A.close('2026-09-23',m);B.exp(150,'2026-09-22','حبر');await fin(...(flip?[B,A]:[A,B]));
     t('التقفيل زي ما اتقفل ('+w+')', A.old()==='0,1000,200,800'&&same(A,B), A.old());
     t('والحركة بتاريخها في الفترة الجديدة ('+w+')', A.rep()===(m==='carry'?'800,0,150,650':'0,0,150,-150')&&A.J("D.txns.find(t=>t.item==='حبر').date")==='2026-09-22', A.rep());
-    const al=B.al();t('والتنبيه بيقول إيه هي ('+w+')', al.includes('حركة اتحسبت في الفترة الجديدة')&&/حبر\s+150/.test(al), al.slice(0,400));
+    const al=B.al();t('والتنبيه بيقول إيه هي ('+w+')', al.includes('عملية اتحسبت في الفترة الجديدة')&&/حبر\s+150/.test(al), al.slice(0,400));
     if(!flip){const id=B.J("D.txns.find(t=>t.item==='حبر').id");B.tick();B.run(`app.setBook('office');app.go('log');app.startTxnEdit(${E},'${id}');draftO.amount='100';app.oSave()`);
       t('وبتتعدل عادي بنفس تاريخها ('+w+')', B.J("D.txns.find(t=>t.item==='حبر').amount")===100&&B.old()==='0,1000,200,800', B.rep());
       B.tick();B.run(`app.clNoteOk(D.clNotes[0].id)`);await fin(B,A);t('«شفتها» بتختفي على الجهازين ('+w+')', !A.J('D.clNotes||null')&&!A.al().includes('اتحسبت في الفترة الجديدة')&&same(A,B)); }

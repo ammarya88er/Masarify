@@ -1,4 +1,4 @@
-// الدفعة 2 (20 ديسمبر): «الحاجات اللي بتقللها» من غير الذكاء الاصطناعي —
+// الدفعة 2 (20 ديسمبر): «اللي بتقلله وتبطّله» من غير الذكاء الاصطناعي —
 // البرنامج مابيختارش لوحده: الاقتراحات بتستنى في قايمة لحد ما تختار، «أقلله» القديم رجع اقتراحات (ومايرجعش اختيار من المزامنة)،
 // «لأ» مكان «ولا حاجة»، تلات مجموعات بـ«وافق على الكل»، صفين للتصنيف كله، تنبيه «اقتراحات مستنية رأيك»، وصف الرئيسية بعد أول اختيار
 const {boot,seed,t,done}=require('./harness');
@@ -58,7 +58,7 @@ const K=(run,n)=>run(`lvKey(${JSON.stringify(n)})`);
   t('صنف تصنيفه ليه صف مابيظهرش لوحده (مقرمشات)', !L.some(r=>r.n==='مقرمشات'));
   t('الأصناف: مشروب أزرق مرتين', L.some(r=>r.n==='مشروب أزرق'&&r.c===2&&r.s==='less'));
   run("app.goCut();");let v=V(), s=strip(v);
-  t('عنوان القسم: 5 مستنية رأيك', /الحاجات اللي بتقللها 5 مستنية رأيك/.test(s), s.slice(s.indexOf('الحاجات اللي بتقللها'),s.indexOf('الحاجات اللي بتقللها')+60));
+  t('عنوان القسم: 5 مستنية رأيك', /اللي بتقلله وتبطّله 5 مستنية رأيك/.test(s), s.slice(s.indexOf('اللي بتقلله وتبطّله'),s.indexOf('اللي بتقلله وتبطّله')+60));
   const iQ=s.indexOf('البرنامج بيقترح «أبطّله»'), iL=s.indexOf('البرنامج بيقترح «أقلله»'), iN=s.indexOf('البرنامج بيقترح «لأ»'), iP=s.indexOf('اخترتها');
   t('المجموعات: أبطّله ثم أقلله ثم لأ ثم اخترتها', iQ>-1&&iQ<iL&&iL<iN&&iN<iP, [iQ,iL,iN,iP].join());
   t('كل صف بـ«أقلله / أبطّله / لأ» ومفيش حاجة مختارة', (v.match(/<span class="lvb">/g)||[]).length===4&&v.indexOf('<span class="lvb"><button class="chip sm on"')<0);
@@ -88,7 +88,7 @@ const K=(run,n)=>run(`lvKey(${JSON.stringify(n)})`);
   const tx=[];for(let i=1;i<=11;i++)tx.push(ex('m'+i,'2026-09-0'+(1+i%8),10,{cat:'drinks',items:[{name:'صنف رقم '+i,amount:10,cat:'drinks'}]}));
   const {run,V}=boot(seed({txns:tx}));for(let i=1;i<=11;i++)run(`lvSuggest('صنف رقم ${i}','less')`);
   run("app.goCut();");let v=V();
-  t('8 صفوف و«كمان 3»', (v.match(/<span class="lvb">/g)||[]).length===8&&strip(v).indexOf('كمان 3')>-1);
+  t('8 صفوف و«شوف الباقي (3)»', (v.match(/<span class="lvb">/g)||[]).length===8&&strip(v).indexOf('شوف الباقي (3)')>-1);
   run("app.lvMore('less');");t('«كمان»: الـ11 كلهم', (V().match(/<span class="lvb">/g)||[]).length===11);
   run("app.go('home');app.goCut();");t('رجعت للقايمة: مقفولة تاني على 8', (V().match(/<span class="lvb">/g)||[]).length===8);
   run("app.lvMore('less');app.go('home');render();app.go('settings');setsOpen={cutlv:1};render();");t('رجعت من الترس (مش «راجعها»): مقفولة برضو على 8', (V().match(/<span class="lvb">/g)||[]).length===8);
@@ -97,7 +97,7 @@ const K=(run,n)=>run(`lvKey(${JSON.stringify(n)})`);
   const {run,V}=boot(S({cutSug:{}}));run("lvSuggest('مشروب أزرق','less');");
   run("app.go('home');alertsOpen=true;render();");let s=strip(V());
   t('تنبيه «اقتراحات مستنية رأيك» بالعدد: 3 حاجات', /اقتراحات مستنية رأيك 3 حاجات — أقلله، أبطّله، ولا لأ؟ راجعها/.test(s), s.slice(s.indexOf('محتاج انتباهك'),s.indexOf('محتاج انتباهك')+400));
-  t('صف «الحاجات اللي بتقللها» مستخبي لحد أول اختيار', V().indexOf('class="crow" onclick="app.goCut()"')<0&&s.indexOf('أقلله · ')<0);
+  t('صف «اللي بتقلله وتبطّله» مستخبي لحد أول اختيار', V().indexOf('class="crow" onclick="app.goCut()"')<0&&s.indexOf('أقلله · ')<0);
   run("app.goCut();");t('«راجعها» بتفتح القايمة في الإعدادات', run("tab")==='settings'&&run("!!setsOpen.cutlv")===true&&V().indexOf('class="lvs"')>-1);
   run("app.lvSetCat('snacks','quit');app.go('home');render();");s=strip(V());
   t('بعد أول اختيار: «كل «سناكس وحلويات»» ظهر في «الشهر ده» بأيامه (آخر مرة 15 سبتمبر)', /كل «سناكس وحلويات» بقالك 10 أيام من غيره/.test(s)&&V().indexOf('class="crow" onclick="app.goCut()"')>-1, s.slice(s.indexOf('آخر حاجات')-300,s.indexOf('آخر حاجات')));

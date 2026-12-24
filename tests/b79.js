@@ -95,10 +95,10 @@ const J=(run,x)=>JSON.parse(run("JSON.stringify("+x+")"));
   t('حساب الكشف ماتغيرش لما المرتجع اتسجل محجوز', run("cardStmtLeft(D.accounts.find(a=>a.id==='card'),'2026-10')")===k00);
   run("app.refArrived('"+rid+"');");
   t('وصل: دخل الرصيد', B('me','card')===c0+1000);
-  // استرداد ترقية
+  // مرتجع الباقة القديمة
   const r=boot(seed({subs:[{id:'s1',name:'نت',amount:300,cur:'EGP',cycle:'monthly',next:'2026-11-01',account:'cash',cat:'subs',payments:[],dues:[]}]}),NOW);
   r.run("app.startUpgrade&&app.startUpgrade('s1');upDraft={amount:'400',refund:'100',acct:'cash',date:'2026-10-22'};app.doUpgrade('s1');");
-  t('استرداد الترقية محجوز', r.run("D.txns.find(x=>/استرداد ترقية/.test(x.note)).refWait")===true);
+  t('مرتجع الباقة القديمة محجوز', r.run("D.txns.find(x=>/مرتجع الباقة القديمة/.test(x.note)).refWait")===true);
 }
 { // ٩ تعديل فاتورة: مفيش سؤال «دي فاتورة الخصم ده؟»، والفاوتشر ظاهر
   const {run,V}=boot(seed({vouchers:[{id:'v1',code:'AAA',amount:30,used:false,expiry:'2026-12-31'}]}),NOW);

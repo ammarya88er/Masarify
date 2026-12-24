@@ -16,6 +16,6 @@ const ex=(id,date,amount,o)=>Object.assign({id,book:'me',kind:'expense',amount,c
   run("app.toggleItem('r1',0);");
   t('فتح الصنف بيفتح فاتورته', run("openTxn")==='r1'&&run("logList()").indexOf('رز')>-1);
   run("app.setF('cat','');");
-  t('من غير تصنيف: الفاتورة كاملة', run("logList()").replace(/<[^>]+>/g,' ').indexOf('4 حركات')>-1);
+  t('من غير تصنيف: الفاتورة كاملة', run("logList()").replace(/<[^>]+>/g,' ').indexOf('4 عمليات')>-1);
 }
 done();

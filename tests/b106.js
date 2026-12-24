@@ -80,10 +80,10 @@ const read=async(x,j)=>{x.run(reply(j)+"app.go('scan');app.pickFile({files:[{}],
 {const x=mk({cutCat:{snacks:'harm'},cutLv:[{id:'harm',label:'مضر'}],cutItem:{x:'harm'}});
   t('الدرجات القديمة اتشالت', x.run("D.cutCat")===undefined&&x.run("D.cutLv")===undefined&&x.run("D.cutItem")===undefined&&x.run("JSON.stringify(D.cutPick||{})")==='{}'&&x.run("JSON.stringify(D.cutSug||{})")==='{}');
   x.run("app.lvSetItem('ريد بول','less');app.lvSetItem('شيبسي','quit');app.go('home');render();");const v=txt(x.V());
-  t('الرئيسية: «أقلله» بالمرات والأعمدة', v.indexOf('الحاجات اللي بتقللها')>-1&&v.indexOf('أقلله')>-1&&/aria-label="آخر /.test(x.V()));
+  t('الرئيسية: «أقلله» بالمرات والأعمدة', v.indexOf('اللي بتقلله وتبطّله')>-1&&v.indexOf('أقلله')>-1&&/aria-label="آخر /.test(x.V()));
   t('«أبطّله»: بقالك كام يوم من غيره وأطول مدة', v.indexOf('شيبسي')>-1&&v.indexOf('بقالك 57 يوم من غيره')>-1,v.slice(v.indexOf('شيبسي'),v.indexOf('شيبسي')+80));
   x.run("app.lvSetItem('ريد بول','')");t('«لأ»: مابيتقترحش تاني', x.run("D.cutPick[lvKey('ريد بول')]")==='none'&&(x.run("lvSuggest('ريد بول')"),x.run("D.cutPick[lvKey('ريد بول')]"))==='none'&&!x.run("(D.cutSug||{})[lvKey('ريد بول')]"));
-  x.run("app.goCut();");t('الإعدادات: القايمة بـ«أقلله / أبطّله / لأ»', x.V().indexOf('الحاجات اللي بتقللها')>-1&&x.V().indexOf('>لأ<')>-1&&x.V().indexOf('ولا حاجة')<0);
+  x.run("app.goCut();");t('الإعدادات: القايمة بـ«أقلله / أبطّله / لأ»', x.V().indexOf('اللي بتقلله وتبطّله')>-1&&x.V().indexOf('>لأ<')>-1&&x.V().indexOf('ولا حاجة')<0);
   x.run("fetch=async(u,o)=>{const tx=JSON.parse(o.body).messages[0].content[0].text, m=/(\\d+)\\. شيبسي/.exec(tx);return {status:200,json:async()=>({stop_reason:'end_turn',content:[{type:'text',text:JSON.stringify(m?{[m[1]]:'quit'}:{})}]})};};D.cutPick={};D.cutSug={};app.lvSugGo()");for(let i=0;i<10;i++)await tick();
   t('«اقترح» من الأصناف القديمة: اقتراح مستني رأيك', x.run("D.cutSug[lvKey('شيبسي')].s")==='quit'&&x.run("D.cutPick[lvKey('شيبسي')]")===undefined);}
 done();

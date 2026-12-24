@@ -13,7 +13,7 @@ const ex=(id,date,amount,o)=>Object.assign({id,book:'me',kind:'expense',amount,c
   run("app.go('log');q='جيتوس';render();");
   t('«جيتوس» بيلاقي «چيتوس» (سطر الصنف)', V().indexOf('چيتوس')>-1&&V().indexOf('سطر واحد')>-1, V().slice(0,300));
   run("q='چيبسي';render();");
-  t('«چيبسي» بيلاقي «جيبسي» (بالعكس)', V().indexOf('جيبسي')>-1&&V().indexOf('حركة واحدة')>-1);
+  t('«چيبسي» بيلاقي «جيبسي» (بالعكس)', V().indexOf('جيبسي')>-1&&V().indexOf('عملية واحدة')>-1);
 }
 { // سعر الصنف وأسامي الأصناف
   const s=seed({txns:[ex('a','2026-09-10',40,{items:[{name:'چيتوس',amount:40,cat:'other'}]}),ex('b','2026-09-12',10,{items:[{name:'جيتوس',amount:10,cat:'other'},{name:'مياة',amount:5,cat:'other'}]})]});

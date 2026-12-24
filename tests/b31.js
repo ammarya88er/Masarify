@@ -72,7 +72,7 @@ run("app.go('home');incsOpen=true;render();");v=V();
 t('«فرق عملة» في «جه منين»', v.indexOf('فرق عملة')>-1);
 // السجل
 run("app.go('log');app.setF('acct','"+uid_+"');");v=V();
-t('فلتر حساب الدولار: المجموع بالدولار', /مصروف <span class="n">10<\/span> دولار/.test(v), (v.match(/حركة ·[^<]*<span class="n">[^<]*<\/span>[^<]*/)||[''])[0]);
+t('فلتر حساب الدولار: المجموع بالدولار', /مصروف <span class="n">10<\/span> دولار/.test(v), (v.match(/عملية ·[^<]*<span class="n">[^<]*<\/span>[^<]*/)||[''])[0]);
 t('الحركة مكتوب جنبها دولار', v.indexOf('<small style="font-size:11px">دولار</small>')>-1);
 // الأماكن اللي بالجنيه بس
 t('مش في حساباتي بتاعة العهدة', run("myOnly().some(a=>a.id==='"+uid_+"')")===false);
@@ -97,7 +97,7 @@ t('التعديل بيظبط القيمة بالجنيه', run("D.txns.find(x=>x
  for(const w of ['accounts','subs','ins','vouchers','veh','close'])try{run(`app.setBook('me');app.go('wallet');app.setWtab('${w}');`);if(/NaN/.test(V()))err.push(w);}catch(e){err.push(w+e.message);}
  run("app.setBook('me');app.go('settings');app.toggleSet('accs');app.openAccCfg('"+uid_+"');");if(/NaN|undefined</.test(V()))err.push('cfg');
  t('كل الشاشات في الدفترين من غير أخطاء', err.length===0, err.join(' | '));
- t('إعدادات حساب الدولار: العملة مش بتتغير', V().indexOf('مش بتتغير بعد ما يبقى عليه حركات')>-1&&V().indexOf("scope"+uid_)<0);}
+ t('إعدادات حساب الدولار: العملة مش بتتغير', V().indexOf('مش بتتغير بعد ما يبقى عليه عمليات')>-1&&V().indexOf("scope"+uid_)<0);}
 // التحديث التلقائي
 {const b=boot(seed({fx:{on:true,curs:['USD','EUR'],rates:{USD:50},at:'',manual:{USD:true}}}));
  b.run("fetch=async()=>({ok:true,json:async()=>({egp:{usd:0.02,eur:0.018}})});");

@@ -86,7 +86,7 @@ const ex=(id,amt,date,item,note,o)=>Object.assign({id:id,book:'office',kind:'exp
   const {run,V}=boot(seed());
   run("app.go('add');app.setKind('expense');app.setAccount('cash');app.setCat('other');app.dset('amount','40');app.dset('note','شاي');app.saveEntry();");
   run("app.go('log');app.startTxnEdit({stopPropagation(){}},D.txns[0].id);");
-  t('مصروف ليك بس: «بتعدّل الحركة» من غير المكتب', V().indexOf('بتعدّل الحركة<')>-1&&V().indexOf('الدفترين')<0);
+  t('مصروف ليك بس: «بتعدّل العملية» من غير المكتب', V().indexOf('بتعدّل العملية<')>-1&&V().indexOf('الدفترين')<0);
   run("app.cancelEditOp();");
   run("app.go('scan');app.manualBill();scan.items=[{name:'شاي',amount:20,cat:'other'},{name:'ورق',amount:100,cat:'other',off:true}];Object.assign(scan,{account:'cash',merchant:'محل',date:'2026-09-25',ocat:'c1',oitem:'ورق'});app.saveReceipt();");
   const id=run("D.txns.find(x=>x.book==='me'&&x.items).id");

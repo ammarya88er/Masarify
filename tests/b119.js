@@ -35,7 +35,7 @@ const OLD=()=>seed({accounts:seed().accounts.concat([{id:'wal',name:'محفظة'
   t('السجل: السلفة صف واحد بـ300.50 و«منها رسوم 0.50»', v.indexOf('منها رسوم 0.50')>-1&&v.indexOf('−300.50')>-1&&v.indexOf('رسوم — سلفة')<0, v.slice(0,600));
   t('السحب من المكنة صف واحد: 605 و«منها عمولة 5»', v.indexOf('منها عمولة 5')>-1&&v.indexOf('605')>-1);
   t('العمولة بعد الدخل لسه صف لوحدها', v.indexOf('عمولة ')>-1&&v.indexOf('−7')>-1);
-  t('عدد الحركات في الهيدر = عدد الصفوف', v.indexOf('× 14 حركة')>-1, v.match(/× [^·]*/)+'');
+  t('عدد الحركات في الهيدر = عدد الصفوف', v.indexOf('× 14 عملية')>-1, v.match(/× [^·]*/)+'');
   run("openTxn='m1';render();");t('لما الصف يتفتح: سطر الرسوم جواه لوحده', /class="subrows"[\s\S]*رسوم — سلفة/.test(x.V()));
   run("openTxn='f1';render();");t('ولو فتحت سطر الرسوم نفسه: الصف بيفضل مفتوح وزرار «عدّل» بتاعه ظاهر', /class="subrows"[\s\S]*startTxnEdit\(event,'f1'\)/.test(x.V()));
   // فلتر على حساب تاني: الرسوم لوحدها
@@ -106,9 +106,9 @@ const OLD=()=>seed({accounts:seed().accounts.concat([{id:'wal',name:'محفظة'
   run("app.setF('acct','');");
   // البحث اللي بيطلّع عائد بس: من غير «مصروف 0»
   run("app.search('عائد صندوق');");const vs=ltxt(x);
-  t('بحث طلّع عائد بس: «حركة واحدة · عائد −12» مش «مصروف 0»', vs.indexOf('حركة واحدة · عائد −12')>-1&&vs.indexOf('مصروف 0')<0, vs.slice(0,300));
+  t('بحث طلّع عائد بس: «عملية واحدة · عائد −12» مش «مصروف 0»', vs.indexOf('عملية واحدة · عائد −12')>-1&&vs.indexOf('مصروف 0')<0, vs.slice(0,300));
   run("app.search('');app.setF('dir','out');app.search('عائد');");
-  t('في «خارج» نفس الكلام', ltxt(x).indexOf('مصروف 0')<0&&ltxt(x).indexOf('حركة واحدة · عائد −12')>-1, ltxt(x).slice(0,200));
+  t('في «خارج» نفس الكلام', ltxt(x).indexOf('مصروف 0')<0&&ltxt(x).indexOf('عملية واحدة · عائد −12')>-1, ltxt(x).slice(0,200));
   run("app.search('');app.setF('dir','');app.search('تحصيل');");const vi=ltxt(x);
   t('بحث طلّع تحصيل بس: «راجع» بالمبلغ مش صفر', vi.indexOf('راجع 115')>-1, vi.slice(0,300));
   // الرئيسية: آخر حاجات بنفس الصفوف

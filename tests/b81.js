@@ -53,10 +53,10 @@ const oe=(id,item,ocat,note,o)=>Object.assign({id,book:'office',kind:'expense',a
   run("sortTxns();app.go('log');");
   const rows=()=>(V().match(/id="tx-/g)||[]).length;
   t('أول مرة: جزء بس', rows()<200&&rows()>=80, rows());
-  t('والمجموع للكل', V().indexOf('200 حركة')>-1);
-  t('فيه «ورّي أقدم»', V().indexOf('ورّي أقدم')>-1);
-  run("app.logMore();");t('ورّي أقدم: زاد', rows()>=160);
-  run("app.logMore();app.logMore();");t('لحد ما خلص: الزرار راح', rows()===200&&V().indexOf('ورّي أقدم')<0);
+  t('والمجموع للكل', V().indexOf('200 عملية')>-1);
+  t('فيه «شوف اللي قبل كده»', V().indexOf('شوف اللي قبل كده')>-1);
+  run("app.logMore();");t('شوف اللي قبل كده: زاد', rows()>=160);
+  run("app.logMore();app.logMore();");t('لحد ما خلص: الزرار راح', rows()===200&&V().indexOf('شوف اللي قبل كده')<0);
   run("app.setF('month','');");t('تغيير الفلتر يرجّعه لأول جزء', rows()<200);
   run("openTxn='x199';render();");t('الحركة المفتوحة بتفضل مرسومة', V().indexOf('id="tx-x199"')>-1);
 }
