@@ -494,7 +494,13 @@ Scope:
 3. The settings redesign: done 24 Dec (`tests/b168.js`; rules in «UI conventions»). Every button and field of the old settings was checked against the new pages: none is missing. Waiting for his review with the others.
 4. «سجله في ملف الحساب»: done 24 Dec (`tests/b169.js`; rules in «Second book»). Waiting for his review with the others.
 
-**Next: the deeper check of the whole app**, in its own session — agree with him on its scope and the number of agents first. Then his review of everything, once, in its own session.
+**The deeper check of the whole app — started 24 Dec** (scope agreed with him; he said «ابدأ كله مع بعض»). Then his review of everything, once, in its own session. Update this list as each part is done:
+- Scope: the whole app, both books — figures, behavior and UI/UX (places, sizes, order, look, colors, spacing, wording, long numbers, empty screens, light and dark, taps for daily tasks), every screen from a list taken from the code (settings pages and the first opening included), each one ticked, and he's told plainly about anything not checked. Out: the dollar part and the certificate interest rule. The gameya: only that it never makes or loses money. Manual assets and «اديت عهدة لحد»: like everything else.
+- Two devices: used normally (iPhone, and rarely a Mac) must work perfectly, and the app's look on a wide screen gets checked. Stopping rule he agreed: fix whatever can happen in his use; a very rare case (two devices offline doing opposite things) gets written down and left.
+- The look is measured at 402×874 too (his phone's size), next to 390px.
+- 4 agents, they only report: three together («فلوسي» figures; the office book, data and sync; behavior), then the look, after the fixes. Without agents, by Claude: the salary day on a copy of his data, and a test of every two actions meeting each other (stays in `tests/`).
+- Clear bugs get fixed after being reproduced. A clear visual bug (cut text, something touching an edge) too. Any change to order, look or colors goes to him with a before / after picture and waits. Everything that needs his opinion goes into one list at the end.
+- Status: the three agents and Claude's two parts are running.
 
 His two requests of 24 Dec (batches 3 and 4 above):
 1. **Settings redesign:** done (batch 3 above).
