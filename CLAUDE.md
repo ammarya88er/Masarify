@@ -500,7 +500,10 @@ Scope:
 - The look is measured at 402×874 too (his phone's size), next to 390px.
 - 4 agents, they only report: three together («فلوسي» figures; the office book, data and sync; behavior), then the look, after the fixes. Without agents, by Claude: the salary day on a copy of his data, and a test of every two actions meeting each other (stays in `tests/`).
 - Clear bugs get fixed after being reproduced. A clear visual bug (cut text, something touching an edge) too. Any change to order, look or colors goes to him with a before / after picture and waits. Everything that needs his opinion goes into one list at the end.
-- Status: the three agents and Claude's two parts are running.
+- Status (24 Dec): the account's weekly usage limit stopped the agents in the middle, so none of the three reports is finished. Everything found so far, with its scripts, is in the notes repo `review/deep/` (`me/FINDINGS.md` first; `a1`–`a3` are the agents' scripts and notes, `BRIEF.md` their instructions, `wk/` the Safari-like browser).
+  - Done by Claude: the salary day; every shape of an entry edited into every other shape (both books and receipts); every two actions one after the other, then deleting everything; every main screen in a Safari-like browser (WebKitGTK), light and dark. Nothing in `index.html` is changed yet.
+  - Clear bugs, reproduced, not fixed yet: M1 / M1b (fields missing from `OP_FORMKEYS` move to a new fee line), M3 (a debt comes back after deleting the expense and then its collection), B1 (the office transfer keeps «جالي أنا» as its destination), B2 («مبلغ تاني» clears a typed amount). M2 needs his opinion.
+  - Left: the rest of the three agents' parts (figures; office, data and sync; behavior), a compact version of Claude's tests in `tests/`, the fixes, then the look agent, then one opinion list.
 
 His two requests of 24 Dec (batches 3 and 4 above):
 1. **Settings redesign:** done (batch 3 above).
