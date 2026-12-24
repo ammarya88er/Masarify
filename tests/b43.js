@@ -24,7 +24,7 @@ const addUsd=s=>{s.accounts.push({id:'usd',name:'دولار',opening:0,scope:'me
   run("app.go('wallet');app.editAccount('usd');document.getElementById('balin').value='500';app.setBalance('usd',balances('me').usd);");
   t('١٠ ظبط الرصيد مش بيغير سعر الفتح', run("D.accounts.find(a=>a.id==='usd').openRate")===50);
   // ١٣ نوع حساب العملة
-  run("app.go('settings');app.toggleSet('accs');app.openAccCfg('usd');");
+  run("app.go('settings');app.openSet('accs');app.openAccCfg('usd');");
   t('١٣ حساب العملة مينفعش يبقى كارت ائتماني', V().indexOf("app.accCfgType('usd',v))('credit')")<0&&V().indexOf("cfgtypeusd')")>-1);
   // ١٣ السجل بالدولار
   run("app.go('log');app.setF('acct','usd');");

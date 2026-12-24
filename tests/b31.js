@@ -9,12 +9,12 @@ const r2=x=>Math.round(x*100)/100;
 }
 const {run,V,B,doc}=boot(seed());
 const bal=id=>r2(run("balances('me')['"+id+"']"));
-run("app.go('settings');app.toggleSet('fx');");let v=V();
+run("app.go('settings');app.openSet('prices');");let v=V();
 t('العملات مقفولة في الأول، و«مقفولة» قبل «شغّالة»', v.indexOf('مقفولة')>-1&&v.indexOf('أنهي عملات')<0&&v.indexOf('مقفولة')<v.indexOf('شغّالة'));
 run("app.setFxOn(true);app.fxToggle('USD');");
-doc.getElementById('fxr_USD').value='50';run("app.saveFxRates();");
+doc.getElementById('fxr_USD').value='50';run("app.savePrices();");
 t('السعر اتحفظ يدوي', run("D.fx.rates.USD")===50&&run("D.fx.manual.USD")===true);
-run("app.toggleSet('fx');");v=V();
+run("app.openSet('prices');");v=V();
 t('الملخص فيه اسم العملة، وزرار «رجّع تلقائي»', v.indexOf('دولار')>-1&&v.indexOf('رجّع دولار تلقائي')>-1);
 // حساب بالدولار
 run("app.go('wallet');showAddAcc=true;app.setWtab('accounts');");
@@ -41,7 +41,7 @@ t('«جه منين» بالجنيه', v.indexOf('5,000')>-1);
 t('صف الحساب فيه «تقريبًا 5,000 جنيه»', v.indexOf('بالدولار')>-1&&/تقريبًا <span class="n">5,000<\/span> جنيه/.test(v));
 t('الإجمالي بالجنيه', run("fmt(bookTotal('me'))")===require('util').format('%s', run("fmt(Math.round((balances('me').cash+balances('me').cib+5000)*100)/100)")));
 // السعر اتغير
-run("app.go('settings');app.toggleSet('fx');");doc.getElementById('fxr_USD').value='52';run("app.saveFxRates();render();");
+run("app.go('settings');app.openSet('prices');");doc.getElementById('fxr_USD').value='52';run("app.savePrices();render();");
 t('الإجمالي بيتحسب بسعر النهارده', run("fmt(bookTotal('me'))")===run("fmt(Math.round((balances('me').cash+balances('me').cib+5200)*100)/100)"));
 // تحويل من دولار لجنيه
 const cash0=bal('cash');
@@ -95,7 +95,7 @@ t('التعديل بيظبط القيمة بالجنيه', run("D.txns.find(x=>x
 {let err=[];for(const bk of ['me','office'])for(const tb of ['home','add','log','wallet','settings']){
   try{run(`app.setBook('${bk}');app.go('${tb}');`);const w=V().replace(/="undefined"/g,'');if(/undefined|NaN/.test(w))err.push(bk+tb+':'+(w.match(/.{50}(undefined|NaN).{30}/)||[''])[0]);}catch(e){err.push(bk+tb+' '+e.message);}}
  for(const w of ['accounts','subs','ins','vouchers','veh','close'])try{run(`app.setBook('me');app.go('wallet');app.setWtab('${w}');`);if(/NaN/.test(V()))err.push(w);}catch(e){err.push(w+e.message);}
- run("app.setBook('me');app.go('settings');app.toggleSet('accs');app.openAccCfg('"+uid_+"');");if(/NaN|undefined</.test(V()))err.push('cfg');
+ run("app.setBook('me');app.go('settings');app.openSet('accs');app.openAccCfg('"+uid_+"');");if(/NaN|undefined</.test(V()))err.push('cfg');
  t('كل الشاشات في الدفترين من غير أخطاء', err.length===0, err.join(' | '));
  t('إعدادات حساب الدولار: العملة مش بتتغير', V().indexOf('مش بتتغير بعد ما يبقى عليه عمليات')>-1&&V().indexOf("scope"+uid_)<0);}
 // التحديث التلقائي

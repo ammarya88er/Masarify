@@ -427,15 +427,14 @@ input[type=time].f::-webkit-datetime-edit{padding:0;line-height:1;}
 .rs .rd input{width:72px;background:transparent;border:0;border-bottom:1px dashed #B9B3A6;font:inherit;color:inherit;text-align:left;padding:2px;}
 
 .empty{text-align:center;color:var(--muted);font-size:13px;padding:36px 12px;line-height:1.9;}
-.scard{background:var(--surf);border:1px solid var(--line);border-radius:18px;margin-top:12px;overflow:hidden;}
-.sgrp{font-size:11.5px;color:var(--muted);margin:22px 8px 0;}
-.sgrp+.scard{margin-top:8px;}
-.srow+.srow{border-top:1px solid var(--line);}
-.srow-h{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:15px 16px;cursor:pointer;}
-.srow-h b{font-size:15px;font-weight:600;}
-.srow-h span{font-size:12px;color:var(--muted);text-align:left;}
-.srow-b{padding:0 16px 18px;}
-.ssub{border-top:1px solid var(--line);}
+/* الإعدادات: مجموعات صفوف، وكروت الصفحات (stc) وخانات الأرقام الصغيرة جواها */
+.scard{background:var(--surf);border:1px solid var(--line);border-radius:18px;overflow:hidden;}.scard.lone{margin-top:20px;}
+.scard .crow{padding:14px 16px;font-size:15px;}.scard .crow .vl{flex:none;}
+.sgrp{font-size:13px;color:var(--muted);font-weight:600;margin:20px 6px 8px;}
+.stc{background:var(--surf);border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin-bottom:10px;}
+.stc h4{margin:0 0 10px;font-size:14px;font-weight:600;line-height:1.6;}
+.stc input.num{width:120px;text-align:center;}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;align-items:end;}.g3 label.f{margin:0 0 6px;font-size:12px;}.g3 input.num{width:100%;}
 body.insets #bookseg{display:none!important;}
 body.insets header::before{content:'الإعدادات';font-size:22px;font-weight:600;}
 body.insets .gear{background:var(--accent);color:var(--on);}
@@ -917,7 +916,7 @@ let ofeeFor=false, ofeeMode='full', ofeeAcct='', ofeeTo='', grpEdit=null;
 let owedOpen=false, catsOpen=false, incsOpen=false;
 /* تفاصيل كل شخص لما يبقى فيه أكتر من شخص (gid → مفتوح) */
 let owedDet={};
-let setsOpen={}, accOpen=null, setSub=null, catEdit=null;
+let setPg='', accOpen=null, catEdit=null;
 let openRow={};
 let rbackFor=null, rbackAcc={}, refArrFor=null, stmtFor=null;
 function stmtPut(acc,key,amt,mn,due){
@@ -8310,7 +8309,7 @@ function vAddOffice0(){
         <div class="hint">${(draftO.sdir||'take')==='take'
           ?'الكاش بيطلع من العهدة لجيبك، وبيتعوض من نصيبك في '+esc((sharedAccs().find(x=>x.id===(draftO.shared||(sharedAccs()[0]||{}).id))||{name:'الحساب المشترك'}).name)+' لنصيب '+esc(bookName())+'.'
           :'الكاش بيطلع من جيبك للعهدة، وبيتعوض من نصيب '+esc(bookName())+' في '+esc((sharedAccs().find(x=>x.id===(draftO.shared||(sharedAccs()[0]||{}).id))||{name:'الحساب المشترك'}).name)+' لنصيبك.'}</div>
-        ${sharedAccs().length?'':'<div class="note warn">مفيش حساب مشترك بين الدفترين — اعمل حساب نطاقه «الاتنين» من الإعدادات.</div>'}
+        ${sharedAccs().length?'':'<div class="note warn">مفيش حساب مشترك بين الدفترين — من الإعدادات ← الحسابات، خلّي حساب منهم يظهر في «الاتنين».</div>'}
       `:`
       <label class="f">من أنهي حساب؟ <b>*</b></label>
       ${(function(){const ob=balances('office');
@@ -8716,7 +8715,7 @@ function fxOver(){
 const fxOverTxt=()=>fxOver()?'<b style="color:var(--clay)">ده أكتر من اللي في الحساب (<span class="n">'+fmt(Math.max(0,balances('me')[draft.account]||0))+'</span> '+esc(fxName(accCur(draft.account)))+') — قلّله.</b>':'';
 function xchHint(){
   if(fxOver())return fxOverTxt();
-  if(isFxAcc(draft.account)&&!fxRate(accCur(draft.account))&&!fxAvgHas(draft.account))return 'سعر '+esc(fxDef(accCur(draft.account)))+' لسه ماجاش — حطه من الإعدادات ← العملات التانية.';
+  if(isFxAcc(draft.account)&&!fxRate(accCur(draft.account))&&!fxAvgHas(draft.account))return 'سعر '+esc(fxDef(accCur(draft.account)))+' لسه ماجاش — حطه من الإعدادات ← الأسعار والعملات.';
   const a=Number(onlyNum(draft.amount))||0, r=Number(onlyNum(draft.toAmt))||0;
   if(!(a>0&&r>0))return '';
   const fc=accCur(draft.account), tc=accCur(draft.to);
@@ -8734,7 +8733,7 @@ function xchHint(){
 function fxAmtHint(){
   if(!isFxAcc(draft.account)||draft.kind==='transfer')return '';
   const c=accCur(draft.account), a=Number(onlyNum(draft.amount))||0, r=draft.kind==='income'?fxRate(c):fxAvg(draft.account);
-  if(!fxRate(c))return 'سعر '+esc(fxDef(c))+' لسه ماجاش — حطه من الإعدادات ← العملات التانية.';
+  if(!fxRate(c))return 'سعر '+esc(fxDef(c))+' لسه ماجاش — حطه من الإعدادات ← الأسعار والعملات.';
   return a>0?`تقريبًا <span class="n">${fmt(Math.round(a*r*100)/100)}</span> جنيه.`:'';
 }
 function vAdd(){
@@ -11417,16 +11416,42 @@ function logDays(rows0){
   }).join('')+logMoreBtn(C.more);
 }
 
-/* ---------- الإعدادات: كروت، وكل كارت فيه صفوف، وصف واحد بس مفتوح ---------- */
-function setSec(key,title,badge,body){
-  const on=!!setsOpen[key];
-  return `<div class="srow">
-    <div class="srow-h" onclick="app.toggleSet('${key}')">
-      <b>${title.indexOf('<')>-1?title:esc(title)}</b>
-      <span>${badge!==''&&badge!==undefined?esc(String(badge))+' ':''}${chev(on?'up':'down')}</span>
-    </div>
-    ${on?`<div class="srow-b">${body()}</div>`:''}
-  </div>`;
+/* ---------- الإعدادات: قايمة في مجموعات، وكل صف بيفتح صفحته (setPg)، و«‹ الإعدادات» بترجّع للقايمة ----------
+   كل صفحة في SETPGS: العنوان، وتظهر إمتى، والسطر الصغير، والقيمة اللي على طرف الصف، والصفحة نفسها.
+   «احفظ» في صفحة بيحفظ اللي اتغير فيها بس (inChg) ويرجّع للقايمة (setDone) */
+const stc=(h,body,id)=>`<div class="stc"${id?` id="${id}"`:''}>${h?`<h4>${h}</h4>`:''}${body}</div>`;
+/* خانة رقم صغيرة في النص، وفوقها اسمها لو جنبها خانات تانية */
+const setNum=(id,v,int,lab)=>`${lab?`<div><label class="f">${lab}</label>`:''}<input class="f num" id="${id}" type="text" inputmode="${int?'numeric':'decimal'}" value="${esc(v==null?'':String(v))}" oninput="numFix(this${int?'':',1'})">${lab?'</div>':''}`;
+/* الخانة اتغيرت عن اللي الشاشة اترسمت بيه؟ (اللي مااتلمسش مابيتكتبش فوق تغيير جه من جهاز أو شباك تاني) */
+const inChg=id=>{const e=document.getElementById(id);return !!e&&String(e.value||'')!==String(e.defaultValue||'');};
+const setAccs=()=>D.accounts.filter(a=>!a.inv&&!isInv(a));
+/* من إمتى: «من 5 دقايق»، ولو من يوم تاني بتاريخه */
+function agoTxt(iso){
+  const m=Math.max(0,Math.floor((Date.now()-new Date(iso).getTime())/60000)), day=localDay(iso);
+  if(m<1)return 'دلوقتي';
+  if(m<60)return 'من '+plural(m,'دقيقة','دقيقتين','دقايق','دقيقة');
+  return day===today()?'من '+plural(Math.floor(m/60),'ساعة','ساعتين','ساعات','ساعة'):dLabel(day);
+}
+/* مفتوح من أيقونته على الشاشة الرئيسية: مش محتاج خطوات التنزيل */
+function isInstalled(){try{return navigator.standalone===true||!!(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);}catch(e){return false;}}
+/* الإعدادات ← «بداية الشهر والمرتب»: اللي بتختاره بيستنى «احفظ» */
+let msDraft=null;
+const msIds=()=>D.icats.filter(c=>c.id!=='certint');
+function msNow(){const o={mode:D.monthMode==='cal'?'cal':'salary',day:D.salDay?String(D.salDay):'',tol:D.psplitTol==null?'10':String(D.psplitTol),spl:{}};
+  msIds().forEach(c=>{o.spl[c.id]=icatSplits(c.id);});return o;}
+function msGet(){if(!msDraft){msDraft=msNow();msDraft.was=msNow();}return msDraft;}
+const msWhy=()=>{const v=msGet().day.trim(), n=Number(onlyNum(v));return v&&!(n>=1&&n<=31&&n%1===0)?'المرتب: اكتب يوم من <span class="n">1</span> لـ <span class="n">31</span>.':'';};
+function monthSetHtml(){
+  const m=msGet(), au=salDayAuto();
+  return stc('الشهر بيبدأ إمتى؟',pickRow('monthmode',[{id:'salary',label:'من المرتب'},{id:'cal',label:'من أول الشهر'}],m.mode,'app.msMode',1)
+      +'<div class="hint">بيفرق في أرقام الشهر بس. الأقساط بتفضل مربوطة بالمرتب في الحالتين.</div>')
+    +stc('المرتب بينزل يوم كام في الشهر؟',`<input class="f num" type="text" inputmode="numeric" value="${esc(m.day)}" oninput="app.msSet('day',numFix(this))">
+      <div class="hint">لو سبتها فاضية، البرنامج بيعرفه من مرتباتك اللي فاتت${au?' (دلوقتي يوم <span class="n">'+au+'</span>)':''}. اللي ميعاده يوم المرتب بيتحسب على الفترة اللي بتخلص.</div>`)
+    +stc('أنهي دخل بيتقسم على الأصول والالتزامات والمصاريف؟',`<div class="chips">${msIds().map(c=>`<button class="chip sm${m.spl[c.id]===undefined?(icatSplits(c.id)?' on':''):m.spl[c.id]?' on':''}" onclick="app.msSplit('${c.id}')">${esc(c.label)}</button>`).join('')}</div>
+      <div class="hint">بيتقسم تلت تلت تلت، أو كله للادخار لو اخترت كده وانت بتسجله. عائد الشهادات كله للأصول.</div>`)
+    +stc('لو فضل من فلوس الأصول أقل من كام جنيه، البرنامج مايفكّركش بيه؟',`<input class="f num" type="text" inputmode="decimal" value="${esc(m.tol)}" oninput="app.msSet('tol',numFix(this,1))">
+      <div class="hint">يعني لو كتبت <span class="n">10</span>، وحوّلت وفضل <span class="n">4</span> جنيه: التنبيه بيختفي، والـ<span class="n">4</span> جنيه بيروحوا للمصاريف.</div>`)
+    +`<div class="hint xmiss" id="mswhy">${msWhy()}</div><button class="btn" id="mssave" ${msWhy()?'disabled':''} onclick="app.msSave()">احفظ</button>`;
 }
 /* الإعدادات ← «فلوس الأكل»: المبلغ، والتصنيفات اللي بيغطيها، وصرفك عليها في الفترات اللي فاتت */
 let foodCatsOpen=false, foodCatsAll=false;
@@ -11446,32 +11471,15 @@ function foodSetHtml(){
   let pick=foodCatsAll||top.length===D.cats.filter(ok).length?top.concat(D.cats.filter(c=>ok(c)&&top.indexOf(c)<0)):top.slice();
   D.cats.forEach(c=>{if(ids.indexOf(c.id)>-1&&pick.indexOf(c)<0)pick.push(c);});
   const more=pick.length<D.cats.filter(ok).length;
-  return `<p class="hint" style="margin-top:0">مبلغ ثابت لكل فترة مرتب للأكل الأساسي. البرنامج بيحجزه من المصاريف لحد المرتب عشان مايروحش على حاجة تانية، واللي يفضل منه مع المرتب بيرجع للمصاريف.${D.psplit?'':' بيشتغل لما تقسيم الدخل يبدأ.'}</p>
-    <label class="f" style="margin-top:10px">كام في الفترة؟</label>
-    <div class="frow" style="margin-top:0"><input class="f" id="foodamt" type="text" inputmode="decimal" value="${esc(Number(D.foodAmt)>0?String(D.foodAmt):'')}" oninput="numFix(this,1)">
-      <button class="btn" onclick="app.foodAmtSet(document.getElementById('foodamt').value,1)">احفظ</button></div>
-    <div class="hint">لو سبتها فاضية، البرنامج مش هيحجز فلوس للأكل.</div>
-    ${hist.length?`<label class="f" style="margin-top:14px">صرفت على الأكل ده في الفترات اللي فاتت</label>
-      <div class="hint" style="margin-top:0">باللي دفعته، من غير اللي غطّته الفاوتشرات، بيوم ما اشتريته.</div>
-      <div class="panel" style="margin-top:10px">${hist.map(h=>`<div class="arow"><span class="nm">من ${shortDay(h.p.from)}${h.p.run?' لحد النهارده':''}</span><span class="vl n">${fmt(h.v)}</span></div>`).join('')}</div>`:''}
-    <label class="f" style="margin-top:14px">التصنيفات اللي بتتحسب أكل</label>
-    ${foodCatsOpen?`<div class="chips">${pick.map(c=>`<button class="chip sm${ids.indexOf(c.id)>-1?' on':''}" onclick="app.foodCatTog('${c.id}')">${esc(c.label)}</button>`).join('')}${more?`<button class="chip sm" onclick="app.foodCatsMore()">كل التصنيفات${chev('down')}</button>`:''}</div>
+  return stc('كام في الفترة؟',`<div class="frow" style="margin-top:0"><input class="f" id="foodamt" type="text" inputmode="decimal" value="${esc(Number(D.foodAmt)>0?String(D.foodAmt):'')}" oninput="numFix(this,1)">
+      <button class="btn" onclick="app.foodSave()">احفظ</button></div>
+      <div class="hint">مبلغ ثابت لكل فترة مرتب للأكل الأساسي. البرنامج بيحجزه من المصاريف لحد المرتب عشان مايروحش على حاجة تانية، واللي يفضل منه مع المرتب بيرجع للمصاريف.${D.psplit?'':' بيشتغل لما تقسيم الدخل يبدأ.'} لو سبتها فاضية، البرنامج مش هيحجز فلوس للأكل.</div>`)
+    +stc('التصنيفات اللي بتتحسب أكل',foodCatsOpen?`<div class="chips">${pick.map(c=>`<button class="chip sm${ids.indexOf(c.id)>-1?' on':''}" onclick="app.foodCatTog('${c.id}')">${esc(c.label)}</button>`).join('')}${more?`<button class="chip sm" onclick="app.foodCatsMore()">كل التصنيفات${chev('down')}</button>`:''}</div>
       <div class="hint">نصيبك بس باللي دفعته (من غير الفاوتشرات ونصيب الناس). الرسوم والتوصيل من باقي المصاريف.</div>`
-      :`<div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><span style="font-size:14px">${ids.length?ids.map(id=>esc(lab(id))).join('، '):'مفيش تصنيفات'}</span><button class="chip sm" onclick="app.foodCatsEdit()">غيّر</button></div>`}`;
+      :`<div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><span style="font-size:14px;line-height:1.7">${ids.length?ids.map(id=>esc(lab(id))).join('، '):'مفيش تصنيفات'}</span><button class="chip sm" onclick="app.foodCatsEdit()">غيّر</button></div>`)
+    +(hist.length?stc('صرفت على الأكل ده في الفترات اللي فاتت',`<div class="hint" style="margin-top:0">باللي دفعته، من غير اللي غطّته الفاوتشرات، بيوم ما اشتريته.</div>
+      ${hist.map(h=>`<div class="crow" style="cursor:default"><span>من ${shortDay(h.p.from)}${h.p.run?' لحد النهارده':''}</span><span class="n">${fmt(h.v)}</span></div>`).join('')}`):'');
 }
-/* صف جوه جزء (زي التصنيفات) — واحد بس مفتوح */
-function subRow(key,title,badge,body){
-  const on=setSub===key;
-  return `<div class="ssub">
-    <div class="srow-h" style="padding:13px 2px" onclick="app.toggleSetSub('${key}')">
-      <b style="font-size:14px">${esc(title)}</b>
-      <span>${badge!==''&&badge!==undefined?esc(String(badge))+' ':''}${chev(on?'up':'down')}</span>
-    </div>
-    ${on?`<div style="padding:0 2px 16px">${body()}</div>`:''}
-  </div>`;
-}
-/* كارت: اسم المجموعة بيظهر بس لو فيه أكتر من جزء */
-const setCard=(label,rows)=>`${(label&&rows.length>1)?`<div class="sgrp">${label}</div>`:''}<div class="scard">${rows.join('')}</div>`;
 const atypeLabel=a=>a.credit?'كارت ائتماني':({cash:'كاش',bank:'حساب بنكي',wallet:'محفظة موبايل',prepaid:'كارت مسبق الدفع',save:'ادخار',invest:'استثمار',stock:'سهم'}[a.atype]||'كاش');
 /* تعديل التصنيف: الاسم، والمسح جوه هنا بس (عشان مايتداسش بالغلط) */
 function catEditHtml(){
@@ -11496,15 +11504,245 @@ const ghSteps=repo=>`<ol class="steps">
         <li>دوس Generate token وانسخه — هيبان مرة واحدة بس.</li>
         <li>الصقه في الخانة فوق ودوس ${repo?'«احفظ»':'اربط'}.</li>
       </ol>`;
-function vSettings(){
-  const syncSum=ghOn()?(ghState.msg&&!ghState.busy?'المزامنة واقفة':('مربوطة'+(D.ghLastSync?' · آخر مزامنة '+dLabel(localDay(D.ghLastSync)):''))):'مش مربوطة';
-  return `<div style="padding-top:6px">
-    ${setCard('',[setSec('accs','الحسابات',plural(D.accounts.length,'حساب واحد','حسابين','حسابات','حساب'),()=>`
-
-
-      <p class="hint" style="margin-top:-4px">دوس على الحساب عشان تعدّل فيه.</p>
+/* الإعدادات ← «الرسوم» */
+function feeSetHtml(){
+  const c=xfeeCfg(), n=(k,l)=>setNum('xf_'+k,c[k],0,l);
+  return stc('تحويل من البنك',`<div class="g3">${n('rate','النسبة ٪')}${n('min','أقل حاجة')}${n('max','أكتر حاجة')}</div>`)
+    +stc('المحفظة',`<div class="g3">${n('wfix','التحويل')}${n('wrate','سحب الكاش ٪')}${n('wmin','أقل حاجة للسحب')}</div>`)
+    +stc('السحب من مكنة',`<div class="g3">${n('atm','العمولة')}</div>`)
+    +`<div class="hint">بتتملى لوحدها في خانة الرسوم لما تختار «أيوه»، وتقدر تغيّرها وقتها. الكسور بتتقرب لفوق.</div>
+    <button class="btn" data-need="${XFK.map(k=>'xf_'+k).join(' ')}" onclick="app.xfeeSave()">احفظ</button>`;
+}
+/* الإعدادات ← «الأسعار والعملات» */
+function priceSetHtml(){
+  const on=fxOn(), C=on?(D.fx.curs||[]):[], man=C.filter(c=>D.fx.manual[c]);
+  return stc('سعر دولار الكارت',`${setNum('ratein',D.rate)}
+      <div class="hint">بيستخدم لحد ما تظبط المبلغ الحقيقي، وبعدها بيتحدّث لوحده بآخر سعر فعلي.</div>`)
+    +stc('سعر لتر البنزين',`<div class="g3">${setNum('p92in',D.p92||'',0,'لتر 92')}${setNum('p95in',D.p95||'',0,'لتر 95')}</div>
+      <div class="hint">لما تسجّل بنزين وتسيب خانة اللترات فاضية، هيحسبها من المبلغ وسعر اللتر ويكتب جنبها «تقريبي».</div>`)
+    +stc('العملات التانية',`${yesNo('fxon',on,'app.setFxOn','مقفولة','شغّالة')}
+      <div class="hint">لو بيجيلك فلوس بعملات تانية، تقدر تعمل حسابات بيها وتسجل التحويل بينها وبين الجنيه.</div>
+      ${on?`<label class="f">أنهي عملات؟</label>
+        <div class="chips">${FXLIST.map(x=>`<button class="chip sm${C.indexOf(x[0])>-1?' on':''}" onclick="app.fxToggle('${x[0]}')">${esc(x[1])}</button>`).join('')}</div>
+        <div class="hint">بعد ما تختار، ضيف حساب بالعملة دي من المحفظة.</div>`:''}
+      ${C.length?`<label class="f">سعرها بالجنيه</label>
+        <div class="g3">${C.map(c=>setNum('fxr_'+c,D.fx.rates[c]||'',0,esc(fxName(c))+(D.fx.manual[c]?' · يدوي':''))).join('')}</div>
+        <div class="hint">بتتجدد لوحدها مرة في اليوم${D.fx.at?' (آخر مرة '+dLabel(D.fx.at)+')':''}. لو كتبت سعر بإيدك هيفضل زي ما هو لحد ما ترجّعه تلقائي.</div>`:''}
+      ${man.length?`<div class="chips" style="margin-top:12px">${man.map(c=>`<button class="chip sm" onclick="app.fxAuto('${c}')">رجّع ${esc(fxName(c))} تلقائي</button>`).join('')}</div>`:''}`)
+    +`<button class="btn" data-need="+ratein${D.p92>0?' +p92in':''}${D.p95>0?' +p95in':''}${C.filter(c=>Number(D.fx.rates[c])>0).map(c=>' +fxr_'+c).join('')}" onclick="app.savePrices()">احفظ</button>`;
+}
+/* الإعدادات ← «دفتر المكتب»: مفتوح ولا مقفول، والاسم وحد الرسوم بـ«احفظ» واحد، ومسح بياناته */
+function officeSetHtml(){
+  const on=officeOn();
+  return stc('',`${yesNo('officeon',on,'app.setOfficeOn','مقفول','شغّال')}<div class="hint">هيظهر فوق جنب «فلوسي».</div>`)
+    +(on?stc('اسم الدفتر',`<input class="f" id="bknamein" placeholder="المكتب" value="${esc(D.bookName||'')}">
+        <div class="hint">الاسم ده بيظهر فوق جنب «فلوسي»، وفي عناوين الدفتر.</div>`)
+      +stc('حد الرسوم',`${setNum('ofeelim',D.ofeeLimit)}
+        <div class="hint">رسوم مصاريف الدفتر بتتحسب عليك، ولما توصل الحد ده بيجيلك تنبيه تاخدها.</div>`)
+      +`<button class="btn" data-need="+ofeelim" onclick="app.saveBook()">احفظ</button>`:'')
+    +((on&&hasOfficeData())?`
+        <div class="note warn">فيه بيانات مسجلة في الدفتر ده، فمش هينفع تقفله. امسحها الأول.</div>
+        ${(function(){
+          const b=balances('office');
+          const held=D.accounts.filter(a=>Math.abs(b[a.id]||0)>0.01);
+          const loan=Math.abs(loanBalance())>0.01;
+          const fees=ofeeBalance()>0.01;
+          const hds=holders().filter(h=>Math.abs(b[h.id]||0)>0.01);
+          if(held.length||loan||fees||hds.length){
+            const parts=[];
+            held.forEach(a=>parts.push(esc(a.name)+' '+fmt(b[a.id])));
+            hds.forEach(h=>parts.push('مع '+esc(h.who)+' '+fmt(b[h.id])));
+            if(loan)parts.push('سلفة عهدة '+fmt(Math.abs(loanBalance())));
+            if(fees)parts.push('رسوم ليك '+fmt(ofeeBalance()));
+            return `<div class="note warn">لسه فيه رصيد عهدة: ${parts.join(' · ')}. اقفل الفترة أو سدّد الباقي الأول.</div>`;
+          }
+          return confirmKey==='owipe'
+            ?`<button class="btn danger" onclick="app.wipeOffice()">أكّد مسح بيانات الدفتر</button>
+              <button class="btn ghost" onclick="app.cancelDel()">إلغاء</button>`
+            :`<button class="btn danger" onclick="app.askDel('owipe')">امسح بيانات الدفتر</button>`;})()}`:'');
+}
+/* الإعدادات ← «باقات بالرصيد» */
+const lineSetHtml=()=>stc('بياخد كام % من اللي بتدفعه؟',`${setNum('lc_pct',linePct())}
+      <div class="hint">النسبة دي للحساب بالتقريب بس — الرصيد الحقيقي بتكتبه وقت الشحن والتجديد.</div>`)
+    +stc('قرّب الشحن لأقرب كام لفوق؟',setNum('lc_step',lineStep(),1))
+    +stc('فكّرني قبل التجديد بكام يوم؟',setNum('lc_ahead',lineAhead(),1))
+    +'<button class="btn" data-need="+lc_pct +lc_step +lc_ahead" onclick="app.lineCfgSave()">احفظ</button>';
+const vchSetHtml=()=>stc('الفاوتشرات جاية من أنهي حساب؟',vchBanks().length?pickRow('vchacct',vchBanks().map(a=>({id:a.id,label:esc(a.name)})),D.vchAcct,'app.setVchAcct',1)
+        :'<div class="hint" style="margin-top:0">مفيش حساب بنك — ضيف واحد من المحفظة.</div>')
+    +stc('آخر 6 أرقام من البطاقة',`<input class="f num" id="vchcard" type="text" inputmode="numeric" maxlength="6" style="letter-spacing:1px" value="${esc(D.cardDigits||'')}" oninput="this.value=onlyDigits(this.value)">`)
+    +stc('رقم الموبايل',`<input class="f num" id="vchphone" type="text" inputmode="tel" style="letter-spacing:1px;width:170px" value="${esc(D.phone||'')}" oninput="this.value=onlyDigits(this.value)">`)
+    +`<div class="hint">البيانات دي بتتبعت مع الفاوتشر لما تشاركه مع حد عشان يقدر يستخدمه.</div>
+    <button class="btn" onclick="app.saveVchSet()">احفظ</button>`;
+const cutSetHtml=()=>stc('',`
+      <p class="hint" style="margin-top:0">«أقلله» للحاجة اللي عايز تجيبها أقل، و«أبطّله» للحاجة اللي عايز تسيبها خالص. البرنامج بيقترح بس، ومفيش حاجة بتتحسب غير لما تختار انت. تقدر كمان تغيّر من السجل بدوسة على الصنف.</p>
+      ${lvSugHtml()}
+      ${lvSugListHtml()}
+      ${lvPickedHtml()}`);
+const dupSetHtml=()=>stc('',(G=>`
+      <p class="hint" style="margin-top:0">اختار التصنيف الصح لكل صنف، وكل المرات اللي فاتت بتتظبط عليه. التصنيف بس اللي بيتغير، مش الفلوس.</p>
+      ${G.map(g=>`<div style="margin-bottom:14px"><div style="font-size:13px;margin-bottom:6px"><bdi>${esc(g.name)}</bdi></div>
+        <div class="chips">${Object.keys(g.cats).map(c=>`<button class="chip sm" onclick="app.catDupSet('${jsArg(g.name)}','${c}')">${esc(catOf(c).label)} · <span class="n">${g.cats[c]}</span></button>`).join('')}</div></div>`).join('')}`)(catDupes()));
+const nameSetHtml=()=>stc('الأصناف',(G=>`
+      <p class="hint" style="margin-top:0">أسامي في فواتيرك شكلها نفس الحاجة. اختار الاسم اللي يفضل أو اكتب اسم جديد، والباقي بيتغيّر في كل الفواتير القديمة، ومقارنة الأسعار والملخص بيحسبوهم حاجة واحدة.</p>
+      ${G.length?G.map((g,gi)=>{const sel=grpSel(g), cus=sel==='__new__';return `<div class="simp">
+        <div class="mut">${esc(catOf(g.cat).label)}</div>
+        ${g.list.map((x,xi)=>`<div class="simn"><span><bdi${x===g.root?' style="font-weight:700"':''}>${esc(x.name)}</bdi> <span class="mut">${plural(x.n,'مرة','مرتين','مرات','مرة')}${x.last?' · آخر سعر <span class="n">'+fmt(x.last.p)+'</span>':''}</span></span>
+          ${g.list.length>2?`<button class="simx" aria-label="مش زيهم" onclick="app.nameNoOne('${jsArg(g.key)}',${xi})">مش زيهم</button>`:''}</div>`).join('')}
+        <div class="mut" style="margin-top:8px">يتوحّدوا على:</div>
+        <div class="chips" style="margin-top:6px">${g.list.map(x=>`<button class="chip sm${sel===x.name?' on':''}" onclick="app.nameGroupPick('${jsArg(g.key)}','${jsArg(x.name)}')">${esc(x.name)}</button>`).join('')}
+          <button class="chip sm${cus?' on':''}" onclick="app.nameGroupPick('${jsArg(g.key)}','__new__')">اسم تاني</button></div>
+        ${cus?`<input class="f" style="margin-top:8px" placeholder="اكتب الاسم" value="${esc(nameCustom[g.key]||'')}" oninput="app.nameGroupCustom('${jsArg(g.key)}',this.value)">`:''}
+        <div class="chips" style="margin-top:10px">
+          <button class="chip sm on" onclick="app.nameGroupMerge('${jsArg(g.key)}')">وحّدهم</button>
+          <button class="chip sm" onclick="app.nameGroupNo('${jsArg(g.key)}')">دول مختلفين</button>
+        </div></div>`;}).join(''):'<div class="hint">مفيش أسامي شبه بعض دلوقتي.</div>'}`)(simGroups()))
+    +stc('الأماكن',(P=>`
+      <p class="hint" style="margin-top:0">أماكن متسجلة بأكتر من اسم شكلها نفس المكان. اختار الاسم اللي يفضل أو اكتب اسم جديد، والباقي بيتغيّر في كل العمليات القديمة${officeOn()?' في الدفترين':''}.</p>
+      ${P.length?P.map(g=>{const sel=plGrpSel(g), cus=sel==='__new__';return `<div class="simp">
+        ${g.list.map((x,xi)=>`<div class="simn"><span><bdi${x===g.root?' style="font-weight:700"':''}>${esc(x.name)}</bdi> <span class="mut">${plural(x.n,'مرة','مرتين','مرات','مرة')}${x.last?' · آخر مرة '+dLabel(x.last):''}</span></span>
+          ${g.list.length>2?`<button class="simx" aria-label="مش زيهم" onclick="app.placeNoOne('${jsArg(g.key)}',${xi})">مش زيهم</button>`:''}</div>`).join('')}
+        <div class="mut" style="margin-top:8px">يتوحّدوا على:</div>
+        <div class="chips" style="margin-top:6px">${g.list.map(x=>`<button class="chip sm${sel===x.name?' on':''}" onclick="app.placeGroupPick('${jsArg(g.key)}','${jsArg(x.name)}')">${esc(x.name)}</button>`).join('')}
+          <button class="chip sm${cus?' on':''}" onclick="app.placeGroupPick('${jsArg(g.key)}','__new__')">اسم تاني</button></div>
+        ${cus?`<input class="f" style="margin-top:8px" placeholder="اكتب الاسم" value="${esc(plCustom[g.key]||'')}" oninput="app.placeGroupCustom('${jsArg(g.key)}',this.value)">`:''}
+        <div class="chips" style="margin-top:10px">
+          <button class="chip sm on" onclick="app.placeGroupMerge('${jsArg(g.key)}')">وحّدهم</button>
+          <button class="chip sm" onclick="app.placeGroupNo('${jsArg(g.key)}')">دول مختلفين</button>
+        </div></div>`;}).join(''):'<div class="hint">مفيش أماكن شبه بعض دلوقتي.</div>'}`)(placeGroups()),'setplaces');
+const catSetHtml=()=>stc('',`
+    <div>${D.cats.map(c=>`${catEdit&&catEdit.kind==='me'&&catEdit.id===c.id?catEditHtml():`<span class="catchip" style="cursor:pointer" onclick="app.catEditOpen('me','${c.id}')"><b style="background:${c.color}"></b>${esc(c.label)}</span>`}`).join('')}</div>
+    <div class="hint">دوس على اسم التصنيف عشان تغيّره أو تمسحه.</div>
+    <div class="frow">
+      <input class="f" id="newcat" placeholder="تصنيف جديد">
+      <button class="btn" data-need="~newcat" onclick="app.addCat()">ضيف</button>
+    </div>`);
+const icatSetHtml=()=>stc('',`
+      <p class="hint" style="margin-top:0">اللي بتختار منها وأنت بتسجل دخل، وبيتجمع بيها «جه منين».</p>
+      <div style="margin-top:10px">${D.icats.map(c=>`${catEdit&&catEdit.kind==='i'&&catEdit.id===c.id?catEditHtml():`<span class="catchip" style="cursor:pointer" onclick="app.catEditOpen('i','${c.id}')"><b style="background:${c.color}"></b>${esc(c.label)}</span>`}`).join('')}</div>
+      <div class="hint">دوس على اسم النوع عشان تغيّره أو تمسحه.</div>
+      <div class="frow">
+        <input class="f" id="newicat" placeholder="نوع جديد">
+        <button class="btn" data-need="~newicat" onclick="app.icatAdd()">ضيف</button>
+      </div>`);
+const ocatSetHtml=()=>stc('',`
+      <p class="hint" style="margin-top:0">اللي بتختار منها وأنت بتسجل مصروف عهدة.</p>
+      <div style="margin-top:10px">${D.ocats.map(c=>`${catEdit&&catEdit.kind==='o'&&catEdit.id===c.id?catEditHtml():`<span class="catchip" style="cursor:pointer" onclick="app.catEditOpen('o','${c.id}')"><b style="background:#8C7BF0"></b>${esc(c.label)}</span>`}`).join('')}</div>
+      <div class="hint">دوس على اسم التصنيف عشان تغيّره أو تمسحه.</div>
+      <div class="frow">
+        <input class="f" id="newocat" placeholder="تصنيف جديد">
+        <button class="btn" data-need="~newocat" onclick="app.ocatAdd()">ضيف</button>
+      </div>`);
+const groupSetHtml=()=>stc('',`
+    <p class="hint" style="margin-top:0">البنود اللي جوه المجموعة بتتسجل مفصّلة زي ما هي، بس بتظهر في تقرير التقفيل في سطر واحد باسم المجموعة.</p>
+    <div class="panel" style="margin-top:12px">
+      ${(D.groups||[]).length?(D.groups||[]).map(g=>`
+        <div class="arow">
+          <span class="nm">${esc(g.name)}<span style="display:block;font-size:11px;color:var(--muted);margin-top:6px">${(g.items||[]).map(esc).join(' · ')||'مفيش بنود'}</span></span>
+          <button class="chip sm" onclick="app.editGroup('${g.id}')">${grpEdit===g.id?'اقفل':'عدّل'}</button>
+          ${delBtn('grp'+g.id,`app.delGroup('${g.id}')`)}
+        </div>
+        ${grpEdit===g.id?`<div style="padding:4px 16px 18px;background:var(--surf2)">
+          <label class="f" style="margin-top:12px">اسم المجموعة</label>
+          <input class="f" value="${esc(g.name)}" oninput="app.grpSet('${g.id}','name',this.value)">
+          <label class="f">البنود اللي جواها</label>
+          ${(g.items||[]).map((it,ix)=>{const own=groupOwning(it,g.id);
+            return `<div style="display:grid;grid-template-columns:1fr 34px;gap:8px;margin-bottom:8px">
+            <input class="f" style="${own?'border-color:#5E332B':''}" value="${esc(it)}" oninput="app.grpItem('${g.id}',${ix},this.value)">
+            <button class="chip sm" style="padding:0" onclick="app.grpDelItem('${g.id}',${ix})">×</button>
+          </div>${own?`<div class="note warn" style="margin:0 0 10px">«${esc(it)}» موجود في مجموعة «${esc(own.name)}» — شيله من هنا أو من هناك.</div>`:''}`;}).join('')}
+          <button class="btn ghost" style="margin-top:0" onclick="app.grpAddItem('${g.id}')">ضيف بند فاضي</button>
+          ${(function(){const n=itemNames().filter(x=>!groupNameFor(x));
+            return n.length?`<div class="hint">أو اختار من بنودك:</div><div class="chips">${n.map(x=>`<button class="chip sm" onclick="app.grpAddNamed('${g.id}','${jsArg(x)}')">${esc(x)}</button>`).join('')}</div>`:'';})()}
+          <button class="btn" id="grpsave${g.id}" ${(g.items||[]).some(it=>groupOwning(it,g.id))?'disabled':''} onclick="app.saveGroup('${g.id}')">احفظ</button>
+        </div>`:''}`).join(''):'<div class="empty" style="padding:16px 10px">مفيش مجموعات.</div>'}
+    </div>
+    <div class="frow">
+      <input class="f" id="newgrp" placeholder="مجموعة جديدة">
+      <button class="btn" data-need="~newgrp" onclick="app.addGroup()">ضيف</button>
+    </div>`);
+const dataSetHtml=()=>stc('المزامنة التلقائية',`
+    <p class="hint" style="margin-top:0">بياناتك بتتخزن في ملف خاص بيك على حسابك في GitHub، وبتتزامن أوتوماتيك بين أجهزتك. مفيش حد غيرك يقدر يوصله. المفتاح بيتخزن على الموبايل بس.</p>
+    ${ghOn()?`
+      <div class="note ok" style="margin-top:12px">مربوط${ghRepo?' بـ '+esc(ghRepo.split('/')[1]||ghRepo):''}${D.ghLastSync?' · آخر مزامنة '+dLabel(localDay(D.ghLastSync))+' '+localTime(D.ghLastSync):''}</div>
+      ${ghState.msg?`<div class="note err">${esc(ghState.msg)}</div>`:''}
+      ${ghGist&&!ghRepo?`
+        <label class="f">انقل المزامنة لريبو private</label>
+        <p class="hint" style="margin-top:0">الصق المفتاح الجديد اللي على الريبو بس. بياناتك وصور الفواتير هتتنقل، والـgist القديم هيفضل نسخة احتياطي.</p>
+        <input class="f" id="ghnewtok" type="password" placeholder="github_pat_...">
+        <button class="btn" data-need="~ghnewtok" ${ghState.busy?'disabled':''} onclick="app.ghMove()">${ghMoving?'بينقل…':'انقل المزامنة'}</button>`:''}
+      ${ghState.badKey&&ghRepo?`
+        <label class="f">المفتاح الجديد</label>
+        <input class="f" id="ghkeyin" type="password" placeholder="github_pat_...">
+        <button class="btn" data-need="~ghkeyin" ${ghState.busy?'disabled':''} onclick="app.ghNewKey()">احفظ</button>
+        <button class="btn ghost" onclick="app.toggleGhHelp()">${showGhHelp?'اقفل':'إزاي أجيب المفتاح ده؟'}</button>
+        ${showGhHelp?ghSteps(ghRepo.split('/')[1]||ghRepo):''}`:''}
+      <button class="btn ghost" ${ghState.busy?'disabled':''} onclick="app.ghSyncNow()">${ghState.busy?'بيزامن…':'زامن دلوقتي'}</button>
+      ${confirmKey==='ghdisc'
+        ?`<button class="btn danger" onclick="app.ghDisconnect()">أكّد الفصل</button><button class="btn ghost" onclick="app.cancelDel()">إلغاء</button>`
+        :`<button class="btn danger" onclick="app.askDel('ghdisc')">افصل المزامنة</button>`}
+    `:`
+      ${ghState.msg?`<div class="note err">${esc(ghState.msg)}</div>`:''}
+      <input class="f" id="ghtokin" type="password" placeholder="github_pat_..." style="margin-top:12px">
+      <button class="btn" data-need="~ghtokin" ${ghState.busy?'disabled':''} onclick="app.ghConnect()">${ghState.busy?'بيربط…':'اربط بـ GitHub'}</button>
+      <button class="btn ghost" onclick="app.toggleGhHelp()">${showGhHelp?'اقفل':'إزاي أجيب المفتاح ده؟'}</button>
+      ${showGhHelp?ghSteps(''):''}
+    `}`)+stc('النسخة الاحتياطية',`
+      <p class="hint" style="margin-top:0">اعمل نسخة كل شوية. لو مسحت بيانات المتصفح، الأرقام بتروح.</p>
+      <div class="note ${(D.lastBackup&&daysTo(D.lastBackup)>=-30)?'ok':'warn'}" style="margin-top:12px">${D.lastBackup?'آخر نسخة: '+dayLabel(D.lastBackup):'ماعملتش نسخة لسه'}</div>
+      <div class="hint">بياناتك واخدة <b>${lsPct()}</b> من المساحة اللي الموبايل بيديها للبرنامج.${lsUse()>=LS_WARN?' قربت تخلص: لازم تتنقل لمساحة أكبر.':''}</div>
+      <button class="btn ghost" onclick="app.exportData()">شارك أو نزّل نسخة من بياناتي</button>
+      <button class="btn ghost" onclick="document.getElementById('imp').click()">ارفع نسخة محفوظة</button>
+      <input type="file" id="imp" accept="application/json,.json" style="display:none" onchange="app.importData(this)">`);
+const keySetHtml=()=>stc('مفتاح قراءة الفواتير',`
+      <p class="hint" style="margin-top:0">المفتاح ده بيخلي البرنامج يقرا صور الفواتير ورسايل البنك ويطلّع منها المبالغ والأصناف لوحده. من غيره كل حاجة تانية شغالة عادي، بس هتسجل بإيدك. المفتاح متخزن على الموبايل ده بس.</p>
+      ${(!getKey()||showKeyEdit)?`
+        <label class="f">تجيبه منين؟ ينفع واحد من الاتنين:</label>
+        <p class="hint" style="margin-top:0"><b>Gemini</b> — الأسهل للبداية، وفيه استخدام مجاني بحدود.</p>
+        <ol class="steps">
+          <li>افتح الصفحة وادخل بحساب جوجل.</li>
+          <li>دوس «Create API key».</li>
+          <li>انسخ المفتاح والزقه في الخانة اللي تحت.</li>
+        </ol>
+        <div class="chips"><button class="chip sm" onclick="app.openLink('https://aistudio.google.com/apikey')">افتح Google AI Studio</button></div>
+        <p class="hint"><b>Anthropic</b> — محتاج تشحن رصيد صغير، وقراءة الفاتورة الواحدة بقروش.</p>
+        <ol class="steps">
+          <li>اعمل حساب واشحن رصيد.</li>
+          <li>من صفحة «API Keys» اعمل مفتاح جديد.</li>
+          <li>انسخه والزقه في الخانة اللي تحت.</li>
+        </ol>
+        <div class="chips"><button class="chip sm" onclick="app.openLink('https://platform.claude.com')">افتح منصة Anthropic</button></div>`:''}
+      <p class="hint">لو مفتاح Gemini على الخطة المجانية، جوجل ممكن تستخدم الصور والرسايل اللي بتتبعت في تحسين خدماتها.</p>
+      ${(getKey()&&!showKeyEdit)?`
+        <div class="note ok" style="margin-top:12px">مفتاح ${keyProv(getKey())==='gemini'?'Gemini':'Anthropic'} متسجل · قراءة الفواتير شغالة</div>
+        <button class="btn ghost" onclick="app.editKey()">غيّر المفتاح</button>
+        ${confirmKey==='apikey'
+          ?`<button class="btn danger" onclick="app.clearKey()">أكّد المسح</button><button class="btn ghost" onclick="app.cancelDel()">إلغاء</button>`
+          :`<button class="btn danger" onclick="app.askDel('apikey')">امسح المفتاح</button>`}
+      `:`
+        <input class="f" id="keyin" type="password" placeholder="sk-ant-... أو AIza..." style="margin-top:12px">
+        <button class="btn" onclick="app.saveKey()">احفظ</button>
+        ${getKey()?`<button class="btn ghost" onclick="app.cancelKeyEdit()">إلغاء</button>`:''}
+      `}`);
+const instSetHtml=()=>stc('',`
+      <ol class="steps" style="margin-top:0">
+        <li>افتح اللينك من متصفح الموبايل.</li>
+        <li>افتح قايمة المتصفح (زرار المشاركة أو النقط التلاتة).</li>
+        <li>اختار «إضافة إلى الشاشة الرئيسية».</li>
+      </ol>
+      <div class="hint">هيشتغل بعدها زي أي تطبيق، وهيفتح من غير نت كمان.</div>`);
+const themeSetHtml=()=>stc('',`
+      <p class="hint" style="margin-top:0">«زي الموبايل» بيخلي البرنامج فاتح أو غامق على حسب إعداد موبايلك. الإعداد ده للموبايل ده بس.</p>
+      ${pickRow('theme',[{id:'auto',label:'زي الموبايل'},{id:'light',label:'فاتح'},{id:'dark',label:'غامق'}],themePref(),'app.setTheme',1)}`);
+const wipeSetHtml=()=>stc('',`
+      <p class="hint" style="margin-top:0">بيمسح كل حاجة من الموبايل ده ومش بيرجع تاني.${ghToken?' المزامنة هتتفصل الأول، فالنسخة اللي على GitHub وباقي أجهزتك مش هيتمسحوا.':''}</p>
+      ${confirmKey==='wipe'
+      ?`<button class="btn danger" onclick="app.wipe()">أكّد مسح كل البيانات</button>
+        <button class="btn ghost" onclick="app.cancelDel()">إلغاء</button>`
+      :`<button class="btn danger" onclick="app.askDel('wipe')">امسح كل البيانات</button>`}`);
+const accSetHtml=()=>`
+      <p class="hint" style="margin-top:0">دوس على الحساب عشان تعدّل فيه.</p>
       ${D.accounts.filter(a=>!a.inv&&!isInv(a)).map(a=>{const c=(accCfg&&accCfg[a.id])||{name:a.name,credit:!!a.credit,limit:a.limit?String(a.limit):''};
-      if(accOpen!==a.id)return `<div class="arow" style="border:1px solid var(--line);border-radius:14px;margin-top:10px;cursor:pointer" onclick="app.openAccCfg('${a.id}')">
+      if(accOpen!==a.id)return `<div class="arow" style="background:var(--surf);border:1px solid var(--line);border-radius:14px;margin-top:10px;cursor:pointer" onclick="app.openAccCfg('${a.id}')">
           <span class="rail" style="background:${aColor(a.id)}"></span>
           <span class="nm">${esc(a.name)}<span style="display:block;font-size:11px;color:var(--muted);margin-top:6px">${esc(atypeLabel(a))}${a.closed?' · موقوف':''}${(a.fees||[]).length?' · '+plural((a.fees||[]).length,'مصروف واحد','مصروفين','مصاريف','مصروف'):''}</span></span>
           <span style="color:var(--muted);font-size:12px">${chev('down')}</span>
@@ -11568,324 +11806,45 @@ function vSettings(){
         </div>`:''}
         <button class="btn" id="accsave${a.id}" ${accCfgOk(a.id)?'':'disabled'} onclick="app.saveAccount('${a.id}')">احفظ</button>
         <button class="btn ghost" onclick="app.openAccCfg('')">إلغاء</button>
-      </div>`}).join('')}
-            `),setSec('vch','الفاوتشرات',vchBank()||'مش متظبطة',()=>`
-      <p class="hint" style="margin-top:0">البيانات دي بتتبعت مع الفاوتشر لما تشاركه مع حد عشان يقدر يستخدمه.</p>
-      <label class="f">الفاوتشرات جاية من أنهي حساب؟</label>
-      ${vchBanks().length?pickRow('vchacct',vchBanks().map(a=>({id:a.id,label:esc(a.name)})),D.vchAcct,'app.setVchAcct',1)
-        :'<div class="hint" style="margin-top:0">مفيش حساب بنك — ضيف واحد من «الحسابات».</div>'}
-      <label class="f">آخر 6 أرقام من البطاقة</label>
-      <input class="f n" id="vchcard" type="text" inputmode="numeric" maxlength="6" style="text-align:center;letter-spacing:1px" value="${esc(D.cardDigits||'')}" oninput="this.value=onlyDigits(this.value)">
-      <label class="f">رقم الموبايل</label>
-      <input class="f n" id="vchphone" type="text" inputmode="tel" style="text-align:center;letter-spacing:1px" value="${esc(D.phone||'')}" oninput="this.value=onlyDigits(this.value)">
-      <button class="btn" onclick="app.saveVchSet()">احفظ</button>
-    `)])}
-    ${setCard('',[setSec('daftar','دفتر '+bookName(),officeOn()?'شغّال':'مقفول',()=>`
-
-
-      <p class="hint" style="margin-top:-4px">هيظهر فوق جنب «فلوسي».</p>
-      ${yesNo('officeon',officeOn(),'app.setOfficeOn','مقفول','شغّال')}
-      ${officeOn()?`
-        <label class="f">اسم الدفتر</label>
-        <div class="frow" style="margin-top:0">
-          <input class="f" id="bknamein" placeholder="المكتب" value="${esc(D.bookName||'')}">
-          <button class="btn" onclick="app.saveBookName()">احفظ</button>
-        </div>
-        <div class="hint">الاسم ده بيظهر فوق جنب «فلوسي»، وفي عناوين الدفتر.</div>`:''}
-      ${(officeOn()&&hasOfficeData())?`
-        <div class="note warn">فيه بيانات مسجلة في الدفتر ده، فمش هينفع تقفله. امسحها الأول.</div>
-        ${(function(){
-          const b=balances('office');
-          const held=D.accounts.filter(a=>Math.abs(b[a.id]||0)>0.01);
-          const loan=Math.abs(loanBalance())>0.01;
-          const fees=ofeeBalance()>0.01;
-          const hds=holders().filter(h=>Math.abs(b[h.id]||0)>0.01);
-          if(held.length||loan||fees||hds.length){
-            const parts=[];
-            held.forEach(a=>parts.push(esc(a.name)+' '+fmt(b[a.id])));
-            hds.forEach(h=>parts.push('مع '+esc(h.who)+' '+fmt(b[h.id])));
-            if(loan)parts.push('سلفة عهدة '+fmt(Math.abs(loanBalance())));
-            if(fees)parts.push('رسوم ليك '+fmt(ofeeBalance()));
-            return `<div class="note warn">لسه فيه رصيد عهدة: ${parts.join(' · ')}. اقفل الفترة أو سدّد الباقي الأول.</div>`;
-          }
-          return confirmKey==='owipe'
-            ?`<button class="btn danger" onclick="app.wipeOffice()">أكّد مسح بيانات الدفتر</button>
-              <button class="btn ghost" onclick="app.cancelDel()">إلغاء</button>`
-            :`<button class="btn danger" onclick="app.askDel('owipe')">امسح بيانات الدفتر</button>`;})()}
-      `:''}
-          ${officeOn()?`
-      <label class="f">حد الرسوم</label>
-      <p class="hint" style="margin-top:0">رسوم مصاريف الدفتر بتتحسب عليك، ولما توصل الحد ده بيجيلك تنبيه تاخدها.</p>
-      <div class="frow">
-        <input class="f" id="ofeelim" type="text" inputmode="decimal" value="${D.ofeeLimit}" oninput="numFix(this,1)">
-        <button class="btn" data-need="+ofeelim" onclick="app.saveOfeeLimit()">احفظ</button>
-      </div>
-    `:''}
-        `)])}
-    ${(D.lines||[]).length?setCard('',[setSec('lines','باقات بالرصيد',plural(D.lines.length,'خط واحد','خطين','خطوط','خط'),()=>`
-      <label class="f" style="margin-top:0">بياخد كام % من اللي بتدفعه؟</label>
-      <input class="f" id="lc_pct" type="text" inputmode="decimal" value="${esc(String(linePct()))}" oninput="numFix(this,1)">
-      <label class="f">قرّب الشحن لأقرب كام لفوق؟</label>
-      <input class="f" id="lc_step" type="text" inputmode="numeric" value="${esc(String(lineStep()))}" oninput="numFix(this,0)">
-      <label class="f">فكّرني قبل التجديد بكام يوم؟</label>
-      <input class="f" id="lc_ahead" type="text" inputmode="numeric" value="${esc(String(lineAhead()))}" oninput="numFix(this,0)">
-      <div class="hint">النسبة دي للحساب بالتقريب بس — الرصيد الحقيقي بتكتبه وقت الشحن والتجديد.</div>
-      <button class="btn" data-need="+lc_pct +lc_step +lc_ahead" onclick="app.lineCfgSave()">احفظ</button>`)]):''}
-    ${setCard('',[setSec('cutlv','اللي بتقلله وتبطّله',(function(){const w=lvSugList().length, n=lvPicks().filter(v=>lvById(v)).length;
-        return w?w+' مستنية رأيك':n?plural(n,'حاجة واحدة','حاجتين','حاجات','حاجة'):'';})(),()=>`
-      <p class="hint" style="margin-top:0">«أقلله» للحاجة اللي عايز تجيبها أقل، و«أبطّله» للحاجة اللي عايز تسيبها خالص. البرنامج بيقترح بس، ومفيش حاجة بتتحسب غير لما تختار انت. تقدر كمان تغيّر من السجل بدوسة على الصنف.</p>
-      ${lvSugHtml()}
-      ${lvSugListHtml()}
-      ${lvPickedHtml()}`)])}
-    ${(function(){const G=catDupes();if(!G.length)return '';return setCard('',[setSec('catdup','أصناف بأكتر من تصنيف',plural(G.length,'صنف واحد','صنفين','أصناف','صنف'),()=>`
-      <p class="hint" style="margin-top:0">اختار التصنيف الصح لكل صنف، وكل المرات اللي فاتت بتتظبط عليه. التصنيف بس اللي بيتغير، مش الفلوس.</p>
-      ${G.map(g=>`<div style="margin-bottom:14px"><div style="font-size:13px;margin-bottom:6px"><bdi>${esc(g.name)}</bdi></div>
-        <div class="chips">${Object.keys(g.cats).map(c=>`<button class="chip sm" onclick="app.catDupSet('${jsArg(g.name)}','${c}')">${esc(catOf(c).label)} · <span class="n">${g.cats[c]}</span></button>`).join('')}</div></div>`).join('')}`)]);})()}
-    ${(function(){const G=simGroups();return setCard('',[setSec('names','أسامي الأصناف',G.length?plural(G.length,'اقتراح واحد','اقتراحين','اقتراحات','اقتراح'):'',()=>`
-      <p class="hint" style="margin-top:0">أسامي في فواتيرك شكلها نفس الحاجة. اختار الاسم اللي يفضل أو اكتب اسم جديد، والباقي بيتغيّر في كل الفواتير القديمة، ومقارنة الأسعار والملخص بيحسبوهم حاجة واحدة.</p>
-      ${G.length?G.map((g,gi)=>{const sel=grpSel(g), cus=sel==='__new__';return `<div class="simp">
-        <div class="mut">${esc(catOf(g.cat).label)}</div>
-        ${g.list.map((x,xi)=>`<div class="simn"><span><bdi${x===g.root?' style="font-weight:700"':''}>${esc(x.name)}</bdi> <span class="mut">${plural(x.n,'مرة','مرتين','مرات','مرة')}${x.last?' · آخر سعر <span class="n">'+fmt(x.last.p)+'</span>':''}</span></span>
-          ${g.list.length>2?`<button class="simx" aria-label="مش زيهم" onclick="app.nameNoOne('${jsArg(g.key)}',${xi})">مش زيهم</button>`:''}</div>`).join('')}
-        <div class="mut" style="margin-top:8px">يتوحّدوا على:</div>
-        <div class="chips" style="margin-top:6px">${g.list.map(x=>`<button class="chip sm${sel===x.name?' on':''}" onclick="app.nameGroupPick('${jsArg(g.key)}','${jsArg(x.name)}')">${esc(x.name)}</button>`).join('')}
-          <button class="chip sm${cus?' on':''}" onclick="app.nameGroupPick('${jsArg(g.key)}','__new__')">اسم تاني</button></div>
-        ${cus?`<input class="f" style="margin-top:8px" placeholder="اكتب الاسم" value="${esc(nameCustom[g.key]||'')}" oninput="app.nameGroupCustom('${jsArg(g.key)}',this.value)">`:''}
-        <div class="chips" style="margin-top:10px">
-          <button class="chip sm on" onclick="app.nameGroupMerge('${jsArg(g.key)}')">وحّدهم</button>
-          <button class="chip sm" onclick="app.nameGroupNo('${jsArg(g.key)}')">دول مختلفين</button>
-        </div></div>`;}).join(''):'<div class="hint">مفيش أسامي شبه بعض دلوقتي.</div>'}`),
-      (function(){const P=placeGroups();return setSec('places','أسامي الأماكن',P.length?plural(P.length,'اقتراح واحد','اقتراحين','اقتراحات','اقتراح'):'',()=>`
-      <p class="hint" style="margin-top:0">أماكن متسجلة بأكتر من اسم شكلها نفس المكان. اختار الاسم اللي يفضل أو اكتب اسم جديد، والباقي بيتغيّر في كل العمليات القديمة${officeOn()?' في الدفترين':''}.</p>
-      ${P.length?P.map(g=>{const sel=plGrpSel(g), cus=sel==='__new__';return `<div class="simp">
-        ${g.list.map((x,xi)=>`<div class="simn"><span><bdi${x===g.root?' style="font-weight:700"':''}>${esc(x.name)}</bdi> <span class="mut">${plural(x.n,'مرة','مرتين','مرات','مرة')}${x.last?' · آخر مرة '+dLabel(x.last):''}</span></span>
-          ${g.list.length>2?`<button class="simx" aria-label="مش زيهم" onclick="app.placeNoOne('${jsArg(g.key)}',${xi})">مش زيهم</button>`:''}</div>`).join('')}
-        <div class="mut" style="margin-top:8px">يتوحّدوا على:</div>
-        <div class="chips" style="margin-top:6px">${g.list.map(x=>`<button class="chip sm${sel===x.name?' on':''}" onclick="app.placeGroupPick('${jsArg(g.key)}','${jsArg(x.name)}')">${esc(x.name)}</button>`).join('')}
-          <button class="chip sm${cus?' on':''}" onclick="app.placeGroupPick('${jsArg(g.key)}','__new__')">اسم تاني</button></div>
-        ${cus?`<input class="f" style="margin-top:8px" placeholder="اكتب الاسم" value="${esc(plCustom[g.key]||'')}" oninput="app.placeGroupCustom('${jsArg(g.key)}',this.value)">`:''}
-        <div class="chips" style="margin-top:10px">
-          <button class="chip sm on" onclick="app.placeGroupMerge('${jsArg(g.key)}')">وحّدهم</button>
-          <button class="chip sm" onclick="app.placeGroupNo('${jsArg(g.key)}')">دول مختلفين</button>
-        </div></div>`;}).join(''):'<div class="hint">مفيش أماكن شبه بعض دلوقتي.</div>'}`);})()]);})()}
-    ${setCard('',[setSec('cats','التصنيفات',D.cats.length+' مصروف · '+D.icats.length+' دخل'+(officeOn()?' · '+D.ocats.length+' '+bookName():''),()=>`
-      ${subRow('mine','تصنيفات المصروف',plural(D.cats.length,'تصنيف واحد','تصنيفين','تصنيفات','تصنيف'),()=>`
-
-
-    <div>${D.cats.map(c=>`${catEdit&&catEdit.kind==='me'&&catEdit.id===c.id?catEditHtml():`<span class="catchip"><b style="background:${c.color}"></b><span style="cursor:pointer" onclick="app.catEditOpen('me','${c.id}')">${esc(c.label)}</span>
-</span>`}`).join('')}</div>
-    <div class="hint">دوس على اسم التصنيف عشان تغيّره أو تمسحه.</div>
-    <div class="frow">
-      <input class="f" id="newcat" placeholder="تصنيف جديد">
-      <button class="btn" data-need="~newcat" onclick="app.addCat()">ضيف</button>
-    </div>
-      `)}
-      ${subRow('icats','أنواع الدخل',plural(D.icats.length,'نوع واحد','نوعين','أنواع','نوع'),()=>`
-      <p class="hint" style="margin-top:0">اللي بتختار منها وأنت بتسجل دخل، وبيتجمع بيها «جه منين».</p>
-      <div style="margin-top:10px">${D.icats.map(c=>`${catEdit&&catEdit.kind==='i'&&catEdit.id===c.id?catEditHtml():`<span class="catchip"><b style="background:${c.color}"></b><span style="cursor:pointer" onclick="app.catEditOpen('i','${c.id}')">${esc(c.label)}</span>
-</span>`}`).join('')}</div>
-      <div class="hint">دوس على اسم النوع عشان تغيّره أو تمسحه.</div>
-      <div class="frow">
-        <input class="f" id="newicat" placeholder="نوع جديد">
-        <button class="btn" data-need="~newicat" onclick="app.icatAdd()">ضيف</button>
-      </div>
-      <label class="f" style="margin-top:18px">بيتقسم على الأصول والالتزامات والمصاريف</label>
-      <div class="chips">${D.icats.filter(c=>c.id!=='certint').map(c=>`<button class="chip sm${icatSplits(c.id)?' on':''}" onclick="app.icatSplit('${c.id}')">${esc(c.label)}</button>`).join('')}</div>
-      <div class="hint">الدخل من الأنواع دي بيتقسم تلت تلت تلت، أو كله للادخار لو اخترت كده وانت بتسجله. عائد الشهادات كله للأصول.</div>
-      <label class="f" style="margin-top:14px">لو الفرق بين اللي حوّلته للأصول واللي عليك أقل من المبلغ ده، التذكير بيتقفل</label>
-      <div class="frow" style="margin-top:0"><input class="f" id="splittol" type="text" inputmode="decimal" value="${esc(D.psplitTol==null?'10':String(D.psplitTol))}" oninput="numFix(this,1)">
-        <button class="btn" onclick="app.psplitTolSet(document.getElementById('splittol').value,1)">احفظ</button></div>
-      <label class="f" style="margin-top:14px">المرتب بينزل يوم كام في الشهر؟</label>
-      <div class="frow" style="margin-top:0"><input class="f" id="salday" type="text" inputmode="numeric" value="${esc(D.salDay?String(D.salDay):'')}" oninput="numFix(this)">
-        <button class="btn" onclick="app.salDaySet(document.getElementById('salday').value,1)">احفظ</button></div>
-      <div class="hint">${salDayAuto()?'لو سبتها فاضية، البرنامج بياخد اليوم اللي المرتب نزل فيه أكتر مرة (دلوقتي <span class="n">'+salDayAuto()+'</span>).':'لو سبتها فاضية، البرنامج بيعرفه من المرتبات اللي بتسجلها.'} اللي ميعاده يوم المرتب بيتحسب على الفترة اللي بتخلص.</div>
-      `)}
-      ${subRow('food','فلوس الأكل',Number(D.foodAmt)>0?fmt(Number(D.foodAmt))+' في الفترة':'مفيش مبلغ',foodSetHtml)}
-      ${officeOn()?subRow('ocats','تصنيفات '+bookName(),plural(D.ocats.length,'تصنيف واحد','تصنيفين','تصنيفات','تصنيف'),()=>`
-      <p class="hint" style="margin-top:0">اللي بتختار منها وأنت بتسجل مصروف عهدة.</p>
-      <div style="margin-top:10px">${D.ocats.map(c=>`${catEdit&&catEdit.kind==='o'&&catEdit.id===c.id?catEditHtml():`<span class="catchip"><b style="background:#8C7BF0"></b><span style="cursor:pointer" onclick="app.catEditOpen('o','${c.id}')">${esc(c.label)}</span>
-</span>`}`).join('')}</div>
-      <div class="hint">دوس على اسم التصنيف عشان تغيّره أو تمسحه.</div>
-      <div class="frow">
-        <input class="f" id="newocat" placeholder="تصنيف جديد">
-        <button class="btn" data-need="~newocat" onclick="app.ocatAdd()">ضيف</button>
-      </div>
-          `)+subRow('groups','تجميع بنود '+bookName(),plural((D.groups||[]).length,'مجموعة واحدة','مجموعتين','مجموعات','مجموعة'),()=>`
-    <p class="hint" style="margin-top:0">البنود اللي جوه المجموعة بتتسجل مفصّلة زي ما هي، بس بتظهر في تقرير التقفيل في سطر واحد باسم المجموعة.</p>
-    <div class="panel" style="margin-top:12px">
-      ${(D.groups||[]).length?(D.groups||[]).map(g=>`
-        <div class="arow">
-          <span class="nm">${esc(g.name)}<span style="display:block;font-size:11px;color:var(--muted);margin-top:6px">${(g.items||[]).map(esc).join(' · ')||'مفيش بنود'}</span></span>
-          <button class="chip sm" onclick="app.editGroup('${g.id}')">${grpEdit===g.id?'اقفل':'عدّل'}</button>
-          ${delBtn('grp'+g.id,`app.delGroup('${g.id}')`)}
-        </div>
-        ${grpEdit===g.id?`<div style="padding:4px 16px 18px;background:var(--surf2)">
-          <label class="f" style="margin-top:12px">اسم المجموعة</label>
-          <input class="f" value="${esc(g.name)}" oninput="app.grpSet('${g.id}','name',this.value)">
-          <label class="f">البنود اللي جواها</label>
-          ${(g.items||[]).map((it,ix)=>{const own=groupOwning(it,g.id);
-            return `<div style="display:grid;grid-template-columns:1fr 34px;gap:8px;margin-bottom:8px">
-            <input class="f" style="${own?'border-color:#5E332B':''}" value="${esc(it)}" oninput="app.grpItem('${g.id}',${ix},this.value)">
-            <button class="chip sm" style="padding:0" onclick="app.grpDelItem('${g.id}',${ix})">×</button>
-          </div>${own?`<div class="note warn" style="margin:0 0 10px">«${esc(it)}» موجود في مجموعة «${esc(own.name)}» — شيله من هنا أو من هناك.</div>`:''}`;}).join('')}
-          <button class="btn ghost" style="margin-top:0" onclick="app.grpAddItem('${g.id}')">ضيف بند فاضي</button>
-          ${(function(){const n=itemNames().filter(x=>!groupNameFor(x));
-            return n.length?`<div class="hint">أو اختار من بنودك:</div><div class="chips">${n.map(x=>`<button class="chip sm" onclick="app.grpAddNamed('${g.id}','${jsArg(x)}')">${esc(x)}</button>`).join('')}</div>`:'';})()}
-          <button class="btn" id="grpsave${g.id}" ${(g.items||[]).some(it=>groupOwning(it,g.id))?'disabled':''} onclick="app.saveGroup('${g.id}')">احفظ</button>
-        </div>`:''}`).join(''):'<div class="empty" style="padding:16px 10px">مفيش مجموعات.</div>'}
-    </div>
-    <div class="frow">
-      <input class="f" id="newgrp" placeholder="مجموعة جديدة">
-      <button class="btn" data-need="~newgrp" onclick="app.addGroup()">ضيف</button>
-    </div>
-          `):''}
-    `)])}
-    ${setCard('الشهر والأسعار',[setSec('month','بداية الشهر',D.monthMode==='cal'?'من أول الشهر':'من المرتب',()=>`
-
-
-      <p class="hint" style="margin-top:-4px">بيفرق في أرقام الشهر بس. الأقساط بتفضل مربوطة بالمرتب في الحالتين.</p>
-      ${pickRow('monthmode',[{id:'salary',label:'من المرتب'},{id:'cal',label:'من أول الشهر'}],D.monthMode==='cal'?'cal':'salary','app.setMonthMode',1)}
-            `),setSec('xfee','الرسوم','البنك '+fmt(xfeeCfg().rate)+'% · المحفظة '+fmt(xfeeCfg().wfix)+' · المكنة '+fmt(xfeeCfg().atm),()=>`
-      <p class="hint" style="margin-top:0">بتتملى لوحدها في خانة الرسوم لما تختار «أيوه»، وتقدر تغيّرها وقتها. الكسور بتتقرب لفوق.</p>
-      <label class="f" style="font-weight:600">تحويل من البنك</label>
-      <label class="f">النسبة ٪</label>
-      <input class="f" id="xf_rate" type="text" inputmode="decimal" value="${esc(String(xfeeCfg().rate))}" oninput="numFix(this,1)">
-      <label class="f">الحد الأدنى</label>
-      <input class="f" id="xf_min" type="text" inputmode="decimal" value="${esc(String(xfeeCfg().min))}" oninput="numFix(this,1)">
-      <label class="f">الحد الأقصى</label>
-      <input class="f" id="xf_max" type="text" inputmode="decimal" value="${esc(String(xfeeCfg().max))}" oninput="numFix(this,1)">
-      <label class="f" style="font-weight:600">المحفظة</label>
-      <label class="f">رسوم التحويل</label>
-      <input class="f" id="xf_wfix" type="text" inputmode="decimal" value="${esc(String(xfeeCfg().wfix))}" oninput="numFix(this,1)">
-      <label class="f">عمولة سحب الكاش ٪</label>
-      <input class="f" id="xf_wrate" type="text" inputmode="decimal" value="${esc(String(xfeeCfg().wrate))}" oninput="numFix(this,1)">
-      <label class="f">الحد الأدنى لعمولة السحب</label>
-      <input class="f" id="xf_wmin" type="text" inputmode="decimal" value="${esc(String(xfeeCfg().wmin))}" oninput="numFix(this,1)">
-      <label class="f" style="font-weight:600">السحب من مكنة</label>
-      <label class="f">العمولة</label>
-      <input class="f" id="xf_atm" type="text" inputmode="decimal" value="${esc(String(xfeeCfg().atm))}" oninput="numFix(this,1)">
-      <button class="btn" data-need="${XFK.map(k=>'xf_'+k).join(' ')}" onclick="app.xfeeSave()">احفظ</button>
-            `),setSec('prices','الأسعار','دولار الكارت '+fmt(D.rate)+' · بنزين '+fmt(D.p92||0)+' و'+fmt(D.p95||0),()=>`
-
-<label class="f" style="margin-top:0">سعر دولار الكارت</label>
-      <p class="hint" style="margin-top:0">بيستخدم لحد ما تظبط المبلغ الحقيقي، وبعدها بيتحدّث لوحده بآخر سعر فعلي.</p>
-      <input class="f" id="ratein" type="text" inputmode="decimal" value="${D.rate}" oninput="numFix(this,1)">
-    <label class="f" style="margin-top:22px">سعر لتر البنزين</label>
-      <p class="hint" style="margin-top:0">لما تسجّل بنزين وتسيب خانة اللترات فاضية، هيحسبها من المبلغ وسعر اللتر ويكتب جنبها «تقريبي».</p>
-      <div class="f2" style="margin-top:12px">
-        <div><label class="f" style="margin-top:0">لتر 92</label>
-          <input class="f" id="p92in" type="text" inputmode="decimal" value="${D.p92||''}" oninput="numFix(this,1)"></div>
-        <div><label class="f" style="margin-top:0">لتر 95</label>
-          <input class="f" id="p95in" type="text" inputmode="decimal" value="${D.p95||''}" oninput="numFix(this,1)"></div>
-      </div>
-
-          <button class="btn" data-need="+ratein${D.p92>0?' +p92in':''}${D.p95>0?' +p95in':''}" onclick="app.savePrices()">احفظ</button>
-        `),setSec('fx','العملات التانية',fxOn()?((D.fx.curs||[]).map(fxName).join(' · ')||'شغّالة'):'مقفولة',()=>`
-      <p class="hint" style="margin-top:0">لو بيجيلك فلوس بعملات تانية، تقدر تعمل حسابات بيها وتسجل التحويل بينها وبين الجنيه.</p>
-      ${yesNo('fxon',fxOn(),'app.setFxOn','مقفولة','شغّالة')}
-      ${fxOn()?`
-        <label class="f">أنهي عملات؟</label>
-        <div class="chips">${FXLIST.map(x=>`<button class="chip sm${(D.fx.curs||[]).indexOf(x[0])>-1?' on':''}" onclick="app.fxToggle('${x[0]}')">${esc(x[1])}</button>`).join('')}</div>
-        <div class="hint">بعد ما تختار، اعمل حساب بالعملة دي من «الحسابات».</div>
-        ${(D.fx.curs||[]).length?`
-          <label class="f">سعرها بالجنيه</label>
-          <p class="hint" style="margin-top:0">بتتجدد لوحدها مرة في اليوم${D.fx.at?' (آخر مرة '+dLabel(D.fx.at)+')':''}. لو كتبت سعر بإيدك هيفضل زي ما هو لحد ما ترجّعه تلقائي.</p>
-          <div class="f2" style="margin-top:12px">${D.fx.curs.map(c=>`<div><label class="f" style="margin-top:0">${esc(fxName(c))}${D.fx.manual[c]?' · يدوي':''}</label>
-            <input class="f" id="fxr_${c}" type="text" inputmode="decimal" value="${D.fx.rates[c]||''}" oninput="numFix(this,1)"></div>`).join('')}</div>
-          ${D.fx.curs.some(c=>D.fx.manual[c])?`<div class="chips" style="margin-top:12px">${D.fx.curs.filter(c=>D.fx.manual[c]).map(c=>`<button class="chip sm" onclick="app.fxAuto('${c}')">رجّع ${esc(fxName(c))} تلقائي</button>`).join('')}</div>`:''}
-          <button class="btn" data-need="${(D.fx.curs||[]).filter(c=>Number(D.fx.rates[c])>0).map(c=>'+fxr_'+c).join(' ')}" onclick="app.saveFxRates()">احفظ</button>`:''}
-      `:''}
-        `)])}
-    ${setCard('بياناتك',[setSec('data','المزامنة والنسخة الاحتياطية',syncSum,()=>`
-
-<label class="f" style="margin-top:0">المزامنة التلقائية</label>
-    <p class="hint" style="margin-top:0">بياناتك بتتخزن في ملف خاص بيك على حسابك في GitHub، وبتتزامن أوتوماتيك بين أجهزتك. مفيش حد غيرك يقدر يوصله. المفتاح بيتخزن على الموبايل بس.</p>
-    ${ghOn()?`
-      <div class="note ok" style="margin-top:12px">مربوط${ghRepo?' بـ '+esc(ghRepo.split('/')[1]||ghRepo):''}${D.ghLastSync?' · آخر مزامنة '+dLabel(localDay(D.ghLastSync))+' '+localTime(D.ghLastSync):''}</div>
-      ${ghState.msg?`<div class="note err">${esc(ghState.msg)}</div>`:''}
-      ${ghGist&&!ghRepo?`
-        <label class="f">انقل المزامنة لريبو private</label>
-        <p class="hint" style="margin-top:0">الصق المفتاح الجديد اللي على الريبو بس. بياناتك وصور الفواتير هتتنقل، والـgist القديم هيفضل نسخة احتياطي.</p>
-        <input class="f" id="ghnewtok" type="password" placeholder="github_pat_...">
-        <button class="btn" data-need="~ghnewtok" ${ghState.busy?'disabled':''} onclick="app.ghMove()">${ghMoving?'بينقل…':'انقل المزامنة'}</button>`:''}
-      ${ghState.badKey&&ghRepo?`
-        <label class="f">المفتاح الجديد</label>
-        <input class="f" id="ghkeyin" type="password" placeholder="github_pat_...">
-        <button class="btn" data-need="~ghkeyin" ${ghState.busy?'disabled':''} onclick="app.ghNewKey()">احفظ</button>
-        <button class="btn ghost" onclick="app.toggleGhHelp()">${showGhHelp?'اقفل':'إزاي أجيب المفتاح ده؟'}</button>
-        ${showGhHelp?ghSteps(ghRepo.split('/')[1]||ghRepo):''}`:''}
-      <button class="btn ghost" ${ghState.busy?'disabled':''} onclick="app.ghSyncNow()">${ghState.busy?'بيزامن…':'زامن دلوقتي'}</button>
-      ${confirmKey==='ghdisc'
-        ?`<button class="btn danger" onclick="app.ghDisconnect()">أكّد الفصل</button><button class="btn ghost" onclick="app.cancelDel()">إلغاء</button>`
-        :`<button class="btn danger" onclick="app.askDel('ghdisc')">افصل المزامنة</button>`}
-    `:`
-      ${ghState.msg?`<div class="note err">${esc(ghState.msg)}</div>`:''}
-      <input class="f" id="ghtokin" type="password" placeholder="github_pat_..." style="margin-top:12px">
-      <button class="btn" data-need="~ghtokin" ${ghState.busy?'disabled':''} onclick="app.ghConnect()">${ghState.busy?'بيربط…':'اربط بـ GitHub'}</button>
-      <button class="btn ghost" onclick="app.toggleGhHelp()">${showGhHelp?'اقفل':'إزاي أجيب المفتاح ده؟'}</button>
-      ${showGhHelp?ghSteps(''):''}
-    `}
-    <label class="f" style="margin-top:22px">النسخة الاحتياطية</label>
-      <p class="hint" style="margin-top:0">اعمل نسخة كل شوية. لو مسحت بيانات المتصفح، الأرقام بتروح.</p>
-      <div class="note ${(D.lastBackup&&daysTo(D.lastBackup)>=-30)?'ok':'warn'}" style="margin-top:12px">${D.lastBackup?'آخر نسخة: '+dayLabel(D.lastBackup):'معملتش نسخة لسه'}</div>
-      <div class="hint">بياناتك واخدة <b>${lsPct()}</b> من المساحة اللي الموبايل بيديها للبرنامج.${lsUse()>=LS_WARN?' قربت تخلص: لازم تتنقل لمساحة أكبر.':''}</div>
-      <button class="btn ghost" onclick="app.exportData()">شارك أو نزّل نسخة من بياناتي</button>
-      <button class="btn ghost" onclick="document.getElementById('imp').click()">ارفع نسخة محفوظة</button>
-      <input type="file" id="imp" accept="application/json,.json" style="display:none" onchange="app.importData(this)">
-            `),setSec('app','البرنامج',getKey()?'مفتاح الفواتير متسجل':'من غير مفتاح فواتير',()=>`
-
-<label class="f" style="margin-top:0">مفتاح قراءة الفواتير</label>
-      <p class="hint" style="margin-top:0">المفتاح ده بيخلي البرنامج يقرا صور الفواتير ورسايل البنك ويطلّع منها المبالغ والأصناف لوحده. من غيره كل حاجة تانية شغالة عادي، بس هتسجل بإيدك. المفتاح متخزن على الموبايل ده بس.</p>
-      ${(!getKey()||showKeyEdit)?`
-        <label class="f">تجيبه منين؟ ينفع واحد من الاتنين:</label>
-        <p class="hint" style="margin-top:0"><b>Gemini</b> — الأسهل للبداية، وفيه استخدام مجاني بحدود.</p>
-        <ol class="steps">
-          <li>افتح الصفحة وادخل بحساب جوجل.</li>
-          <li>دوس «Create API key».</li>
-          <li>انسخ المفتاح والزقه في الخانة اللي تحت.</li>
-        </ol>
-        <div class="chips"><button class="chip sm" onclick="app.openLink('https://aistudio.google.com/apikey')">افتح Google AI Studio</button></div>
-        <p class="hint"><b>Anthropic</b> — محتاج تشحن رصيد صغير، وقراءة الفاتورة الواحدة بقروش.</p>
-        <ol class="steps">
-          <li>اعمل حساب واشحن رصيد.</li>
-          <li>من صفحة «API Keys» اعمل مفتاح جديد.</li>
-          <li>انسخه والزقه في الخانة اللي تحت.</li>
-        </ol>
-        <div class="chips"><button class="chip sm" onclick="app.openLink('https://platform.claude.com')">افتح منصة Anthropic</button></div>`:''}
-      <p class="hint">لو مفتاح Gemini على الخطة المجانية، جوجل ممكن تستخدم الصور والرسايل اللي بتتبعت في تحسين خدماتها.</p>
-      ${(getKey()&&!showKeyEdit)?`
-        <div class="note ok" style="margin-top:12px">مفتاح ${keyProv(getKey())==='gemini'?'Gemini':'Anthropic'} متسجل · قراءة الفواتير شغالة</div>
-        <button class="btn ghost" onclick="app.editKey()">غيّر المفتاح</button>
-        ${confirmKey==='apikey'
-          ?`<button class="btn danger" onclick="app.clearKey()">أكّد المسح</button><button class="btn ghost" onclick="app.cancelDel()">إلغاء</button>`
-          :`<button class="btn danger" onclick="app.askDel('apikey')">امسح المفتاح</button>`}
-      `:`
-        <input class="f" id="keyin" type="password" placeholder="sk-ant-... أو AIza..." style="margin-top:12px">
-        <button class="btn" onclick="app.saveKey()">احفظ</button>
-        ${getKey()?`<button class="btn ghost" onclick="app.cancelKeyEdit()">إلغاء</button>`:''}
-      `}
-    <label class="f" style="margin-top:22px">نزّل البرنامج على الموبايل</label>
-      <ol class="steps">
-        <li>افتح اللينك من متصفح الموبايل.</li>
-        <li>افتح قايمة المتصفح (زرار المشاركة أو النقط التلاتة).</li>
-        <li>اختار «إضافة إلى الشاشة الرئيسية».</li>
-      </ol>
-      <div class="hint">هيشتغل بعدها زي أي تطبيق، وهيفتح من غير نت كمان.</div>
-            `)])}
-    ${setCard('',[setSec('theme','الشكل',{auto:'زي الموبايل',light:'فاتح',dark:'غامق'}[themePref()],()=>`
-      <p class="hint" style="margin-top:0">«زي الموبايل» بيخلي البرنامج فاتح أو غامق على حسب إعداد موبايلك. الإعداد ده للموبايل ده بس.</p>
-      ${pickRow('theme',[{id:'auto',label:'زي الموبايل'},{id:'light',label:'فاتح'},{id:'dark',label:'غامق'}],themePref(),'app.setTheme',1)}
-    `)])}
-    ${setCard('',[setSec('wipe','<span style="color:var(--clay)">مسح البيانات</span>','',()=>`
-
-
-      <p class="hint" style="margin-top:-4px">بيمسح كل حاجة من الموبايل ده ومش بيرجع تاني.${ghToken?' المزامنة هتتفصل الأول، فالنسخة اللي على GitHub وباقي أجهزتك مش هيتمسحوا.':''}</p>
-      ${confirmKey==='wipe'
-      ?`<button class="btn danger" onclick="app.wipe()">أكّد مسح كل البيانات</button>
-        <button class="btn ghost" onclick="app.cancelDel()">إلغاء</button>`
-      :`<button class="btn danger" onclick="app.askDel('wipe')">امسح كل البيانات</button>`}
-            `)])}
-  </div>`;
+      </div>`}).join('')}`;
+const sugN=n=>n?plural(n,'اقتراح واحد','اقتراحين','اقتراحات','اقتراح'):'';
+const catN=n=>plural(n,'تصنيف واحد','تصنيفين','تصنيفات','تصنيف');
+const SETPGS={
+  accs:{t:()=>'الحسابات',v:()=>plural(setAccs().length,'حساب واحد','حسابين','حسابات','حساب'),b:accSetHtml},
+  month:{t:()=>'بداية الشهر والمرتب',s:()=>'وأنهي دخل بيتقسم',v:()=>D.monthMode==='cal'?'من أول الشهر':'من المرتب',b:monthSetHtml},
+  food:{t:()=>'فلوس الأكل',v:()=>Number(D.foodAmt)>0?fmt(Number(D.foodAmt))+' في الفترة':'مفيش مبلغ',b:foodSetHtml},
+  xfee:{t:()=>'الرسوم',s:()=>'البنك والمحفظة والمكنة',b:feeSetHtml},
+  prices:{t:()=>'الأسعار والعملات',s:()=>'الدولار والبنزين والعملات التانية',b:priceSetHtml},
+  vch:{t:()=>'الفاوتشرات',s:()=>'بياناتك اللي بتتبعت مع الفاوتشر',v:()=>vchBank()?'':'مش متظبطة',b:vchSetHtml},
+  lines:{on:()=>(D.lines||[]).length>0,t:()=>'باقات بالرصيد',v:()=>plural(D.lines.length,'خط واحد','خطين','خطوط','خط'),b:lineSetHtml},
+  cats:{t:()=>'تصنيفات المصروف',v:()=>catN(D.cats.length),b:catSetHtml},
+  icats:{t:()=>'أنواع الدخل',v:()=>plural(D.icats.length,'نوع واحد','نوعين','أنواع','نوع'),b:icatSetHtml},
+  cutlv:{t:()=>'اللي بتقلله وتبطّله',v:()=>{const w=lvSugList().length, n=lvPicks().filter(v=>lvById(v)).length;
+    return w?w+' مستنية رأيك':n?plural(n,'حاجة واحدة','حاجتين','حاجات','حاجة'):'';},b:cutSetHtml},
+  names:{t:()=>'أسامي الأصناف والأماكن',v:()=>sugN(simGroups().length+placeGroups().length),b:nameSetHtml},
+  catdup:{on:()=>catDupes().length>0,t:()=>'أصناف بأكتر من تصنيف',v:()=>nItems(catDupes().length),b:dupSetHtml},
+  daftar:{t:()=>'دفتر '+bookName(),s:()=>officeOn()?'الاسم وحد الرسوم':'',v:()=>officeOn()?'شغّال':'مقفول',b:officeSetHtml},
+  ocats:{on:officeOn,t:()=>'تصنيفات '+bookName(),v:()=>catN(D.ocats.length),b:ocatSetHtml},
+  groups:{on:officeOn,t:()=>'تجميع البنود في التقرير',v:()=>{const n=(D.groups||[]).length;return n?plural(n,'مجموعة واحدة','مجموعتين','مجموعات','مجموعة'):'';},b:groupSetHtml},
+  data:{t:()=>'المزامنة والنسخة الاحتياطية',v:()=>!ghOn()?'مش مربوطة':ghState.msg&&!ghState.busy?'المزامنة واقفة':D.ghLastSync?agoTxt(D.ghLastSync):'مربوطة',b:dataSetHtml},
+  key:{t:()=>'قراءة الفواتير',v:()=>getKey()?'شغّالة':'من غير مفتاح',b:keySetHtml},
+  theme:{t:()=>'الشكل',v:()=>({auto:'زي الموبايل',light:'فاتح',dark:'غامق'})[themePref()],b:themeSetHtml},
+  inst:{on:()=>!isInstalled(),t:()=>'نزّل البرنامج على الموبايل',b:instSetHtml},
+  wipe:{t:()=>'مسح البيانات',red:1,b:wipeSetHtml}};
+const SETGRPS=[[()=>'فلوسك',['accs','month','food','xfee','prices','vch','lines']],
+  [()=>'التصنيفات والأسامي',['cats','icats','cutlv','names','catdup']],
+  [()=>bookName(),['daftar','ocats','groups']],
+  [()=>'البرنامج',['data','key','theme','inst']],
+  [null,['wipe']]];
+const setHas=k=>!!SETPGS[k]&&(!SETPGS[k].on||SETPGS[k].on());
+function setRow(k){const p=SETPGS[k], sub=p.s?p.s():'', v=p.v?p.v():'', t=esc(p.t());
+  return `<div class="crow" onclick="app.openSet('${k}')"><span>${aNm(p.red?`<span style="color:var(--clay)">${t}</span>`:t,aHl('left'))}${sub?`<span class="mini" style="display:block;margin-top:3px">${esc(sub)}</span>`:''}</span>${v?`<span class="mini vl">${esc(v)}</span>`:''}</div>`;}
+function vSettings(){
+  /* الصفحة مابقتش موجودة (آخر صنف مكرر اتظبط، أو الدفتر اتقفل من جهاز تاني): القايمة */
+  if(setPg&&!setHas(setPg))setPg='';
+  if(setPg)return `<div class="hs2" style="margin-top:16px"><h3>${esc(SETPGS[setPg].t())}</h3><button class="hlk" onclick="app.openSet('')">${chev('right')}الإعدادات</button></div>
+    ${SETPGS[setPg].b()}`;
+  return SETGRPS.map(([g,L])=>`${g?`<div class="sgrp">${esc(g())}</div>`:''}<div class="scard${g?'':' lone'}">${L.filter(setHas).map(k=>setRow(k)).join('')}</div>`).join('');
 }
 
 
@@ -11992,7 +11951,7 @@ function dayRoll(){
   const ps=paySubFor&&(D.subs||[]).find(x=>x.id===paySubFor);
   if(payCard.date===o)payCard.date=n;if(paySubDate===o&&!(ps&&ps.next===o))paySubDate=n;if(retDate===o)retDate=n;if(closeTo===o)closeTo=n;
 }
-const pageKey=()=>book+'|'+tab+(tab==='wallet'?'|'+wtab:tab==='assets'?'|'+atab:'');
+const pageKey=()=>book+'|'+tab+(tab==='wallet'?'|'+wtab:tab==='assets'?'|'+atab:tab==='settings'?'|'+setPg:'');
 /* الخانة الرابعة في الشريط اللي تحت: «الأصول» في فلوسي و«التقفيل» في المكتب */
 const NAV4={assets:['الأصول','<path d="M4 20h16"/><path d="M7 16.5v-4"/><path d="M12 16.5V8"/><path d="M17 16.5V5.5"/>'],
   close:['التقفيل','<rect x="5" y="4.5" width="14" height="16" rx="2.5"/><path d="M9.5 4.5V3.5h5v1"/><path d="m9 12.5 2.2 2.2 4-4"/>']};
@@ -12003,6 +11962,10 @@ const curY=()=>(window.scrollY||window.pageYOffset||0);
 function rememberY(){scrollMem[pageKey()]=curY();}
 const toTop=()=>{if(!dryRun)window.scrollTo(0,0);};
 function restoreY(){window.scrollTo(0,scrollMem[pageKey()]||0);}
+/* اللي مفتوح جوه صفحة من الإعدادات بيرجع لأوله مع كل فتحة */
+function setReset(){accOpen=null;catEdit=null;confirmKey='';showKeyEdit=false;showGhHelp=false;foodCatsOpen=false;foodCatsAll=false;grpEdit=null;feeEd=null;msDraft=null;accCfgInit();}
+/* «احفظ» في صفحة إعدادات: بيقول «اتحفظ» ويرجّع للقايمة في نفس مكانها */
+function setDone(){setPg='';setReset();save();app.toast('اتحفظ');render();restoreY();}
 function render(){
   if(dryRun)return;
   if(renderLock){renderPending=true;return;}
@@ -12070,7 +12033,7 @@ function refundVoucher(t){
    لنفس المكان بنفس الخانات المكتوبة. */
 const NOUNDO={undoLast:1,importData:1,toast:1,ghSyncNow:1,dset:1,eTxnSet:1,iset:1,undoAskOn:1,undoNo:1,undoHide:1};
 let actDepth=0, lastUndo=null, _lastToast='', undoShown=false, actSeq=0;
-const uiSnap=()=>JSON.stringify({tab,wtab,atab,book,draft,draftO,scan,eTxn,openTxn,editOp,editBack,needsTxn,editInline,draftHold});
+const uiSnap=()=>JSON.stringify({tab,wtab,atab,book,draft,draftO,scan,eTxn,openTxn,editOp,editBack,needsTxn,editInline,draftHold,setPg});
 /* ed: التعديل اللي كان مفتوح قبل الرجوع. الفاتورة اللي لسه بتتقرا أو بتتراجع مابتروحش مع التراجع */
 function uiRestore(s,ed=editOp){const u=JSON.parse(s), live=ed&&editHold?editHold.scan:scan;
   if(u.scan.rid&&u.scan.rid===live.rid&&(u.scan.stage==='working'||u.scan.busy))u.scan=live;
@@ -12079,7 +12042,7 @@ function uiRestore(s,ed=editOp){const u=JSON.parse(s), live=ed&&editHold?editHol
   if(u.editOp){if(!ed)editHold=formsNow();}
   else{editHold=null;if(u.scan.stage==='idle'&&live.stage!=='idle')u.scan=live;}
   tab=u.tab;wtab=u.wtab;atab=u.atab||'';book=u.book;draft=u.draft;draftO=u.draftO;scan=u.scan;eTxn=u.eTxn;openTxn=u.openTxn;draftHold=u.draftHold||null;
-  editOp=u.editOp||null;editBack=u.editBack||null;needsTxn=u.needsTxn||null;editInline=u.editInline||null;}
+  editOp=u.editOp||null;editBack=u.editBack||null;needsTxn=u.needsTxn||null;editInline=u.editInline||null;if((u.setPg||'')!==setPg){setPg=u.setPg||'';setReset();}}
 const dKey=x=>{const o=JSON.parse(x);delete o._sv;delete o.ghLastSync;return o;};
 /* للمقارنة بس: علامات العمليات مش تغيير في الفلوس (فتح التعديل بيعلّم الحركة القديمة) */
 const dCmp=x=>{const o=dKey(x);delete o.ops;['txns','owed','floatLoans','ofees','arrPend'].forEach(c=>(o[c]||[]).forEach(r=>{if(r)delete r.op;}));return o;};
@@ -13177,7 +13140,7 @@ const appRaw={
     if(t!=='month')month=monthOf(today());
     if(t==='assets')atab='';
     achM='';_acPg='';certAsk='';
-    rememberY();renderLock=0;renderPending=false;undoAsk=false;tab=t;msg='';autoMsg='';confirmKey='';eTxn=null;showKeyEdit=false;foodCatsOpen=false;foodCatsAll=false;if(t!=='log'){q='';fMonth='';fCat='';fAcct='';fDir='';collOpen='';}setsOpen={};setSub=null;catEdit=null;openRow={};if(t==='settings')accCfgInit();render();restoreY();},
+    rememberY();renderLock=0;renderPending=false;undoAsk=false;tab=t;msg='';autoMsg='';confirmKey='';eTxn=null;if(t!=='log'){q='';fMonth='';fCat='';fAcct='';fDir='';collOpen='';}setPg='';setReset();openRow={};render();restoreY();},
   go4(){app.go(book==='office'?'close':'assets');},
   /* شاشة جوه «الأصول» (الشهادات أو الاستثمار)، و'' = الأصول نفسها */
   setAtab(w){rememberY();atab=w||'';tab='assets';masAct='';masX={};if(atab!=='masnew')masF=null;render();restoreY();},
@@ -13655,23 +13618,16 @@ const appRaw={
       draft.veh=(D.vehicles[D.vehicles.length-1]||{}).id||'';render();},
   setIcat(v){draft.icat=v;draft.salary=v==='salary';draft.icatPicked=true;render();},
   setSpl(v){draft.spl=v;render();},
-  icatSplit(id){const c=(D.icats||[]).find(x=>x.id===id);if(!c)return;c.split=!icatSplits(id);save();render();},
-  /* إعدادات بالأرقام: بتتحفظ بـ«احفظ» (ui = من الزرار: رسالة وترسم تاني) */
-  foodAmtSet(v,ui){v=String(v==null?'':v).trim();const n=Number(onlyNum(v));D.foodAmt=(v!==''&&n>0)?Math.round(n*100)/100:undefined;save();if(ui){app.toast('اتحفظ');render();}},
+  foodSave(){if(inChg('foodamt')){const n=numVal('foodamt');D.foodAmt=n>0?Math.round(n*100)/100:undefined;}setDone();},
   foodCatsEdit(){foodCatsOpen=true;foodCatsAll=false;render();},
   foodCatsMore(){foodCatsAll=true;render();},
   foodCatTog(id){const L=foodCatIds(), i=L.indexOf(id);if(i>-1)L.splice(i,1);else L.push(id);D.foodCats=L;save();render();},
-  salDaySet(v,ui){v=String(v==null?'':v).trim();const n=Math.round(Number(onlyNum(v)));
-    if(v!==''&&!(n>=1&&n<=31)){if(ui)app.toast('اكتب يوم من 1 لـ 31');return;}
-    D.salDay=v===''?undefined:n;save();if(ui){app.toast('اتحفظ');render();}},
-  psplitTolSet(v,ui){v=String(v==null?'':v).trim();const n=Number(onlyNum(v));if(v!==''&&!(n>=0)){if(ui)app.toast('اكتب رقم');return;}
-    D.psplitTol=v===''?undefined:n;save();if(ui){app.toast('اتحفظ');render();}},
   setFromFloat(v){draft.fromFloat=v;if(!v)draft.floatAmt='';render();},
   /* «أيوه» على الرسوم: الخانة بتتملى بحسبة الحساب، وبتمشي مع المبلغ لحد ما تغيّرها بنفسك */
   setHasFee(v){draft.hasFee=v;if(!v){draft.feeAmt='';draft.feeAuto=false;}
     else if(!draft.feeAmt){draft.feeAuto=true;draft.feeAmt=feeStr(autoFee(feeAccE(),feeBaseE()));}
     render();},
-  xfeeSave(){if(!XFK.every(k=>inNum('xf_'+k)))return;const o={};XFK.forEach(k=>{o[k]=numVal('xf_'+k);});D.xferFee=Object.assign(xfeeCfg(),o);setsOpen={};save();app.toast('اتحفظ');render();},
+  xfeeSave(){if(!XFK.every(k=>inNum('xf_'+k)))return;const o={};XFK.forEach(k=>{if(inChg('xf_'+k))o[k]=numVal('xf_'+k);});if(Object.keys(o).length)D.xferFee=Object.assign(xfeeCfg(),o);setDone();},
   setVeh(id){draft.veh=id;render();},
   setFuelType(f){draft.fuelType=f;render();},
   /* «فيها حاجة تانية؟»: «لأ» بتشيل كل اللي كان متعلّم، و«أيوه» بتفتح الاختيارات (كلها مقفولة لحد ما تختار) */
@@ -14220,7 +14176,7 @@ const appRaw={
   /* خلصت كتابة اسم الصنف: لو مالوش تصنيف، ياخد تصنيفه من آخر مرة */
   simUse(k,n){const it=scan.items[k];if(!it)return;it.name=n;if(!it.cat){const g=itemCatSuggest(n);if(g)it.cat=g;}render();},
   simNo(n){simNoSet[cleanNm(n)]=1;render();},
-  goCatDup(){tab='settings';setsOpen={catdup:1};render();window.scrollTo(0,0);},
+  goCatDup(){app.openSet('catdup');},
   /* كل مرات الصنف ده بالتصنيف ده (والتعلّم من الفواتير كمان) */
   catDupSet(name,cat){const k=normTxt(cleanNm(name));
     D.txns.forEach(t=>{if((t.book||'me')!=='me')return;let ch=false;(t.items||[]).forEach(i=>{if(!i.who&&!i.off&&normTxt(cleanNm(i.name))===k&&i.cat!==cat){i.cat=cat;ch=true;}});
@@ -14257,8 +14213,8 @@ const appRaw={
     g.list.forEach(b=>{if(b.name===a)return;const k=nmNoKey(a,b.name);if(D.nameNo.indexOf(k)<0)D.nameNo.push(k);});
     _nmIdx=null;save();render();},
   nameNo(a,b){if(!D.nameNo)D.nameNo=[];const k=nmNoKey(a,b);if(D.nameNo.indexOf(k)<0)D.nameNo.push(k);_nmIdx=null;save();render();},
-  goNames(){app.go('settings');setsOpen={names:true};render();},
-  goPlaces(){app.go('settings');setsOpen={places:true};render();},
+  goNames(){app.openSet('names');},
+  goPlaces(){app.openSet('names');const e=document.getElementById('setplaces');if(e&&e.scrollIntoView)e.scrollIntoView();},
   lvEntryToggle(){lvEntryOpen=!lvEntryOpen;const cr=document.getElementById('catrow');if(cr)cr.innerHTML=catRowHtml();else render();},
   lvEntrySet(v){const nm=String(draft.note||'').trim();if(nm)app.lvSetItem(nm,v,1);
     lvEntryOpen=false;const cr=document.getElementById('catrow');if(cr)cr.innerHTML=catRowHtml();else render();},
@@ -14275,7 +14231,7 @@ const appRaw={
     save();render();app.toast(_undoLbl);},
   lvMore(s){lvMoreT[s]=!lvMoreT[s];render();},
   lvItemFor(id,k){const key=id+':'+k;lvItem=lvItem===key?'':key;render();},
-  goCut(){tab='settings';setsOpen={cutlv:1};lvMoreT={};render();window.scrollTo(0,0);},
+  goCut(){app.openSet('cutlv');},
   /* «اقترح»: بيبعت كل اللي لسه ماتبعتش (ولو فيه إرسال شغال بعد الحفظ، بيكمّل عليه) */
   lvSugGo(){if(lvSugBusy||!getKey())return;
     const n=Math.ceil(lvPending(true).length/LV_CHUNK);if(!n){render();app.toast('مفيش أصناف جديدة');return;}
@@ -15157,13 +15113,12 @@ const appRaw={
     tab='wallet';wtab='vouchers';render();window.scrollTo(0,0);
     app.toast('دي رسالة فاوتشر — راجعها واحفظ');
   },
-  goVchSet(){app.go('settings');setsOpen={vch:true};render();},
+  goVchSet(){app.openSet('vch');},
   setVchAcct(id){D.vchAcct=id;save();render();},
   saveVchSet(){
-    const c=document.getElementById('vchcard'), p=document.getElementById('vchphone');
-    D.cardDigits=onlyDigits(c?c.value:D.cardDigits);
-    D.phone=onlyDigits(p?p.value:D.phone);
-    setsOpen={};save();app.toast('اتحفظ');render();
+    if(inChg('vchcard'))D.cardDigits=onlyDigits(inVal('vchcard'));
+    if(inChg('vchphone'))D.phone=onlyDigits(inVal('vchphone'));
+    setDone();
   },
   addVch(){
     if(!vchAddOk())return;
@@ -15595,7 +15550,7 @@ const appRaw={
   lineDel(id){D.lines=(D.lines||[]).filter(l=>l.id!==id);D.txns.forEach(t=>{if(t.line===id)delete t.line;});
     lineFor=null;lineMode='';confirmKey='';save();render();},
   lineWait(ids){String(ids).split(',').forEach(id=>{const l=(D.lines||[]).find(x=>x.id===id);if(l)l.wait=today();});save();render();},
-  lineCfgSave(){const p=numVal('lc_pct'), s=numVal('lc_step'), a=numVal('lc_ahead');if(!(p>0&&s>0&&a>0))return;D.linePct=p;D.lineStep=s;D.lineAhead=a;setsOpen={};save();app.toast('اتحفظ');render();},
+  lineCfgSave(){const p=numVal('lc_pct'), s=numVal('lc_step'), a=numVal('lc_ahead');if(!(p>0&&s>0&&a>0))return;if(inChg('lc_pct'))D.linePct=p;if(inChg('lc_step'))D.lineStep=s;if(inChg('lc_ahead'))D.lineAhead=a;setDone();},
   /* «رجّع التجديد»: الميعاد بيبدأ بالنهارده (تغيّره لو مش هو)، والمبلغ والدورة زي ما كانوا لحد ما تغيّرهم */
   resOpen(id){const s=D.subs.find(x=>x.id===id);if(!s)return;
     resFor=id;resDraft={next:today(),amount:String(Number(s.amount)||''),cycle:s.cycle,every:s.every?String(s.every):'',evOther:false};confirmKey='';render();},
@@ -16206,16 +16161,25 @@ const appRaw={
     if(!v){book='me';try{localStorage.setItem(BKEY,'me');}catch(e){}}
     save();render();
   },
-  setMonthMode(m){D.monthMode=m;month=m==='cal'?monthOf(today()):'';save();render();},
-  saveOfeeLimit(){
+  msMode(m){msGet().mode=m;render();},
+  msSplit(id){const s=msGet().spl;s[id]=!(s[id]===undefined?icatSplits(id):s[id]);render();},
+  msSet(k,v){msGet()[k]=String(v);const e=document.getElementById('mswhy'), w=msWhy();if(e)e.innerHTML=w;setDisabled('mssave',!w);},
+  /* اللي اتغير بس بيتحفظ */
+  msSave(){
+    if(msWhy())return;
+    const m=msGet(), w=m.was;
+    if(m.mode!==w.mode){D.monthMode=m.mode;month=m.mode==='cal'?monthOf(today()):'';}
+    D.icats.forEach(c=>{if(m.spl[c.id]!==undefined&&m.spl[c.id]!==(w.spl[c.id]===undefined?icatSplits(c.id):w.spl[c.id]))c.split=m.spl[c.id];});
+    if(m.day!==w.day)D.salDay=m.day.trim()?Number(onlyNum(m.day)):undefined;
+    if(m.tol!==w.tol)D.psplitTol=/\d/.test(m.tol)?Number(onlyNum(m.tol)):undefined;
+    setDone();
+  },
+  saveBook(){
     const v=numVal('ofeelim');
     if(!(v>0))return;
-    D.ofeeLimit=v;setsOpen={};save();app.toast('اتحفظ');render();
-  },
-  saveBookName(){
-    const el=document.getElementById('bknamein');
-    D.bookName=el?String(el.value||'').trim().slice(0,24):'';
-    setsOpen={};save();app.toast('اتحفظ');render();
+    if(inChg('ofeelim'))D.ofeeLimit=v;
+    if(inChg('bknamein'))D.bookName=inVal('bknamein').trim().slice(0,24);
+    setDone();
   },
   setFxOn(v){
     if(!v&&D.accounts.some(a=>isFxAcc(a.id))){
@@ -16232,20 +16196,22 @@ const appRaw={
     }else L.push(c);
     save();render();if(i<0)fxFetch(true);
   },
-  saveFxRates(){
-    (D.fx.curs||[]).forEach(c=>{const v=numVal('fxr_'+c);
-      if(v>0&&v!==Number(D.fx.rates[c])){D.fx.rates[c]=v;D.fx.manual[c]=true;}});
-    setsOpen={};save();app.toast('اتحفظ');render();
-  },
   fxAuto(c){delete D.fx.manual[c];save();render();fxFetch(true);},
   savePrices(){
     const v=numVal('ratein'), a=numVal('p92in'), b=numVal('p95in');
     if(!(v>0)||(D.p92>0&&!(a>0))||(D.p95>0&&!(b>0)))return;
-    D.rate=v;D.p92=a;D.p95=b;
-    setsOpen={};save();app.toast('اتحفظ');render();
+    const C=fxOn()?(D.fx.curs||[]):[];
+    if(C.some(c=>Number(D.fx.rates[c])>0&&!(numVal('fxr_'+c)>0)))return;
+    if(inChg('ratein'))D.rate=v;
+    if(inChg('p92in'))D.p92=a;
+    if(inChg('p95in'))D.p95=b;
+    /* سعر عملة كتبته بإيدك بيفضل زي ما هو */
+    C.forEach(c=>{const x=numVal('fxr_'+c);if(inChg('fxr_'+c)&&x>0&&x!==Number(D.fx.rates[c])){D.fx.rates[c]=x;D.fx.manual[c]=true;}});
+    setDone();
   },
-  toggleSet(k){const o=!setsOpen[k];setsOpen={};if(o)setsOpen[k]=true;accOpen=null;setSub=null;catEdit=null;confirmKey='';render();},
-  toggleSetSub(k){setSub=setSub===k?null:k;catEdit=null;confirmKey='';foodCatsOpen=false;foodCatsAll=false;render();},
+  /* صفحة من الإعدادات (من القايمة أو من تنبيه)، و'' = القايمة نفسها */
+  openSet(k){if(tab!=='settings')app.go('settings');else rememberY();
+    setPg=k||'';setReset();render();if(setPg)toTop();else restoreY();},
   catEditOpen(kind,id){const L=kind==='o'?D.ocats:kind==='i'?D.icats:D.cats;const c=(L||[]).find(x=>x.id===id);if(!c)return;catEdit={kind:kind,id:id,val:c.label};render();},
   catEditSet(v){if(catEdit)catEdit.val=v;},
   catEditCancel(){catEdit=null;render();},

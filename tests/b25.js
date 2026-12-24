@@ -1,6 +1,6 @@
 const {boot,seed,t,done}=require('./harness');
 { const {run,V}=boot(seed());
-  run("app.go('settings');setsOpen.accs=true;render();");let v='';
+  run("app.go('settings');app.openSet('accs');");let v='';
   const cnt=id=>{run("app.openAccCfg('"+id+"');");return (V().match(/مصاريف الحساب/g)||[]).length;};
   t('مصاريف الحساب في البنك والكارت بس', cnt('cib')===1&&cnt('card')===1&&cnt('cash')===0&&cnt('ocash')===0);
   run("app.feeEdOpen('cib','');app.feeEdSet('name','رسوم الحساب');app.feeEdSet('amount','25');app.feeEdPick('next','2026-10-26');app.feeEdSave();");

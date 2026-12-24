@@ -43,7 +43,7 @@ block('18: التعديل الصغير', ()=>{ const x=mk({txns:[{id:'st',book:'
     x.type('etamt','55');x.run("app.eTxnSet('amount','55');");t('18: كتبت رقم: بيفتح', x.on('saveTxnEdit'));x.run("app.saveTxnEdit('st');");t('18: واتعدل', x.run("D.txns.find(t=>t.id==='st').amount")===55);}
   else t('18: الفورم الصغير اتفتح', false, x.run('editOp')); });
 block('18: الحساب', ()=>{ const x=mk();
-  x.run("app.go('settings');app.toggleSet('accs');app.openAccCfg('cash');app.accCfgSet('cash','name','');render();");t('18: اسم الحساب فاضي: مقفول', x.off('saveAccount'), J(x.btn('saveAccount')));
+  x.run("app.go('settings');app.openSet('accs');app.openAccCfg('cash');app.accCfgSet('cash','name','');render();");t('18: اسم الحساب فاضي: مقفول', x.off('saveAccount'), J(x.btn('saveAccount')));
   x.run("app.saveAccount('cash');");t('18: ومابيقولش «اتحفظ»', x.toast()!=='اتحفظ'&&x.run("D.accounts[0].name")==='كاش', x.toast());
   x.run("app.openAccCfg('card');app.accCfgSet('card','limit','');render();");t('23: حد الكارت فاضي: مقفول', x.off('saveAccount'));x.run("app.saveAccount('card');");t('23: والحد زي ما هو', x.run("D.accounts.find(a=>a.id==='card').limit")===42000);
   x.run("app.accCfgSet('card','limit','42000');app.accCfgSet('card','stmtDay','');render();app.saveAccount('card');");t('18: يوم الكشف الفاضي مابيرجعش 20 من وراك', x.off('saveAccount')&&x.run("!!accOpen"));
@@ -69,10 +69,10 @@ block('18: الرسوم', ()=>{ const x=mk();x.run(entry('500','cib')+"app.setHa
 block('19', ()=>{ const x=mk({txns:[exp('n',{needs:true,note:'خصم',place:'محل'})],accounts:seed().accounts.map(a=>a.id==='cib'?Object.assign({},a,{fees:[{id:'f',name:'مصاريف',amount:0,every:3,cycle:'monthly',next:'2026-09-20'}]}):a),vehicles:[{id:'v1',name:'العربية'}]});
   x.run("app.go('home');alertsOpen=true;app.startNeeds('n');");t('19: «سجّل تفاصيله» من غير تصنيف: مقفول', x.off('saveNeeds'));x.run("app.ndPick('cat','eatout');");t('19: اخترت التصنيف: مفتوح', x.on('saveNeeds'), J(x.btn('saveNeeds')));
   x.run("app.feeAskOpen('cib|f');");t('19: «اتخصم كام؟» فاضية: مقفول', x.off('feeAskSave'), J(x.btn('feeAskSave')));x.type('feeaskin','20');t('19: كتبت رقم: مفتوح', x.on('feeAskSave'));
-  x.run("app.go('settings');app.toggleSet('cats');app.toggleSetSub('mine');");t('19: ضيف تصنيف من غير اسم: مقفول', x.off('addCat'));x.type('newcat','هدايا');t('19: وبيفتح', x.on('addCat'));
+  x.run("app.go('settings');app.openSet('cats');");t('19: ضيف تصنيف من غير اسم: مقفول', x.off('addCat'));x.type('newcat','هدايا');t('19: وبيفتح', x.on('addCat'));
   x.run("app.catEditOpen('me',D.cats[0].id);");x.type('catedin','');x.run("app.catEditSet('');render();");t('19: اسم التصنيف فاضي: مقفول', x.off('catEditSave'));
-  x.run("app.toggleSetSub('icats');");t('19: نوع دخل', x.off('icatAdd'));x.run("app.toggleSetSub('ocats');");t('19: تصنيف المكتب', x.off('ocatAdd'));x.run("app.toggleSetSub('groups');");t('19: مجموعة', x.off('addGroup'));
-  x.run("app.toggleSet('daftar');");x.type('ofeelim','');t('19: حد الرسوم فاضي: مقفول', x.off('saveOfeeLimit'));
+  x.run("app.openSet('icats');");t('19: نوع دخل', x.off('icatAdd'));x.run("app.openSet('ocats');");t('19: تصنيف المكتب', x.off('ocatAdd'));x.run("app.openSet('groups');");t('19: مجموعة', x.off('addGroup'));
+  x.run("app.openSet('daftar');");x.type('ofeelim','');t('19: حد الرسوم فاضي: مقفول', x.off('saveBook'));
   x.run("app.go('wallet');app.setWtab('accounts');showAcc=true;render();");
   x.run("app.goVeh('v1');app.renameVeh('v1');");x.type('vehnewname','');t('19: اسم المركبة فاضي: مقفول', x.off('saveVehName'));x.run("app.saveVehName('v1');");t('19: ومابيقولش «اتغير»', x.toast()!=='اتغير'); });
 block('19: باقي الزراير', ()=>{ const x=mk({certs:[cert({covered:'2026-08'})],subs:[sub()],txns:[exp('sp',{amount:300,cat:'subs',date:'2026-09-10'}),exp('u',{amount:500,usd:10,rate:50,pending:true,account:'card'})]});
@@ -80,7 +80,7 @@ block('19: باقي الزراير', ()=>{ const x=mk({certs:[cert({covered:'202
   x.run("app.startFix('u','hold');");t('19: «محجوز» من غير رصيد: مقفول', x.off('fixHold'), J(x.btn('fixHold')));
   x.run("app.go('wallet');app.setWtab('subs');app.startUpgrade('s');app.upSet('amount','');render();");t('19: الترقية بمبلغ فاضي: مقفول', x.off('doUpgrade'));x.run("app.doUpgrade('s');");t('19: ومابتقفلش', x.run("upFor")==='s');
   x.run("app.certPayOpen('c');");if(x.btn('confirmCertEarly')){x.type('cera','');t('19: «نزل كام؟» فاضية: مقفول', x.off('confirmCertEarly'));x.type('cera','150');x.run("app.setCertEarlyD(yesterday());app.setCertEarlyD('')");t('19: مسحت التاريخ: القديم بيفضل', x.run('certEarlyD.d===yesterday()')===true);}else t('19: فورم «نزل؟» اتفتح', false); 
-  const g=mk();g.run("app.go('settings');app.toggleSet('data');");t('19: «اربط» من غير مفتاح: مقفول', g.off('ghConnect'), J(g.btn('ghConnect'))); });
+  const g=mk();g.run("app.go('settings');app.openSet('data');");t('19: «اربط» من غير مفتاح: مقفول', g.off('ghConnect'), J(g.btn('ghConnect'))); });
 
 block('20', ()=>{ const x=mk();x.run(entry('100')+"app.setExtra(true);app.xtra('owed');app.setOwedKind('lent');app.owedPerson(0,'name','سمير');draft.cat='';app.setAccount('__other__');app.setFrom('مصطفى');");
   t('20: «كلها ليا عند حد» وبعدها «حد دفعهالي»: التصنيف بيرجع يتسأل', x.V().indexOf('id="catrow"')>-1&&!x.run('draft.owed'));x.run("app.setCat('eatout');draft.extra=false;render();");t('20: وبعد ما تختاره الحفظ بيفتح', x.on('saveEntry'), J(x.btn('saveEntry')));
@@ -99,10 +99,10 @@ block('22', ()=>{ const x=mk({subs:[sub({id:'tr',cycle:'trial',amount:0,willRene
   x.run("app.go('wallet');app.setWtab('subs');app.startConv('tr');");t('22: خطة التجربة المجانية مابتملاش «ضيف اشتراك»', x.run("subDraft.cur")===''&&x.run("subDraft.next")!=='2026-10-02', x.run("subDraft.cur+subDraft.next"));
   t('22: خطة من غير مبلغ: مقفول', x.off('savePlan'));x.run("app.convSet('amount','12');render();");t('22: كتبت المبلغ: مفتوح', x.on('savePlan'), J(x.btn('savePlan')));x.run("app.savePlan('tr');");t('22: واتحفظت على الاشتراك', x.run("D.subs[0].amount")===12&&x.run("subDraft.amount")!=='12'); });
 
-block('23', ()=>{ const x=mk({vehicles:[{id:'v1',name:'العربية'}],lines:[{id:'l',name:'خط',price:100,next:'2026-10-05',every:28}]});x.run("app.go('settings');app.toggleSet('prices');");x.type('p92in','');t('23: سعر البنزين فاضي: مقفول', x.off('savePrices'));x.run("app.savePrices();");t('23: ومابيبقاش صفر', x.run('D.p92')===15.25&&x.run('D.p95')===17, x.run('D.p92'));
+block('23', ()=>{ const x=mk({vehicles:[{id:'v1',name:'العربية'}],lines:[{id:'l',name:'خط',price:100,next:'2026-10-05',every:28}]});x.run("app.go('settings');app.openSet('prices');");x.type('p92in','');t('23: سعر البنزين فاضي: مقفول', x.off('savePrices'));x.run("app.savePrices();");t('23: ومابيبقاش صفر', x.run('D.p92')===15.25&&x.run('D.p95')===17, x.run('D.p92'));
   x.type('p92in','16');x.run("app.savePrices();");t('23: واتحفظ الجديد', x.run('D.p92')===16&&x.run('D.p95')===17);
-  x.run("app.toggleSet('xfee');");t('23: الرسوم فيها «احفظ»', !!x.btn('xfeeSave')&&!/xfeeSet/.test(x.V()));x.type('xf_rate','');t('23: نسبة فاضية: مقفول', x.off('xfeeSave'));x.type('xf_rate','0.2');t('23: مابتتحفظش وانت بتكتب', x.run('xfeeCfg().rate')!==0.2);x.run("app.xfeeSave();");t('23: وبتتحفظ بالزرار', x.run('xfeeCfg().rate')===0.2);
-  x.run("app.toggleSet('lines');");t('23: الباقات فيها «احفظ»', !!x.btn('lineCfgSave'));x.type('lc_pct','');t('23: فاضية: مقفول', x.off('lineCfgSave'));x.type('lc_pct','65');x.run("app.lineCfgSave();");t('23: واتحفظت', x.run('linePct()')===65);
+  x.run("app.openSet('xfee');");t('23: الرسوم فيها «احفظ»', !!x.btn('xfeeSave')&&!/xfeeSet/.test(x.V()));x.type('xf_rate','');t('23: نسبة فاضية: مقفول', x.off('xfeeSave'));x.type('xf_rate','0.2');t('23: مابتتحفظش وانت بتكتب', x.run('xfeeCfg().rate')!==0.2);x.run("app.xfeeSave();");t('23: وبتتحفظ بالزرار', x.run('xfeeCfg().rate')===0.2);
+  x.run("app.openSet('lines');");t('23: الباقات فيها «احفظ»', !!x.btn('lineCfgSave'));x.type('lc_pct','');t('23: فاضية: مقفول', x.off('lineCfgSave'));x.type('lc_pct','65');x.run("app.lineCfgSave();");t('23: واتحفظت', x.run('linePct()')===65);
   x.run("app.goVeh('v1');app.mCfgToggle();");t('23: الصيانة فيها «احفظ»', !!x.btn('mCfgSave'));x.type('mc_oil','2500');x.run("app.mCfgSet('v1','filter','km');");t('23: اختيار الفلتر مابيمسحش اللي كتبته', x.val('mc_oil')==='2500', x.val('mc_oil'));x.type('mc_filterKm','6000');x.run("app.mCfgSave('v1');");t('23: واتحفظت', J(x.J("[vehMcfg(D.vehicles[0]).oil,vehMcfg(D.vehicles[0]).filterKm]"))==='[2500,6000]', J(x.J("vehMcfg(D.vehicles[0])")));
   x.run("app.go('wallet');app.setWtab('gam');app.toggleGam();Object.assign(gamDraft,{name:'ج',amount:'100',months:'10',turn:'3',prePaid:'20',account:'cash'});render();");t('23: جمعية 10 شهور مدفوع منها 20: مقفول بسطره', x.off('saveGam')&&/10/.test(x.why('gamwhy')), J(x.btn('saveGam')));
   x.run("app.gamSet('prePaid','4');render();");t('23: 4 شهور: مفتوح', x.on('saveGam')); });
@@ -117,8 +117,8 @@ block('26', ()=>{ const x=mk({accounts:seed().accounts.concat([{id:'sv',name:'ت
 
 block('27', ()=>{ let full=false, al=[];boot.lsHook=ls=>{const s=ls.setItem.bind(ls);ls.setItem=(k,v)=>{if(full&&(k==='masarify:v3'||/imgq/.test(k))){const e=new Error('q');e.name='QuotaExceededError';throw e;}s(k,v);};};
   const x=mk();x.run("globalThis.__al=[];alert=m=>__al.push(m);");x.run(entry('60'));full=true;x.run("app['saveEntry']();");
-  t('27: المساحة خلصت: رسالة واحدة بس', x.J('__al').length===1, x.J('__al').length);x.run("app.go('settings');app.toggleSet('daftar');app.saveOfeeLimit();");t('27: والإشعار مابيقولش «اتحفظ»', x.toast()!=='اتحفظ'&&/مااتحفظ/.test(x.toast()), x.toast());
-  full=false;x.run("app.toggleSet('daftar');app.saveOfeeLimit();");t('27: المساحة رجعت: «اتحفظ» عادي', x.toast()==='اتحفظ');
+  t('27: المساحة خلصت: رسالة واحدة بس', x.J('__al').length===1, x.J('__al').length);x.run("app.go('settings');app.openSet('daftar');app.saveBook();");t('27: والإشعار مابيقولش «اتحفظ»', x.toast()!=='اتحفظ'&&/مااتحفظ/.test(x.toast()), x.toast());
+  full=false;x.run("app.openSet('daftar');app.saveBook();");t('27: المساحة رجعت: «اتحفظ» عادي', x.toast()==='اتحفظ');
   full=true;x.run("ghToken='tok';ghRepo='a/b';D.rcImgs=[];");t('27: صورة الفاتورة: لو المساحة خلصت بتفضل مستنية تترفع', x.run("rcImgAdd('t1',['data'])")===true&&x.J('Object.keys(imgQ())').length===1, J(x.J('imgQ()'))); });
 
 block('28', async()=>{ const x=mk();x.run("localStorage.setItem(AKEY,'k');globalThis.__e=null;readReceipt=async()=>{throw __e;};shrinkAll=async f=>[f];shrinkKeep=async f=>'i';");const tick=async()=>{for(let i=0;i<20;i++)await Promise.resolve();};

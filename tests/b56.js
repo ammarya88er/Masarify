@@ -2,7 +2,7 @@
 const {boot,seed,t,done}=require('./harness');
 const SEP=Date.UTC(2026,8,25,12,0,0);
 { // شرح المفتاح
-  const {run,V}=boot(seed());run("app.go('settings');setsOpen={app:true};render();");const v=V();
+  const {run,V}=boot(seed());run("app.go('settings');app.openSet('key');");const v=V();
   t('المفتاح: بيعمل إيه وتجيبه منين وزرارين', v.indexOf('بيخلي البرنامج يقرا صور الفواتير')>-1&&v.indexOf('Create API key')>-1&&v.indexOf("openLink('https://aistudio.google.com/apikey')")>-1&&v.indexOf("openLink('https://platform.claude.com')")>-1);
   run("localStorage.setItem(AKEY,'AIzaX');render();");
   t('لما المفتاح متسجل: الخطوات مستخبية', V().indexOf('Create API key')<0);
@@ -58,7 +58,7 @@ const pay=(run)=>{run("app.paySub('s1');app.confirmPaySub('s1');");return JSON.p
   const s=seed();s.accounts.forEach(a=>delete a.color);s.accounts[1].id='bank';s.accounts[1].name='بنك';
   const {run,V}=boot(s);
   t('الألوان القديمة اتحفظت مع الحسابات', run("D.accounts.find(a=>a.id==='bank').color")==='#0A4C8A'&&run("D.accounts.find(a=>a.id==='cash').color")==='#2FA96B');
-  run("app.go('settings');setsOpen={accs:true};app.openAccCfg('cash');");
+  run("app.go('settings');app.openSet('accs');app.openAccCfg('cash');");
   t('الإعدادات: صف الألوان', V().indexOf('>اللون<')>-1&&(V().match(/app.accCfgColor\('cash'/g)||[]).length===11);
   run("app.accCfgColor('cash','#8C7BF0');app.saveAccount('cash');");
   t('اللون اتغير واتحفظ', run("aColor('cash')")==='#8C7BF0');

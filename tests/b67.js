@@ -49,7 +49,7 @@ const {boot,seed,t,done}=require('./harness');
 }
 { // التصنيفات: المسح جوه «عدّل» بس
   const {run,V}=boot(seed());
-  run("app.go('settings');setsOpen={cats:1};setSub='mine';render();");
+  run("app.go('settings');app.openSet('cats');");
   t('مفيش × جنب التصنيفات', V().indexOf("app.askDel('cat")<0);
   const id=run("D.cats.find(c=>LOCKED.indexOf(c.id)<0).id");
   run("app.catEditOpen('me','"+id+"');");

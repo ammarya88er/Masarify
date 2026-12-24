@@ -38,7 +38,7 @@ const P=run=>JSON.parse(run("JSON.stringify(partsView())"));
   const tot=r2(v5.P.liquid-v5.e);
   t('مجموع المحجوز صح', sv.indexOf('المحجوز كله '+run(`fmt(${tot})`))>-1);
   /* الإعداد فاضي: مفيش حجز */
-  run("app.foodAmtSet('');");
+  run("app.openSet('food');document.getElementById('foodamt').value='';app.foodSave();");
   const v6=P(run);
   t('من غير مبلغ: مفيش فلوس أكل والمصاريف بترجع', !v6.food&&v6.e===r2(v5.e+0)&&strip((run("app.go('period');"),V())).indexOf('فلوس الأكل')<0);
 }
@@ -71,14 +71,14 @@ const P=run=>JSON.parse(run("JSON.stringify(partsView())"));
   const {run,V}=boot(s,NOW);
   run("stampQ();D.psplit={start:'2026-10-14',q:0,a0:0,l0:0,m0:15000,v:4};save();");
   t('بيانات قديمة من غير مبلغ: مفيش فلوس أكل', !P(run).food);
-  run("app.go('settings');app.toggleSet('cats');app.toggleSetSub('food');");let sv=strip(V());
-  t('الإعداد بيبان ومعاه صرفك في الفترات اللي فاتت', /فلوس الأكل مفيش مبلغ/.test(sv)&&/صرفت على الأكل ده في الفترات اللي فاتت باللي دفعته، من غير اللي غطّته الفاوتشرات، بيوم ما اشتريته. من 14 نوفمبر لحد النهارده 300 من 14 أكتوبر 300/.test(sv), sv.slice(sv.indexOf('فلوس الأكل'),sv.indexOf('فلوس الأكل')+500));
+  run("app.go('settings');app.openSet('food');");let sv=strip(V());
+  t('الإعداد بيبان ومعاه صرفك في الفترات اللي فاتت', /صرفت على الأكل ده في الفترات اللي فاتت باللي دفعته، من غير اللي غطّته الفاوتشرات، بيوم ما اشتريته. من 14 نوفمبر لحد النهارده 300 من 14 أكتوبر 300/.test(sv), sv.slice(sv.indexOf('فلوس الأكل'),sv.indexOf('فلوس الأكل')+500));
   t('التصنيفات الأربعة من الأول', /التصنيفات اللي بتتحسب أكل بقالة وسلع أساسية، خضار وفاكهة، ألبان وبيض، لحوم ودواجن وسمك/.test(sv));
-  run("app.foodAmtSet('800');");
+  run("document.getElementById('foodamt').value='800';app.foodSave();");
   t('حطيت مبلغ: اتحفظ', run("D.foodAmt")===800&&P(run).food.amt===800);
   run("app.foodCatsEdit();app.foodCatTog('snacks');");
   t('ضفت تصنيف', JSON.stringify(run("JSON.stringify(D.foodCats)")).indexOf('snacks')>-1&&P(run).food.used===350, JSON.stringify(P(run).food));
-  run("app.foodCatTog('snacks');app.foodAmtSet('0');");
+  run("app.foodCatTog('snacks');app.openSet('food');document.getElementById('foodamt').value='0';app.foodSave();");
   t('صفر = مقفولة', run("D.foodAmt")===undefined);
 }
 { // المرتجع كاش: من الفترة دي بيرجع لفلوس الأكل، ومن الفترة اللي فاتت بيرجع للمصاريف (ومايعدّيش المبلغ)
@@ -156,13 +156,13 @@ const P=run=>JSON.parse(run("JSON.stringify(partsView())"));
 { // اختيار التصنيفات: من غير فواتير ورسوم وفلوس الناس والاشتراكات، والأكتر استخدامًا مع «كل التصنيفات»
   const {run,V}=boot(base(),NOW);
   run("stampQ();D.psplit={start:'2026-10-14',q:0,a0:0,l0:0,m0:15000,v:4};save();");
-  run("app.go('settings');app.toggleSet('cats');app.toggleSetSub('food');app.foodCatsEdit();");
+  run("app.go('settings');app.openSet('food');app.foodCatsEdit();");
   const sv=strip(V()), i=sv.indexOf('التصنيفات اللي بتتحسب أكل'), part=sv.slice(i,sv.indexOf('نصيبك بس',i));
   t('التصنيفات اللي مالهاش دعوة مش موجودة', !/فواتير|عمولات ورسوم|فلوس عند الناس|اشتراكات/.test(part), part);
   t('فيه «كل التصنيفات»', part.indexOf('كل التصنيفات')>-1, part);
   run("app.foodCatsMore();");const p2=strip(V());
   t('«كل التصنيفات» بيفتح الباقي ولسه من غير الفواتير', p2.indexOf('كل التصنيفات ▾')<0&&!/فواتير|اشتراكات/.test(p2.slice(p2.indexOf('التصنيفات اللي بتتحسب أكل'),p2.indexOf('نصيبك بس'))), p2.slice(p2.indexOf('التصنيفات اللي بتتحسب أكل'),p2.indexOf('نصيبك بس')));
-  run("app.toggleSetSub('food');app.toggleSetSub('food');");
+  run("app.openSet('food');app.openSet('food');");
   t('قفل الجزء وفتحه: الاختيار مقفول تاني', strip(V()).indexOf('كل التصنيفات ▾')<0&&run("foodCatsOpen")===false);
 }
 { // أكل في كشف الكارت اللي قبل المرتب: محجوز في صف الكشف، فبيتشال من فلوس الأكل (مش مرتين)، والسداد مابيغيرش المصاريف

@@ -20,7 +20,7 @@ const n=v=>(v.match(/<span class="lvb">/g)||[]).length;
   run("app.lvMore('xless');");s=strip(V());
   t('«اقفل» في «أقلله»: صفوفها اختفت والعدد و«وافق على الكل» باقيين، و«أبطّله» زي ما هي', n(V())===1&&/«أقلله» · 10 وافق على الكل افتح/.test(s)&&s.indexOf('أول 8 بس')<0);
   run("app.lvMore('xquit');");t('و«أبطّله» بتتقفل كمان', n(V())===0);
-  run("app.go('home');app.go('settings');setsOpen={cutlv:1};render();");t('خرجت ورجعت: زي أول مرة', n(V())===9&&strip(V()).indexOf('خبز تجربة')<0);
+  run("app.go('home');app.go('settings');app.openSet('cutlv');");t('خرجت ورجعت: زي أول مرة', n(V())===9&&strip(V()).indexOf('خبز تجربة')<0);
 }
 { // --- القواعد
   const {run}=boot(seed({}));const R=run('LV_RULES').split('\n');

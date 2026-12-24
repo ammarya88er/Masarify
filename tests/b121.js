@@ -114,11 +114,11 @@ const add=(run,o)=>run(`D.txns.unshift(${JSON.stringify(o)});stampQ();`);
 }
 { // الإعدادات: نوع الدخل بيتقسم ولا لأ
   const {run,V}=boot(S());
-  run("app.go('settings');app.toggleSet('cats');");
-  run("app.toggleSetSub('icats');");
-  run("app.icatSplit('diff');");
+  run("app.go('settings');app.openSet('month');app.msSplit('diff');");
+  t('لسه مادوستش «احفظ»: زي ما هو', run("icatSplits('diff')")===false);
+  run("app.msSave();");
   t('«فرق فلوس» بقى بيتقسم', run("icatSplits('diff')")===true);
-  run("app.icatSplit('diff');");
+  run("app.openSet('month');app.msSplit('diff');app.msSave();");
   t('ورجع', run("icatSplits('diff')")===false);
 }
 { // التعديل الصغير لدخل (بيعة اتحصلت): بيسأل لو النوع بيتقسم

@@ -32,7 +32,7 @@ const S=o=>{const s=seed(o);s.accounts.push(WAL);return s;};
   // كتبت الرصيد الحقيقي: المتوسط بيتظبط
   run("app.lineOpen('p','set');app.lineSet('bal','20.26');app.lineSetBal('p');");
   t('كتبت رصيدك الحقيقي بعد التجديد: المتوسط اتظبط', run("lineExtra(D.lines[1])")===Math.round((5.67+6.07)/2*100)/100,run("lineExtra(D.lines[1])"));
-  t('الإعداد: «بياخد كام % من اللي بتدفعه؟»', (run("app.go('settings');setsOpen.lines=1;render();"),V().indexOf('بياخد كام % من اللي بتدفعه؟')>-1));
+  t('الإعداد: «بياخد كام % من اللي بتدفعه؟»', (run("app.go('settings');app.openSet('lines');"),V().indexOf('بياخد كام % من اللي بتدفعه؟')>-1));
 }
 
 // --- ٦) سؤال الرسوم مع المحفظة

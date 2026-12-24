@@ -43,14 +43,14 @@ function check(name,run,V,key,label,stateExpr,want){
   check('شهادة: النوع',run,V,'certtype','وديعة',"certDraft.type",'deposit');
   run("app.go('wallet');wtab='veh';render();app.toggleVeh&&app.toggleVeh();");
   check('مركبة: النوع',run,V,'vehkind','عربية',"vehDraft.kind",'عربية');
-  run("app.go('settings');setsOpen.accs=true;setsOpen.month=true;setsOpen.daftar=true;render();");
+  run("app.go('settings');app.openSet('accs');");
   run("app.openAccCfg('cib');");
   check('إعدادات: نطاق الحساب',run,V,'scopecib','الاتنين',"D.accounts.find(a=>a.id==='cib').scope",'both');
   run("app.openAccCfg('card');");
   check('إعدادات: التأمين',run,V,'insurecard','لأ',"D.accounts.find(a=>a.id==='card').insure",false);
-  run("setsOpen={month:true};render();");
-  check('إعدادات: الشهر',run,V,'monthmode','من المرتب',"D.monthMode",'salary');
-  run("setsOpen={accs:true};app.openAccCfg('cash');");
+  run("app.openSet('month');");
+  check('إعدادات: الشهر',run,V,'monthmode','من المرتب',"msDraft.mode",'salary');
+  run("app.openSet('accs');app.openAccCfg('cash');");
   check('إعدادات: نوع الحساب',run,V,'cfgtypecash','محفظة موبايل',"accCfg.cash.atype",'wallet');
 }
 { const {run,V}=boot(null);

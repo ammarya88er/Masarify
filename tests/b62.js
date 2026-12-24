@@ -77,7 +77,7 @@ const ex=(id,amount,o)=>Object.assign({id,book:'me',kind:'expense',amount,cat:'o
   t('«٫» نقطة عشرية', run("onlyNum('١٤٠٫٣٤')")==='140.34');
   t('الفاصلة وانت بتكتب = كسور', run("numFix({value:'147,5'},1)")==='147.5'&&run("numFix({value:'12،75'},1)")==='12.75');
   t('رسايل البنك: الفاصلة آلاف', run("onlyNum('1,250.00')")==='1250.00');
-  run("app.go('settings');setsOpen={month:1};setSub='prices';render();");
+  run("app.go('settings');app.openSet('prices');");
   const h=V();
   t('مفيش أرقام عربي في الشاشات', !/[٠-٩]/.test(h.replace(/<[^>]+>/g,'')), (h.match(/.{20}[٠-٩].{20}/)||[''])[0]);
 }

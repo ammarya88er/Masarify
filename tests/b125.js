@@ -11,8 +11,8 @@ const fuel=(d,a,id)=>({id:id||'f'+d,book:'me',kind:'expense',cat:'fuel',amount:a
   const {run}=boot(S({txns:[sal('2026-07-12'),sal('2026-08-13'),sal('2026-09-12'),sal('2026-10-11')]}),Date.UTC(2026,9,20,9));
   t('اليوم اللي اتكرر أكتر', run("salDay()")===12);
   t('المرتب الجاي 12 نوفمبر (مش 11)', run("nextSalary()")==='2026-11-12'&&run("spendCalc().target")==='2026-11-12');
-  run("app.salDaySet('27')");t('الإعدادات بتغلب', run("nextSalary()")==='2026-10-27');
-  run("app.salDaySet('')");t('فاضية = يرجع للتلقائي', run("D.salDay")===undefined&&run("nextSalary()")==='2026-11-12');
+  run("app.openSet('month');app.msSet('day','27');app.msSave()");t('الإعدادات بتغلب', run("nextSalary()")==='2026-10-27');
+  run("app.openSet('month');app.msSet('day','');app.msSave()");t('فاضية = يرجع للتلقائي', run("D.salDay")===undefined&&run("nextSalary()")==='2026-11-12');
 }
 { const {run}=boot(S({txns:[sal('2026-09-14'),sal('2026-10-13')]}),NOW);
   t('اتساووا: الأبدر', run("salDay()")===13);

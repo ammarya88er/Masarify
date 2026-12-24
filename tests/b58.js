@@ -34,7 +34,7 @@ const ex=(id,date,amount)=>({id,book:'me',kind:'expense',amount,cat:'other',acco
 }
 { // مقفولة من الإعدادات
   const {run,V}=boot(card({opening:27300,stampLast:'2026-07'}),Date.UTC(2026,8,25,9,0,0));
-  run("app.go('settings');setsOpen={accs:true};app.openAccCfg('card');");
+  run("app.go('settings');app.openSet('accs');app.openAccCfg('card');");
   t('الإعدادات: «فيه ضريبة دمغة؟» ونسبتها', V().indexOf('فيه ضريبة دمغة؟')>-1&&V().indexOf('نسبة الدمغة ٪')>-1&&V().indexOf('فيه رسوم تأمين؟')>-1);
   run("app.setStamp('card',false);");
   t('لأ: النسبة صفر', run("stampRate(D.accounts.find(a=>a.id==='card'))")===0);

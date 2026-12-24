@@ -84,22 +84,22 @@ const sal=(d,id,a)=>tx({id,kind:'income',salary:true,icat:'salary',amount:a||900
   t('مفتوحين: المجموع فوق وحاجاته تحته — الشهادة تحت «دخلك من أصولك»، والتصنيف تحت «مصاريفك»', /من 14 أكتوبر لـ 13 نوفمبر دخلك من أصولك أصولك جابت 25% من مصاريفك 150 شهادة عائد · يوم 3 نوفمبر 150 مصاريفك 600 حاجات تانية 600 *$/.test(sv), sv.slice(sv.indexOf('من 14 أكتوبر')));
 }
 { // إعدادات الأرقام: الكتابة مابتحفظش، «احفظ» بتحفظ
-  const {run,els,V}=boot(seed({monthMode:''}),NOW);
+  const {run,V}=boot(seed({monthMode:''}),NOW);
   run("app.go('settings');");
-  run("app.toggleSet('cats');app.toggleSetSub('food');");let SV=V();run("app.toggleSetSub('icats');");SV+=V();
-  els['foodamt']={value:'750'};els['salday']={value:'27'};els['splittol']={value:'5'};
-  const oi=id=>{const m=SV.match(new RegExp('id="'+id+'"[^>]*oninput="([^"]*)"'));return m?m[1]:'';};
-  t('الخانات التلاتة ليها oninput', !!oi('foodamt')&&!!oi('salday')&&!!oi('splittol'));
-  ['foodamt','salday','splittol'].forEach(id=>run("(function(){"+oi(id)+"}).call(document.getElementById('"+id+"'))"));
+  run("app.openSet('food');");const SF=V();run("app.openSet('month');");const SM=V(), $=id=>run("document.getElementById('"+id+"')");
+  const oi=(h,k)=>{const m=h.match(new RegExp('<input[^>]*oninput="([^"]*'+k+'[^"]*)"'));return m?m[1].replace(/&#39;/g,"'"):'';};
+  t('الخانات التلاتة ليها oninput', !!oi(SF,'numFix')&&!!oi(SM,"'day'")&&!!oi(SM,"'tol'"));
+  [["'day'",'27'],["'tol'",'5']].forEach(([k,v])=>run("(function(){"+oi(SM,k)+"}).call({value:'"+v+"'})"));
   t('الكتابة (oninput) مابتحفظش: زي ما هي', run("D.foodAmt")===undefined&&run("D.salDay")===undefined&&run("D.psplitTol")===undefined, [run("D.foodAmt"),run("D.salDay"),run("D.psplitTol")]);
-  t('مفيش onchange أو onblur بيحفظ', !/id="(foodamt|salday|splittol)"[^>]*(onchange|onblur)=/.test(SV));
-  run("app.foodAmtSet('750',1);app.salDaySet('27',1);app.psplitTolSet('5',1);");
+  t('مفيش onchange أو onblur بيحفظ', !/<input[^>]*(onchange|onblur)=/.test(SF+SM));
+  run("app.msSave();app.openSet('food');document.getElementById('foodamt').value='750';app.foodSave();");
   t('«احفظ»: فلوس الأكل 750، المرتب يوم 27، الفرق 5', run("D.foodAmt")===750&&run("D.salDay")===27&&run("D.psplitTol")===5);
   t('ورسالة «اتحفظ»', run("_lastToast")==='اتحفظ');
-  els['foodamt']={value:''};run("app.foodAmtSet(document.getElementById('foodamt').value,1);");
+  run("app.openSet('food');document.getElementById('foodamt').value='';app.foodSave();");
   t('فاضية + «احفظ»: اتشالت', run("D.foodAmt")===undefined);
-  run("app.salDaySet('40',1);");
-  t('يوم مرتب غلط (40): مااتحفظش ورسالة', run("D.salDay")===27&&run("_lastToast")==='اكتب يوم من 1 لـ 31');
-  run("app.salDaySet('',1);");t('يوم المرتب فاضي: اتشال', run("D.salDay")===undefined);
+  run("app.openSet('month');app.msSet('day','40');app.msSave();");
+  t('يوم مرتب غلط (40): مااتحفظش، و«احفظ» مقفول وفوقه السبب', run("D.salDay")===27&&$('mssave').disabled===true&&/اكتب يوم من/.test($('mswhy').innerHTML)&&run("setPg")==='month');
+  run("app.msSet('day','');");t('مسحته: «احفظ» اتفتح', $('mssave').disabled===false&&$('mswhy').innerHTML==='');
+  run("app.msSave();");t('يوم المرتب فاضي: اتشال', run("D.salDay")===undefined);
 }
 done();

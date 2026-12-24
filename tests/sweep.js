@@ -17,7 +17,10 @@ for(const [nm,data] of [['تجريبي',seed()]].concat(U?[['حقيقي',U]]:[])
     const w=bk==='me'?['accounts','vouchers','subs','ins','gam','certs','veh']:['accounts','close'];
     for(const x of w){try{run(`app.setBook('${bk}');app.go('wallet');app.setWtab('${x}');`);chk(bk+x);}catch(e){err.push(bk+x+' '+e.message);}}
   }
-  for(const s of ['accs','daftar','cats','month','prices','fx','data','app','theme','wipe']){try{run(`app.setBook('me');app.go('settings');app.toggleSet('${s}');`);chk('set-'+s);}catch(e){err.push(s+' '+e.message);}}
+  /* كل صفحات الإعدادات، من القايمة اللي في الكود نفسه */
+  run('D.fx.on=true;D.fx.curs=["USD"];');
+  for(const s of JSON.parse(run('JSON.stringify(Object.keys(SETPGS).filter(setHas))'))){try{run(`app.setBook('me');app.go('settings');app.openSet('${s}');`);chk('set-'+s);if(run('setPg')!==s)err.push('set-'+s+' مافتحتش');}catch(e){err.push(s+' '+e.message);}}
+  try{run("app.openSet('accs')");for(const id of JSON.parse(run('JSON.stringify(setAccs().map(a=>a.id))'))){run(`app.openAccCfg('${id}')`);chk('acc-'+id);}}catch(e){err.push('acc '+e.message);}
   /* فورمات بتتفتح جوه الشاشات */
   for(const [l,c] of [['sub-new',"app.setBook('me');app.go('wallet');app.setWtab('subs');showSub=true;subDraft.name='س';subDraft.owner='me';render();"],
     ['sub-edit',"if(D.subs.length){app.startSubEdit(D.subs[0].id);}"]]){try{run(c);chk(l);}catch(e){err.push(l+' '+e.message);}}

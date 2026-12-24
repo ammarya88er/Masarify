@@ -140,8 +140,8 @@ const rec="scan=Object.assign(scan0(),{stage:'review',items:[{name:'لبن',amou
     for(const [n,b] of [['{}','{}'],['[]','[]'],['null','null'],['حركات null','{"accounts":[],"txns":null}'],['مقطوع',good.slice(0,200)],['صفحة','<html>']]){s.files[F]={sha:'q'+(++s.n),t:b};await x.run("ghSync()");
       t('15: ملف GitHub ('+n+'): بياناتك زي ما هي، والرسالة صح، والملف مااتكتبش فوقه', x.run("D.txns.length")===1&&/فيه مشكلة، وبياناتك على الموبايل زي ما هي/.test(x.run("ghState.msg"))&&s.files[F].t===b, x.run("ghState.msg")); }
     s.files[F]={sha:'ok'+(++s.n),t:good};await x.run("ghSync()");t('رجع سليم: بتزامن عادي', x.run("ghState.msg")===''&&x.run("D.txns.length")===1); }
-  { const s=srv(),x=dev(mk(),s,'old');s.key='old';await x.run("ghSync()");s.key='new';await x.run("ghSync()");x.run("app.go('settings');setsOpen={data:1};setSub='data';render();");
-    if(x.V().indexOf('ghkeyin')<0)x.run("setsOpen={};app.toggleSet('data');");if(x.V().indexOf('ghkeyin')<0)x.run("app.toggleSetSub('data');");
+  { const s=srv(),x=dev(mk(),s,'old');s.key='old';await x.run("ghSync()");s.key='new';await x.run("ghSync()");x.run("app.go('settings');app.openSet('data');");
+    if(x.V().indexOf('ghkeyin')<0)x.run("app.openSet('data');");if(x.V().indexOf('ghkeyin')<0)x.run("app.openSet('data');");
     t('14: المفتاح وقف: فيه خانة للمفتاح الجديد', x.V().indexOf('id="ghkeyin"')>-1&&x.V().indexOf('app.ghNewKey()')>-1);
     t('والزرار مقفول وهي فاضية', x.btn('ghNewKey').off===true);x.type('ghkeyin','bad');await x.run("ghNewKey()");t('مفتاح غلط: رسالة، والخانة لسه موجودة', /المفتاح غلط/.test(x.run("ghState.msg"))&&x.run("ghToken")==='old'&&x.V().indexOf('id="ghkeyin"')>-1);
     x.type('ghkeyin','new');await x.run("ghNewKey()");t('مفتاح سليم: اتحفظ وزامن، والخانة اختفت', x.run("ghToken")==='new'&&x.run("ghState.msg")===''&&x.V().indexOf('id="ghkeyin"')<0&&x.store['masarify:ghtoken']==='new'); }

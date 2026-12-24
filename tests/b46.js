@@ -3,9 +3,9 @@ const {boot,seed,t,done}=require('./harness');
   const {run,V}=boot(seed({txns:[{id:'a',book:'me',kind:'expense',amount:100,cat:'food',account:'cash',date:'2026-09-23'},
     {id:'b',book:'me',kind:'income',amount:500,account:'cash',date:'2026-09-23'},
     {id:'c',book:'me',kind:'transfer',amount:50,account:'cash',to:'cib',date:'2026-09-23'}]}));
-  run("app.go('settings');setsOpen={cats:1};setSub='icats';render();");
+  run("app.go('settings');app.openSet('icats');");
   t('خانة النوع: «نوع جديد» من غير أمثلة', V().indexOf('placeholder="نوع جديد"')>-1&&V().indexOf('«تيب»')<0);
-  run("setSub='mine';render();");t('خانة التصنيف: «تصنيف جديد»', V().indexOf('placeholder="تصنيف جديد"')>-1&&V().indexOf('اسم تصنيف جديد')<0);
+  run("app.openSet('cats');");t('خانة التصنيف: «تصنيف جديد»', V().indexOf('placeholder="تصنيف جديد"')>-1&&V().indexOf('اسم تصنيف جديد')<0);
   run("app.go('home');");const h=V();
   t('الرئيسية: مصاريفك / دخلك (زي ملخص الشهر)', h.indexOf('<div>مصاريفك<b')>-1&&h.indexOf('<div>دخلك<b')>-1&&h.indexOf('<span>المصروف</span>')<0);
   run("app.go('log');");let v=V();

@@ -40,7 +40,7 @@ async function scan(x){x.run("app.pickFile({files:[{}],value:''})");for(let i=0;
   await scan(x);
   t('Anthropic لسه شغال ورسالة الرصيد باسم منصته', x.run("__u")==='https://api.anthropic.com/v1/messages'&&x.run("scan.err")==='رصيد المفتاح خلص. اشحنه من منصة أنثروبيك.');
   // الكلام في الإعدادات وشاشة الفاتورة
-  x=boot(seed());x.run("app.go('settings');setsOpen={app:true};render();");let v=x.V();
+  x=boot(seed());x.run("app.go('settings');app.openSet('key');");let v=x.V();
   t('الإعدادات: بتقول ينفع الاتنين وفيها تنبيه الخصوصية', v.indexOf('تجيبه منين؟')>-1&&v.indexOf('aistudio.google.com/apikey')>-1&&v.indexOf('platform.claude.com')>-1&&v.indexOf('بيخلي البرنامج يقرا صور الفواتير')>-1&&v.indexOf('جوجل ممكن تستخدم الصور')>-1&&v.indexOf('AIza...')>-1);
   x.run("localStorage.setItem(AKEY,'"+GK+"');render();");
   t('الإعدادات: بتقول نوع المفتاح المتسجل', x.V().indexOf('مفتاح Gemini متسجل')>-1);

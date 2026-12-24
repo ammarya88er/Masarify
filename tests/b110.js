@@ -47,7 +47,7 @@ const repoData=x=>{const f=x.run("GH.files['data/masarify-data.json']&&GH.files[
   x.run("D.txns.push({id:'a3',book:'me',kind:'expense',amount:30,cat:'food',account:'cash',date:'2026-12-03'});save();ghSync();");await tick();
   const ids=repoData(x).txns.map(t=>t.id).sort().join(',');
   t('تعديل من جهاز تاني + تعديلك: الاتنين موجودين', ids==='a1,a2,a3,b1'&&x.run("D.txns.map(t=>t.id).sort().join(',')")===ids,ids);
-  t('الإعدادات: «مربوط بـ notes»', x.run("app.go('settings');setsOpen.data=true;render();document.getElementById('view').innerHTML").indexOf('مربوط بـ notes')>-1);
+  t('الإعدادات: «مربوط بـ notes»', x.run("app.go('settings');app.openSet('data');document.getElementById('view').innerHTML").indexOf('مربوط بـ notes')>-1);
 }
 // --- جهاز تاني فاضي يتربط: ياخد اللي على الريبو زي ما هو
 {const x=mk({txns:[]});x.run("GH.files['data/masarify-data.json']={sha:'s0',text:"+JSON.stringify(JSON.stringify(seed({txns:TX})))+"}");
@@ -75,7 +75,7 @@ const old=()=>{const x=mk();x.run("GH.gists.gd={d:GIST_DESC,f:{}};GH.gists.gi={d
 {const x=old();await tick();
   t('القديم: لسه شغال على الـgist', x.run("ghGist")==='gd'&&x.run("ghRepo")===''&&JSON.parse(x.run("GH.gists.gd.f[GIST_FILE].content")).txns.length===1);
   x.run("D.rcImgs=[{id:'r9',t:'a1',until:'2027-03-01',n:1,g:'gi'}];save();");
-  const v=x.run("app.go('settings');setsOpen.data=true;render();document.getElementById('view').innerHTML");
+  const v=x.run("app.go('settings');app.openSet('data');document.getElementById('view').innerHTML");
   t('الإعدادات في الطريقة القديمة: خانة وزرار «انقل المزامنة»', v.indexOf('ghnewtok')>-1&&v.indexOf('انقل المزامنة')>-1);
   const before=x.run("JSON.stringify(D.txns)");
   x.run("document.getElementById('ghnewtok').value='NEW';app.ghMove();");await tick(60);

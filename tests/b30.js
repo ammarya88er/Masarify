@@ -30,7 +30,7 @@ function oexp(run,acc,extra){run("app.setBook('office');app.go('add');app.oKind(
 { // ٦٦ أنواع الدخل
   const {run,V}=boot(seed());
   t('الأنواع الأساسية موجودة', run("D.icats.map(c=>c.label).join()")==='مرتب,دخل تاني,فرق فلوس,عائد الشهادات,بيع حاجات');
-  run("app.go('settings');app.toggleSet('cats');app.toggleSetSub('icats');");
+  run("app.go('settings');app.openSet('icats');");
   let v=V();t('صف أنواع الدخل في الإعدادات', v.indexOf('newicat')>-1&&v.indexOf("icatDel('salary')")<0&&v.indexOf("askDel('icatsalary')")<0);
   run("document.getElementById('newicat').value='تيب';app.icatAdd();");
   const tid=run("D.icats.find(c=>c.label==='تيب').id");
@@ -55,7 +55,7 @@ function oexp(run,acc,extra){run("app.setBook('office');app.go('add');app.oKind(
   run("app.go('log');app.toggleTxn('"+id+"');app.startTxnEdit({stopPropagation(){}},'"+id+"');app.setIcat('"+tid+"');app.saveEntry();");
   t('ورجعته تيب', run("(function(){const x=D.txns.find(x=>x.id==='"+id+"');return !x.salary&&x.icat==='"+tid+"';})()"));
   // مسح النوع
-  run("app.go('settings');app.toggleSet('cats');app.toggleSetSub('icats');app.icatDel('"+tid+"');");
+  run("app.go('settings');app.openSet('icats');app.icatDel('"+tid+"');");
   t('مسح النوع يرجع الحركة «دخل تاني»', run("(function(){const x=D.txns.find(x=>x.id==='"+id+"');return !x.icat&&icatOf(x).id==='other_in';})()"));
   // إعادة التسمية
   run("app.catEditOpen('i','other_in');app.catEditSet('مصادر تانية');app.catEditSave();");
