@@ -193,6 +193,7 @@ Each line: what went wrong → why → what to do every time. When a new mistake
 145. Put a word before a date that can turn into «النهارده / إمبارح» («يوم إمبارح بس») → try every text with a date on today, yesterday and another year.
 146. Added a rebuild to one way of confirming an amount and not the others («أكّد المبلغ» / «محجوز» in the home alert) → when lines follow a payment's amount, grep every action that writes that amount.
 147. A closing report knew «his own money» only through the personal line it was linked to, so deleting that account turned it into float in old reports → when a figure depends on a link to another record, mark the line itself before that record goes (`ownF`; #24 again).
+148. Asked him about his phone's text size though his answer was already in `NOTES.md` → before sending any question, grep `NOTES.md` and this file for its subject.
 
 ## Privacy (public repo)
 - His real data never goes into the repo: `tests/backup.json`, any `masarify-*.json` or `masareef-*.json`, any uploaded backup under any name. These patterns are in `.gitignore`; keep them there, delete stray copies, and check `git status` before every push.
@@ -542,7 +543,12 @@ Scope:
   - Batch 1 (money and figures, items 1–4 of the 11) and the fixes before it: done 25 Dec (`tests/b170.js` – `b173.js`; rules in «Money logic», «UI conventions» and «Income split»). Waiting for his review with the others.
   - Batch 2 (office, sync and closing, with items 6, 7, 8 and 10 of the 11): done 25 Dec (`tests/b174.js` – `b177.js`; rules in «Second book» and «UI conventions»; the reviewer's 9 findings in two rounds reproduced and fixed). The air filter choice in «مركباتي» waits for its «احفظ» too. Waiting for his review with the others.
   - Batch 3 (forms and buttons, items 9 and 11): done 25 Dec (`tests/b180.js`, `b181.js`; rules in «UI conventions»). Waiting for his review with the others.
-  - All the fix batches are merged and on `main` (25 Dec). Next, in its own session: the compact tests, the look agent and one list with what it finds; then his review of everything.
+  - All the fix batches are merged and on `main` (25 Dec). What's left, agreed with him on 25 Dec, each in its own session (details: `review/deep/NEXT.md`, «After the fixes»):
+    1. The compact tests in `tests/` (medium effort). Can run at the same time as 2.
+    2. **How he uses the app** — the main one, he wants it wide and deep (high effort): one agent that only reports, then one list with pictures; nothing changes until he approves each item, then those get built.
+    3. The look, on the final screens, together with a review of the three fix batches meeting each other (high effort). Only after 2 is on `main`.
+    4. His review of everything, once.
+    One agent at a time, to save usage.
   - «قسّطها» stays on a refunded purchase (the bank's installment is still open) — he said no to removing it, don't propose it again.
 
 His two requests of 24 Dec (batches 3 and 4 above):
