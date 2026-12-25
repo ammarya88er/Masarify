@@ -952,7 +952,7 @@ const welWhy=()=>{const A=wel.accs, dg=v=>/\d/.test(onlyNum(v||''));
   if(!A.every(x=>x.kind==='credit'||dg(x.opening)))L.push('الرصيد دلوقتي');
   if(!A.every(x=>x.kind!=='credit'||Number(onlyNum(x.opening))>0))L.push('الحد الائتماني');
   if(!A.every(x=>x.kind!=='credit'||dg(x.owed)))L.push('عليك كام للكارت');
-  if(welSal()>0&&welSalAcc()===null)L.push('المرتب دخل على أنهي حساب');
+  if(welSal()>0&&welSalAcc()===null)L.push(welSalAccs().length?'المرتب دخل على أنهي حساب':'حساب ينزل عليه المرتب (غير الكارت)');
   return L.length?'فاضل: '+L.join('، ')+'.':'';};
 const wel0=()=>({accs:[],salary:'',salaryDate:today(),salaryAcc:null,office:false,monthMode:'salary',veh:false,vehKind:'سكوتر',vehName:'',fx:false,fxCurs:[]});
 let wel=wel0();
@@ -2187,34 +2187,45 @@ function insReplan(i,P0){
 /* حاجة متقسطة على الكارت اتعدلت من فورم التسجيل: القسط بيمشي وراها (الاسم والمبلغ والتاريخ) زي الفورم الصغير.
    بترجّع السبب لو التعديل ماينفعش */
 const INS_LOCK='أكدت فايدة في القسط ده — المبلغ والتاريخ مايتغيروش';
-function insFollow(id,gone){
+function insFollow(id,gone,o1){
+  const X=L=>i=>r2s(L.filter(x=>x.op===id&&(x.book||'me')==='me'&&x.account===i.src&&!x.insBuy&&!isFeeLn(x)&&!x.partOf&&(Number(x.amount)||0)>0).reduce((a,x)=>a+Number(x.amount),0));
   for(const o of (gone&&gone.all_txns)||[]){
     const i=o.insBuy&&(D.installments||[]).find(x=>x.id===o.insBuy&&x.mode==='bank');if(!i)continue;
     const t=D.txns.find(x=>x.op===id&&x.insBuy===i.id);
-    if(!t||t.kind!=='expense'||t.account!==i.src)return 'الحاجة دي متقسطة على «'+accName(i.src)+'»، فالحساب مابيتغيرش';
-    const P=Math.round((Number(t.amount)||0)*100)/100, P0=Number(i.principal)||0, ch=Math.abs(P-(Number(o.amount)||0))>0.005||t.date!==o.date;
+    /* اتنقلت من الكارت على نسخة قديمة: بتتعدل عادي وبترجع للكارت، والممنوع إنها تتنقل دلوقتي */
+    const back=o.account!==i.src&&t&&t.account===i.src;
+    if(t&&(t.kind!=='expense'||(t.account!==i.src&&t.account!==o.account)))return 'الحاجة دي متقسطة على «'+accName(i.src)+'»، فالحساب مابيتغيرش';
+    /* القسط على اللي نزل على الكارت كله: اللي بقى للمكتب منه (من الفورم أو من السجل) مابينقصوش */
+    const O=r2s(Number(o.amount)||0), P=t?r2s(Number(t.amount)||0):0, P0=Number(i.principal)||0, x0=X(gone.all_txns)(i), x1=X(D.txns)(i), mv=o1.moved||0;
+    const dv=r2s(P+x1-O-x0), ch=Math.abs(dv)>0.005||(!!t&&t.date!==o.date);
     if(!(P>0))return 'الحاجة دي متقسطة، فلازم يفضل منها مبلغ على «'+accName(i.src)+'»';
-    if(ch&&insPlanLocked(i))return INS_LOCK;
-    const nm=String(t.note||'').trim();if(nm&&nm!==String(o.note||'').trim())i.name=nm;
-    if(ch){i.principal=P;i.buyDate=t.date;insReplan(i,P0);}
+    const nm=String(t.note||'').trim();
+    if(!o1.nm){if(o.note)t.note=o.note;}else if(nm&&nm!==String(o.note||'').trim())i.name=nm;
+    if(t.account!==i.src)continue;
+    if(back){if(insPlanLocked(i))continue;}else if(!ch)continue;else if(insPlanLocked(i))return INS_LOCK;
+    /* القسط والمصروف كانوا مختلفين من نسخة قديمة: المبلغ الجديد هو اللي بيمشي */
+    const ok=[0,mv,x0,r2s(mv+x0)].some(g=>Math.abs(P0-O-g)<0.011);
+    i.principal=back?P:Math.abs(dv)<0.006?P0:ok?r2s(P0+dv):r2s(P+mv);i.buyDate=t.date;insReplan(i,P0);
   }
   return '';
 }
 /* القسط بتاع العملية اللي بتتعدل دلوقتي في فورم التسجيل أو الفاتورة */
-const insOfEdit=()=>{const t=editOp&&D.txns.find(x=>x.op===editOp&&x.insBuy);return t?insBuyOf(t):null;};
+const insOfEdit=()=>{const t=editOp&&D.txns.find(x=>x.op===editOp&&x.insBuy), i=t?insBuyOf(t):null;return i&&t.account===i.src?i:null;};
 const insEdHint=i=>`<div style="font-size:14px;line-height:1.7">${esc(accName(i.src))}</div><div class="hint">متقسطة عليه، فالحساب مابيتغيرش.${insPlanLocked(i)?' وأكدت فايدة في القسط ده، فالمبلغ والتاريخ مابيتغيروش كمان.':' المبلغ والتاريخ لو اتغيروا، القسط بيتظبط معاهم.'}</div>`;
 /* تعديل قسط كارت من شاشة الأقساط: الاسم والمكان والتصنيف والمبلغ والتاريخ بيتغيروا في المصروف كمان */
 function insBankApply(i,v){
   const t=insBuyTxn(i), op=(o=>o&&o.d?o:null)(t&&t.op&&D.ops&&D.ops[t.op]), en=op&&op.f==='entry'?op.d:null;
   /* والعملية المحفوظة كمان، عشان «عدّل» من السجل يفتح على الجديد */
+  if(op)opFix(t.op,op.d);
   if(v.name){i.name=v.name;if(t)t.note=v.name;if(en)en.note=v.name;}
   if(t&&v.place!==undefined){t.place=String(v.place).trim()||undefined;if(en)en.place=t.place||'';}
   if(t&&v.cat&&!(t.items&&t.items.length)){t.cat=v.cat;if(en&&en.cat)en.cat=v.cat;}
   if(insPlanLocked(i))return;
   const P0=Number(i.principal)||0, P=(v.amount>0&&!(t&&t.items&&t.items.length))?Math.round(v.amount*100)/100:P0, d=v.date||i.buyDate;
   if(Math.abs(P-P0)<0.005&&d===i.buyDate)return;
-  i.principal=P;i.buyDate=d;if(t){t.amount=P;t.date=d;}
-  if(op){if(op.d.amount!==undefined)op.d.amount=n2((Number(onlyNum(op.d.amount))||0)+P-P0);op.d.date=d;}
+  const T0=t?Number(t.amount)||0:P0, same=Math.abs(P-P0)<0.005;
+  i.principal=P;i.buyDate=d;if(t){if(!same)t.amount=P;t.date=d;}
+  if(op){if(en&&en.amount!==undefined&&!same)en.amount=n2((Number(onlyNum(en.amount))||0)+P-T0);op.d.date=d;}
   insReplan(i,P0);
 }
 function cardInsAll(){
@@ -3589,10 +3600,12 @@ function donDue(){
     &&(t.cat==='donation'||(t.items||[]).some(i=>i.cat==='donation')));
 }
 /* أيام المرتبات اللي بتبدأ فترات: مرتب نزل على جزئين (التاني خلال 15 يوم من الأول) فترة واحدة بتبدأ من الأول */
+const salDatesRaw=()=>[...new Set(D.txns.filter(t=>(t.book||'me')==='me'&&t.kind==='income'&&t.salary).map(t=>t.date))].sort();
 function salaryDatesAll(){
-  const L=[];
-  [...new Set(D.txns.filter(t=>(t.book||'me')==='me'&&t.kind==='income'&&t.salary).map(t=>t.date))].sort()
-    .forEach(d=>{if(!L.length||d>isoAdd(L[L.length-1],15))L.push(d);});
+  /* لو الأول كان بعيد عن يوم المرتب (فلوس اتسجلت «مرتب» في نص الشهر) والتاني جه في ميعاده: التاني بيبدأ فترة */
+  const L=[], R=salDatesRaw();let sd=0;
+  const far=d=>{sd=sd||salDay();const x=Math.abs(Number(d.slice(8,10))-sd);return Math.min(x,31-x)>7;};
+  R.forEach(d=>{const p=L[L.length-1];if(!p||d>isoAdd(p,15)||(far(p)&&!far(d)))L.push(d);});
   return L;
 }
 /* في يوم المرتب نفسه: اللي اتسجل قبل المرتب تبع الفترة اللي فاتت (فلوس الأكل وصفحة إعداداتها) */
@@ -3600,7 +3613,7 @@ const salQ=d=>Math.min(...D.txns.filter(t=>(t.book||'me')==='me'&&t.kind==='inco
 const beforeSal=(t,d,q)=>t.date===d&&t._q!==undefined&&t._q<=q;
 /* يوم المرتب المتوقع: اللي في الإعدادات (D.salDay)، وإلا اليوم اللي المرتب نزل فيه أكتر مرة (لو اتساووا: الأبدر) */
 function salDay(){const s=Math.round(Number(D.salDay));if(s>=1&&s<=31)return s;return salDayAuto();}
-function salDayAuto(){const c={};salaryDatesAll().forEach(d=>{const x=Number(d.slice(8,10));c[x]=(c[x]||0)+1;});
+function salDayAuto(){const c={};salDatesRaw().forEach(d=>{const x=Number(d.slice(8,10));c[x]=(c[x]||0)+1;});
   return Object.keys(c).map(Number).sort((a,b)=>c[b]-c[a]||a-b)[0]||0;}
 /* المرتب الجاي: أول يوم بالرقم ده بعد آخر مرتب بأكتر من 15 يوم (لو المرتب اتأخر لأول الشهر مايتحسبش مرتب الشهر ده) */
 function nextSalary(){const sal=salaryDatesAll(), last=sal[sal.length-1];if(!last)return '';
@@ -12402,7 +12415,16 @@ function opFix(id,d){
   {const ok=c=>(D.cats||[]).some(x=>x.id===c), L=D.txns.filter(t=>t.op===id&&(t.book||'me')==='me');
     if(d.cat&&!ok(d.cat)){const l=L.find(t=>t.kind==='expense'&&t.cat!=='fees'&&ok(t.cat))||L.find(t=>t.kind==='expense'&&ok(t.cat));if(l)d.cat=l.cat;}
     (Array.isArray(d.items)?d.items:[]).forEach(i=>{if(!i||!i.cat||ok(i.cat))return;const n=[].concat(...L.map(t=>t.items||[])).find(y=>y.name===i.name&&ok(y.cat));if(n)i.cat=n.cat;});
-    if(d.icat&&!(D.icats||[]).some(c=>c.id===d.icat)){const l=L.find(t=>t.kind==='income');if(l)d.icat=icatOf(l).id;}}
+    if(d.icat&&!(D.icats||[]).some(c=>c.id===d.icat)){const l=L.find(t=>t.kind==='income');if(l)d.icat=icatOf(l).id;}
+    /* حاجة متقسطة اتعدلت من الأقساط على نسخة قديمة: السطر اتغير والعملية المحفوظة لأ. الصح اللي على السطر */
+    const b=L.find(t=>t.insBuy), i=b&&insBuyOf(b);
+    if(i){const N=v=>Number(onlyNum(v))||0, en=!!D.ops[id]&&D.ops[id].f==='entry';
+      if(d.date&&b.date)d.date=b.date;
+      if(en&&d.cur!=='USD'&&d.amount!==undefined&&!(b.items&&b.items.length)){
+        const was=N(d.amount)-(d.hasDisc?N(d.discAmt):0)-txVchs(b).reduce((a,v)=>a+(Number(v.amount)||0),0)-L.filter(t=>t.partOf===b.id).reduce((a,t)=>a+(Number(t.amount)||0),0)-(d.fromFloat?N(d.floatAmt):0), df=r2s((Number(b.amount)||0)-was);
+        if(Math.abs(df)>0.005)d.amount=n2(N(d.amount)+df);}
+      if(en&&d.note&&b.note&&b.note===i.name)d.note=b.note;
+      if(en&&d.cat&&b.cat&&ok(b.cat)&&!(b.items&&b.items.length))d.cat=b.cat;}}
 }
 /* خانات فاتورة مفتوحة للتعديل (بنفس الترتيب كل مرة) */
 const scanShape=()=>({stage:'review',items:[],merchant:'',date:today(),account:'',err:'',voucherId:'',voucherAmt:'',oitem:'',ocat:'',disc:'',split:false,hasFee:false,fromFloat:false,people:[{name:'',amount:''}]});
@@ -12730,7 +12752,7 @@ function opWrap(o,f,k,args){
       Object.keys(uiKeep).forEach(k=>{if(uiKeep[k]!==undefined)spec[k]=uiKeep[k];});if(form==='entry')draft=spec;else if(form==='office')draftO=spec;else scan=spec;
       render();app.toast(retLost);return r;}}
   D.txns.forEach(t=>{if(t.op===id&&t.items&&t.items.some(i=>i&&i.ret!==undefined))t.items=noRet(t.items);});
-  if(gone){const err=insFollow(id,gone);
+  if(gone){const nk=s=>JSON.stringify(['note','place','merchant','cat'].map(k=>String((s&&s[k])||'').trim())), err=insFollow(id,gone,{moved:uiKeep.moved,nm:!oldSpec||nk(oldSpec)!==nk(spec)});
     if(err){tryWhy=err;D=JSON.parse(pre);save();
       Object.keys(uiKeep).forEach(k=>{if(uiKeep[k]!==undefined)spec[k]=uiKeep[k];});if(form==='entry')draft=spec;else if(form==='office')draftO=spec;else scan=spec;
       render();app.toast(err);return r;}}

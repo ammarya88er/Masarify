@@ -39,6 +39,7 @@ block('المرتب', ()=>{
   t('فلوس الأكل ماابتدتش من جديد', x.J('partsView().food').used===700&&x.J('partsView().food').left===1300, JSON.stringify(x.J('partsView().food')));
   t('المرتب الجاي في ميعاده', x.run('nextSalary()')==='2026-10-08');
   t('والرسم: عمود واحد فيه الـ700', x.J("astChart().find(p=>p.k==='2026-09-08')").s===700);
+  const w=mk({txns:[SAL('2026-08-08',1),SAL('2026-08-27',2,{amount:500}),SAL('2026-09-08',3)]});t('فلوس اتسجلت «مرتب» في نص الشهر: المرتب اللي في ميعاده بيبدأ فترة', w.J('salaryDatesAll()').join()==='2026-08-08,2026-08-27,2026-09-08'&&w.run('nextSalary()')==='2026-10-08', w.J('salaryDatesAll()').join());
   const y=mk({txns:[SAL('2026-08-08',1),SAL('2026-08-24',2)]});t('بعد 16 يوم: فترة جديدة', y.J('salaryDatesAll()').length===2);
   const z=mk({txns:[SAL('2026-08-08',1),SAL('2026-08-23',2)]});t('بعد 15 يوم: نفس الفترة', z.J('salaryDatesAll()').length===1);
 });
@@ -76,6 +77,26 @@ block('حاجة متقسطة على الكارت', ()=>{
   x.run("insBankApply(D.installments[0],{amount:800,date:'2026-09-15',name:'شاشة كبيرة'});save()");x.edit(x.id);
   t('اتعدل من الأقساط: فورم السجل على الجديد', x.run('draft.amount')==='800'&&x.run('draft.date')==='2026-09-15'&&x.run('draft.note')==='شاشة كبيرة', x.run('draft.amount'));
   x.run("app.dset('note','شاشة');app['saveEntry']()");t('وحفظ الاسم بس: المبلغ 800 زي ما هو', x.t().amount===800&&x.i().principal===800);
+  /* بيانات من النسخة القديمة: القسط اتعدل 800 والعملية المحفوظة لسه 1200، أو المصروف 900 والقسط لسه 1200 */
+  const stale=js=>{const y=I();y.run(js+";save()");return y;};
+  x=stale("Object.assign(D.installments[0],{principal:800,monthly:140});D.txns.find(t=>t.insBuy).amount=800");
+  x.edit(x.id);t('قسط قديم 800: الفورم بيفتح على 800', x.run('draft.amount')==='800', x.run('draft.amount'));x.run("app.dset('note','تاني');app['saveEntry']()");t('وتغيير الاسم مابيرجّعش 1200', x.t().amount===800&&x.i().principal===800&&x.i().monthly===140, JSON.stringify(x.i()));
+  const old9="D.txns.find(t=>t.insBuy).amount=900;D.ops[D.txns.find(t=>t.insBuy).op].d.amount='900'";
+  x=stale(old9);x.run("insBankApply(D.installments[0],{amount:1000});save()");x.edit(x.id);x.run("app.dset('note','تاني');app['saveEntry']()");t('مصروف 900 وقسط 1200: القسط اتعدل 1000، والاسم مابيغيّرش مبلغ', x.t().amount===1000&&x.i().principal===1000, x.t().amount+' '+x.i().principal);
+  x=stale(old9);x.edit(x.id);x.run("app.dset('amount','1000');app['saveEntry']()");t('والمصروف بقى 1000: القسط 1000', x.i().principal===1000, x.i().principal);
+  /* اتنقلت من الكارت على النسخة القديمة */
+  const mv="const m0=D.txns.find(t=>t.insBuy);m0.account='cib';D.ops[m0.op].d.account='cib'";
+  x=stale(mv);x.edit(x.id);x.run("app.dset('note','تاني');render()");t('كانت اتنقلت من الكارت: بتتعدل', x.pay('saveEntry')===''&&!/متقسطة عليه/.test(x.V()));x.run("app['saveEntry']()");t('والاسم اتغير', x.t().note==='تاني'&&x.t().account==='cib');
+  x.edit(x.id);x.run("app.setAccount('card');draft.extra=false;draft.arr=false;app.dset('amount','1100');render();app['saveEntry']()");t('وبترجع للكارت والقسط على مبلغها', x.t().account==='card'&&x.i().principal===1100, x.t().account+' '+x.i().principal);
+  /* فاتورة متقسطة: اسم القسط، وصنف اتنقل للمكتب */
+  const R=()=>{const y=mk({psplit:null,officeOn:true});y.run(`app.go('scan');scan=Object.assign(scan0(),{stage:'review',items:[{name:'أ',amount:700,cat:'dev'},{name:'ب',amount:500,cat:'dev'}],merchant:'محل',date:today(),account:'card',extra:false,hasFee:false});render();app['saveReceipt']()`);y.id=y.J('D.txns[0].id');y.run(`app.go('log');app.qOpen(null,'${y.id}');app.qSet('months','6');app.qSet('monthly','210');app.qSave('${y.id}')`);y.i=()=>y.J('D.installments[0]');y.t=()=>y.J(`D.txns.find(t=>t.id==='${y.id}')`);return y;};
+  const sv=(y,js)=>{y.edit(y.id);y.run(js+";render();app['saveReceipt']()");};
+  x=R();x.run("insBankApply(D.installments[0],{name:'شاشة'});save()");sv(x,'scan.items[1].amount=400');t('سعر صنف اتغير: القسط 1,100 واسمه زي ما هو', x.i().principal===1100&&x.i().name==='شاشة'&&x.t().note==='شاشة', JSON.stringify([x.i().principal,x.i().name,x.t().note]));
+  sv(x,"scan.merchant='معرض'");t('غيّر المحل: الاسم اتغير', x.i().name==='معرض', x.i().name);
+  x=R();x.run(`app.eItemOffice('${x.id}',1)`);t('صنف للمكتب: القسط 1,200 والسطر 700', x.i().principal===1200&&x.t().amount===700);
+  sv(x,"scan.date='2026-09-14'");t('التاريخ بس: القسط لسه 1,200', x.i().principal===1200&&x.i().monthly===210&&x.i().buyDate==='2026-09-14', JSON.stringify(x.i()));
+  sv(x,'scan.items[0].amount=800');t('والسعر زاد 100: القسط 1,300', x.i().principal===1300&&x.t().amount===800, x.i().principal);
+  x=R();sv(x,'scan.items[1].off=true;scan.ocat=D.ocats[0].id');t('للمكتب من جوه الفورم: لسه 1,200 على الكارت', x.i().principal===1200&&x.t().amount===700, x.i().principal+' '+x.t().amount);
   /* فايدة اتأكدت */
   x=I();x.run(`D.txns.unshift({id:'fi',book:'me',kind:'expense',amount:12,cat:'fees',account:'card',date:'2026-09-20',insInt:true,insId:D.installments[0].id,note:'فايدة قسط شاشة (1/6)'});save()`);
   x.edit(x.id);x.run("app.dset('amount','900');render()");t('فايدة اتأكدت: المبلغ مايتغيرش', /أكدت فايدة/.test(x.pay('saveEntry')), x.pay('saveEntry'));

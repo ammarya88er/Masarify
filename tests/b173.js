@@ -103,6 +103,7 @@ block('شاشة البداية', ()=>{
   t('المرتب في السجل بتاريخه', y.J('D.txns').length===1&&y.J('D.txns[0].amount')===9000&&y.J('salaryDatesAll()').join()==='2026-09-10');
   t('الكارت: عليه 1,500 ومتاح 18,500', y.run(`cardDebt(D.accounts.find(a=>a.credit))`)===1500&&B[A[2].id]===18500);
   t('واللي كان بيتكتب اتمسح', !Object.keys(y.store).some(k=>/draft$/.test(k)&&y.store[k]));
+  const c=wrap(boot(null,U(2026,9,16)));c.run("app.welAdd('credit');app.welSet(0,'opening','20000');app.welSet(0,'owed','0');app.welSalary('salary','9000')");t('كارت بس ومعاه مرتب: بيقول محتاج حساب', /حساب ينزل عليه المرتب/.test(c.run('welWhy()')), c.run('welWhy()'));c.run("app.welSalary('salary','')");t('ومن غير مرتب: مفتوح', c.run('welWhy()')==='');
   const z=wrap(boot(null,U(2026,9,16)));z.run("app.welAdd('bank');app.welSet(0,'opening','3000');app.welSalary('salary','9000');render()");t('حساب واحد: بيتختار لوحده', z.run('welWhy()')===''&&z.run('welSalAcc()')===0);
   z.run('app.welDone()');t('مرتب أكبر من اللي فاضل: الرصيد 3,000', z.run("bookTotal('me')")===3000);
 });
