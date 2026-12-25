@@ -62,4 +62,35 @@ block('خدتها وقت الخصم', ()=>{
   const x=mk();x.pay('2026-09-24',1);t('205 طلعت من كاش المكتب لكاشك', x.oc()===8795&&x.B('me','cash')===5205, x.oc()+' '+x.B('me','cash'));x.close('2026-09-24');const o=x.old();x.setNow(day(25));x.fee(0,6.03);
   t('التدبير بعد التقفيل: القديم زي ما هو، والفلوس زي ما هي، والمكتب عليه 10', x.old()===o&&x.oc()===8795&&x.B('me','cash')===5205&&x.owe()===10&&x.now()==='8795/10/8785', x.old()+' '+x.now()+' '+x.owe());
 });
+block('المبلغ النهائي بيتقرب لنفس الرقم بعد التقفيل', ()=>{
+  const x=mk({cur:'USD',amount:10,arr:false});x.pay('2026-09-24');x.close('2026-09-24');const o=x.old();x.setNow(day(25));x.fee(0,497);
+  t('500 بقت 497 (برضه 500): المكتب عليه 500 وفرق التقريب 3', x.old()===o&&x.owe()===500&&x.J('loanRndAll()')===3&&x.now()==='9000/0/9000', x.owe()+' '+x.J('loanRndAll()')+' '+x.now());
+  x.run("app.setBook('office');app.go('home')");const c=x.J('oldOwed().map(o=>o.c.id)')[0];x.run(`app.clTake('${c}')`);
+  const me=x.J("D.txns.filter(t=>t.book==='me'&&t.kind!=='expense'&&t.date==='2026-09-25').map(t=>[t.kind,t.amount])");
+  t('«خدتها»: 497 فلوسك و3 «باقي تقريب»', J(me.sort())===J([['income',3],['settle',497]]), J(me));
+  const y=mk({amount:203,next:'2026-09-20'});y.pay('2026-09-20');y.up(300,1.5,'2026-09-21');y.got();
+  t('مرتجع 1.5 (و0.04 من تدبيره) من 203: 201.46 برضه 205، وفرق التقريب بقى 3.54', y.owe()===505&&y.J('loanRndAll()')===3.54, y.owe()+' '+y.J('loanRndAll()'));
+});
+block('الاشتراك اتمسح والمرتجع لسه محجوز', ()=>{
+  const x=mk({arr:false,amount:200,next:'2026-09-20'});x.pay('2026-09-20');x.up(300,100,'2026-09-21');x.run("app.delSub('s')");
+  t('المسح ماغيّرش حاجة: 500', x.owe()===500&&x.J('D.subs.length')===0, x.owe());x.got();
+  t('«وصل»: المكتب عليه 400 مش 500', x.owe()===400&&x.J("officeReport('2000-01-01','2099-01-01').spent")===400, x.owe());
+  x.run('app.undoLast()');t('والتراجع بيرجّعه', x.owe()===500);
+  const y=mk({next:'2026-09-20'});y.pay('2026-09-20');y.fee(0,6.03);y.run("app.delSub('s')");y.run(`(id=>app.delTxn(${E},id))(D.txns.find(t=>/^تدبير/.test(t.note)&&t.book==='me').id)`);
+  t('مسحت التدبير بعد ما الاشتراك اتمسح: 205', y.owe()===205, y.owe());
+  y.run(`(id=>app.delTxn(${E},id))(D.txns.find(t=>t.sofP&&t.book==='me').id)`);t('ومسحت الخصم: ولا حاجة فاضلة', y.owe()===0&&!y.J("D.txns.some(t=>t.sof||t.sofP)"));
+});
+block('تاريخ اتعدل بعد ما لغيت التقفيل', ()=>{
+  const x=mk({next:'2026-09-22',arr:false});x.close('2026-09-24');x.pay('2026-09-23');x.run('app.undoClose()');const id=x.J('D.subs[0].payments[0].t');
+  x.run(`app.setBook('me');app.go('log');app.startTxnEdit(${E},'${id}');eTxn.date='2026-09-22';app.saveTxnEdit('${id}')`);x.close('2026-09-24');
+  t('لسه بتاع الفترة الجديدة', /^0\//.test(x.old())&&x.now()==='9000/205/8795', x.old()+' '+x.now());
+});
+block('جهازين: واحد قفل وأكّد 533 والتاني أكّد 533', ()=>{
+  const x=mk({cur:'USD',amount:10,arr:false});x.pay('2026-09-24');const base=x.run('JSON.stringify(D)');const S=JSON.parse(base);
+  const A=boot(JSON.parse(base),day(24)), B=boot(JSON.parse(base),day(25));const fee=(z,v)=>{const p=JSON.parse(z.run('JSON.stringify(D.subs[0].payments[0])'));z.run(`app.setBook('me');app.startFeeFix('s|${p.t}')`);z.doc.getElementById('feein').value=String(v);z.run(`app.confirmFee('s|${p.t}')`);};
+  A.run("app.setBook('office');app.goClose();app.closeTog();app.setCloseTo('2026-09-24');app.closePeriod()");A.setNow(day(25));fee(A,533);fee(B,533);
+  const m=JSON.parse(A.run(`JSON.stringify(syncMerge(${base},${A.run('JSON.stringify(D)')},${B.run('JSON.stringify(D)')}))`));
+  const owe=m.floatLoans.reduce((a,l)=>a+(l.dir==='back'?1:-1)*l.amount,0), sp=m.txns.filter(t=>t.sof&&t.kind==='expense').reduce((a,t)=>a+t.amount,0);
+  t('المكتب عليه 535 مرة واحدة', owe===535&&sp===535, owe+' '+sp);
+});
 done();

@@ -57,4 +57,13 @@ await block('النسخة الاحتياطية', async()=>{
   x.setNow(NOW+7*D-M);t('لحد قبل الأسبوع: لأ', !x.bk().length);x.setNow(NOW+7*D+M);t('عدّى أسبوع من غير مزامنة: بيفكّره', x.bk().length===1);
   const z=mk(s,{lastBackup:'2026-09-20'});z.run("ghToken='';ghRepo=''");t('آخر نسخة من 5 أيام: لأ زي الأول', !z.bk().length);
 });
+await block('نفس التدبير اتأكد على جهازين من غير نت', ()=>{
+  const J=JSON.stringify, sub={id:'s',name:'موقع',amount:200,cur:'EGP',cycle:'monthly',next:'2026-09-24',account:'card',cat:'subs',arr:true,payments:[],dues:[]};
+  const x=boot(seed({subs:[sub]}),NOW);x.run("app.setBook('me');app.subCharged('s');app.setPaySubDate('2026-09-24');app.confirmPaySub('s');app.go('add');app.setKind('expense');app.setAccount('card');app.setCat('other');app.dset('amount','1000');app.dset('note','كرسي');app.setExtra(true);draft.arr=true;app.saveEntry()");
+  const base=x.run('JSON.stringify(D)'), two=[1,2].map(()=>{const z=boot(JSON.parse(base),NOW), e=JSON.parse(z.run('JSON.stringify((D.arrPend||[]).find(x=>!x.fee)||null)'));
+    z.run("app.startFeeFix('s|'+D.subs[0].payments[0].t)");z.doc.getElementById('feein').value='6';z.run("app.confirmFee('s|'+D.subs[0].payments[0].t)");
+    if(e){z.run(`app.startFeeFix('arr|${e.id}')`);z.doc.getElementById('feein').value='30';z.run(`app.confirmArr('${e.id}')`);}return z.run('JSON.stringify(D)');});
+  const m=x.run(`JSON.stringify(syncMerge(${base},${two[0]},${two[1]}).txns.filter(t=>t.arrFee).map(t=>t.amount).sort())`);
+  t('تدبير الاشتراك 6 مرة وتدبير المصروف 30 مرة', m===J([30,6]), m);
+});
 done();})();

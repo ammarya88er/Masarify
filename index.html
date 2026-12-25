@@ -811,7 +811,7 @@ const dLabel=d=>{if(d===today())return 'النهارده';if(d===yesterday())ret
 /* زيه، والسنة معاه لو مش السنة دي */
 const dLabelY=d=>dLabel(d)+(d&&d.slice(0,4)!==today().slice(0,4)?' '+d.slice(0,4):'');
 /* فترة من يوم ليوم، ولو يوم واحد: «النهارده بس» / «يوم 3 سبتمبر بس» */
-const spanY=(a,b)=>a===b?(a===today()?'النهارده بس':'يوم '+dLabelY(a)+' بس'):'من '+dLabelY(a)+' لحد '+dLabelY(b);
+const spanY=(a,b)=>a===b?(/^\d/.test(dLabelY(a))?'يوم ':'')+dLabelY(a)+' بس':'من '+dLabelY(a)+' لحد '+dLabelY(b);
 const mAdd=(m,n)=>{const p=m.split('-');const d=new Date(Number(p[0]),Number(p[1])-1+n,1);
   return d.getFullYear()+'-'+pad(d.getMonth()+1);};
 const dAdd=(ds,n)=>{const p=ds.split('-').map(Number);
@@ -3729,8 +3729,8 @@ function subOffSync(s,p){
     D.floatLoans=(D.floatLoans||[]).map(l=>{if(l.sof!==key)return l;const n=nl.find(x=>x.id===l.id);if(n){used[n.id]=1;return n;}return null;}).filter(Boolean)
       .concat(nl.filter(x=>!used[x.id]));};
   const t=p.t&&D.txns.find(x=>x.id===p.t);if(!t){fin();return;}
-  /* po بيفضل عليه طول ما تاريخه ماتغيرش، والسطر الجديد اللي تاريخه جوه فترة متقفلة بيتحسب في اللي بعدها */
-  const keep=o=>{const w=old[o.id];if(w&&w._q!==undefined)o._q=w._q;const po=w&&w.date===o.date?w.po:o.book==='office'&&D.lastClose&&o.date<D.lastClose?D.lastClose:'';if(po)o.po=po;return o;};
+  /* po بيفضل عليه لو التاريخ اتغير جوه نفس الفترة المتقفلة، والسطر الجديد اللي تاريخه جوه فترة متقفلة بيتحسب في اللي بعدها */
+  const keep=o=>{const w=old[o.id];if(w&&w._q!==undefined)o._q=w._q;const po=w&&(w.date===o.date||w.po&&o.date<=w.po)?w.po:o.book==='office'&&D.lastClose&&o.date<D.lastClose?D.lastClose:'';if(po)o.po=po;return o;};
   /* اللي جوه فترة متقفلة: بيرجع زي ما هو بكل اللي معاه */
   const shut=Object.values(old).filter(x=>x.book==='office'&&x.kind==='expense'&&offClosed(x));
   shut.forEach(x=>{['',':in',':rd',':fl'].forEach(k=>{if(old[x.id+k])D.txns.push(old[x.id+k]);});const l=old[x.id+':ln'];if(l)nl.push(l);});
@@ -3747,7 +3747,8 @@ function subOffSync(s,p){
     let ln=lines.find(a=>a.k===k);if(!ln)lines.push(ln={k:k,amt:0,real:0,date:x.date,note:x.note});
     ln.n=(ln.n||0)+1;ln.amt=r2s(ln.amt-x.amount);ln.real=r2s(ln.real-x.amount+(Number((l&&l.rnd)||(rd&&rd.amount))||0));});
   lines.forEach(ln=>{
-    if(Math.abs(ln.amt)<0.005)return;
+    /* المبلغ على المكتب ماتغيرش بعد التقريب بس اللي دفعته اتغير: بنسجل فرق التقريب لوحده */
+    if(Math.abs(ln.amt)<0.005){if(Math.abs(ln.real)>0.004)nl.push({id:'so:'+key+':'+ln.k+(ln.n?'~'+ln.n:'')+':ln',dir:'back',amount:0,date:ln.date,note:it,srcTxn:'so:'+key+':c',sof:key,rnd:r2s(-ln.real)});return;}
     const take=ln.k==='c'&&!ln.n&&p.off.from&&p.off.to;
     const acc=take?p.off.from:(p.off.acc||officeCashId());
     const oid='so:'+key+':'+ln.k+(ln.n?'~'+ln.n:'');
@@ -3768,7 +3769,9 @@ function subOffSync(s,p){
   fin();sortTxns();
 }
 /* بعد أي تعديل أو مسح لحركة من حركات اشتراك المكتب: سطور المكتب بتتبني من جديد */
-function subOffAll(){(D.subs||[]).forEach(s=>(s.payments||[]).forEach(p=>{if(p.off)subOffSync(s,p);}));}
+function subOffAll(){offPays().forEach(x=>subOffSync(x.s,x.p));}
+/* كل دفعات اشتراكات المكتب، ومعاها دفعات الاشتراكات اللي اتمسحت (subGone): مرتجعها ممكن يوصل بعد المسح */
+const offPays=()=>[].concat(...(D.subs||[]).map(s=>(s.payments||[]).filter(p=>p.off).map(p=>({s,p})))).concat((D.subGone||[]).map(g=>({s:g,p:g.p})));
 /* فرق التقريب اللي لسه ماتاخدش (من «لسه»): بيتسجل «باقي تقريب» لما تاخد الفلوس */
 const loanRndAll=()=>r2s((D.floatLoans||[]).reduce((a,l)=>a+(l.dir==='back'?1:-1)*(Number(l.rnd)||0),0));
 /* فرق التقريب اللي جوه اللي فاضل ليك على تقفيل قديم، والباقي بتاع الفترة دي */
@@ -4279,6 +4282,12 @@ function syncFixFile(m,base,local,remote){
       if(!n)n=Object.assign({},R);n[k]=w.slice();n[k][1]=(t&&t.ocat)||'';});
     if(n)m.ofile=Object.assign({},m.ofile,{r:n});}
 }
+/* دفعة اشتراك مكتب سطورها جت من الجهازين (واحد قفل والتاني عدّل): سطورها بتتبني من جديد، فالفرق مايتحسبش مرتين */
+function syncFixSub(m,local,remote){
+  const sig=S=>{const h={};(S.txns||[]).concat(S.floatLoans||[]).forEach(x=>{if(x.sof)(h[x.sof]=h[x.sof]||[]).push(x.id+'|'+x.amount+'|'+x.date);});Object.keys(h).forEach(k=>{h[k]=h[k].sort().join();});return h;};
+  const a=sig(m),l=sig(local),r=sig(remote), bad=Object.keys(a).filter(k=>a[k]!==l[k]&&a[k]!==r[k]);if(!bad.length)return;
+  const keep=D;D=m;try{offPays().filter(x=>bad.indexOf(x.p.off.k)>-1).forEach(x=>subOffSync(x.s,x.p));}finally{D=keep;}
+}
 function syncMerge(base,local,remote){
   const strip=o=>{const c=Object.assign({},o);Object.keys(SYNC_SKIP).forEach(k=>delete c[k]);return c;};
   const lNew=(local._sv||0)>=(remote._sv||0);
@@ -4292,6 +4301,7 @@ function syncMerge(base,local,remote){
   syncFixClose(m,base,local,remote);
   syncFixOwn(m,base);
   syncFixFile(m,base,local,remote);
+  syncFixSub(m,local,remote);
   /* بداية تقسيم الدخل: الأقدم (الجهاز التاني اتفتح بعد التحديث متأخر) */
   {const a=local.psplit,b=remote.psplit;
     /* نفس اليوم: الأصغر في رقم التسجيل، وبعده بالنص، عشان الجهازين يختاروا نفس الواحدة */
@@ -5812,7 +5822,7 @@ async function reportCanvas(r,short){
   x.fillStyle=CV.bg;x.fillRect(0,0,W,H);
   txt('مصاريفي',R,100,'500 28px '+CV.AR,CV.muted);
   txt('تقرير عهدة '+bookName(),R,178,'700 58px '+CV.DS,CV.brown);
-  txt('من '+dayLabel(periodStart(r.from))+' لحد '+dayLabel(r.to),R,232,'500 30px '+CV.AR,CV.muted);
+  txt((a=>a===r.to?'يوم '+dayLabel(a)+' بس':'من '+dayLabel(a)+' لحد '+dayLabel(r.to))(periodStart(r.from)),R,232,'500 30px '+CV.AR,CV.muted);
   /* المربعات التلاتة */
   const K=[['إجمالي الرصيد',r.opening+r.floatsTotal,CV.mint,'rgba(30,138,76,.07)','#BFDCCB'],
     ['إجمالي المنصرف',r.spent,CV.clay,'rgba(192,57,43,.06)','#EBC3BD'],
@@ -10088,7 +10098,8 @@ function closeLine(c){
 }
 function wClose(){
   const from=periodFrom(), r=officeReport(from,closeTo), z=Math.abs(r.result)<0.005;
-  const ob=balances('office',closeTo);
+  /* لو قفلت النهارده: اللي اتسجل بعد التقفيل في نفس اليوم محسوب كأنه بكرة، زي officeReport */
+  const ob=balances('office',closeTo<from?from:closeTo);
   /* الفلوس فين: كل حساب، واللي مع حد، وبعدهم فلوسك اللي جواها — المجموع هو الرقم الكبير */
   const nm=a=>a.scope!=='office'?'نصيبه في '+a.name.replace(/^حساب /,''):a.name, on=x=>Math.abs(ob[x.id]||0)>=0.005;
   const A=accountsShow('office').filter(a=>!a.credit&&!isStash(a)&&on(a)).map(a=>['في',nm(a),ob[a.id]])
@@ -13796,7 +13807,7 @@ const appRaw={
     const sofHit=D.txns.some(x=>has(x.id)&&x.sofP);
     D.txns=D.txns.filter(x=>!has(x.id));
     /* تدبير اشتراك المكتب اتمسح: الدفعة من غير تدبير، وسطور المكتب بتتبني من جديد */
-    if(sofHit){(D.subs||[]).forEach(su=>(su.payments||[]).forEach(p=>{if(p.feeTxn&&has(p.feeTxn)){p.feeTxn=undefined;p.fee=0;}}));subOffAll();}
+    if(sofHit){(D.subs||[]).forEach(su=>(su.payments||[]).forEach(p=>{if(p.feeTxn&&has(p.feeTxn)){p.feeTxn=undefined;p.fee=0;}}));(D.subGone||[]).forEach(g=>{if(g.p.feeTxn&&has(g.p.feeTxn))g.p.feeTxn=undefined;});subOffAll();}
     openTxn=null;eTxn=null;confirmKey='';save();render();},
 
   /* --- إضافة --- */
@@ -15699,7 +15710,8 @@ const appRaw={
       if(!D.txns.some(t=>t.id===e.id))D.txns.unshift(Object.assign({id:e.id,book:'me',kind:'expense',amount:v,cat:'fees',account:e.acct,
         date:feeDate||e.date,note:e.note},e.fee==='ins'?{insFee:true}:{stampFee:true}));
     }else{const src=e.src?D.txns.find(x=>x.id===e.src):null;
-      D.txns.unshift({id:uid(),book:'me',kind:'expense',amount:v,cat:'fees',account:e.acct,
+      /* رقم ثابت: لو أكّدته على جهازين من غير نت بيبقى تدبير واحد */
+      D.txns.unshift({id:fixId('af:'+e.id),book:'me',kind:'expense',amount:v,cat:'fees',account:e.acct,
         date:feeDate||today(),arrFee:true,arrOf:e.src||undefined,link:src&&src.link?src.link:undefined,
         note:'مصاريف تدبير'+(e.note?' — '+e.note:'')});}
     D.arrPend=D.arrPend.filter(x=>x.id!==id);
@@ -15724,7 +15736,7 @@ const appRaw={
     }
     if(p.dup)p.settled=true;
     if(v>0){
-      const t={id:uid(),book:'me',kind:'expense',amount:v,cat:'fees',account:subAcc(s),
+      const t={id:fixId('pf:'+tid),book:'me',kind:'expense',amount:v,cat:'fees',account:subAcc(s),
         date:feeDate||today(),arrFee:true,note:'مصاريف تدبير — '+s.name};
       /* اشتراك المكتب: التدبير على المكتب (نقل فلوس مش مصروف عليك) */
       if(p.off){const pt=D.txns.find(x=>x.id===p.t);subOffMark(t,s,p.off.k,pt&&pt.link?pt.link:uid());t.note='تدبير '+bookName()+' — '+s.name;}
@@ -15913,6 +15925,8 @@ const appRaw={
       const o={id:d.id||uid(),amount:Number(d.amount)||0,who:d.who||'',date:d.date,note:sb.name,cat:'lentcat',got:!!d.got};
       ['srcTxn','gotAmount','gotTxns','gotOn','orig'].forEach(k=>{if(d[k]!==undefined)o[k]=d[k];});
       D.owed.push(o);});
+    if(sb)(sb.payments||[]).filter(p=>p.off&&D.txns.some(x=>x.id===p.t)).forEach(p=>{if(!D.subGone)D.subGone=[];
+      D.subGone.push({id:p.off.k,name:sb.name,ocat:sb.ocat,p:{t:p.t,feeTxn:p.feeTxn,off:p.off}});});
     D.subs=D.subs.filter(s=>s.id!==id);convFor=null;confirmKey='';save();render();
   },
 
