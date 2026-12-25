@@ -968,6 +968,7 @@ let welSkipped=false;
 /* «يلا نبدأ» مقفول ليه: كل حساب لازم له اسم */
 const welWhy=()=>{const A=wel.accs, dg=v=>/\d/.test(onlyNum(v||''));
   if(!A.length)return 'فاضل تضيف حساب واحد على الأقل';
+  if(A.some(x=>x.kind==='credit'&&dayBad(x.stmtDay)))return 'يوم كشف الحساب: '+DAYW;
   const L=[];
   if(!A.every(x=>String(x.name||'').trim()))L.push('اسم الحساب');
   if(!A.every(x=>x.kind==='credit'||dg(x.opening)))L.push('الرصيد دلوقتي');
@@ -5109,7 +5110,7 @@ function editEnd(){const h=editHold;editOp=null;editBack=null;editHold=null;legS
 let draftHold=null;
 function draftNew(){if(!draftHold&&!jeq(Object.assign({},draft,{date:''}),Object.assign(newDraft(),{date:''})))draftHold=draft;draft=newDraft();}
 /* فيها كلام اتكتب (مش بس النوع أو الحساب أو التاريخ)؟ */
-const dTyped=(d,nd)=>{const f=o=>JSON.stringify(Object.keys(o).filter(k=>!/^(date|kind|account|to|myAcc|sOff|sMy)$/.test(k)&&o[k]!==undefined&&o[k]!==null&&o[k]!==''&&o[k]!==false).sort().map(k=>[k,o[k]]));return f(d)!==f(nd);};
+const dTyped=(d,nd)=>{const f=o=>JSON.stringify(Object.keys(o).filter(k=>!/^(date|kind|account|to|myAcc|sOff|sMy|noSwap)$/.test(k)&&o[k]!==undefined&&o[k]!==null&&o[k]!==''&&o[k]!==false).sort().map(k=>[k,o[k]]));return f(d)!==f(nd);};
 function draftBack(){if(editOp){draft=newDraft();return;}draft=draftHold||newDraft();draftHold=null;}
 /* اللي كان بيتكتب ولسه ماتحفظش (فورم «+» في الدفترين، والفاتورة اللي بتتراجع أو بتتقرا): بيتخزن على الموبايل ده بس،
    بعيد عن البيانات والمزامنة، وبيرجع لو الموبايل قفل البرنامج. صور الفاتورة في المساحة الكبيرة برقمها (sid).
@@ -5136,7 +5137,9 @@ function draftSave(){
   if(dryRun)return;
   const st=draftState();
   if(!st){if(_dfLast!==null){if(lsGet(DKEY)===_dfLast)lsDel(DKEY);_dfLast=null;}_dfKey='';
-    if(_picSig){const k='draft:'+_picSig.split('|')[0];_picSig='';idbTx('readwrite',s=>{s.delete(k);});}scanTiles=scanRest=null;return;}
+    if(_picSig){const k='draft:'+_picSig.split('|')[0];_picSig='';idbTx('readwrite',s=>{s.delete(k);});}scanTiles=null;
+    /* بتعدّل فاتورة قديمة: صورة «صوّر الباقي» اللي قرايتها فشلت بتفضل طول ما هي مفتوحة */
+    if(!restPic(scan))scanRest=null;return;}
   const s=editOp&&editHold?editHold.scan:scan;
   if(st.scan&&s.stage==='review'&&!s.imgWait){const rp=restPic(s), g=s.sid+'|'+(s.imgs||[]).length+(rp?'|r':'');
     if(g!==_picSig&&((s.imgs||[]).length||rp||_picSig.split('|')[0]===s.sid)){_picSig=g;scanTiles=null;picPut(s.sid,{imgs:(s.imgs||[]).slice(),rest:rp?{tiles:rp.tiles,img:rp.img}:undefined});}}
@@ -12203,6 +12206,7 @@ function dayRoll(){
   /* دفعة اشتراك في ميعادها: تاريخها الميعاد مش النهارده */
   const ps=paySubFor&&(D.subs||[]).find(x=>x.id===paySubFor);
   if(payCard.date===o)payCard.date=n;if(paySubDate===o&&!(ps&&ps.next===o))paySubDate=n;if(retDate===o)retDate=n;if(closeTo===o)closeTo=n;
+  if(owedDate===o)owedDate=n;if(debtDate===o)debtDate=n;if(ofeeDate===o)ofeeDate=n;if(negDate===o)negDate=n;if(flPay.date===o)flPay.date=n;
 }
 const pageKey=()=>book+'|'+tab+(tab==='wallet'?'|'+wtab:tab==='assets'?'|'+atab:tab==='settings'?'|'+setPg:'');
 /* الخانة الرابعة في الشريط اللي تحت: «الأصول» في فلوسي و«التقفيل» في المكتب */
@@ -12603,7 +12607,7 @@ function opItemAt(t,ix){const d=t.op&&D.ops&&D.ops[t.op]&&D.ops[t.op].f==='recei
 function opDisc(d,v){const x=Math.round(((Number(onlyNum(d.disc))||0)+v)*100)/100;if(x>0)d.disc=n2(x);else delete d.disc;}
 function opItemOut(t,ix,cut){const o=opItemAt(t,ix);if(!o||ix>=o.n)return;o.d.items=o.d.items.filter((x,k)=>k!==o.k);if(cut>0)opDisc(o.d,-cut);}
 function opItemIn(t,ix,it,cut){const o=opItemAt(t,ix);if(!o)return;o.d.items=o.d.items.slice();o.d.items.splice(o.k,0,JSON.parse(JSON.stringify(it)));if(cut>0)opDisc(o.d,cut);}
-const opPrune=(d,def)=>{if(d&&Array.isArray(d.items))d=Object.assign({},d,{items:noRet(d.items)});const o={};def=def||{};Object.keys(d||{}).forEach(k=>{let v=d[k];if(typeof v==='string')v=v.trim();
+const opPrune=(d,def)=>{if(d&&Array.isArray(d.items))d=Object.assign({},d,{items:noRet(d.items)});const o={};def=def||{};Object.keys(d||{}).forEach(k=>{let v=d[k];if(k==='noSwap'||k==='matchWas')return;if(typeof v==='string')v=v.trim();
   if(k==='date'&&v){o[k]=v;return;}
   if(k in def?jeq(v,def[k]):(v===''||v===false||v===null||v===undefined))return;o[k]=v;});return o;};
 const opPo=id=>D.txns.reduce((a,t)=>t.op===id&&t.po&&t.po>a?t.po:a,'');
@@ -13026,15 +13030,24 @@ function accCfgWhy(id){const a=(D.accounts||[]).find(x=>x.id===id), c=accCfg&&ac
   return fwList([[1,'',1],[FT(c.name),'الاسم']].concat(!c.credit?[]:[a.credit&&Number(a.limit)>0&&[FN(c.limit)>0,'الحد الائتماني'],[D0(c.overPct),'البنك بيسمحلك تعدّي الحد بكام'],[FN(c.stmtDay)>0,'يوم كشف الحساب'],[FN(c.graceDay)>0,'آخر يوم للسداد'],a.insure!==false&&[D0(c.insureRate),'نسبة التأمين'],a.stamp!==false&&[D0(c.stampRate),'نسبة الدمغة']]));}
 const fwOf=id=>id&&FWHY[id]?FWHY[id]():/^accsave/.test(id||'')?accCfgWhy(id.slice(7)):'';
 const dayWhy=s=>{if(!s)return '';const p=String(s).split('|');return dayBad(inVal(p[0]),p[1])?DAYW:'';};
+/* فورم لسه مفتوح حالًا والمبلغ مكتوب فيه لوحده: السطر الأحمر مابيبانش غير بعد أول دوسة أو حرف فيه */
+let _fwNew={}, _fwSeen={};
+const fwWho=()=>JSON.stringify([owedFor,debtFor,ofeeFor,hdFor,hdMode,paySubFor,closeOpen,gamAct&&[gamAct.id,gamAct.mode]]);
+function fwFresh(ids){
+  const e=typeof window!=='undefined'&&window.event||null, w=fwWho(), seen={};
+  ids.forEach(id=>{const k=id+'|'+w;seen[k]=1;if(!_fwSeen[k]&&e)_fwNew[k]=e;else if(_fwNew[k]&&e&&_fwNew[k]!==e&&/^(click|input|change)$/.test(e.type))delete _fwNew[k];});
+  Object.keys(_fwNew).forEach(k=>{if(!seen[k])delete _fwNew[k];});_fwSeen=seen;
+  return id=>!!_fwNew[id+'|'+w];}
 function needLock(){
   liveUp();
+  const fresh=fwFresh([...document.querySelectorAll('#view button.btn[onclick]')].map(b=>b.id).filter(id=>id&&(FWHY[id]||/^accsave/.test(id))));
   document.querySelectorAll('#view button.btn[onclick]').forEach(b=>{const d=b.dataset;const fw=!!b.id&&(!!FWHY[b.id]||/^accsave/.test(b.id));if(!d||(!d.need&&!d.max&&!d.after&&!d.fut&&!d.day&&!fw))return;
     const h=b.previousElementSibling, H=h&&h.classList.contains('needmsg')?h:null;
     const oth=b.disabled&&!d.nd&&!d.over;   /* مقفول لحاجة تانية ناقصة: السطر بس بيبان */
     const miss=!needOk(d.need);let why=miss?esc(d.why||''):maxWhy(d.max)||dayWhy(d.day)||afterWhy(d.after)||(d.fut==='2'?cloMsg+' — آخر تقفيل '+dayLabel(D.lastClose)+'.':d.fut?futMsg:'');const bad=miss||!!why;
     if(oth);else if(bad){b.disabled=true;d.nd='1';delete d.over;const p=h&&h.classList.contains('paymsg')?h:null;if(p)p.remove();}
     else if(d.nd){b.disabled=false;delete d.nd;}
-    if(!why&&fw&&b.disabled&&!d.over)why=fwOf(b.id);
+    if(!why&&fw&&b.disabled&&!d.over&&!fresh(b.id))why=fwOf(b.id);
     if(!why){if(H)H.remove();return;}
     if(H){if(H.innerHTML!==why)H.innerHTML=why;}else b.insertAdjacentHTML('beforebegin',`<div class="hint xmiss needmsg" role="status">${why}</div>`);
   });
@@ -14832,19 +14845,20 @@ const appRaw={
     const t=D.txns.find(x=>x.id===scan.match);if(!t)return;
     const K=['account','date','dateWarn','split','voucherId','vchIds','owe'];
     /* «أيوه» بالغلط وبعدها «لأ»: كل اللي كنت معلّمه بيرجع */
-    if(v&&!scan.matchWas)scan.matchWas=JSON.parse(JSON.stringify({k:K.reduce((o,k)=>{o[k]=scan[k];return o;},{}),i:(scan.items||[]).map(i=>[i.off,i.who])}));
+    if(v&&!scan.matchWas)scan.matchWas=JSON.parse(JSON.stringify({k:K.reduce((o,k)=>{o[k]=scan[k];return o;},{})}));
     if(!v&&scan.matchWas){const w=scan.matchWas;K.forEach(k=>{if(w.k[k]===undefined)delete scan[k];else scan[k]=w.k[k];});
-      (scan.items||[]).forEach((i,n)=>{if(w.i[n]&&!i.off&&!i.who){i.off=w.i[n][0];i.who=w.i[n][1];}});delete scan.matchWas;}
+      /* العلامة محفوظة على الصنف نفسه (mw)، فبترجعله حتى لو شلت أو ضفت صنف قبله */
+      (scan.items||[]).forEach(i=>{if(i.mw&&!i.off&&!i.who){i.off=i.mw[0];i.who=i.mw[1];}delete i.mw;});delete scan.matchWas;}
     scan.matchYes=!!v;needsTxn=v?t.id:null;
     /* على الخصم الأصناف كلها بتتسجل عليه — التقسيم والقسيمة والخصم مش بيتطبقوا */
     if(v){scan.account=t.account||scan.account;scan.date=t.date;scan.dateWarn=false;
-      (scan.items||[]).forEach(i=>{i.off=false;i.who='';});scan.split=false;scan.voucherId='';delete scan.vchIds;scan.owe={};ownerFor=null;}
+      (scan.items||[]).forEach(i=>{if(i.off||i.who)i.mw=[i.off,i.who];i.off=false;i.who='';});scan.split=false;scan.voucherId='';delete scan.vchIds;scan.owe={};ownerFor=null;}
     render();
   },
   saveReceipt(){
     if(!scanSaveOk())return;
     if(vNo('scan'))Object.assign(scan,vNoSpec());
-    scan.items=(scan.items||[]).filter(i=>!itemBlank(i));
+    delete scan.matchWas;scan.items=(scan.items||[]).filter(i=>!itemBlank(i));scan.items.forEach(i=>{delete i.mw;});
     scan.items.forEach(i=>{if(typeof i.name==='string')i.name=cleanNm(i.name);});
     /* الاقتراح من القراءة («أبطّله / أقلله / لأ») بيروح القايمة للأصناف اللي لسه مالهاش رأي منك.
        صنف من غير رأي من القراءة (ضفته أو غيّرت اسمه بإيدك) بيتبعت لوحده بعد الحفظ */
@@ -15229,7 +15243,7 @@ const appRaw={
     render();
   },
   welDel(i){wel.accs.splice(i,1);if(wel.salaryAcc===i)wel.salaryAcc=null;else if(wel.salaryAcc>i)wel.salaryAcc--;render();},
-  welFresh(){setText('welmiss',welWhy());setDisabled('welgo',!welWhy());setText('weltot',fmt(welTotal()));},
+  welFresh(){{const m=document.getElementById('welmiss');if(m)m.innerHTML=welWhy();}setDisabled('welgo',!welWhy());setText('weltot',fmt(welTotal()));},
   welSet(i,k,v){if(wel.accs[i])wel.accs[i][k]=v;app.welFresh();},
   welSalary(k,v){wel[k]=v;if(k==='salaryAcc'||k==='salaryDate')render();else app.welFresh();},
   welOffice(v){wel.office=v;render();},

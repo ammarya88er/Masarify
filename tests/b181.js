@@ -50,6 +50,32 @@ block('«أيوه» وبعدها «لأ»',()=>{
   x.run('app.scanMatchSet(true)');t('«أيوه» بتاخد حسابها', x.run('scan.account')==='cib');
   x.run('app.scanMatchSet(false)');t('«لأ» بترجّع كل العلامات', JSON.stringify(x.J(S))===b, JSON.stringify(x.J(S)));
 });
+block('«لأ» بعد ما القايمة اتغيرت',()=>{
+  const x=mk({txns:[TXN('n',{amount:100,account:'cib',cat:'other',needs:true,place:'محل'})]});
+  x.run("app.go('add');scan=scan0();app.manualBill();Object.assign(scan,{items:[{name:'جبنة',amount:50,cat:'gro'},{name:'ورق',amount:30,cat:'gro',off:true},{name:'لبن',amount:20,cat:'gro',who:'رامز'}],account:'cash',date:'2026-09-15',match:'n'});app.scanMatchSet(true);scan.items.splice(0,1);app.scanMatchSet(false)");
+  t('كل علامة على صنفها', x.J("scan.items.map(i=>[i.name,!!i.off,i.who||''].join(':'))").join()==='ورق:true:,لبن:false:رامز', JSON.stringify(x.J('scan.items')));
+  t('ومفيش علامة زيادة على الصنف', x.J("scan.items.some(i=>'mw' in i)")===false&&x.run('scan.matchWas===undefined')===true);
+  x.run("app.scanMatchSet(true)");t('مع «أيوه»: العلامة مابتتسجلش في البيانات', x.J('scan.items.length')===2);
+  x.run("Object.assign(scan,{extra:false,split:false,fromFloat:false});app.saveReceipt()");t('ولا بعد الحفظ', !/"mw"|matchWas/.test(x.run('JSON.stringify(D)'))&&x.run("D.txns.find(y=>y.id==='n').needs")!==true);
+});
+block('اليوم اتغير والفورم مفتوح',()=>{
+  const x=mk({owed:[{id:'o',who:'رامز',amount:100,date:'2026-09-05',cat:'other',lent:true}]});
+  x.run("app.go('home');alertsOpen=true;owedOpen=true;app.startOwedGet('g_رامز');debtDate=ofeeDate=negDate=flPay.date=today();render()");
+  x.setNow(NOW+864e5);x.run('render()');
+  t('التاريخ مشي مع اليوم', x.J('[owedDate,debtDate,ofeeDate,negDate,flPay.date]').every(d=>d==='2026-09-17'), JSON.stringify(x.J('[owedDate,debtDate,ofeeDate,negDate,flPay.date]')));
+  x.run("app.setOwedDate('2026-09-10')");x.setNow(NOW+2*864e5);x.run('render()');t('واللي اخترته بيفضل', x.run('owedDate')==='2026-09-10');
+});
+block('فورم لسه مفتوح',()=>{
+  const x=mk({owed:[{id:'o',who:'رامز',amount:100,date:'2026-09-05',cat:'other',lent:true}]});
+  x.run("app.go('home');alertsOpen=true;owedOpen=true;render();window.event={type:'click'};app.startOwedGet('g_رامز')");
+  t('مفيش سطر أحمر من الأول', x.pay('confirmOwedGet')==='-', x.pay('confirmOwedGet'));
+  x.run("window.event={type:'click'};app.setOwedDate('2026-09-10')");t('وبعد أول دوسة بيقول', x.pay('confirmOwedGet')==='فاضل: دخلت على أنهي حساب', x.pay('confirmOwedGet'));
+  x.run("window.event=undefined");
+});
+block('أول فتح: يوم الكشف',()=>{
+  const x=mk({accounts:[],txns:[]});x.run("wel=wel0();app.welAdd?0:0;wel.accs=[{kind:'credit',name:'كارت',opening:'1000',owed:'0',stmtDay:'45'}];wel.monthMode='cal'");
+  t('45 بيقفل ويقول ليه', /31/.test(x.run('welWhy()')), x.run('welWhy()'));x.run("wel.accs[0].stmtDay='20'");t('و20 تمام', x.run('welWhy()')==='', x.run('welWhy()'));
+});
 block('تنبيه الادخار',()=>{
   const A=o=>[{id:'cash',name:'كاش',opening:500,scope:'me',atype:'cash'},{id:'cib',name:'حساب CIB',opening:900,openingOffice:0,scope:'both',atype:'bank'},
     Object.assign({id:'sv',name:'ادخار',opening:1000,scope:'me',atype:'save',saveRate:0,saveFreq:'month',saveDay:1,saveStart:'2026-09-01',saveWithdraw:'2026-09-16'},o)];
@@ -57,6 +83,7 @@ block('تنبيه الادخار',()=>{
   t('فيه فلوس: التنبيه موجود ومن غير «النهارده» مرتين', /سحب من ادخار/.test(x.tx())&&!/النهارده · النهارده/.test(x.tx()));
   x.run("draft.kind='expense';draft.amount='77';draft.note='جبنة';draft.cat='gro';draft.account='cash';app.saveWithdrawGo('sv')");
   t('«حوّل»: فورم جديد والمكتوب متركن', x.run('draft.amount')===''&&x.run('draft.note')===''&&x.run("draftHold&&draftHold.amount")==='77'&&x.run('draft.account')==='sv');
+  t('والفورم الجديد مش محسوب إني كتبت فيه', x.run('dWork(draft,newDraft())')===false);
   t('ومفيش سؤال العهدة', !/بيني وبين العهدة/.test(x.tx()));
   x.run("app.setKind('expense');app.setKind('transfer')");t('وبيرجع لو غيّرت النوع', /بيني وبين العهدة/.test(x.tx()));
   x=mk({accounts:A({opening:0})});x.run("app.go('home');alertsOpen=true;render()");t('فاضي: مفيش تنبيه', !/سحب من ادخار/.test(x.tx()));
@@ -69,6 +96,8 @@ block('سؤال العهدة في التحويل',()=>{
   x.run("app.shutRow('pswap');app.setPSwap(true)");t('«أيوه» بتفتح التعويض', x.run('draft.swap')===true&&/العهدة/.test(x.tx()));
   x.run("app.setPSwap(false);Object.assign(draft,{account:'cash',to:'cib',amount:'50',svFee:false});app.saveEntry()");
   t('والتحويل العادي بيتسجل من غيرها', x.J('D.txns.length')===1&&x.B('me','cash')===4950);
+  x.run("draft=newDraft();Object.assign(draft,{kind:'transfer',noSwap:1,account:'cash',to:'cib',amount:'50',svFee:false});app.saveEntry()");
+  t('والعلامة الداخلية مابتتسجلش مع العملية', x.J('D.txns.length')===2&&!/noSwap/.test(x.run('JSON.stringify(D)')));
 });
 block('الكارت اللي رجع',()=>{
   const C=(id,o)=>Object.assign({id,name:id,type:'cert',bank:'cib',account:'cib',amount:1000,monthly:10,day:5,start:'2026-01-05',payments:[]},o);

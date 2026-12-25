@@ -36,6 +36,12 @@ const reopen=x=>{boot.idb=1;boot.raw=Object.assign({},x.store,{[require('./harne
   t('فشلت وانت بتعدّل: التعديل زي ما هو', !!x.run('editOp')&&x.run('editHold.scan.stage')==='held');
   x.run('app.cancelEditOp()');x.run("app.go('add')");x.run(`__r=${IT};app.scanResume()`);await wait();t('وبعده بتتقرا', x.run('scan.stage')==='review');
 
+  /* «صوّر الباقي» وانت بتعدّل فاتورة قديمة: الصورة بتفضل */
+  x=mk();x.run(`__r=${IT};app.pickFile({files:['A'],value:''})`);await wait();
+  x.run("Object.assign(scan,{account:'cash',extra:false,split:false,fromFloat:false});app.saveReceipt()");await wait();
+  x.run("app.startTxnEdit({stopPropagation(){}},D.txns.find(y=>y.items).id)");x.run("__r='net';app.addPhoto({files:['B'],value:''})");await wait();
+  t('تعديل فاتورة: صورة الباقي لسه موجودة بعد الفشل', !!x.run('editOp')&&x.run('scan.stage')==='review'&&x.run('!!restPic(scan)')===true&&/app\.restRetry/.test(x.V()));
+
   /* «صوّر الباقي» */
   x=mk();x.run(`__r=${IT};app.pickFile({files:['A'],value:''})`);await wait();
   x.run("app.iset(0,'amount','60');__r='net';app.addPhoto({files:['B'],value:''})");await wait();
