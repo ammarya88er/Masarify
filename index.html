@@ -5087,16 +5087,19 @@ function draftBack(){if(editOp){draft=newDraft();return;}draft=draftHold||newDra
    بعيد عن البيانات والمزامنة، وبيرجع لو الموبايل قفل البرنامج. صور الفاتورة في المساحة الكبيرة برقمها (sid).
    تعديل عملية قديمة مابيتخزنش: لو البرنامج اتقفل العملية بتفضل زي ما كانت */
 const DKEY=KP+'draft';
+/* scanTiles: صورة فاتورة لسه ماتقرتش (البرنامج اتقفل أو القراية فشلت)، وscanRest: صورة «صوّر الباقي» اللي قرايتها فشلت.
+   كل واحدة برقم فاتورتها (sid)، وبتتقرا تاني لما تدوس بس */
+const restPic=s=>scanRest&&s.sid&&scanRest.sid===s.sid?scanRest:null;
 const dWork=(d,nd)=>{const c=Object.assign({},d), n=Object.assign({},nd);
   ['owedPeople','people'].forEach(k=>{if(Array.isArray(c[k])&&c[k].every(p=>!String(p.name||'').trim()&&!String(p.amount||'').trim()))delete c[k];delete (c[k]?{}:n)[k];});
   ['cur','sdir','fuelType'].forEach(k=>{delete c[k];delete n[k];});return dTyped(c,n);};
-let _dfLast=null, _dfKey='', _picSig='', restOn={}, scanTiles=null;
+let _dfLast=null, _dfKey='', _picSig='', restOn={}, scanTiles=null, scanRest=null;
 function draftState(){
   const F=editOp&&editHold?editHold:{draft,draftO,scan,needsTxn}, s=F.scan, on=s.stage!=='idle';
   const e=!(editOp&&!editHold)&&dWork(F.draft,newDraft()), o=!(editOp&&!editHold)&&dWork(F.draftO,newDraftO()), h=draftHold&&dWork(draftHold,newDraft());
   const w=isFresh()&&welTyped();
   if(!e&&!o&&!on&&!h&&!w)return null;
-  let sc;if(on){if(!s.sid)s.sid=uid();sc=Object.assign({},s,{n:s.imgWait||(s.imgs||[]).length});['imgs','busy','more','rid','imgWait','err','noPic'].forEach(k=>{delete sc[k];});}
+  let sc;if(on){if(!s.sid)s.sid=uid();sc=Object.assign({},s,{n:s.imgWait||(s.imgs||[]).length,rp:restPic(s)?1:undefined});['imgs','busy','more','rid','imgWait','err','noPic'].forEach(k=>{delete sc[k];});}
   return {v:1,draft:e?F.draft:undefined,draftO:o?F.draftO:undefined,hold:h?draftHold:undefined,scan:sc,needsTxn:on?F.needsTxn||undefined:undefined,wel:w?wel:undefined,
     book,tab:(tab==='add'||tab==='scan')&&!editOp?tab:''};}
 const picPut=(sid,o)=>idbTx('readwrite',s=>{s.put(o,'draft:'+sid);});
@@ -5105,10 +5108,10 @@ function draftSave(){
   if(dryRun)return;
   const st=draftState();
   if(!st){if(_dfLast!==null){if(lsGet(DKEY)===_dfLast)lsDel(DKEY);_dfLast=null;}_dfKey='';
-    if(_picSig){const k='draft:'+_picSig.split('|')[0];_picSig='';idbTx('readwrite',s=>{s.delete(k);});}scanTiles=null;return;}
+    if(_picSig){const k='draft:'+_picSig.split('|')[0];_picSig='';idbTx('readwrite',s=>{s.delete(k);});}scanTiles=scanRest=null;return;}
   const s=editOp&&editHold?editHold.scan:scan;
-  if(st.scan&&s.stage==='review'&&!s.imgWait){const g=s.sid+'|'+(s.imgs||[]).length;
-    if(g!==_picSig&&((s.imgs||[]).length||_picSig.split('|')[0]===s.sid)){_picSig=g;scanTiles=null;picPut(s.sid,{imgs:(s.imgs||[]).slice()});}}
+  if(st.scan&&s.stage==='review'&&!s.imgWait){const rp=restPic(s), g=s.sid+'|'+(s.imgs||[]).length+(rp?'|r':'');
+    if(g!==_picSig&&((s.imgs||[]).length||rp||_picSig.split('|')[0]===s.sid)){_picSig=g;scanTiles=null;picPut(s.sid,{imgs:(s.imgs||[]).slice(),rest:rp?{tiles:rp.tiles,img:rp.img}:undefined});}}
   /* k: رقم اللي بيتكتب. الشباكين بيفضلوا على نفس الرقم طول ما واحد بس بيكتب، ولو كل واحد كتب حاجة بيتفصلوا */
   const T=()=>JSON.stringify(Object.assign({k:_dfKey},st));
   if(_dfKey&&T()===_dfLast)return;
@@ -5133,12 +5136,12 @@ function draftLoad(){
     if(u.draft){draft=draftClean(Object.assign(newDraft(),u.draft));noteOut(draft);restOn.entry=1;}
     if(u.draftO&&officeOn()){draftO=draftClean(Object.assign(newDraftO(),u.draftO));noteOut(draftO);restOn.office=1;}
     if(u.hold){draftHold=draftClean(Object.assign(newDraft(),u.hold));const d=draft;draft=draftHold;noteOut(draft);draft=d;restOn.entry=1;}
-    if(u.scan&&(u.scan.bk!=='office'||officeOn())){const s=draftClean(Object.assign(scan0(),u.scan)), n=s.n;delete s.n;
+    if(u.scan&&(u.scan.bk!=='office'||officeOn())){const s=draftClean(Object.assign(scan0(),u.scan)), n=s.n, rp=s.rp;delete s.n;delete s.rp;
       const nt=u.needsTxn&&D.txns.find(x=>x.id===u.needsTxn&&x.needs);if(s.match&&!D.txns.some(x=>x.id===s.match)){s.match='';s.matchYes=undefined;}
       if(u.needsTxn&&!nt&&s.stage!=='review'){}else{
-        scan=s;needsTxn=nt?nt.id:null;restOn.scan=1;_picSig=s.sid+'|'+n;
+        scan=s;needsTxn=nt?nt.id:null;restOn.scan=1;_picSig=s.sid+'|'+n+(rp?'|r':'');
         if(s.stage!=='review')s.stage='held';
-        if(s.stage==='held'||n)scanPics(s,n);}}
+        if(s.stage==='held'||n||rp)scanPics(s,n);}}
     if(officeOn()&&u.book)book=u.book;else book='me';
     if(u.tab)tab=u.tab==='scan'&&scan.stage!=='idle'?'scan':'add';
     _dfLast=t;_dfKey=u.k||'';
@@ -5151,8 +5154,8 @@ async function scanPics(s,n){
   if(c.stage==='held'){
     if(v&&v.tiles&&v.tiles.length)scanTiles={sid:c.sid,tiles:v.tiles,img:(v.imgs||[])[0]||''};
     else{const k=scan0();k.err='البرنامج اتقفل قبل ما الصورة تتحفظ — صوّر الفاتورة تاني.';if(c===scan){scan=k;needsTxn=null;}else{editHold.scan=k;editHold.needsTxn=null;}restOn.scan=0;}}
-  else if(v&&v.imgs&&v.imgs.length)c.imgs=v.imgs;
-  else{c.imgs=[];c.noPic=1;}
+  else{if(v&&v.rest&&v.rest.tiles)scanRest={sid:c.sid,tiles:v.rest.tiles,img:v.rest.img||''};
+    if(v&&v.imgs&&v.imgs.length)c.imgs=v.imgs;else{c.imgs=[];if(n)c.noPic=1;}}
   bgRender();}
 /* صور فواتير قديمة سابها شباك أو تشغيل قبل كده */
 async function picSweep(){const r=await idbTx('readonly',s=>s.getAllKeys()), keep=()=>{let u;try{u=JSON.parse(lsGet(DKEY)||'null');}catch(e){}return ['draft:'+((u&&u.scan&&u.scan.sid)||''),'draft:'+(scan.sid||''),'draft:'+_picSig.split('|')[0]];};
@@ -9595,7 +9598,8 @@ function vScan0(){
     <div class="spin"></div><p style="color:var(--muted);font-size:13px;margin-top:16px">${scan.more?'بقرا باقي الفاتورة…':'بقرا الفاتورة وبقسّم الأصناف…'}</p>
     <button class="btn ghost" onclick="app.cancelScan()">إلغاء</button></div>`;
 
-  if(scan.stage==='held')return `<div style="padding-top:20px">${restBar()}<div class="fcard"><div class="hint" style="margin-top:0">البرنامج اتقفل وهو بيقرا الفاتورة. الصورة لسه موجودة — دوس عشان تتقرا من الأول.</div>
+  if(scan.stage==='held')return `<div style="padding-top:20px">${restBar()}<div class="fcard">${scan.err?`<div class="note err" style="margin-top:0">${esc(scan.err)}</div>`:''}
+      <div class="hint"${scan.err?'':' style="margin-top:0"'}>${scan.err?'':'البرنامج اتقفل قبل ما الفاتورة تتقرا. '}الصورة لسه موجودة — دوس عشان تتقرا من الأول.</div>
       <button class="btn" ${scanTiles&&scanTiles.sid===scan.sid?'':'disabled'} onclick="app.scanResume()">اقرا الفاتورة</button>
       <button class="btn ghost" onclick="app.cancelScan()">إلغاء</button></div></div>`;
   if(scan.stage==='review'){
@@ -9639,6 +9643,8 @@ function vScan0(){
         <button class="chip sm" onclick="app.addItem()">ضيف صنف</button>
         ${scan.manual?'':`<button class="chip sm" ${scan.busy?'disabled':''} onclick="document.getElementById('picker4').click()">${cam}${scan.busy?(scan.more?'بقرا الباقي…':'بقرا الصورة…'):'صوّر الباقي'}</button>`}
       </div></div>
+      ${scan.err&&!scan.busy?`<div class="note err">${esc(scan.err)}</div>`:restPic(scan)&&!scan.busy?'<div class="hint">صورة الباقي لسه ماتقرتش.</div>':''}
+      ${restPic(scan)&&!scan.busy?'<button class="btn ghost" onclick="app.restRetry()">اقرا الصورة تاني</button>':''}
       ${scan.manual?'':'<div class="hint">لو صوّرت الباقي، الأصناف الجديدة بس هتتضاف.</div>'}
       ${(function(){/* تعديل فاتورة متسجلة: مفيش ربط بخصم تاني (الفاتورة ليها حركتها خلاص) */
         const mt=!editOp&&scan.match&&D.txns.find(x=>x.id===scan.match);
@@ -11186,7 +11192,7 @@ function wCerts(){
         ${c.redeemed?'':`<button class="chip sm" onclick="app.startCertEdit('${c.id}')">${certEdit===c.id?'اقفل':'عدّل'}</button>`}
         <span style="margin-inline-start:auto;display:flex;gap:8px">${delBtn('cert'+c.id,`app.delCert('${c.id}')`)}</span>
       </div>
-      ${(certEarly===c.id&&certEarlyOk(c))?`<div style="padding:4px 16px 18px;background:var(--surf2)">
+      ${(certEarly===c.id&&certEarlyOk(c))?`<div id="certe" style="padding:4px 16px 18px;background:var(--surf2)">
         <label class="f" style="margin-top:12px">عائد ${dayLabel(certPayDay(c))} نزل يوم</label>
         ${dateField(certEarlyD.d||(certPayDay(c)<today()?certPayDay(c):today()),'app.setCertEarlyD')}
         <label class="f">نزل كام؟</label>
@@ -12072,18 +12078,30 @@ const isTypingEl=el=>{
    خانة بتفضل على الشاشة بعد «ضيف» لازم تتفضّى هناك (clrIn). */
 const formKey=()=>JSON.stringify([pageKey(),feeFor,feeMode,feeAsk,fixFor,fixMode,refArrFor,loanFor,ofeeFor,editAcct,giveFor,repFor,certEdit,certEarly,vehRename,stmtFor,convFor,vehTab,mCfgOpen]);
 let _fKey='';
+/* خلصت كتابة في خانة ودوست على حاجة تانية: لو الشاشة اترسمت في نفس اللحظة، الدوسة بتضيع (الخانة أو الزرار بيتبدلوا تحت صباعك).
+   فالرسم بيستنى ربع ثانية لحد ما الدوسة توصل، ولو بقيت واقف على خانة تانية هي نفسها بتفضل (viewKeep) */
+let _keepEl=null, _chgT=0;
+const isTextEl=el=>isTypingEl(el)&&el.tagName.toLowerCase()!=='select';
+function chgWait(){
+  const e=typeof window!=='undefined'&&window.event;if(_keepEl||!e||e.type!=='change'||!isTextEl(e.target))return false;
+  renderPending=true;clearTimeout(_chgT);
+  _chgT=setTimeout(()=>{if(!renderPending||renderLock)return;const a=document.activeElement;_keepEl=isTextEl(a)?a:null;try{render();}finally{_keepEl=null;}},250);
+  return true;
+}
 /* الشاشة لازم تترسم وانت لسه بتكتب في خانة: كل اللي حوالين الخانة بيتغير وهي نفسها بتفضل، فالكيبورد مايقفلش */
 function viewKeep(html){
   const e=typeof window!=='undefined'&&window.event, a=document.activeElement, v=document.getElementById('view');
-  if(!e||e.type!=='input'||!a||a!==e.target||!v||!v.contains||!v.contains(a))return false;
-  const on=a.getAttribute('oninput'), n=document.createElement('div');if(!on)return false;n.innerHTML=html;
-  const same=[...n.querySelectorAll(a.tagName)].filter(x=>x.getAttribute('oninput')===on);if(same.length!==1)return false;
+  if(!a||!(_keepEl?a===_keepEl:e&&e.type==='input'&&a===e.target)||!v||!v.contains||!v.contains(a))return false;
+  const at=a.getAttribute('oninput')?'oninput':a.getAttribute('onchange')?'onchange':'id', on=a.getAttribute(at), n=document.createElement('div');if(!on)return false;n.innerHTML=html;
+  const same=[...n.querySelectorAll(a.tagName)].filter(x=>x.getAttribute(at)===on);if(same.length!==1)return false;
   const up=(x,top)=>{const L=[];for(;x!==top;x=x.parentNode)L.push(x);return L;}, A=up(a,v), B=up(same[0],n);
   if(A.length!==B.length)return false;
   A.forEach((x,i)=>{const y=B[i], p=x.parentNode;[...p.childNodes].forEach(c=>{if(c!==x)p.removeChild(c);});
     while(y.previousSibling)p.insertBefore(y.previousSibling,p.firstChild);
     while(y.nextSibling)p.appendChild(y.nextSibling);
     if(i&&x.className!==y.className)x.className=y.className;});
+  /* لسه ماكتبتش فيها ورقمها اتغير من اللي كتبته في التانية */
+  if(_keepEl&&a.value===a.defaultValue&&same[0].defaultValue!==a.defaultValue)a.value=a.defaultValue=same[0].defaultValue;
   return true;
 }
 function keptVals(){
@@ -12161,6 +12179,7 @@ function setDone(){setPg='';setReset();save();app.toast('اتحفظ');render();r
 function render(){
   if(dryRun)return;
   if(renderLock){renderPending=true;return;}
+  if(chgWait())return;
   renderPending=false;
   renderUndo();
   if(!officeOn()&&book==='office')book='me';
@@ -12187,7 +12206,7 @@ function render(){
   if(_clPg!==pageKey()){closeOpen=false;closeDtOpen=false;closeMode='carry';closeAcct='';closeFee=undefined;closeFeeAmt='';closeShared='';closeCash='';closeTo=today();_clPg=pageKey();}
   const _ac=document.querySelector('.ach-sc'), _acx=(_ac&&_acPg===pageKey())?_ac.scrollLeft:null;
   const _html=futMark(showWel?vWelcome():views[tab]())+imgViewHtml(), _k=formKey(), _kv=_k===_fKey?keptVals():null;_fKey=_k;
-  if(!viewKeep(_html))document.getElementById('view').innerHTML=_html;
+  if(!viewKeep(_html)){if(_keepEl){renderPending=true;return;}document.getElementById('view').innerHTML=_html;}
   putVals(_kv);
   payLock();
   if(Math.abs(curY()-_y)>1)window.scrollTo(0,_y);
@@ -12463,7 +12482,7 @@ function openOp(id){
     if(draftO.toMe&&!draftO.toMeIcat){const mi=D.txns.find(x=>x.op===id&&x.fromOffice&&x.kind==='income');if(mi)draftO.toMeIcat=icatOf(mi).id;}
     book='office';tab='add';}
   else{if(d.match&&d.matchYes===undefined)d.matchYes=false;
-    scan=Object.assign(scanShape(),d);if(scan.ocat)scan.ocatPicked=true;book=op.b||'me';tab='scan';
+    scan=Object.assign(scanShape(),d,{err:''});if(scan.ocat)scan.ocatPicked=true;book=op.b||'me';tab='scan';
     if(scan.extra===undefined)scan.extra=!!(scan.split||scan.fromFloat||scan.partOn);
     scanRetMarks(id);
     {const own=new Set(D.txns.filter(t=>t.op===id&&t.items).map(t=>t.id)), L=D.txns.filter(t=>t.itemOf&&t.itemBack&&own.has(t.itemOf)), m=L.reduce((a,t)=>a+(Number(t.itemBack.amount)||0)-(Number(t.itemCut)||0),0);
@@ -12677,6 +12696,7 @@ function opWrap(o,f,k,args){
   delete spec.catPicked;delete spec.catAuto;delete spec.ocatPicked;delete spec.ocatAuto;delete spec.feeAuto;delete spec.svFeeAuto;
   /* الصور والكلام المطبوع ونتايج المراجعة مش جزء من العملية */
   ['imgs','readTot','readCnt','points','busy','cut','more','extra','arrWas','paidOn','placeOn','dpOpen','rid','bk','sid','imgWait','moved','movedL','noPic'].forEach(k=>{delete spec[k];});
+  if(spec.err)spec.err='';
   if(Array.isArray(spec.items))spec.items.forEach(i=>{if(i){delete i.raw;delete i.learned;delete i.unh;delete i.cs;delete i.catPick;}});
   const inl=editInline, inlNm=inlineFocusName();
   /* عملية مكتب قديمة: نوع الدخل اللي اتملى من الدخل الموجود مش تغيير */
@@ -14357,21 +14377,26 @@ const appRaw={
   scanGo(){if(scanBook()!==book&&(officeOn()||scanBook()==='me'))app.setBook(scanBook());app.go('scan');},
   /* «صوّر الباقي»: الجزء الناقص من الفاتورة، والأصناف الجديدة بس بتتضاف */
   async addPhoto(el){
-    const f=el.files&&el.files[0];el.value='';if(!f||scan.stage!=='review'||scan.busy)return;
+    const f=el.files&&el.files[0];el.value='';if(!f)return;
+    return app._addRead(async()=>{const tiles=await shrinkAll(f);let img='';try{img=await shrinkKeep(f);}catch(e){}return {tiles,img};});
+  },
+  restRetry(){const p=restPic(scan);if(p)return app._addRead(async()=>p);},
+  async _addRead(pics){
+    if(scan.stage!=='review'||scan.busy)return;
     if(scanLive&&scanOf(scanLive)){app.toast('فيه فاتورة لسه بتتقرا');return;}
     const rid=++scanSeq, S=()=>scanOf(rid);scanLive=scan.rid=rid;
-    scan.err='';scan.busy=true;render();
+    scan.err='';scan.busy=true;if(!scan.sid)scan.sid=uid();render();
     try{
-      const prev=(scan.items||[]).filter(i=>!itemBlank(i)).map(i=>(i.raw||i.name)+' — '+fmt(i.amount));
-      const r=await readReceiptAll(await shrinkAll(f),prev,()=>scanMore(rid));
+      const P=await pics();{const s=S();if(!s)return;scanRest=Object.assign({},P,{sid:s.sid});draftSave();}
+      const prev=(S().items||[]).filter(i=>!itemBlank(i)).map(i=>(i.raw||i.name)+' — '+fmt(i.amount));
+      const r=await readReceiptAll(P.tiles,prev,()=>scanMore(rid));
       const items=scanItemsFrom(r), k=S();if(!k)return;
-      let img='';try{img=await shrinkKeep(f);}catch(e){}
-      const s=S();if(!s)return;
+      const s=k;scanRest=null;
       if(!items.length)s.err='مالقتش أصناف جديدة في الصورة دي.';
       else{s.items=(s.items||[]).filter(i=>!itemBlank(i)).concat(items);
         if(aiNum(r.total)>0)s.readTot=aiNum(r.total);if(aiNum(r.count)>0)s.readCnt=aiNum(r.count);
         if(aiNum(r.points)>0)s.points=aiNum(r.points);s.cut=r.cut?true:undefined;}
-      if(img)(s.imgs=s.imgs||[]).push(img);
+      if(P.img)(s.imgs=s.imgs||[]).push(P.img);
     }catch(e){const s=S();if(!s)return;s.err=aiErrTxt(e,'مقدرتش أقرا الصورة','جرب تاني كمان شوية، أو ضيف الأصناف بإيدك.');}
     const s=S();if(!s)return;s.busy=false;s.more=undefined;scanLive=0;scanShow(s);
   },
@@ -14380,27 +14405,27 @@ const appRaw={
     if(!f)return;
     if(scanWait())return;
     const nt=forId?D.txns.find(x=>x.id===forId&&x.needs):null, rid=++scanSeq, S=()=>scanOf(rid);
-    scan=scan0();scanLive=scan.rid=rid;scan.bk=book;
+    scan=scan0();scanLive=scan.rid=rid;scan.bk=book;scan.sid=uid();
     needsTxn=nt?nt.id:null;
     if(nt)needsFor=null;
     tab='scan';window.scrollTo(0,0);
     return app._scanRead(rid,nt,async()=>{const tiles=await shrinkAll(f);let img='';try{img=await shrinkKeep(f);}catch(e){}
       /* الصورة بتتخزن قبل القراية: لو البرنامج اتقفل في النص بترجع */
-      const s=S();if(s){if(!s.sid)s.sid=uid();_picSig=s.sid+'|r';picPut(s.sid,{tiles,imgs:img?[img]:[]});}
+      const s=S();if(s){_picSig=s.sid+'|r';picPut(s.sid,{tiles,imgs:img?[img]:[]});}
       return {tiles,img};});
   },
   /* فاتورة البرنامج اتقفل وهو بيقراها: بتتقرا تاني لما تدوس بس (كل قراية على حساب المفتاح) */
   scanResume(){
     const p=scanTiles;if(scan.stage!=='held'||!p||p.sid!==scan.sid)return;
-    const nt=needsTxn?D.txns.find(x=>x.id===needsTxn&&x.needs):null, rid=++scanSeq;scanLive=scan.rid=rid;
+    const nt=needsTxn?D.txns.find(x=>x.id===needsTxn&&x.needs):null, rid=++scanSeq;scanLive=scan.rid=rid;if(!nt)needsTxn=null;
     return app._scanRead(rid,nt||null,async()=>p);
   },
   draftDrop(){if(tab==='scan'&&scan.stage!=='idle')app.cancelScan();else app.clearEntry();app.toast('اتمسح');},
   async _scanRead(rid,nt,pics){
-    const S=()=>scanOf(rid);
-    sms.err='';scan.stage='working';priceFor=null;render();
+    const S=()=>scanOf(rid);let P=null;
+    sms.err='';scan.err='';scan.stage='working';priceFor=null;render();
     try{
-      const P=await pics(), img=P.img;if(!S())return;
+      P=await pics();const img=P.img;if(!S())return;
       const r=await readReceiptAll(P.tiles,null,()=>scanMore(rid));
       const items=scanItemsFrom(r);
       const scan=S();if(!scan)return;
@@ -14420,11 +14445,15 @@ const appRaw={
       scan.stage='review';
     }catch(e){
       const scan=S();if(!scan)return;
-      if(editHold&&editHold.scan===scan)editHold.needsTxn=null;else needsTxn=null;
-      scan.err=String((e&&e.message)||'')==='empty'
+      const no=String((e&&e.message)||'')==='empty';
+      /* النت قطع أو الخدمة زحمة أو المفتاح وقف: الصورة بتفضل، وبتتقرا تاني لما تدوس */
+      const keep=!no&&P&&(P.tiles||[]).length;
+      if(keep)scanTiles={sid:scan.sid,tiles:P.tiles,img:P.img};
+      else if(editHold&&editHold.scan===scan)editHold.needsTxn=null;else needsTxn=null;
+      scan.err=no
         ?'مالقتش أصناف في الصورة. جرب صورة أوضح وواقفة، أو سجّل المبلغ يدوي من «+».'
-        :aiErrTxt(e,'مقدرتش أقرا الفاتورة','جرب تاني كمان شوية، أو سجّل المبلغ بإيدك من «+».');
-      scan.stage='idle';
+        :aiErrTxt(e,'مقدرتش أقرا الفاتورة','جرب تاني كمان شوية، أو دوس «إلغاء» وسجّل المبلغ بإيدك.');
+      scan.stage=keep?'held':'idle';
     }
     const s=S();if(!s)return;s.more=undefined;scanLive=0;scanShow(s);
   },
@@ -16189,7 +16218,9 @@ const appRaw={
   cancelCertEdit(){certEdit=null;certEarly=null;certWsv={};render();},
   setCertEarlyD(v){certEarlyD.d=v||certEarlyD.d;render();},
   setCertEarlyBk(v){certEarlyD.bk=certEarlyD.bk===v?'':(v||'');render();},
-  certPayOpen(id,force){certEarlyD={d:'',bk:''};certEarly=(certEarly===id&&!force)?null:id;certEdit=null;tab='assets';atab='certs';render();},
+  certPayOpen(id,force){certEarlyD={d:'',bk:''};certEarly=(certEarly===id&&!force)?null:id;certEdit=null;tab='assets';atab='certs';render();
+    /* من التنبيه: الشاشة بتفتح على الشهادة نفسها */
+    if(force)setTimeout(()=>{const el=document.getElementById('certe');if(el&&el.scrollIntoView)el.scrollIntoView({block:'center'});},60);},
   confirmCertEarly(cid){
     const c=(D.certs||[]).find(x=>x.id===cid);if(!certEarlyOk(c))return;
     const d=certEarlyD.d||(certPayDay(c)<today()?certPayDay(c):today()), amt=numVal('cera');
