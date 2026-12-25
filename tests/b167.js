@@ -109,7 +109,7 @@ block('فاتورة المكتب', ()=>{
 block('ضيف حساب', ()=>{
   let x=mk();const open="app.go('wallet');app.setWtab('accounts');showAddAcc=true;render();", btn=()=>(x.V().match(/<button[^>]*app\.addAccount\(\)[^>]*>/)||[''])[0];
   x.run(open+"app.accSet('name','محفظة تانية');app.accType('wallet');");
-  t('بيسأل الرصيد الحالي وهو لازم', /الرصيد الحالي/.test(x.V())&&/data-need="~newacc newbal"/.test(btn()));
+  t('بيسأل الرصيد الحالي وهو لازم', /الرصيد الحالي/.test(x.V())&&/ disabled/.test(btn())&&/الرصيد الحالي/.test(x.pay('addAccount')));
   const n0=x.J('D.accounts.length');x.run("app.addAccount()");t('من غير رصيد: مابيتضافش', x.J('D.accounts.length')===n0);
   x.run("app.accSet('bal','250.5');render()");t('اللي كتبته بيفضل بعد الرسم', /id="newbal"[^>]*value="250.5"/.test(x.V()));
   x.run("app.addAccount()");t('الرصيد 250.5', bal(x,x.run('D.accounts[D.accounts.length-1].id'))===250.5);

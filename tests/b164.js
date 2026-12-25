@@ -100,7 +100,7 @@ block('تاريخ لسه ماجاش', ()=>{
 });
 block('عملة الاشتراك', ()=>{
   const x=mk();x.run("app.go('wallet');wtab='subs';app.toggleSub();app.subSet('name','خدمة');app.subPick('owner','me');app.subPick_on(false);app.subPick('split',false);app.subSet('amount','90');render()");
-  t('من غير عملة: مقفول ومفيش اختيار', x.off('addSub')&&x.run('subDraft.cur')===''&&/جاوب على كل الأسئلة/.test(x.txt()));
+  t('من غير عملة: مقفول ومفيش اختيار', x.off('addSub')&&x.run('subDraft.cur')===''&&/^فاضل: العملة$/.test(x.btn('addSub').line), x.btn('addSub').line);
   x.run("app.subPick('cur','USD')");t('بعد العملة: فتح', x.on('addSub'), J(x.btn('addSub')));x.run('app.addSub()');t('واتحفظت', x.J('D.subs[0].cur')==='USD');
   x.run("D.subs=[{id:'tr',name:'تجربة',amount:0,cycle:'trial',next:'2026-10-02',payments:[],people:[],dues:[],willRenew:false}];app.startConv('tr');app.convPick('willRenew',true);app.convSet('amount','12');render()");
   t('بعد التجربة: العملة لازم تتختار', x.off('savePlan'));x.run("app.convPick('cur','USD')");t('وبعدها فتح', x.on('savePlan'));

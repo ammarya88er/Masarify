@@ -25,7 +25,7 @@ async function smsWith(resp){const x=mk(resp);x.run("app.readSmsNow('خصم 100 
   t('طلب الرسايل من غير temperature وبحد 3000', !('temperature' in sb)&&sb.max_tokens===3000);
   t('الرسايل: مفيش عمليات بيطلع السبب', x.run("sms.err")==='مالقتش عمليات في الرسالة.', x.run("sms.err"));
   const cases=[
-    ['غلط غير معروف بيتقال بالعربي',err('invalid_request_error','temperature is deprecated for this model'),'مقدرتش أقرا الفاتورة. جرب تاني كمان شوية، أو سجّل المبلغ بإيدك من «+».','مقدرتش أقرا الرسالة. جرب تاني كمان شوية، أو سجّلها بإيدك.'],
+    ['غلط غير معروف بيتقال بالعربي',err('invalid_request_error','temperature is deprecated for this model'),'مقدرتش أقرا الفاتورة. جرب تاني كمان شوية، أو دوس «إلغاء» وسجّل المبلغ بإيدك.','مقدرتش أقرا الرسالة. جرب تاني كمان شوية، أو سجّلها بإيدك.'],
     ['الرصيد',err('invalid_request_error','Your credit balance is too low'),'رصيد المفتاح خلص. اشحنه من منصة أنثروبيك.'],
     ['المفتاح',err('authentication_error','invalid x-api-key'),'المفتاح غلط أو ناقص. راجعه من الإعدادات.'],
     ['زحمة',err('overloaded_error','Overloaded'),'الخدمة زحمة دلوقتي. جرب كمان دقيقة.'],
@@ -36,7 +36,7 @@ async function smsWith(resp){const x=mk(resp);x.run("app.readSmsNow('خصم 100 
     ['مفيش أصناف',ok('{"items":[]}'),'مالقتش أصناف في الصورة. جرب صورة أوضح وواقفة، أو سجّل المبلغ يدوي من «+».',null],
   ];
   for(const [l,r,msg,smsMsg] of cases){
-    x=await scanWith(r);t('فاتورة — '+l, x.run("scan.err")===msg&&x.run("scan.stage")==='idle', x.run("scan.err"));
+    x=await scanWith(r);t('فاتورة — '+l, x.run("scan.err")===msg&&x.run("scan.stage")===(/^مالقتش/.test(msg)?'idle':'held'), x.run("scan.err"));
     if(smsMsg!==null){x=await smsWith(r);t('رسالة — '+l, x.run("sms.err")===(smsMsg||msg), x.run("sms.err"));}
   }
   x=await scanWith(good,{imgFail:true});

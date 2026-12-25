@@ -20,12 +20,12 @@ block('رسالة المرتب', async()=>{
   t('الدخل من رسالة بيستنى تفاصيله', x.J(`D.txns.find(t=>t.id==='${x.id}').needs`)===true&&x.J('salaryDatesAll()').length===1);
   x.run(`app.go('home');alertsOpen=true;app.startNeeds('${x.id}')`);
   t('بيسأل على النوع والتقسيم بعده', /نوع الدخل/.test(x.V())&&!/بيتقسم إزاي/.test(x.V())&&x.pay('saveNeeds')==='-');
-  x.run("app.ndPick('icat','salary')");t('المرتب: بيسأل على التقسيم و«احفظ» مقفول', /بيتقسم إزاي/.test(x.V())&&x.pay('saveNeeds')==='-');
+  x.run("app.ndPick('icat','salary')");t('المرتب: بيسأل على التقسيم و«احفظ» مقفول', /بيتقسم إزاي/.test(x.V())&&x.pay('saveNeeds')==='فاضل: بيتقسم إزاي');
   x.run("app.ndPick('spl','n')");t('جاوبت: مفتوح', x.pay('saveNeeds')==='');x.run(`app.saveNeeds('${x.id}')`);
   const p=x.J('partsCalc()');t('الأصول زادت 3,000 والفترة بدأت من النهارده', r2(p.a-a0)===3000&&x.J('salaryDatesAll()').join()==='2026-08-08,2026-09-08'&&x.J('partsView().food').from==='2026-09-08', p.a+' '+a0);
   t('ومااتحسبش مرتين', x.bal('cib')===10000+6000+9000&&!x.J(`D.txns.find(t=>t.id==='${x.id}').needs`));
   x=await sms('');x.run(`app.go('home');alertsOpen=true;app.startNeeds('${x.id}');app.ndPick('icat','salary');app.ndPick('spl','n')`);
-  t('من غير حساب: مقفول لحد ما يختار', x.pay('saveNeeds')==='-');x.run(`app.ndAcct('cib');app.saveNeeds('${x.id}')`);t('اختار: اتسجل', x.bal('cib')===25000&&x.J('salaryDatesAll()').length===2);
+  t('من غير حساب: مقفول لحد ما يختار', x.pay('saveNeeds')==='فاضل: دخلت على أنهي حساب');x.run(`app.ndAcct('cib');app.saveNeeds('${x.id}')`);t('اختار: اتسجل', x.bal('cib')===25000&&x.J('salaryDatesAll()').length===2);
 });
 
 block('الرسوم في التعديل', ()=>{
