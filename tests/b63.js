@@ -25,7 +25,7 @@ const edit=(run,id,js)=>run(`app.startTxnEdit({stopPropagation(){}},'${id}');${j
   t('مصاريف التدبير مارجعتش', run("(D.arrPend||[]).length")===0);
   run("app.go('add');app.setKind('expense');app.setAccount('cash');app.setCat('other');app.dset('amount','300');app.setOwed(true);draft.owedPeople=[{name:'علي',amount:'100'},{name:'منى',amount:'50'}];app.dset('note','z');app.saveEntry();");
   const id3=run("D.txns.find(t=>t.note==='z').id");
-  run("app.removeOwed(D.owed.find(o=>o.who==='منى').id);");
+  run("app.dropOwedGroup('g_منى');");t('«شيلها خالص» شالت منى بس', run("D.owed.map(o=>o.who).join()")==='علي');
   edit(run,id3,"app.dset('note','z2');app.saveEntry();");
   t('الشخص اللي اتشال مارجعش', run("D.owed.map(o=>o.who).join()")==='علي');
 }

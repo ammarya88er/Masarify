@@ -60,7 +60,7 @@ const sub=o=>Object.assign({id:'a',name:'خدمة',amount:100,cur:'EGP',cycle:'m
   t('فلتر الهوا: آخر مرة بس', V().indexOf('آخر تنضيف عند')>-1);
   run("app.mLogOpen('v1','filter');");
   const v=V();
-  t('جوه «عدّل»: التسجيلتين، الأحدث فوق، وكل واحدة «امسح»', v.indexOf('اللي سجلته بإيدك')>-1&&v.indexOf('تنضيف عند')<v.indexOf('تغيير عند')&&(v.match(/app\.mLogDel\('v1'/g)||[]).length===2);
+  t('جوه «عدّل»: التسجيلتين، الأحدث فوق، وكل واحدة «امسح»', v.indexOf('اللي سجلته بإيدك')>-1&&v.indexOf('تنضيف عند')<v.indexOf('تغيير عند')&&(v.match(/app\.askDel\('ml/g)||[]).length===2);
   t('وتحتها «سجّل مرة جديدة»', v.indexOf('سجّل مرة جديدة')>v.indexOf('اللي سجلته بإيدك')&&v.indexOf('العداد كان كام؟')>-1);
   t('الزرار وهو مفتوح «اقفل»', v.indexOf('>اقفل</button>')>-1);
   run("app.mLogDel('v1','m2');");

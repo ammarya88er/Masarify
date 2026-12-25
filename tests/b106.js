@@ -27,7 +27,7 @@ const read=async(x,j)=>{x.run(reply(j)+"app.go('scan');app.pickFile({files:[{}],
   t('مراجعة العدد: كاتبة 3 واتقرى 2', c.indexOf('كاتبة 3 صنف')>-1&&c.indexOf('اتقرى 2')>-1);
   t('النقط: «اتدفع 100 نقط — اختار الفاوتشر» من غير ما يختار', c.indexOf('اتدفع 100 نقط')>-1&&x.run("scanVchs().length")===0);
   x.run("app.iset(0,'name','ريد بول');app.setItemCat(0,'stimulants');app.iset(1,'name','كفتة');app.scanAccount('cash');app.saveReceipt();");
-  t('اتعلّم: الكلام المطبوع ← الاسم والتصنيف بتوعك', x.run("JSON.stringify(D.scanLearn['rb zero 250'])")==='{"n":"ريد بول","c":"stimulants"}',x.run("JSON.stringify(D.scanLearn)"));
+  t('اتعلّم: الكلام المطبوع ← الاسم والتصنيف بتوعك', x.run("JSON.stringify([D.scanLearn['rb zero 250'].n,D.scanLearn['rb zero 250'].c])")==='["ريد بول","stimulants"]',x.run("JSON.stringify(D.scanLearn)"));
   t('الكلام المطبوع مش متسجل في الفاتورة ولا في العملية', x.run("JSON.stringify(D.txns[0].items)").indexOf('raw')<0&&x.run("JSON.stringify(D.ops)").indexOf('RB ZERO')<0);
   t('غيّرت اسم الصنفين بإيدك: رأي القراءة اتشال والاسمين مستنيين يتبعتوا للاقتراح، ومفيش حاجة اتحسبت', x.run("(D.cutSug||{})[lvKey('ريد بول')]")===undefined&&x.run("D.cutQ[lvKey('ريد بول')].n")==='ريد بول'&&x.run("D.cutQ[lvKey('كفتة')].n")==='كفتة'&&!x.run("lvOn()"));
   await read(x,{merchant:'بقالة',items:[{raw:'RB ZERO 250',name:'ريدبول زيرو',qty:1,amount:50,cat:'drinks'}]});

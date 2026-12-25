@@ -196,6 +196,10 @@ Each line: what went wrong → why → what to do every time. When a new mistake
 148. Asked him about his phone's text size though his answer was already in `NOTES.md` → before sending any question, grep `NOTES.md` and this file for its subject.
 149. Cleared a hidden pick when the kind changes (`draftO.to` in `oKind`) and missed a condition that still asked for it in every kind (`oOk0`), so «استلام عهدة» after «المبلغ ده جالي أنا» left «احفظ» closed for good with no reason → when clearing a field on a switch, grep every condition that reads it and check each one belongs to the new kind and to the new account (the same condition also stuck after switching to the credit card, found by the reviewer); `b182.js` edits every shape into every other one, and switches the account after every pick under «فيها حاجة تانية؟».
 150. A review script's check read a field that doesn't exist (`amt` in the card queue), so it compared with nothing and never failed; and a test that deletes everything deleted the orphan line itself before looking for it → mistake 128 again: plant a fault for each check on its own, not one per test file, and look for orphans after every deletion, not at the end, by every link field `delTxn` follows (the first version missed `itemOf` and `refFee`).
+151. The log's search looked in the raw stored date, so typing 20 or 26 found every entry of the year, and the date his way («22 ديسمبر», «22/12») found nothing, though the field says «تاريخ» → test a search with each kind of thing its field promises, typed the way he writes it, and with a short number.
+152. Almost changed a default as a «clear bug» from an agent's report (the day «نزل؟» starts on), though it was chosen on purpose and has a test → before calling something a bug, look for its test and the commit that made it; if it was on purpose, it goes to him as a proposal.
+153. The fix for names changed in a saved receipt (151's batch) matched what the app learned by the item's old name, so two items with the same name took each other's new one; it also missed the small edit form, a deleted operation and a deleted category (#5, #54, #71 again; found by the reviewer) → before matching anything by name, try two with the same name in one receipt, and when it can't tell, change nothing.
+154. Wrote «everywhere» and «everything» in three new rules without listing the places (#80 again) → a rule with «everywhere» comes after the list from the code, or it names the places.
 
 ## Privacy (public repo)
 - His real data never goes into the repo: `tests/backup.json`, any `masarify-*.json` or `masareef-*.json`, any uploaded backup under any name. These patterns are in `.gitignore`; keep them there, delete stray copies, and check `git status` before every push.
@@ -244,6 +248,9 @@ Each line: what went wrong → why → what to do every time. When a new mistake
 - A receipt whose reading fails keeps its photos on the screen with the reason, «اقرا الفاتورة» and «إلغاء», and they stay after the phone closes the app. «دي فاتورة الخصم ده؟»: «لأ» after «أيوه» brings back everything he had marked.
 - What he's typing (a new entry in either book, a receipt under review with its photos) is kept on the same phone (`masarify:draft`, the photos in the bigger storage; never synced) and comes back after the phone closes the app, with «رجّعنالك اللي كنت بتكتبه» and «امسحه». It keeps the date of the day he typed it. A receipt that was still being read comes back with «اقرا الفاتورة» (never read by itself). An edit of an old operation isn't kept: the operation stays as it was. If the receipt's photo couldn't be kept, a line above «احفظ» says so. A new state variable of an entry form goes in `draftState`. The same entry open in two windows and saved in one leaves the other, unless both changed it; two different entries never clear each other (`k` in the kept text).
 - «أيوه» on the fee question with no amount keeps save closed («فاضل تكتب الرسوم، أو اختار «لأ».», `feeMiss`), both books, transfers and receipts.
+- The log's search (`logList`): a day the way he writes it («22 ديسمبر», «22/12», with or without the year, «ديسمبر», «12/2026», «يونيه / يوليه» like «يونيو / يوليو», «النهارده / إمبارح / أول إمبارح», `dayQ`) finds what was recorded on that day, receipts whole (an arrangement fee that landed on another day shows on its own day, like the month filter); a number alone means an amount or a whole number in the text («20» doesn't find «200 جرام» or a date).
+- Two subscriptions with the same name are told apart in the alerts and the liabilities: a friend's one shows «اسم الاشتراك (بتاع فلان)» (`subWhoName`), the office's «(بتاع المكتب)» in the alerts (`subWhoH`, with the book's name).
+- Everything that deletes something saved asks a second time with «أكّد …», «شيلها خالص» and the maintenance log included; closing what holds the question (the log, the alerts, a wallet tab) puts it back to the start. «×» next to «فلوس ليك» in the small edit form takes the line out only with «احفظ».
 - Clearing a date from the phone's calendar puts the old date back (`dOk`); only optional dates can be emptied (`dateField`'s `free`).
 - A new subscription, and a free trial's price after it ends, start with no currency; he must pick it.
 - A receipt with no price at all can't be saved («فاضل: السعر»), nor an item with a price and no name («فاضل: اسم الصنف»; an old one like that stays editable); one item without a price only shows «من غير سعر: «…»» in red. A receipt a discount covers completely still saves at 0, and an old receipt at 0 stays editable.
@@ -347,6 +354,7 @@ Each line: what went wrong → why → what to do every time. When a new mistake
 
 ## Receipts and AI
 - The AI key in the app is a Claude key; he won't switch it.
+- What the app learns from a receipt's printed text (`D.scanLearn`: name, category, `o` = the operation it was last read in) follows a name or a category he changes in a saved receipt too (`learnFollow`, by a mark on the item, `lw`; the small edit form too), only from the receipt that text was last read in (or any, when that operation was deleted). When the receipt had more than one item with the same old name and they aren't all changed to the same thing, nothing changes: the app can't tell whose text it is.
 - Receipt item names: no fixed rule — items whose type doesn't matter to him (chips, biscuits, loose butcher/greengrocer items) get just the simple name without brand/size; he edits read names manually. Energy drinks belong under «منبهات». Don't split item names into variants (e.g. sugar-free vs regular).
 
 ## Cutting down («أقلله / أبطّله»)
@@ -552,6 +560,8 @@ Scope:
     4. His review of everything, once.
     One agent at a time, to save usage.
   - «قسّطها» stays on a refunded purchase (the bank's installment is still open) — he said no to removing it, don't propose it again.
+
+**How he uses the app (number 2 above), 25 Dec:** the agent's report and my own checks are in the notes repo's `review/usage/`. The clear bugs are fixed (`tests/b186.js`: search by day and by number, names changed in a saved receipt, a friend's subscription in the alerts, two taps to delete, a message shown twice). Everything else is one list waiting for his approval, item by item: `review/usage/LIST.md`. Nothing in it gets built before that.
 
 His two requests of 24 Dec (batches 3 and 4 above):
 1. **Settings redesign:** done (batch 3 above).

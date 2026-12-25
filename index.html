@@ -3952,7 +3952,10 @@ const subPeople=s=>subOwner(s)==='other'?[{name:String(s.ownerName||'').trim()||
   :subOwner(s)==='office'?[]:(s.people&&s.people.length)?s.people:[];
 const subOthers=s=>subPeople(s).reduce((a,p)=>a+(Number(p.amount)||0),0);
 /* اسمه في الالتزامات: بتاع حد تاني = التدبير بس هو اللي عليك */
-const subLiabName=s=>subOwner(s)==='other'?s.name+' (بتاع '+(String(s.ownerName||'').trim()||'حد')+') — تدبير':s.name;
+const subWhoName=s=>subOwner(s)==='other'?s.name+' (بتاع '+(String(s.ownerName||'').trim()||'حد')+')':s.name;
+const subLiabName=s=>subWhoName(s)+(subOwner(s)==='other'?' — تدبير':'');
+/* في التنبيهات: اشتراكين بنفس الاسم (بتاعك وبتاع حد) لازم يبان كل واحد بتاع مين */
+const subWhoH=s=>'<bdi dir="rtl">'+esc(subWhoName(s)+(subOwner(s)==='office'&&officeOn()?' (بتاع '+bookName()+')':''))+'</bdi>';
 /* وقت العرض (سعر أقل): نصيب كل واحد بيقل بنفس النسبة، عشان اللي على الناس مايعديش اللي اتدفع */
 const subK=(s,price)=>{const a=Number(s.amount)||0;return a>0?Math.min(1,(Number(price)||0)/a):1;};
 const subMine=s=>{
@@ -4912,7 +4915,23 @@ function scanLearnSave(items){
     if(!D.scanLearn)D.scanLearn={};const was=D.scanLearn[k];delete D.scanLearn[k];D.scanLearn[k]={n:cleanNm(i.name),c:(book==='office'?was&&was.c:i.cat)||''};});
   const ks=Object.keys(D.scanLearn||{});if(ks.length>1500)ks.slice(0,ks.length-1500).forEach(k=>{delete D.scanLearn[k];});
   /* الكلام المطبوع مابيتحفظش في الفاتورة نفسها */
-  items.forEach(i=>{delete i.raw;delete i.learned;delete i.unh;delete i.cs;delete i.catPick;});
+  items.forEach(i=>{delete i.raw;delete i.learned;delete i.unh;delete i.cs;delete i.catPick;delete i.lw;});
+}
+/* عدّلت اسم صنف أو تصنيفه بعد ما الفاتورة اتحفظت: اللي اتعلمه من كلامها المطبوع بيمشي معاه، عشان الفاتورة الجاية
+   ماترجّعش القديم. o = العملية اللي الكلام ده اتقرا فيها آخر مرة؛ اللي مالوش رقم (قديم، أو عمليته اتمسحت) بيمشي لو الاسم
+   القديم مابقاش موجود في أي فاتورة. ولو لسه فيه صنف بنفس الاسم القديم، أو كانوا أكتر من واحد ومابقوش زي بعض (was: أصناف
+   الفاتورة قبل التعديل)، مانعرفش الكلام بتاع مين فيهم، فبيفضل زي ما هو */
+function learnFollow(id,L,was){
+  const M=D.scanLearn;if(!M)return;
+  const same=(i,n,c)=>!!i&&cleanNm(i.name)===n&&(i.cat||'')===c, ops={};D.txns.forEach(t=>{if(t.op)ops[t.op]=1;});
+  L.forEach(x=>{const on=x.lw[0], oc=x.lw[1], nn=cleanNm(x.name), nc=x.cat||'';if(!nn||(nn===on&&nc===oc))return;
+    const G=L.filter(y=>y.lw[0]===on&&y.lw[1]===oc);
+    if(G.some(y=>!same(y,nn,nc))||G.length<(was||[]).filter(i=>same(i,on,oc)).length)return;
+    const left=all=>D.txns.some(t=>(all||t.op===id)&&(t.items||[]).some(i=>same(i,on,oc)));
+    Object.keys(M).forEach(k=>{const m=M[k];if(!m||cleanNm(m.n)!==on)return;
+      const o=m.o&&ops[m.o]?m.o:'', c=m.c&&D.cats.some(z=>z.id===m.c)?m.c:'';
+      if((o&&o!==id)||(oc&&c&&c!==oc)||left(!o))return;
+      M[k]=Object.assign({},m,{n:nn,c:nc||c});});});
 }
 /* الصورة للقراءة: الموديل بيصغّر أي صورة لحد ~1568 بكسل في الطول، فالفاتورة الطويلة بتتقسم أجزاء
    ورا بعض (وفيه جزء متكرر بين كل جزء واللي بعده) عشان الحروف تفضل واضحة */
@@ -6943,7 +6962,7 @@ function dayRange(a,b){
 /* «لحد المرتب 25 ديسمبر · فاضل 11 يوم»: تحت رقم الكارت الكبير وتحت عنوان «فلوسك الفترة دي» */
 function tillLine(S){
   const hasSal=salaryDatesAll().length>0, dl=Math.max(0,daysTo(S.target));
-  return S.late?'لحد ما المرتب ينزل':hasSal?'لحد المرتب '+dLabel(S.target)+(dl>0?' · فاضل '+plural(dl,'يوم واحد','يومين','أيام','يوم'):''):'لحد آخر الشهر';
+  return S.late?'لحد ما المرتب ينزل':(hasSal&&dl===0)?'المرتب ميعاده النهارده':hasSal?'لحد المرتب '+dLabel(S.target)+(dl>0?' · فاضل '+plural(dl,'يوم واحد','يومين','أيام','يوم'):''):'لحد آخر الشهر';
 }
 function spendHtml(){
   const S=spendCalc();
@@ -7855,7 +7874,7 @@ function alertsPanel(){
   if(book==='me')(D.subs||[]).filter(s=>subSoon(s)&&!(s.hideUntil===s.next&&daysTo(s.next)>0)).forEach(s=>rows.push(`
     <div class="alert">
       ${RAIL(daysTo(s.next)<=0?1:3,s.next+' '+(s.at||''))}
-      <span class="g"><span class="t">${esc(s.name)}</span>
+      <span class="g"><span class="t">${subWhoH(s)}</span>
         <span class="s" style="display:block">${s.cycle==='trial'?(daysTo(s.next)<=0?(s.willRenew?'التجربة خلصت — حوّلها لاشتراك':'التجربة خلصت — كنت هتلغيها'):'التجربة بتنتهي'):(daysTo(s.next)<=0?'مستني الخصم':cycleLabel(s))} · ${whenLabel(s.next)}${(s.promo&&Number(s.promo.left)===0&&!s.promo.done)?' · الدفعة دي بالسعر العادي':''}</span></span>
       <div class="side">${s.cycle==='trial'?'':`<span class="vl" style="white-space:nowrap">${money(subPrice(s),s.cur)}</span>`}
 ${s.cycle==='trial'
@@ -8039,7 +8058,9 @@ ${s.cycle==='trial'
         <label class="f">التاريخ</label>
         ${dateField(owedDate||today(),'app.setOwedDate')}
         <button class="btn" id="owedok" ${owedAcct&&owedGotOk(owedGot,x.debtTot>0.005)?'':'disabled'} onclick="app.confirmOwedGet('${jsArg(gid)}')">احفظ</button>
-        <button class="btn ghost" onclick="app.dropOwedGroup('${jsArg(gid)}')">شيلها خالص</button>
+        ${confirmKey==='owd'+gid
+          ?`<div class="hint">هتشيلها من اللي ليك من غير ما توصلك فلوس.</div><button class="btn ghost" style="color:var(--clay)" onclick="app.dropOwedGroup('${jsArg(gid)}')">أكّد — شيلها خالص</button>`
+          :`<button class="btn ghost" onclick="app.askDel('owd${jsArg(gid)}')">شيلها خالص</button>`}
         <button class="btn ghost" onclick="app.cancelOwedGet()">إلغاء</button>
       </div>`:''}`;
       });
@@ -8086,7 +8107,7 @@ ${s.cycle==='trial'
     rows.push(`
     <div class="alert">
       ${RAIL(2,p.d)}
-      <span class="g"><span class="t">سحب متكرر — ${esc(s.name)}</span>
+      <span class="g"><span class="t">سحب متكرر — ${subWhoH(s)}</span>
         <span class="s" style="display:block">اتسحب تاني ${dLabel(p.d)}${
           usd?` · <span class="n">${fmt(p.paid)}</span> ${((D.txns.find(x=>x.id===p.t)||{}).hold)?'محجوز':'بالتقريب'}`:(p.feePending?` · تدبير تقريبًا <span class="n">${fmt(p.fee)}</span>`:'')}</span></span>
       <div class="side"><span class="vl" style="white-space:nowrap">${usd?money(s.amount,'USD'):money(p.paid,'EGP')}</span>
@@ -8113,7 +8134,7 @@ ${s.cycle==='trial'
       const key=s.id+'|'+p.t;
       rows.push(`<div class="alert">
         ${RAIL(2,p.d)}
-        <span class="g"><span class="t">${esc(s.name)}</span>
+        <span class="g"><span class="t">${subWhoH(s)}</span>
           <span class="s" style="display:block">مصاريف تدبير متوقعة · دفعة ${dLabel(p.d)}</span></span>
       <div class="side"><span class="vl" style="white-space:nowrap">${money(p.fee,'EGP')}</span>
         <button class="chip sm" onclick="app.startFeeFix('${esc(key)}')">${feeFor===key?'اقفل':'أكّد المبلغ'}</button></div>
@@ -8892,7 +8913,7 @@ function txnEditForm(t){
   const hasItems=t.items&&t.items.length;
   const isOffice=t.book==='office';
   const isTransfer=t.kind==='transfer';
-  const linkedOwed=(D.owed||[]).filter(o=>o.srcTxn===t.id&&!o.got);
+  const linkedOwed=(D.owed||[]).filter(o=>o.srcTxn===t.id&&!o.got&&!(eTxn.owedDel&&eTxn.owedDel[o.id]));
   return `<div onclick="event.stopPropagation()" style="border-top:1px solid var(--line);margin-top:10px;padding-top:4px">
     ${linkedOwed.length?`
       <label class="f" style="margin-top:8px">فلوس ليك في العملية دي</label>
@@ -11132,7 +11153,7 @@ function maintHtml(v){
         const L=(v.maintLog||[]).filter(m=>m.part===r.part).slice()
           .sort((a,b)=>(a.date&&b.date&&a.date!==b.date)?(a.date<b.date?1:-1):(Number(b.odo)||0)-(Number(a.odo)||0));
         return L.length?`<label class="f">اللي سجلته بإيدك</label>${L.map(m=>`<div class="mman"><span>${r.part==='filter'?actL(m.act)+' ':''}عند <span class="n">${fmt(m.odo)}</span>${m.date?' · '+dLabel(m.date):''}</span>
-          <button class="chip sm" onclick="app.mLogDel('${v.id}','${m.id}')">امسح</button></div>`).join('')}
+          <span style="display:flex;gap:8px">${delBtn('ml'+m.id,`app.mLogDel('${v.id}','${m.id}')`)}</span></div>`).join('')}
           <label class="f">سجّل مرة جديدة</label>`:'';})()}
       ${r.part==='filter'?pickRow('mlogact',[{id:'change',label:'تغيير'},{id:'clean',label:'تنضيف'}],mLogDraft.act||'change','app.mLogAct',1):''}
       <label class="f">العداد كان كام؟</label>
@@ -11376,6 +11397,31 @@ function amtHit(nq,v){
   const a=Math.abs(Number(v)||0), n=Number(q);if(!(a>0))return false;
   return q.indexOf('.')>-1?Math.abs(a-n)<0.005:Math.floor(a+1e-9)===n;
 }
+/* البحث باليوم زي ما بيتكتب: «22 ديسمبر»، «22/12»، «22/12/2026»، «ديسمبر»، «ديسمبر 2026»، «النهارده»، «إمبارح».
+   بترجّع دالة بتقول اليوم ده منهم ولا لأ، أو null لو المكتوب مش تاريخ. رقم لوحده = مبلغ بس، مش يوم */
+const MON_N=MONTHS.map(m=>normTxt(m));
+function dayQ(nq){
+  const q=String(nq||'').replace(/\s+/g,' ').replace(/ ?([\/-]) ?/g,'$1').replace(/^يوم /,'').replace(/يوني[هة]/,MON_N[5]).replace(/يولي[هة]/,MON_N[6]).trim();let m;
+  if(/^ا?ل?نهارد[هاي]$/.test(q))return d=>d===today();
+  if(q==='امبارح')return d=>d===yesterday();
+  if(q==='اول امبارح')return d=>d===dayShift(today(),-2);
+  const hit=(y,ms,dd)=>d=>(!y||Number(d.slice(0,4))===y)&&ms.indexOf(Number(d.slice(5,7)))>-1&&(!dd||Number(d.slice(8,10))===dd);
+  const yr=v=>v?(Number(v)<100?2000+Number(v):Number(v)):0, ok=(mo,dd)=>mo>=1&&mo<=12&&dd<=31;
+  if((m=q.match(/^(\d{4})[\/-](\d{1,2})(?:[\/-](\d{1,2}))?$/)))return ok(+m[2],+(m[3]||0))?hit(+m[1],[+m[2]],+(m[3]||0)):null;
+  if((m=q.match(/^(\d{1,2})[\/-](\d{4})$/)))return ok(+m[1],0)?hit(+m[2],[+m[1]],0):null;
+  if((m=q.match(/^(\d{1,2})[\/-](\d{1,2})(?:[\/-](\d{4}|\d{2}))?$/))){
+    const a=+m[1],b=+m[2];return ok(b,a)&&a?hit(yr(m[3]),[b],a):ok(a,b)&&b?hit(yr(m[3]),[a],b):null;}
+  if((m=q.match(/^(?:(\d{1,2}) ?)?([\u0621-\u064A]+)(?: (\d{4}|\d{2}))?$/))){
+    if((m[3]&&m[3].length<4&&!m[1])||m[2].length<(m[1]?2:4)||(m[1]&&!(+m[1]>=1&&+m[1]<=31)))return null;
+    const L=MON_N.map((n,i)=>n.indexOf(m[2])===0?i+1:0).filter(Boolean);
+    return L.length?hit(yr(m[3]),L,+(m[1]||0)):null;}
+  return null;
+}
+const dayHit=(dq,d)=>!!dq&&!!d&&dq(d);
+/* الكلام فيه اللي بتدوّر عليه؟ رقم لوحده لازم يبقى رقم كامل: «20» مش بتلاقي «200 جرام» */
+let _nqK='',_nqR=null;
+const txHit=(h,nq)=>{if(!/^\d+$/.test(nq))return h.indexOf(nq)>-1;
+  if(_nqK!==nq){_nqK=nq;_nqR=new RegExp('(^|\\D)'+nq+'(?!\\d)');}return _nqR.test(h);};
 const txnIn=t=>!isXferLike(t)&&(t.kind==='income'||t.kind==='float'||(t.kind==='settle'&&t.dir==='in'));
 /* ---------- السجل: صف واحد لكل عملية ----------
    رسوم قديمة (قبل سؤال الرسوم) اتسجلت سطر لوحدها بعد الحركة بتاعتها على طول: بتتربط بيها (feeOf)
@@ -11493,6 +11539,7 @@ function logSrc(){
   return H;
 }
 function logList(){
+  const dq=dayQ(normTxt(q).trim());
   const list=logSrc().filter(t=>(t.book||'me')===book)
    .filter(t=>{
      if(!fDir)return true;
@@ -11509,8 +11556,8 @@ function logList(){
    .filter(t=>{
     const nq=normTxt(q).trim();
     if(!nq)return true;
-    const hay=normTxt([t.note,t.merchant,t.item,t.place,t.from,t.date,catOf(txCat(t)).label,ocatOf(t.ocat).label,t.kind==='income'?icatOf(t).label:''].concat((t.items||[]).map(i=>i.name)).join(' '));
-    return hay.indexOf(nq)>-1||amtHit(nq,t.amount)||(t.items||[]).some(i=>amtHit(nq,i.amount));});
+    const hay=normTxt([t.note,t.merchant,t.item,t.place,t.from,catOf(txCat(t)).label,ocatOf(t.ocat).label,t.kind==='income'?icatOf(t).label:''].concat((t.items||[]).map(i=>i.name)).join(' '));
+    return txHit(hay,nq)||dayHit(dq,t.date)||amtHit(nq,t.amount)||(t.items||[]).some(i=>amtHit(nq,i.amount));});
   /* حساب بعملة تانية: المجموع بعملته، غير كده بالجنيه */
   const fxL=fAcct&&isFxAcc(fAcct);
   /* تصنيف مصروف متختار: الفاتورة بتتفك لأصنافها، وكل صنف من التصنيف ده سطر لوحده بنصيبه زي الرئيسية */
@@ -11522,19 +11569,19 @@ function logList(){
       if(insBuyOf(t)){ents.push({t,date:t.date,amt:0,whole:1});return;}
       const b=t.kind==='expense'?breakdown(t):[];
       const n=(t.items||[]).length;
-      const nq=normTxt(q).trim(), tHay=normTxt([t.note,t.merchant,t.item,t.place,t.from,t.date,catOf(txCat(t)).label].join(' '));
-      const nameHit=i=>!nq||normTxt(i.name+(book==='office'?'':' '+catOf(i.cat).label)).indexOf(nq)>-1||tHay.indexOf(nq)>-1||amtHit(nq,i.amount)||amtHit(nq,t.amount);
+      const nq=normTxt(q).trim(), tHay=normTxt([t.note,t.merchant,t.item,t.place,t.from,catOf(txCat(t)).label].join(' ')), dHit=dayHit(dq,t.date);
+      const nameHit=i=>!nq||dHit||txHit(normTxt(i.name+(book==='office'?'':' '+catOf(i.cat).label)),nq)||txHit(tHay,nq)||amtHit(nq,i.amount)||amtHit(nq,t.amount);
       (t.items||[]).forEach((i,k)=>{if(b[k]&&b[k].cat===fCat&&nameHit(i))ents.push({t,i,k,date:t.date,amt:r2(b[k].amount)});});
       /* اللي مش صنف (المصروف كله أو نصيب الناس فيه) سطر بالحركة */
       const rest=b.slice(n).filter(p=>p.cat===fCat).reduce((a,p)=>a+p.amount,0);
-      if((Math.abs(rest)>0.004||(!n&&t.kind!=='expense'))&&(!nq||!n||tHay.indexOf(nq)>-1||amtHit(nq,t.amount)))ents.push({t,date:t.date,amt:r2(rest)});
+      if((Math.abs(rest)>0.004||(!n&&t.kind!=='expense'))&&(!nq||!n||dHit||txHit(tHay,nq)||amtHit(nq,t.amount)))ents.push({t,date:t.date,amt:r2(rest)});
     });
     {const nq=normTxt(q).trim();
       insShareTx(today()).forEach(x=>{
         if(fMonth&&monthOf(x.date)!==fMonth)return;if(fAcct&&x.account!==fAcct)return;
         if(fDir==='tr')return;
         const v=breakdown(x).filter(p=>p.cat===fCat).reduce((a,p)=>a+p.amount,0);if(!(Math.abs(v)>0.004))return;
-        if(nq&&normTxt([x._of.note,x._of.merchant,x._of.place].concat((x._of.items||[]).map(i=>i.name)).join(' ')).indexOf(nq)<0)return;
+        if(nq&&!dayHit(dq,x.date)&&!txHit(normTxt([x._of.note,x._of.merchant,x._of.place].concat((x._of.items||[]).map(i=>i.name)).join(' ')),nq))return;
         ents.push({t:x,date:x.date,amt:r2(v),ish:1});});
       ents.sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);}
     const s2=ents.reduce((a,e)=>a+e.amt,0);
@@ -11548,9 +11595,9 @@ function logList(){
   if(nq&&book==='me'&&fDir!=='in'&&fDir!=='tr'&&!(fAcct&&isFxAcc(fAcct))){
     const r2=x=>Math.round(x*100)/100, ents=[];let hit=false;
     list.forEach(t=>{
-      const base=normTxt([t.note,t.merchant,t.item,t.place,t.from,t.date,catOf(txCat(t)).label,t.kind==='income'?icatOf(t).label:''].join(' '));
-      const its=(t.items||[]).map((i,k)=>({i,k})).filter(x=>normTxt(x.i.name).indexOf(nq)>-1);
-      if(its.length&&base.indexOf(nq)<0){hit=true;const b=t.kind==='expense'?breakdown(t):[];
+      const base=normTxt([t.note,t.merchant,t.item,t.place,t.from,catOf(txCat(t)).label,t.kind==='income'?icatOf(t).label:''].join(' '));
+      const its=(t.items||[]).map((i,k)=>({i,k})).filter(x=>txHit(normTxt(x.i.name),nq));
+      if(its.length&&!txHit(base,nq)&&!dayHit(dq,t.date)){hit=true;const b=t.kind==='expense'?breakdown(t):[];
         its.forEach(x=>ents.push({t,i:x.i,k:x.k,date:t.date,amt:r2(b[x.k]?b[x.k].amount:Number(x.i.amount)||0)}));}
       else ents.push({t,date:t.date,amt:t.kind==='expense'?mySpend(t):0,whole:1});
     });
@@ -11575,7 +11622,7 @@ function logList(){
   let insSh=0, laterM=0;
   if(meTot&&hd!=='in'&&hd!=='tr'&&hd!=='ast'){const nq=normTxt(q).trim();
     insShareTx(today()).forEach(x=>{if((fMonth&&monthOf(x.date)!==fMonth)||(fAcct&&x.account!==fAcct))return;
-      if(nq&&!list.some(t=>t.id===x._of.id)&&normTxt([x._of.note,x._of.merchant,x._of.place].join(' ')).indexOf(nq)<0)return;insSh+=x.amount;});
+      if(nq&&!dayHit(dq,x.date)&&(dq||!list.some(t=>t.id===x._of.id))&&!txHit(normTxt([x._of.note,x._of.merchant,x._of.place].join(' ')),nq))return;insSh+=x.amount;});
     if(fMonth&&!fAcct&&!nq)D.txns.forEach(t=>{if((t.book||'me')==='me'&&t.kind==='expense'&&monthOf(t.date)!==fMonth&&monthOf(cDate(t))===fMonth)laterM-=mySpend(t);});}
   const sum0=insSh-laterM+list.reduce((a,t)=>{
     const v=fxL?(t.account===fAcct?Number(t.amount)||0:inAmt(t)):egpOf(t);
@@ -11607,7 +11654,7 @@ function logList(){
 /* لما تدوّر على صنف: سعره تحت الفاتورة */
 function logItemHits(t){
   const nq=normTxt(q).trim();if(!nq||!(t.items||[]).length)return '';
-  const hits=t.items.filter(i=>normTxt(i.name).indexOf(nq)>-1);
+  const hits=t.items.filter(i=>txHit(normTxt(i.name),nq));
   if(!hits.length)return '';
   return `<div class="hint" style="margin:-4px 14px 12px">${hits.map(i=>`${esc(i.name)} · <span class="n">${fmt(i.amount)}</span>${Number(i.qty)>1?' ('+i.qty+' قطع)':''}`).join('<br>')}</div>`;
 }
@@ -12598,6 +12645,7 @@ function openOp(id){
     scan=Object.assign(scanShape(),d,{err:''});if(scan.ocat)scan.ocatPicked=true;book=op.b||'me';tab='scan';
     if(scan.extra===undefined)scan.extra=!!(scan.split||scan.fromFloat||scan.partOn);
     scanRetMarks(id);
+    (scan.items||[]).forEach(i=>{if(i&&cleanNm(i.name))i.lw=[cleanNm(i.name),i.cat||''];});
     {const own=new Set(D.txns.filter(t=>t.op===id&&t.items).map(t=>t.id)), L=D.txns.filter(t=>t.itemOf&&t.itemBack&&own.has(t.itemOf)), m=L.reduce((a,t)=>a+(Number(t.itemBack.amount)||0)-(Number(t.itemCut)||0),0);
       if(m>0.004){scan.moved=r2s(m);scan.movedL=L.map(t=>t.link);}}}
   /* عملية قديمة رسومها سطر لوحده مربوط بيها: بتتفتح على «أيوه» بمبلغها، والسطر بيدخل في العملية وقت الحفظ */
@@ -12657,7 +12705,8 @@ function opIds(){const m={};OPCOLS.forEach(c=>{m[c]={};(D[c]||[]).forEach(x=>{if
 /* الخانات الفاضية مابتتحفظش */
 /* التاريخ بيتحفظ دايمًا: الافتراضي بتاعه «النهارده» بيتغير كل يوم */
 /* الصنف اللي رجع بيتعلّم جوه الفورم (ret = رقم حركة المرتجع)، فبيتعرف حتى لو اسمه أو مكانه اتغير. العلامة دي للفورم بس */
-const noRet=L=>L.map(i=>{if(!i||i.ret===undefined)return i;i=Object.assign({},i);delete i.ret;return i;});
+/* وزيها lw: اسم الصنف وتصنيفه لما الفورم اتفتح (learnFollow) */
+const noRet=L=>L.map(i=>{if(!i||(i.ret===undefined&&!i.lw))return i;i=Object.assign({},i);delete i.ret;delete i.lw;return i;});
 function scanRetMarks(id){
   D.txns.forEach(r=>{if(!r.retOf)return;const t=D.txns.find(x=>x.id===r.retOf&&x.op===id);if(!t)return;
     const it=retItem(t,r), k=it?t.items.indexOf(it):-1;if(k<0)return;
@@ -12811,6 +12860,7 @@ function opWrap(o,f,k,args){
   ['imgs','readTot','readCnt','points','busy','cut','more','extra','arrWas','paidOn','placeOn','dpOpen','rid','bk','sid','imgWait','moved','movedL','noPic'].forEach(k=>{delete spec[k];});
   if(spec.err)spec.err='';
   if(Array.isArray(spec.items))spec.items.forEach(i=>{if(i){delete i.raw;delete i.learned;delete i.unh;delete i.cs;delete i.catPick;}});
+  const learnK=form==='receipt'?(scan.items||[]).map(i=>i&&rawKey(i.raw)).filter(Boolean):[];
   const inl=editInline, inlNm=inlineFocusName();
   /* عملية مكتب قديمة: نوع الدخل اللي اتملى من الدخل الموجود مش تغيير */
   if(form==='office'&&editOp&&D.ops&&D.ops[editOp]&&D.ops[editOp].d&&D.ops[editOp].d.toMeIcat===undefined&&spec.toMeIcat){
@@ -12884,11 +12934,12 @@ function opWrap(o,f,k,args){
     if(retLost){D=JSON.parse(pre);save();
       Object.keys(uiKeep).forEach(k=>{if(uiKeep[k]!==undefined)spec[k]=uiKeep[k];});if(form==='entry')draft=spec;else if(form==='office')draftO=spec;else scan=spec;
       render();app.toast(retLost);return r;}}
-  D.txns.forEach(t=>{if(t.op===id&&t.items&&t.items.some(i=>i&&i.ret!==undefined))t.items=noRet(t.items);});
+  D.txns.forEach(t=>{if(t.op===id&&t.items&&t.items.some(i=>i&&(i.ret!==undefined||i.lw)))t.items=noRet(t.items);});
   if(gone){const nk=s=>JSON.stringify(['note','place','merchant','cat'].map(k=>String((s&&s[k])||'').trim())), err=insFollow(id,gone,{moved:uiKeep.moved,nm:!oldSpec||nk(oldSpec)!==nk(spec)});
     if(err){tryWhy=err;D=JSON.parse(pre);save();
       Object.keys(uiKeep).forEach(k=>{if(uiKeep[k]!==undefined)spec[k]=uiKeep[k];});if(form==='entry')draft=spec;else if(form==='office')draftO=spec;else scan=spec;
       render();app.toast(err);return r;}}
+  if(form==='receipt'){learnK.forEach(k=>{const m=D.scanLearn&&D.scanLearn[k];if(m)m.o=id;});if(gone)learnFollow(id,(spec.items||[]).filter(i=>i&&i.lw),oldSpec&&oldSpec.items);}
   if(!D.ops)D.ops={};
   D.ops[id]={f:form,b:book,d:opPrune(spec,defs())};if(v2&&form!=='receipt')D.ops[id].v=2;if(!oldOp||oldOp.r5)D.ops[id].r5=1;
   if(gone){
@@ -13187,7 +13238,7 @@ function partsOutMsg(pre){
 const UNDO_MS=5000;
 let undoHidden=false, undoAsk=false, undoT=0;
 /* «اتسجلت» و«اتعدل»… وتحتها «سجّلت …» في زرار التراجع: نفس الكلام مرتين، فبيفضل زرار التراجع بس */
-const TOASTSAME=/^(اتسجل|اتحفظ|اتعدل|اتمسح|اتضاف|اتظبط|اتجدد|اتغير)ت?$/;
+const TOASTSAME=/^((اتسجل|اتحفظ|اتعدل|اتمسح|اتضاف|اتظبط|اتجدد|اتغير|اتحول)ت?( (السداد|الكشف|التصفية|البيعة))?|خبّيته|تمام)$/;
 function showUndoToast(){undoHidden=false;undoAsk=false;clearTimeout(undoT);undoT=0;
   if(saveBad!==actSeq&&TOASTSAME.test(String(_lastToast||'').trim())){const t=document.getElementById('toast');if(t&&t.classList)t.classList.remove('on');}
   renderUndo();}
@@ -13613,7 +13664,7 @@ const appRaw={
   go4(){app.go(book==='office'?'close':'assets');},
   /* شاشة جوه «الأصول» (الشهادات أو الاستثمار)، و'' = الأصول نفسها */
   setAtab(w){rememberY();atab=w||'';tab='assets';masAct='';masX={};if(atab!=='masnew')masF=null;render();restoreY();},
-  setWtab(w){rememberY();wtab=w;payFor=null;convFor=null;editAcct=null;render();restoreY();},
+  setWtab(w){rememberY();wtab=w;confirmKey='';payFor=null;convFor=null;editAcct=null;render();restoreY();},
   setMonth(m){month=m;render();},
   logMore(){logShow+=LOG_STEP;const y=curY();render();window.scrollTo(0,y);},
   search(v){q=v;logShow=LOG_STEP;document.getElementById('loglist').innerHTML=logList();
@@ -13717,10 +13768,8 @@ const appRaw={
     if(!eTxn.owedEdits[id])eTxn.owedEdits[id]={};
     eTxn.owedEdits[id][k]=v;
   },
-  removeOwed(id){
-    D.owed=(D.owed||[]).filter(o=>o.id!==id);
-    save();render();
-  },
+  /* بيتشال مع «احفظ» زي باقي التعديل */
+  removeOwed(id){if(!eTxn)return;eTxn.owedDel=Object.assign({},eTxn.owedDel,{[id]:1});render();},
   eTxnPick(k,v){eTxn[k]=v;render();},
   eTxnItem(v){eTxn.note=v;render();},
   eTxnAcct(id){eTxn.account=id;render();},
@@ -13811,6 +13860,8 @@ const appRaw={
         if(v&&t.items[ix])t.items[ix].name=v;
       });
     }
+    if(t.items&&(eTxn.itemCats||eTxn.itemNames))learnFollow(t.op||'',t.items.map((i,ix)=>{const o=old.items[ix]||{};return {name:i.name,cat:i.cat,lw:[cleanNm(o.name),o.cat||'']};}).filter(i=>i.lw[0]),old.items);
+    if(eTxn.owedDel)D.owed=(D.owed||[]).filter(o=>!(eTxn.owedDel[o.id]&&o.srcTxn===t.id&&!o.got));
     if(eTxn.owedEdits){
       Object.keys(eTxn.owedEdits).forEach(oid=>{
         const o=(D.owed||[]).find(x=>x.id===oid);if(!o)return;
@@ -14133,13 +14184,13 @@ const appRaw={
   owedPersonAdd(){if(!draft.owedPeople)draft.owedPeople=[];draft.owedPeople.push({name:'',amount:''});render();},
   owedPersonDel(i){if(!draft.owedPeople)draft.owedPeople=[];draft.owedPeople.splice(i,1);if(!draft.owedPeople.length)draft.owedPeople.push({name:'',amount:''});render();},
   startOwedGet(gid){
-    if(owedFor===gid){owedFor=null;render();return;}
+    confirmKey='';if(owedFor===gid){owedFor=null;render();return;}
     owedFor=gid;owedAcct='';owedDate=today();
     const who=String(gid).replace(/^g_/,''), x=peopleLedger().find(g=>(g.who||'__none__')===who);
     owedGot=x?n2(x.net):'';
     render();
   },
-  cancelOwedGet(){owedFor=null;render();},
+  cancelOwedGet(){owedFor=null;confirmKey='';render();},
   setOwedAcct(id){owedAcct=id;render();},
   setOwedDate(v){owedDate=v;render();},
   setOwedGot(v,hasDebt){owedGot=v;setDisabled('owedok',!!owedAcct&&owedGotOk(v,!!hasDebt));},
@@ -14265,7 +14316,7 @@ const appRaw={
       hdFeePush(hdD.acc,dt,L,'عهدة '+toName(h.who));}
     /* حركة واحدة بس: مالهاش لزمة الربط */
     if(D.txns.filter(t=>t.link===L).length<2)D.txns.forEach(t=>{if(t.link===L)delete t.link;});
-    hdFor=null;hdMode='';hdD={};sortTxns();save();render();app.toast('اتسجلت التصفية');},
+    hdFor=null;hdMode='';hdD={};_undoLbl='صفّيت مع '+h.who;sortTxns();save();render();app.toast('اتسجلت التصفية');},
   hdPaySave(id){const h=holderOf(id);if(!h)return;const due=-holderBal(h.id);if(!hdPayOk(due))return;
     if(closedDay(hdD.date)){app.toast('التاريخ ده جوه فترة متقفلة — آخر تقفيل '+dayLabel(D.lastClose));return;}
     const L=uid(), amt=hdNum('amt');
@@ -14329,7 +14380,7 @@ const appRaw={
   },
   toggleDebtPanel(){debtOpen=!debtOpen;render();},
   dropOwedGroup(gid){
-    const list=app.owedGroup(gid);
+    const list=app.owedGroup(gid), who0=String((((list.find(x=>x.ref&&x.ref.who)||{}).ref)||{}).who||String(gid).replace(/^g_(__none__)?/,'')).trim();
     const owedIds=list.filter(x=>x.src==='owed').map(x=>x.ref.id);
     const dueIds=list.filter(x=>x.src==='due').map(x=>x.ref.id);
     /* بيعة: لو استلمت منها حاجة بتتقفل على كده (دفعاتها بتفضل)، ولو لأ بتتشال */
@@ -14343,7 +14394,7 @@ const appRaw={
     list.filter(x=>x.src==='over').forEach(x=>{const v=Number(x.ref.amount)||0,oa=otherAcc(),L=uid(),who=String(gid).replace(/^g_/,'');
       D.txns.unshift({id:uid(),book:'me',kind:'settle',dir:'in',amount:v,account:oa,date:today(),debt:true,from:who,link:L,note:'سامحته في الزيادة'});
       D.txns.unshift({id:uid(),book:'me',kind:'expense',amount:v,cat:'lentcat',account:oa,date:today(),link:L,note:'سامحت '+who+' في الزيادة'});});
-    owedFor=null;save();render();
+    owedFor=null;confirmKey='';_undoLbl='شلت اللي ليك'+(pk(who0)?' عند '+who0:'');save();render();
   },
   saveEntry(){
     /* لسه فيه سؤال ماتجاوبش أو نوع دخل مااتختارش */
@@ -16418,9 +16469,9 @@ const appRaw={
     if(c.filter==='km'&&!(numVal('mc_filterKm')>0))return;
     ['oil','gear','warn'].concat(c.filter==='km'?['filterKm']:[]).forEach(k=>{c[k]=numVal('mc_'+k)||'';});
     v.maint=c;mCfgOpen=false;mCfgF=null;save();app.toast('اتحفظ');render();},
-  mLogOpen(id,part){mLogFor=id?id+':'+part:null;mLogDraft={date:today(),odo:'',act:'change'};render();},
+  mLogOpen(id,part){confirmKey='';mLogFor=id?id+':'+part:null;mLogDraft={date:today(),odo:'',act:'change'};render();},
   mLogSet(k,v){mLogDraft[k]=v;setDisabled('mlogsave',mLogOk());},
-  mLogDel(id,mid){const v=(D.vehicles||[]).find(x=>x.id===id);if(!v||!v.maintLog)return;v.maintLog=v.maintLog.filter(m=>m.id!==mid);save();render();},
+  mLogDel(id,mid){const v=(D.vehicles||[]).find(x=>x.id===id);if(!v||!v.maintLog)return;v.maintLog=v.maintLog.filter(m=>m.id!==mid);confirmKey='';save();render();},
   mLogAct(a){mLogDraft.act=a;render();},
   mLogDate(d){mLogDraft.date=d;render();},
   mLogNoDate(){mLogDraft.noDate=!mLogDraft.noDate;render();},
@@ -16534,6 +16585,8 @@ const appRaw={
     (D.installments||[]).forEach(i=>{if(i.cat===id)i.cat='other';});
     /* «أقلله / أبطّله» على التصنيف كله بيتشال معاه (أصنافه بقت «حاجات تانية») */
     if(D.cutPickCat)delete D.cutPickCat[id];
+    /* واللي اتعلمه من الفواتير: الاسم بيفضل، والتصنيف بيختاره من الأول */
+    Object.values(D.scanLearn||{}).forEach(m=>{if(m&&m.c===id)m.c='';});
     D.cats=D.cats.filter(c=>c.id!==id);confirmKey='';save();render();
   },
 
@@ -16743,7 +16796,7 @@ const appRaw={
     if(L.some(x=>x.id!==c.id&&String(x.label).trim()===v)){app.toast('الاسم ده مستخدم');return;}
     c.label=v;catEdit=null;save();render();app.toast('اتحفظ');},
   openAccCfg(id){accOpen=id||null;accCfgInit();feeEd=null;render();},
-  toggleAlerts(){alertsOpen=!alertsOpen;render();},
+  toggleAlerts(){alertsOpen=!alertsOpen;confirmKey='';render();},
   svSet(sc,k,v,rr){const o=sc==='new'?accDraft:svEdit;if(!o)return;
     /* لو الطريقة اتغيرت في التعديل، النسبة القديمة بتتمسح عشان تتكتب الجديدة. اللي كتبها بإيده بتفضل */
     if(k==='saveRate')o._typed=1;
@@ -16816,7 +16869,7 @@ const appRaw={
       /* فيه بيانات على الموبايل: بيقولك إيه اللي هيحصل الأول */
       const say=L=>'فيها '+nTx(L.length)+(L.length?'، آخرها يوم '+dLabelY(L.map(t=>String(t.date||'')).sort().slice(-1)[0]):'');
       if((D.txns||[]).length&&!confirm('النسخة دي '+say(d.txns)+'.\nبياناتك دلوقتي '+say(D.txns)+'.\n\n'+(ghOn()
-        ?'النسخة هتيجي مكان بياناتك هنا وعلى GitHub وباقي أجهزتك، واللي اتسجل بعدها هيتشال.':'النسخة هتيجي مكان بياناتك دلوقتي، واللي اتسجل بعدها هيتشال.')+'\nترجّعها؟'))return;
+        ?'النسخة هتيجي مكان بياناتك هنا وعلى GitHub وباقي أجهزتك، واللي سجلته بعدها هيتمسح.':'النسخة هتيجي مكان بياناتك دلوقتي، واللي سجلته بعدها هيتمسح.')+'\nترجّعها؟'))return;
       lsTake();keep=D;const pre=JSON.stringify(D), ui=uiSnap();
       D=d;editOp=null;editBack=null;editHold=null;editInline=null;eTxn=null;normalizeData();sortTxns();balances('me');balances('office');vHome();
       /* المزامنة مفصولة: لما تتوصل تاني، الناحيتين بيتجمعوا زي أول ربط (اللي على GitHub مايتمسحش من غير ما تعرف) */
