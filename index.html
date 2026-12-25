@@ -948,7 +948,7 @@ let welSkipped=false;
 const welWhy=()=>!wel.accs.length?'فاضل تضيف حساب واحد على الأقل':wel.accs.every(x=>String(x.name||'').trim())?'':'فاضل: اسم الحساب';
 let wel={accs:[],salary:'',salaryDate:today(),salaryAcc:0,office:false,monthMode:'salary',veh:false,vehKind:'سكوتر',vehName:'',fx:false,fxCurs:[]};
 
-let needsFor=null, nd={mode:'one',name:'',cat:'',acct:''};
+let needsFor=null, nd={mode:'one',name:'',cat:'',acct:'',icat:'',spl:''};
 let repFor=null, repDate=today();
 let upFor=null, upDraft={amount:'',refund:'',acct:'',date:today()};
 /* «رجّع التجديد»: الميعاد الجاي (من النهارده) والمبلغ والدورة */
@@ -7989,14 +7989,18 @@ ${s.cycle==='trial'
       rows.push(`
       <div class="alert">
         ${RAIL(2,t.date)}
-        <span class="g"><span class="t">${t.kind==='expense'?'خصم محتاج تفاصيل':'عملية محتاجة مراجعة'}</span>
+        <span class="g"><span class="t">${t.kind==='expense'?'خصم محتاج تفاصيل':t.kind==='income'?'دخل محتاج تفاصيل':'عملية محتاجة مراجعة'}</span>
           <span class="s" style="display:block">${esc(t.place||t.note||'')}${t.account?' · '+esc(accName(t.account)):' · الحساب مش معروف'} · ${dLabel(t.date)}</span></span>
       <div class="side"><span class="vl" style="white-space:nowrap">${money(t.amount,'EGP')}</span>
         <button class="chip sm" onclick="app.startNeeds('${t.id}')">${needsFor===t.id?'اقفل':'سجّل تفاصيله'}</button></div>
     </div>
       ${needsFor===t.id?`<div class="inline">
-        ${!t.account?`<label class="f">اتخصم من أنهي حساب؟ <b>*</b></label>
-          ${payChips(nd.acct=only1(nd.acct,payList('','me')),'app.ndAcct','','me',undefined,0,{bal:1,later:1})}`:''}
+        ${!t.account?`<label class="f">${t.kind==='income'?'دخلت على أنهي حساب؟':'اتخصم من أنهي حساب؟'} <b>*</b></label>
+          ${payChips(nd.acct=only1(nd.acct,payList('','me')),'app.ndAcct','','me',undefined,0,t.kind==='income'?null:{bal:1,later:1})}`:''}
+        ${t.kind==='income'?`<label class="f">نوع الدخل <b>*</b></label>
+          ${pickRow('ndicat',icatPickL(nd.icat).map(c=>({id:c.id,label:esc(c.label)})),nd.icat,"((v)=>app.ndPick('icat',v))",1)}
+          ${ndSpl(t)?`<label class="f">بيتقسم إزاي؟ <b>*</b></label>
+          ${pickRow('ndspl',[{id:'n',label:'تقسيم عادي'},{id:'save',label:'كله للادخار'}],nd.spl,"((v)=>app.ndPick('spl',v))",1)}`:''}`:''}
         ${t.kind==='transfer'&&!t.to?`<label class="f">اتحولت لأنهي حساب؟ <b>*</b></label>
           ${payChips(nd.to,'app.ndTo','','me')}`:''}
         ${t.kind==='expense'?`
@@ -8010,7 +8014,7 @@ ${s.cycle==='trial'
           `:''}
         `:''}
         <button class="btn" id="ndsave" ${ndOk(t)?'':'disabled'} onclick="app.saveNeeds('${t.id}')">احفظ</button>
-        <button class="btn ghost" onclick="app.dropNeeds('${t.id}')">سيبها زي ما هي</button>
+        ${t.kind==='income'?'':`<button class="btn ghost" onclick="app.dropNeeds('${t.id}')">سيبها زي ما هي</button>`}
       </div>`:''}`);
     });
   }
@@ -8250,7 +8254,8 @@ function saveWhy(f){
   const m=extraMiss(f);if(m)return m;
   const d=f==='entry'?draft:f==='office'?draftO:scan, txt=v=>!!String(v||'').trim(), num0=v=>Number(onlyNum(v))||0, L=[], need=(bad,w)=>{if(bad)L.push(w);};
   if(f==='scan'){
-    if(d.stage!=='review'||scanSaveOk()||scanCatMissing()||!(scanSums().raw>0))return '';
+    if(d.stage!=='review'||scanSaveOk()||scanCatMissing()||!(d.items||[]).some(i=>!itemBlank(i)))return '';
+    need(scanNoPrice(),'السعر');
     need(!d.account&&!vNo('scan'),'دفعت من إيه');
     const off=book==='office'||(d.items||[]).some(i=>i.off&&!itemBlank(i));
     if(off){need(!txt((book==='office'?d.item:d.oitem)||d.merchant),'اسم البند');need(!d.ocat,'التصنيف');}
@@ -8693,7 +8698,9 @@ function linkSame(t){
 function eTxnNeed(t){const L=[];if(t.items&&t.items.length)return L;
   if(!t.invQ&&linkSame(t)&&Number(t.amount))L.push('+etamt');if(Number(t.toAmt)>0)L.push('+ettoamt');return L;}
 const eTxnFull=t=>eTxnNeed(t).every(k=>{const v=k.indexOf('ettoamt')>-1?eTxn.toAmt:eTxn.amount;return v===undefined||Number(onlyNum(v))>0;});
-const ndOk=t=>!!(t.account||nd.acct)&&(t.kind!=='transfer'||!!t.to||(!!nd.to&&nd.to!==(t.account||nd.acct)))&&(t.kind!=='expense'||(nd.mode==='one'&&!!nd.cat&&!!String(nd.name||'').trim()));
+/* دخل من رسالة البنك: نوعه بيتقسم؟ (نفس سؤال فورم الدخل) */
+const ndSpl=t=>t.kind==='income'&&!!nd.icat&&splitAsk(nd.icat,t,t.account||nd.acct);
+const ndOk=t=>(t.kind!=='income'||(!!nd.icat&&(!ndSpl(t)||!!nd.spl)))&&!!(t.account||nd.acct)&&(t.kind!=='transfer'||!!t.to||(!!nd.to&&nd.to!==(t.account||nd.acct)))&&(t.kind!=='expense'||(nd.mode==='one'&&!!nd.cat&&!!String(nd.name||'').trim()));
 function txnEditForm(t){
   const hasItems=t.items&&t.items.length;
   const isOffice=t.book==='office';
@@ -9377,8 +9384,10 @@ function itemLast(name,amount,qty){
 function fitNm(el){if(!el||!el.style)return;el.style.height='auto';el.style.height=el.scrollHeight+'px';}
 /* مراجعة الفاتورة: الإجمالي وعدد الأصناف المكتوبين فيها، والنقط */
 function scanCheckHtml(){
-  if(book==='office'&&!scan.readTot&&!scan.cut)return '';
   const S=scanSums(), out=[];
+  /* صنف باسمه ومن غير سعر جنب أصناف بسعرها: ممكن يكون هدية فمابيقفلش الحفظ، بس بيتقال */
+  if(S.raw>0){const L=(scan.items||[]).filter(i=>String(i.name||'').trim()&&!Number(i.amount)&&!i.ret).map(i=>'«<bdi>'+esc(String(i.name).trim())+'</bdi>»');
+    if(L.length)out.push(`<span style="color:var(--clay)">من غير سعر: ${L.join('، ')}</span>`);}
   if(scan.readTot){const d=Math.round((scan.readTot-S.net)*100)/100, pv=partUsed('scan')?partAmt('scan'):0;
     /* الجزء اللي اتدفع من حساب تاني ممكن مايكونش في الفاتورة المطبوعة (زي فرق صنف بديل اتدفع للمندوب) */
     if(Math.abs(d)>0.009&&!(pv>0&&Math.abs(d+pv)<=0.009))out.push(`<span style="color:var(--clay)">إجمالي الفاتورة <span class="n">${fmt(scan.readTot)}</span> والأصناف <span class="n">${fmt(S.net)}</span> — فيه صنف ناقص أو متقري غلط (الفرق <span class="n">${fmt(Math.abs(d))}</span>)</span>`);}
@@ -9388,6 +9397,8 @@ function scanCheckHtml(){
   if(scan.points&&book!=='office')out.push(`اتدفع <span class="n">${fmt(scan.points)}</span> نقط — اختار الفاوتشر${scanVchs().length?' (اخترت)':''}`);
   return out.length?`<div class="hint" style="margin-top:12px;line-height:1.9">${out.join('<br>')}</div>`:'';
 }
+/* صنف مكتوب ولسه من غير تصنيف: صفه بيتعلّم على طول وانت بتكتب */
+const itemCatNeed=it=>book!=='office'&&!itemBlank(it)&&!it.cat;
 /* أرقام الفاتورة: المجموع قبل الخصم، والخصم، والإجمالي بعده */
 function scanSums(){
   const raw=Math.round((scan.items||[]).reduce((a,i)=>a+(Number(i.amount)||0),0)*100)/100;
@@ -9448,9 +9459,12 @@ function vchPickerScan(total){
 const itemBlank=i=>!String(i.name||'').trim()&&!(Number(i.amount)>0);
 /* في المكتب الفاتورة كلها على تصنيف واحد من تصنيفاته، فمفيش تصنيف لكل صنف */
 const scanCatMissing=()=>book!=='office'&&(scan.items||[]).some(i=>!itemBlank(i)&&!i.cat);
+/* مفيش ولا سعر مكتوب. فاتورة قديمة اتسجلت كده (بصفر) بتفضل تتعدل */
+const scanNoPrice=()=>{const z=L=>!((L||[]).reduce((a,i)=>a+(Number(i.amount)||0),0)>0), o=editOp&&D.ops&&D.ops[editOp]&&D.ops[editOp].d;
+  return z(scan.items)&&!(o&&Array.isArray(o.items)&&o.items.length&&z(o.items));};
 function scanSaveOk0(){
   const its=scan.items||[];
-  if(scan.imgWait||scanSplitOver())return false;
+  if(scan.imgWait||scanSplitOver()||scanNoPrice())return false;
   if(scanWho().some(w=>w.owe>w.share+0.005))return false;
   return !!((scan.account||vNo('scan'))&&its.some(i=>!itemBlank(i))&&!scanCatMissing()
     &&(book!=='office'||((scan.item||scan.merchant||'').trim()&&scan.ocat))
@@ -9512,7 +9526,7 @@ function vScan0(){
       <div class="receipt">
         <div class="rh"><b>${esc(scan.merchant||(scan.manual?'فاتورة بإيدك':'فاتورة'))}</b><div style="direction:rtl;font-family:var(--f-body)">${scan.date?dLabelY(scan.date)+' · ':''}${nItems(scan.items.length)}</div></div>
         ${scan.items.map((it,k)=>`${delItemBar(k)}
-        <div class="rl r1${(book!=='office'&&!itemBlank(it)&&!it.cat)?' rneed':''}" onfocusin="scanFocusK=${k}">
+        <div class="rl r1${itemCatNeed(it)?' rneed':''}" id="rrow${k}" onfocusin="scanFocusK=${k}">
           <div class="nmb">
             <div class="nml"><span class="qx${Number(it.qty)>1?' on':''}" dir="ltr">×<input aria-label="العدد" type="text" inputmode="numeric" value="${Number(it.qty)||1}" onfocus="this.select()" oninput="app.iset(${k},'qty',numFix(this,0))" onchange="app.qtyDone()"></span><textarea class="nm" rows="1" aria-label="اسم الصنف" placeholder="اسم الصنف" oninput="app.iset(${k},'name',this.value);fitNm(this)" onchange="app.itemNameDone(${k})">${esc(it.name)}</textarea></div>
             <div class="sub" id="rsub${k}">${itemSubHtml(it,k)}</div>
@@ -12310,6 +12324,18 @@ function legacyReceiptOp(t){
   D.ops[id]={f:'receipt',b:'me',d:opPrune(Object.assign({stage:'review',items:[],merchant:'',date:today(),account:'',err:'',voucherId:'',voucherAmt:'',oitem:'',ocat:'',disc:'',split:false,people:[{name:'',amount:''}]},d),{}),leg:leg};
   return id;
 }
+/* تصنيف محفوظ في العملية ومابقاش موجود: بيتاخد من سطورها. الفتح والحفظ بيستخدموها، عشان «من غير تغيير» يتعرف */
+function opFix(id,d){
+  /* تصنيف المكتب اتمسح بعدها (على جهاز تاني مثلًا): من سطر العملية نفسه */
+  if(d.ocat&&!(D.ocats||[]).some(c=>c.id===d.ocat)){const l=D.txns.find(t=>t.op===id&&t.book==='office'&&t.kind==='expense'&&(D.ocats||[]).some(c=>c.id===t.ocat));d.ocat=l?l.ocat:'';}
+  /* ونفس الكلام لتصنيف المصروف ونوع الدخل وتصنيف كل صنف */
+  {const ok=c=>(D.cats||[]).some(x=>x.id===c), L=D.txns.filter(t=>t.op===id&&(t.book||'me')==='me');
+    if(d.cat&&!ok(d.cat)){const l=L.find(t=>t.kind==='expense'&&t.cat!=='fees'&&ok(t.cat))||L.find(t=>t.kind==='expense'&&ok(t.cat));if(l)d.cat=l.cat;}
+    (Array.isArray(d.items)?d.items:[]).forEach(i=>{if(!i||!i.cat||ok(i.cat))return;const n=[].concat(...L.map(t=>t.items||[])).find(y=>y.name===i.name&&ok(y.cat));if(n)i.cat=n.cat;});
+    if(d.icat&&!(D.icats||[]).some(c=>c.id===d.icat)){const l=L.find(t=>t.kind==='income');if(l)d.icat=icatOf(l).id;}}
+}
+/* خانات فاتورة مفتوحة للتعديل (بنفس الترتيب كل مرة) */
+const scanShape=()=>({stage:'review',items:[],merchant:'',date:today(),account:'',err:'',voucherId:'',voucherAmt:'',oitem:'',ocat:'',disc:'',split:false,hasFee:false,fromFloat:false,people:[{name:'',amount:''}]});
 function openOp(id){
   const op=D.ops&&D.ops[id];if(!op)return false;
   vOldOp=D.txns.some(t=>t.op===id&&t.account&&t.kind==='expense'&&(t.voucher||t.vouchers)&&(Number(t.amount)||0)<=0.004)?id:'';
@@ -12320,13 +12346,7 @@ function openOp(id){
   editBack={tab,wtab,atab,book,openTxn,y:curY()};editOp=id;eTxn=null;openRow={};needsTxn=null;scanFocusK=null;
   draft=newDraft();draftO=newDraftO();scan=scan0();
   const d=JSON.parse(JSON.stringify(op.d));
-  /* تصنيف المكتب اتمسح بعدها (على جهاز تاني مثلًا): من سطر العملية نفسه */
-  if(d.ocat&&!(D.ocats||[]).some(c=>c.id===d.ocat)){const l=D.txns.find(t=>t.op===id&&t.book==='office'&&t.kind==='expense'&&(D.ocats||[]).some(c=>c.id===t.ocat));d.ocat=l?l.ocat:'';}
-  /* ونفس الكلام لتصنيف المصروف ونوع الدخل وتصنيف كل صنف */
-  {const ok=c=>(D.cats||[]).some(x=>x.id===c), L=D.txns.filter(t=>t.op===id&&(t.book||'me')==='me');
-    if(d.cat&&!ok(d.cat)){const l=L.find(t=>t.kind==='expense'&&t.cat!=='fees'&&ok(t.cat))||L.find(t=>t.kind==='expense'&&ok(t.cat));if(l)d.cat=l.cat;}
-    (Array.isArray(d.items)?d.items:[]).forEach(i=>{if(!i||!i.cat||ok(i.cat))return;const n=[].concat(...L.map(t=>t.items||[])).find(y=>y.name===i.name&&ok(y.cat));if(n)i.cat=n.cat;});
-    if(d.icat&&!(D.icats||[]).some(c=>c.id===d.icat)){const l=L.find(t=>t.kind==='income');if(l)d.icat=icatOf(l).id;}}
+  opFix(id,d);
   /* عملية قديمة اتحفظت وفيها اختيار متعلّم وفاضي: كان مالوش أثر، فبيتفتح من غيره عشان الحفظ مايقفلش */
   {const nz=v=>Number(onlyNum(v))>0, none=L=>!(L||[]).some(p=>nz(p.amount));
     if(d.hasDisc&&!nz(d.discAmt))d.hasDisc=false;if(d.fromFloat&&!nz(d.floatAmt))d.fromFloat=false;
@@ -12351,11 +12371,22 @@ function openOp(id){
     if(draftO.toMe&&!draftO.toMeIcat){const mi=D.txns.find(x=>x.op===id&&x.fromOffice&&x.kind==='income');if(mi)draftO.toMeIcat=icatOf(mi).id;}
     book='office';tab='add';}
   else{if(d.match&&d.matchYes===undefined)d.matchYes=false;
-    scan=Object.assign({stage:'review',items:[],merchant:'',date:today(),account:'',err:'',voucherId:'',voucherAmt:'',oitem:'',ocat:'',disc:'',split:false,hasFee:false,fromFloat:false,people:[{name:'',amount:''}]},d);if(scan.ocat)scan.ocatPicked=true;book=op.b||'me';tab='scan';
+    scan=Object.assign(scanShape(),d);if(scan.ocat)scan.ocatPicked=true;book=op.b||'me';tab='scan';
     if(scan.extra===undefined)scan.extra=!!(scan.split||scan.fromFloat||scan.partOn);
     scanRetMarks(id);
     {const own=new Set(D.txns.filter(t=>t.op===id&&t.items).map(t=>t.id)), L=D.txns.filter(t=>t.itemOf&&t.itemBack&&own.has(t.itemOf)), m=L.reduce((a,t)=>a+(Number(t.itemBack.amount)||0)-(Number(t.itemCut)||0),0);
       if(m>0.004){scan.moved=r2s(m);scan.movedL=L.map(t=>t.link);}}}
+  /* عملية قديمة رسومها سطر لوحده مربوط بيها: بتتفتح على «أيوه» بمبلغها، والسطر بيدخل في العملية وقت الحفظ */
+  feeKidEd='';
+  if(op.f!=='office'){const m=D.txns.find(t=>t.op===id&&(t.book||'me')==='me'&&!t.partOf&&feeKidOf(t)), fk=m&&feeKidOf(m);
+    if(fk&&op.f==='receipt'&&!scan.hasFee){scan.hasFee=true;scan.feeAmt=n2(fk.amount);feeKidEd=fk.id;}
+    else if(fk&&op.f==='entry'&&draft.kind==='expense'&&!draft.hasFee){draft.hasFee=true;draft.feeAmt=n2(fk.amount);feeKidEd=fk.id;}
+    else if(fk&&op.f==='entry'&&!draft.svFee&&saveXferRole()){draft.svFee=true;draft.svFeeAmt=n2(fk.amount);feeKidEd=fk.id;}}
+  /* الرسوم المتسجلة هي هي اللي بتتحسب لوحدها: بتمشي مع المبلغ أو الحساب الجديد. اللي كتبتها بإيدك بتفضل */
+  {const same=(v,a)=>{const x=Number(onlyNum(v))||0;return x>0&&Math.abs(x-(Number(a)||0))<0.005;};
+    if(op.f==='receipt')scan.feeAuto=!!scan.hasFee&&same(scan.feeAmt,autoFee(feeAccS(),feeBaseS()));
+    else if(op.f==='office')draftO.feeAuto=!!draftO.hasFee&&same(draftO.feeAmt,autoFee(oFeeAcc(),oFeeBase()));
+    else{draft.feeAuto=!!draft.hasFee&&same(draft.feeAmt,autoFee(feeAccE(),feeBaseE()));draft.svFeeAuto=!!draft.svFee&&same(draft.svFeeAmt,svFeeCalc());}}
   /* من السجل: الفورم بيفتح تحت الحركة نفسها، والشاشة ماتتحركش */
   if(inl){tab=t0;editInline=inl;render();return true;}
   render();window.scrollTo(0,0);
@@ -12396,6 +12427,8 @@ const OPCOLS=['txns','owed','floatLoans','ofees','arrPend'];
 let editOp=null, editBack=null;
 /* التعديل جوه السجل: الحركة اللي بنعدلها في مكانها، والصنف اللي كنت فيه (عشان نرجعله بعد الحفظ) */
 let editInline=null, scanFocusK=null, _inlNext=false;
+/* سطر رسوم قديم (feeOf) اتفتح جوه فورم عمليته: بيتضم ليها لما تحفظ */
+let feeKidEd='';
 function opIds(){const m={};OPCOLS.forEach(c=>{m[c]={};(D[c]||[]).forEach(x=>{if(x&&x.id)m[c][x.id]=1;});});return m;}
 /* الخانات الفاضية مابتتحفظش */
 /* التاريخ بيتحفظ دايمًا: الافتراضي بتاعه «النهارده» بيتغير كل يوم */
@@ -12549,7 +12582,7 @@ function opWrap(o,f,k,args){
   /* إجابات الشاشة بس (مش جوه العملية): بترجع لو الحفظ ماتمّش */
   const uiKeep={extra:spec.extra,arrWas:spec.arrWas,paidOn:spec.paidOn,placeOn:spec.placeOn,dpOpen:spec.dpOpen,moved:spec.moved,movedL:spec.movedL};
   if(form!=='office'&&vNo(form==='entry'?'entry':'scan')){const z=vNoSpec();Object.keys(z).forEach(k=>{if(k in spec)spec[k]=z[k];});}
-  delete spec.catPicked;delete spec.catAuto;delete spec.ocatPicked;delete spec.ocatAuto;delete spec.feeAuto;
+  delete spec.catPicked;delete spec.catAuto;delete spec.ocatPicked;delete spec.ocatAuto;delete spec.feeAuto;delete spec.svFeeAuto;
   /* الصور والكلام المطبوع ونتايج المراجعة مش جزء من العملية */
   ['imgs','readTot','readCnt','points','busy','cut','more','extra','arrWas','paidOn','placeOn','dpOpen','rid','bk','sid','imgWait','moved','movedL','noPic'].forEach(k=>{delete spec[k];});
   if(Array.isArray(spec.items))spec.items.forEach(i=>{if(i){delete i.raw;delete i.learned;delete i.unh;delete i.cs;delete i.catPick;}});
@@ -12559,11 +12592,16 @@ function opWrap(o,f,k,args){
     const mi=D.txns.find(x=>x.op===editOp&&x.fromOffice&&x.kind==='income');if(mi&&icatOf(mi).id===spec.toMeIcat)delete spec.toMeIcat;}
   const pre=dryRun||JSON.stringify(D);
   const id=editOp||uid();
-  const oldOp=editOp&&D.ops&&D.ops[editOp]?D.ops[editOp]:null, oldSpec=oldOp?oldOp.d:null;
+  const oldOp=editOp&&D.ops&&D.ops[editOp]?D.ops[editOp]:null;let oldSpec=oldOp?oldOp.d:null;
+  if(oldSpec){oldSpec=JSON.parse(JSON.stringify(oldSpec));delete oldSpec.svFeeAuto;opFix(editOp,oldSpec);}
   const v2=!oldOp||oldOp.v===2;
   const defs=()=>form==='entry'?(v2?newDraft():draftDef()):form==='office'?(v2?newDraftO():draftODef()):{};
   const rfH=editOp?refHeld((L=>L.find(x=>!isFeeLn(x))||L.find(x=>x.refundDone))(D.txns.filter(x=>x.op===editOp&&(x.book||'me')==='me'&&x.kind==='expense'))):null;
   let gone=null;
+  /* الرسوم القديمة اللي اتفتحت جوه الفورم: السطر بقى من العملية، وخانته كأنها كانت مكتوبة (من غير تغيير = زي ما كان) */
+  {const fk=editOp&&oldSpec&&feeKidEd&&D.txns.find(t=>t.id===feeKidEd&&t.feeOf&&!t.op);
+    if(fk){fk.op=editOp;delete fk.feeOf;const q=form==='entry'&&spec.kind==='transfer'?['svFee','svFeeAmt']:['hasFee','feeAmt'];
+      oldSpec=opPrune(Object.assign(form==='receipt'?scanShape():defs(),oldSpec,{[q[0]]:true,[q[1]]:n2(fk.amount)}),defs());}}
   poEd=editOp?opPo(editOp):'';
   if(editOp)gone=opRemove(editOp);
   const mid=gone?JSON.stringify(D):pre, before=opIds(), q0=D._qmax;
@@ -12717,7 +12755,7 @@ function formBack(s){imgMem=s.mem;Object.keys(s.v).forEach(k=>{FORMV[k][1](s.v[k
    ونسأل overPay، فالقفل والرفض وقت الحفظ بنفس الحساب بالظبط. كل زرار في PAYSAVE بيتقفل كده لوحده.
    PAYUI: باقي حالة الشاشة اللي الحفظ ممكن يغيّرها (الباقي في FORMV) */
 const PAYUI=Object.assign({},FORMV,{tab:[()=>tab,v=>tab=v],wtab:[()=>wtab,v=>wtab=v],atab:[()=>atab,v=>atab=v],book:[()=>book,v=>book=v],draft:[()=>draft,v=>draft=v],draftO:[()=>draftO,v=>draftO=v],
-  scan:[()=>scan,v=>scan=v],eTxn:[()=>eTxn,v=>eTxn=v],openTxn:[()=>openTxn,v=>openTxn=v],editOp:[()=>editOp,v=>editOp=v],editBack:[()=>editBack,v=>editBack=v],needsTxn:[()=>needsTxn,v=>needsTxn=v],
+  scan:[()=>scan,v=>scan=v],eTxn:[()=>eTxn,v=>eTxn=v],openTxn:[()=>openTxn,v=>openTxn=v],editOp:[()=>editOp,v=>editOp=v],editBack:[()=>editBack,v=>editBack=v],needsTxn:[()=>needsTxn,v=>needsTxn=v],needsFor:[()=>needsFor,v=>needsFor=v],
   editInline:[()=>editInline,v=>editInline=v],scanFocusK:[()=>scanFocusK,v=>scanFocusK=v],_backY:[()=>_backY,v=>_backY=v],priceFor:[()=>priceFor,v=>priceFor=v],ownerFor:[()=>ownerFor,v=>ownerFor=v],
   poEd:[()=>poEd,v=>poEd=v],_svDay:[()=>_svDay,v=>_svDay=v],_undoLbl:[()=>_undoLbl,v=>_undoLbl=v],payDate:[()=>payDate,v=>payDate=v],payMode:[()=>payMode,v=>payMode=v],closeDtOpen:[()=>closeDtOpen,v=>closeDtOpen=v],closeAcct:[()=>closeAcct,v=>closeAcct=v],_lastToast:[()=>_lastToast,v=>_lastToast=v],
   ynOpen:[()=>ynOpen,v=>ynOpen=v],msg:[()=>msg,v=>msg=v],editHold:[()=>editHold,v=>editHold=v],draftHold:[()=>draftHold,v=>draftHold=v],scanLive:[()=>scanLive,v=>scanLive=v]});
@@ -12916,7 +12954,7 @@ const appRaw={
     /* الكارت للمصروف بس */
     if(k!=='expense'&&isCreditAcc(draftO.account)){draftO.account='';draftO.cardFrom='';draftO.cardTo='';}
     if(k==='xfer'&&draftO.to&&draftO.to===draftO.account)draftO.to='';render();},
-  oAccount(id){draftO.account=id;autoOff('account');if(draftO.kind==='xfer'&&draftO.to===id)draftO.to='';if(draftO.partAcc===id)draftO.partAcc='';draftO.cardFrom='';draftO.cardTo='';draftO.xFee=undefined;draftO.xFeeAmt='';
+  oAccount(id){draftO.account=id;autoOff('account');if(draftO.kind==='xfer'&&draftO.to===id)draftO.to='';if(draftO.partAcc===id)draftO.partAcc='';if(draftO.hasFee&&draftO.feeAuto)draftO.feeAmt=feeStr(autoFee(oFeeAcc(),oFeeBase()));draftO.cardFrom='';draftO.cardTo='';draftO.xFee=undefined;draftO.xFeeAmt='';
     if(draftO.swap&&draftO.myAcc&&!swapMyList(id).some(a=>a.id===draftO.myAcc))draftO.myAcc='';render();},
   oCat(id){draftO.ocat=id;draftO.ocatPicked=true;draftO.ocatAuto=false;render();},
   oDir(d){draftO.dir=d;render();},
@@ -13284,7 +13322,7 @@ const appRaw={
     if(legacyReceiptOk(t)){go(legacyReceiptOp(t));return;}
     eTxn={id:id,amount:t.amount?String(Math.abs(t.amount)):'',toAmt:t.toAmt!==undefined?String(t.toAmt):'',date:t.date,account:t.account,place:t.place||'',
       onote:(t.book==='office'&&t.note!==t.item)?(t.note||''):'',
-      cat:t.cat||'',ocat:t.ocat||'',icat:t.kind==='income'?icatOf(t).id:'',spl:t.spl||'',bkDate:t.bkDate||'',wsv:wsvT(t)?(t.wsv||'spend'):'',from:t.from||'',liters:(t.liters===undefined||t.liters===null)?'':String(t.liters),
+      cat:t.cat||'',ocat:t.ocat||'',icat:t.kind==='income'?(t.needs&&!t.icat&&!t.salary?'':icatOf(t).id):'',spl:t.spl||'',bkDate:t.bkDate||'',wsv:wsvT(t)?(t.wsv||'spend'):'',from:t.from||'',liters:(t.liters===undefined||t.liters===null)?'':String(t.liters),
       note:(t.book==='office'?(t.item||t.note||''):(t.note||t.merchant||''))};
     confirmKey='';render();
   },
@@ -13378,7 +13416,7 @@ const appRaw={
       const room=recs.reduce((a,o)=>a+(o.got?0:(Number(o.amount)||0)),0);
       if(nv>ov+room+0.005){app.toast('ده أكتر من اللي كان عنده');return;}}}
     if(eTxn.date&&eTxn.date!==t.date&&closedDay(eTxn.date,(txnGroup(t).find(x=>x.po)||{}).po)&&txnGroup(t).some(x=>x.book==='office')){app.toast('التاريخ ده جوه فترة متقفلة');return;}
-    const eSpl=t.kind==='income'&&!t.repay&&!t.fromOffice&&(t.book||'me')==='me'&&splitAsk(eTxn.icat||icatOf(t).id,t,eTxn.account||t.account);
+    const eSpl=t.kind==='income'&&!t.repay&&!t.fromOffice&&(t.book||'me')==='me'&&splitAsk(eTxn.icat,t,eTxn.account||t.account);
     if(eSpl&&!eTxn.spl){app.toast('اختار بيتقسم إزاي');return;}
     /* مصروف قسط كارت اتأكدت فيه فايدة: المبلغ والتاريخ مايتغيروش */
     {const ins=t.insBuy&&(D.installments||[]).find(x=>x.id===t.insBuy);
@@ -13419,11 +13457,15 @@ const appRaw={
         t.salary=eTxn.icat==='salary'?true:undefined;
         t.icat=(eTxn.icat==='salary'||eTxn.icat==='other_in')?undefined:eTxn.icat;
         t.spl=eSpl?eTxn.spl:undefined;
+        /* دخل من رسالة البنك لسه مستني تفاصيله: ده تسجيله، فتقسيمه بالتقريب الجديد */
+        if(t.needs&&t.spl)t.sr=1;
         t.from=String(eTxn.from||'').trim()||undefined;}
       /* اسم اللي عليك له: مايتشالش، ولو «حد دفعهالي» بيتغير في الحركتين */
       if((t.debt||t.debtPay)&&String(eTxn.from||'').trim()){const nm=String(eTxn.from).trim();
         D.txns.filter(x=>x.id===t.id||(t.paidBy&&t.link&&x.link===t.link)).forEach(x=>{if(x.debt||x.debtPay)x.from=nm;if(x.paidBy)x.paidBy=nm;});}
     }
+    /* اللي ناقص عملية من رسالة البنك اتكتب من هنا (نوع الدخل أو التصنيف): تنبيهها خلص */
+    if(t.needs&&t.account&&(t.kind==='income'?!!eTxn.icat:t.kind==='expense'&&!!t.cat&&t.cat!==old.cat)){delete t.needs;if(needsFor===t.id)needsFor=null;}
     if(t.book!=='office'&&!hasItems&&t.cat==='fuel'&&t.veh&&eTxn.liters!==undefined){
       let L=Number(onlyNum(eTxn.liters))||0;
       /* اللترات كانت متحسبة لوحدها والمبلغ اتغير: تتحسب تاني */
@@ -14387,6 +14429,7 @@ const appRaw={
     if(f==='name')delete it.cs;
     const sb=document.getElementById('rsub'+k);if(sb)sb.innerHTML=itemSubHtml(it,k);
     const sh=document.getElementById('rsim'+k);if(sh)sh.innerHTML=itemHints(it,k);
+    const rw=document.getElementById('rrow'+k);if(rw)rw.classList.toggle('rneed',itemCatNeed(it));
     scanTotalsLive();
   },
   /* زي «الصق صورة من الحافظة»: بياخد رسالة البنك من الحافظة ويقراها على طول */
@@ -14447,7 +14490,7 @@ const appRaw={
           ||(!usd&&kind==='expense'&&D.txns.some(t=>t.smsSeen===nn+'|'+dt&&t.account===acc&&Math.abs(Number(t.amount)-amt)<0.005&&before[t.id]))){dup++;return;}
         if(o.kind==='income'){
           D.txns.unshift({id:uid(),book:'me',kind:'income',amount:amt,account:acc,date:dt,place:place||undefined,
-            note:place||String(o.note||'').trim()||'إيداع',fromSms:true,needs:(!acc||odd)?true:undefined});
+            note:place||String(o.note||'').trim()||'إيداع',fromSms:true,needs:true});   /* نوع الدخل (ومعاه التقسيم) لازم يتسأل */
         }else if(o.kind==='transfer'){
           const to=D.accounts.find(a=>a.id===o.to)?o.to:'';
           D.txns.unshift({id:uid(),book:'me',kind:'transfer',amount:amt,account:acc,place:place||undefined,
@@ -14988,7 +15031,9 @@ const appRaw={
     if(needsFor===id){needsFor=null;render();return;}
     const t=D.txns.find(x=>x.id===id);
     needsFor=id;
-    nd={mode:'one',name:(t&&(t.place||t.note))||'',cat:'',acct:(t&&t.account)||''};
+    nd={mode:'one',name:(t&&(t.place||t.note))||'',cat:'',acct:(t&&t.account)||'',icat:'',spl:''};
+    /* نفس اقتراح فورم الدخل: من دخلك اللي فات بنفس الوصف («إيداع» لوحدها مابتقولش حاجة) */
+    if(t&&t.kind==='income')nd.icat=t.icat||(t.salary?'salary':'')||icatSuggest(t.note==='إيداع'?'':t.note,'',t.amount);
     render();
   },
   /* «اكتب فاتورة بإيدك» و«ارفع الفاتورة» بيفتحوا نفس شاشة الفاتورة، متربوطة بالخصم ده */
@@ -15010,7 +15055,9 @@ const appRaw={
     const t=D.txns.find(x=>x.id===id);if(!t||!ndOk(t))return;
     if(!t.account)t.account=nd.acct;
     if(t.kind==='transfer'&&!t.to)t.to=nd.to;
-    if(t.kind!=='expense'){t.needs=undefined;needsFor=null;save();render();return;}
+    if(t.kind==='income'){const s=ndSpl(t);t.salary=nd.icat==='salary'?true:undefined;t.icat=(t.salary||nd.icat==='other_in')?undefined:nd.icat;
+      if(s){t.spl=nd.spl;t.sr=1;}}
+    if(t.kind!=='expense'){t.needs=undefined;needsFor=null;save();render();app.toast('اتسجلت');return;}
     t.cat=nd.cat;t.note=String(nd.name).trim();t.items=undefined;
     t.needs=undefined;needsFor=null;sortTxns();save();render();app.toast('اتسجلت');
   },
