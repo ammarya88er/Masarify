@@ -31,12 +31,13 @@ const pay=(id,amount,date,o)=>tx(Object.assign({id,amount,date,account:'card',ca
     t('مصاريف '+p.k+' = الالتزامات + باقي المصاريف', r2(p.lv+Object.values(p.C).reduce((x,v)=>x+v,0))===p.s, JSON.stringify(p.C));
     t('الالتزامات '+p.k+' = مجموع صفوفها', r2(Object.values(p.L).reduce((x,g)=>x+g.v,0))===p.lv);});
   const P1=at['2026-07-13'], P2=at['2026-09-13'];
-  const u=P1.L['sub:u1'];
+  const K=(G,k)=>G[Object.keys(G).find(x=>x.indexOf(k+'|')===0)];   /* مفتاح الصف: الحاجة والتصنيف */
+  const u=K(P1.L,'sub:u1');
   t('الاشتراك وتدبيره مرة واحدة يوم الدفع', u&&u.v===206&&u.L.length===1&&u.L[0].m&&u.L[0].f&&u.L[0].d==='2026-08-16', JSON.stringify(u));
   const sch=JSON.parse(run("JSON.stringify(insSchedule(D.installments[0]))"));
-  const ib=P2.L['ins:i1']||{L:[]}, inP2=sch.filter(e=>e.bill>='2026-09-13'&&e.bill<='2026-10-11');
+  const ib=K(P2.L,'ins:i1')||{L:[]}, inP2=sch.filter(e=>e.bill>='2026-09-13'&&e.bill<='2026-10-11');
   t('قسط الكارت في كشفه، بنمرته', ib.L.length===inP2.length&&ib.L.every(x=>x.w==='stmt'&&/^قسط \d من 6$/.test(x.qn)), JSON.stringify(ib));
-  t('الفواتير التزام، والعادي في «باقي المصاريف»', P2.L['x:'+run("pk('كهربا')")].v===150&&P2.C.other===400, JSON.stringify(P2.C));
+  t('الفواتير التزام، والعادي في «باقي المصاريف»', K(P2.L,'x:'+run("pk('كهربا')")).v===150&&P2.C.other===400, JSON.stringify(P2.C));
   t('دفعة الجمعية مش مصروف: مش في الرسم', !Object.keys(P2.L).some(k=>k.indexOf('gam:')===0));
   run("app.go('assets');");let v=V(), sv=strip(v);
   t('الرسم في آخر الشاشة بعنوانه ومفتاح الألوان', sv.indexOf('دخلك من أصولك ومصاريفك')>sv.indexOf('التزاماتك ·')&&/دخلك من أصولك مصاريفك/.test(sv));

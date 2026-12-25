@@ -96,8 +96,9 @@ block('الكلام', ()=>{
 });
 block('شاشة البداية', ()=>{
   const x=mk();t('من غير حسابات', x.run('welWhy()')==='فاضل تضيف حساب واحد على الأقل');
-  x.run("wel.accs=[{kind:'cash',name:'كاش',opening:''}]");t('جاهز', x.run('welWhy()')==='');
-  x.run("app.welSet(0,'name',' ')");t('مسحت الاسم: بيقول', x.run('welWhy()')==='فاضل: اسم الحساب');
+  x.run("wel.accs=[{kind:'cash',name:'كاش',opening:'0'}]");t('جاهز', x.run('welWhy()')==='');
+  x.run("app.welSet(0,'name',' ')");t('مسحت الاسم: بيقول', x.run('welWhy()')==='فاضل: اسم الحساب.');
+  x.run("app.welSet(0,'name','كاش');app.welSet(0,'opening','')");t('من غير رصيد: بيقول', x.run('welWhy()')==='فاضل: الرصيد دلوقتي.');
 });
 block('تصفية عهدة حد', ()=>{
   const x=mk({office:true});x.run("hdD={date:today(),lines:[{item:'',ocat:'',amount:''}]}");
