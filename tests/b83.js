@@ -1,8 +1,9 @@
 // ثوابت اشتراك المكتب واشتراك حد تاني على بياناتك الحقيقية (لو backup.json موجود، وإلا بيانات تجريبية)
 const {boot,seed,t,done,r2}=require('./harness');
 const fs=require('fs');
-const NOW=Date.UTC(2026,9,26,9);
 const has=fs.existsSync(__dirname+'/backup.json');
+/* على بياناتك: ساعة آخر حفظ فيها (قبلها ممكن تبقى جوه فترة متقفلة) */
+const NOW=has?JSON.parse(fs.readFileSync(__dirname+'/backup.json','utf8'))._sv:Date.UTC(2026,9,26,9);
 const data=()=>has?JSON.parse(fs.readFileSync(__dirname+'/backup.json','utf8'))
   :seed({subs:[{id:'a',name:'أ',amount:999.99,cur:'EGP',cycle:'monthly',next:'2026-11-25',account:'card',cat:'subs',arr:true,payments:[],dues:[]},
                {id:'b',name:'ب',amount:139,cur:'EGP',cycle:'monthly',next:'2026-11-29',account:'card',cat:'subs',arr:true,payments:[],dues:[]}]});

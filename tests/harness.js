@@ -30,7 +30,7 @@ function boot(seed,nowUtc){
   const unesc=s=>s.replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
   const viewBtns=()=>vBtns||(vBtns=(vHtml.match(/<button[^>]*class="btn(?: [a-z ]+)?"[^>]*>/g)||[]).filter(h=>/onclick="/.test(h)).map(h=>{
     const id=(h.match(/ id="([^"]+)"/)||[])[1], b=id?doc.getElementById(id):mkEl(), oc=unesc(h.match(/onclick="([^"]*)"/)[1]);
-    b.disabled=/ disabled[\s>]/.test(h);b.dataset={};(h.match(/ data-[a-z]+="[^"]*"/g)||[]).forEach(m=>{const p=m.match(/ data-([a-z]+)="([^"]*)"/);b.dataset[p[1]]=unesc(p[2]);});b.previousElementSibling=null;b.getAttribute=k=>k==='onclick'?oc:null;
+    b.id=id||'';b.disabled=/ disabled[\s>]/.test(h);b.dataset={};(h.match(/ data-[a-z]+="[^"]*"/g)||[]).forEach(m=>{const p=m.match(/ data-([a-z]+)="([^"]*)"/);b.dataset[p[1]]=unesc(p[2]);});b.previousElementSibling=null;b.getAttribute=k=>k==='onclick'?oc:null;
     b.insertAdjacentHTML=(w,t)=>{b.previousElementSibling={innerHTML:t.replace(/^<div[^>]*>|<\/div>$/g,''),classList:{contains:c=>new RegExp('^<div class="[^"]*\\b'+c+'\\b').test(t)},remove(){b.previousElementSibling=null;}};};
     return b;}));
   const store={};

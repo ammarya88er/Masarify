@@ -52,7 +52,7 @@ const mk=()=>{const {run,V,B}=boot(seed({txns:[sal]}),NOW);
   t('«تقدر تصرف»: الاتنين في الرقم الأولاني', c.X.some(i=>/النت/.test(i.label)&&i.amt===720)&&c.X.some(i=>/التليفون/.test(i.label)&&i.amt===150));
   t('مفيش «فكّرني قبلها»', V().indexOf('فكّرني قبلها')<0);
   const r=boot(S,Date.UTC(2026,10,11,9));r.run("app.go('home');alertsOpen=true;render();");
-  t('قبل الميعاد بـ3 أيام: بيرجع لوحده', r.V().indexOf('النت بيتجدد')>-1&&r.V().indexOf('خلصت بدري')>-1);
+  t('قبل الميعاد بـ3 أيام: بيرجع لوحده', r.V().indexOf('باقة النت بتتجدد بعد يومين')>-1&&r.V().indexOf('خلصت بدري')>-1);
   const d=boot(S,Date.UTC(2026,10,13,9));d.run("app.go('home');alertsOpen=true;render();");
   t('يوم الميعاد: «اتجددت؟»', d.V().indexOf('باقة النت اتجددت؟')>-1);
   d.run("app.lineWait('n');render();");t('«لسه»: يستنى لبكرة', d.V().indexOf('باقة النت اتجددت؟')<0);

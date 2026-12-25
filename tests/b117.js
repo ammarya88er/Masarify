@@ -94,7 +94,7 @@ const exp=(run,acc)=>run("app.go('add');app.setKind('expense');app.setAccount('"
 const rec=(run,o)=>run("app.go('scan');scan=Object.assign({stage:'review',items:[{name:'زيت',amount:300,cat:'grocery'},{name:'صوص',amount:40,cat:''}],merchant:'محل',date:yesterday(),account:'cash',err:'',voucherId:'',voucherAmt:'',oitem:'',ocat:'',disc:'',people:[{name:'',amount:''}]},"+(o||'{}')+");render();");
 {const x=boot(seed(),NOW);const run=x.run;
   rec(run);let v=x.V();
-  t('الهيدر: اسم المحل و«إمبارح · صنفين»', /<div class="rh"><b>محل<\/b><div[^>]*>إمبارح · /.test(v));
+  t('الهيدر: اسم المحل و«إمبارح · صنفين»', /<div class="rh"><b[^>]*>محل<\/b><div[^>]*>إمبارح · /.test(v));
   t('الصنف من غير تصنيف متعلّم و«اختار تصنيف»', (v.match(/class="rl r1 rneed"/g)||[]).length===1&&v.indexOf('>اختار تصنيف<')>-1);
   t('«صنف ناقص أو الفاتورة طويلة؟» و«ضيف صنف» و«صوّر الباقي»', /class="fcard radd"><span>صنف ناقص أو الفاتورة طويلة؟<\/span>/.test(v)&&v.indexOf('>ضيف صنف<')>-1&&v.indexOf('صوّر الباقي')>-1);
   t('«التاريخ · المحل»: «إمبارح · محل» و«غيّر»', /التاريخ · المحل<\/label>\s*<div class="pkd"><b onclick="app\.scanDpOpen\(\)">إمبارح · <bdi>محل<\/bdi><\/b>/.test(v)&&v.indexOf('app.scanDate')<0);
@@ -138,7 +138,7 @@ const rec=(run,o)=>run("app.go('scan');scan=Object.assign({stage:'review',items:
 // --- السنة بتظهر في الفاتورة لو مش السنة دي، والكلام الموحّد
 {const x=boot(seed(),NOW);const run=x.run;
   rec(run,"{date:'2025-11-20'}");const v=x.V();
-  t('فاتورة من سنة فاتت: السنة في الهيدر وفي «التاريخ · المحل»', /<div class="rh"><b>محل<\/b><div[^>]*>20 نوفمبر 2025 · /.test(v)&&v.indexOf('>20 نوفمبر 2025 · <bdi>محل')>-1);
+  t('فاتورة من سنة فاتت: السنة في الهيدر وفي «التاريخ · المحل»', /<div class="rh"><b[^>]*>محل<\/b><div[^>]*>20 نوفمبر 2025 · /.test(v)&&v.indexOf('>20 نوفمبر 2025 · <bdi>محل')>-1);
   t('«صوّر الباقي» في رسالة الرد المقطوع', html.indexOf('دوس «صوّر الباقي» بنفس الصورة')>-1&&html.indexOf('ضيف صورة كمان')<0);
   t('«دفعت من إيه؟» بدل «من أنهي حساب؟» و«سددت من أنهي حساب؟» في الدفع', html.indexOf('سددت من أنهي حساب؟')<0&&html.indexOf("<label class=\"f\">من أنهي حساب؟ <b>*</b></label>${payChips(sel,fn,a.id")<0);
 }
