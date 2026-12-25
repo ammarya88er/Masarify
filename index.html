@@ -554,7 +554,7 @@ nav .fab svg{width:28px;height:28px;stroke-width:2;}
 .rep .l>span:first-child,.rep .tot>span:first-child{flex:0 0 30%;text-align:right;}
 .rep .l>span:last-child,.rep .tot>span:last-child{flex:1;text-align:right;}
 .rep .l small{color:var(--muted);font-size:11px;}
-.rep .tot{display:flex;justify-content:space-between;font-weight:600;font-size:14px;padding-top:10px;margin-top:6px;border-top:1px solid var(--line);}
+.rep .tot{display:flex;justify-content:space-between;gap:12px;font-weight:600;font-size:14px;padding-top:10px;margin-top:6px;border-top:1px solid var(--line);}
 #toast{position:fixed;inset-inline:0;padding:0 16px;bottom:calc(92px + env(safe-area-inset-bottom) * 0.6);z-index:60;
   display:flex;justify-content:center;pointer-events:none;opacity:0;transition:opacity .2s;}
 #toast.on{opacity:1;}
@@ -810,6 +810,8 @@ const dLabel=d=>{if(d===today())return 'النهارده';if(d===yesterday())ret
   const p=d.split('-');return Number(p[2])+' '+MONTHS[Number(p[1])-1];};
 /* زيه، والسنة معاه لو مش السنة دي */
 const dLabelY=d=>dLabel(d)+(d&&d.slice(0,4)!==today().slice(0,4)?' '+d.slice(0,4):'');
+/* فترة من يوم ليوم، ولو يوم واحد: «النهارده بس» / «يوم 3 سبتمبر بس» */
+const spanY=(a,b)=>a===b?(a===today()?'النهارده بس':'يوم '+dLabelY(a)+' بس'):'من '+dLabelY(a)+' لحد '+dLabelY(b);
 const mAdd=(m,n)=>{const p=m.split('-');const d=new Date(Number(p[0]),Number(p[1])-1+n,1);
   return d.getFullYear()+'-'+pad(d.getMonth()+1);};
 const dAdd=(ds,n)=>{const p=ds.split('-').map(Number);
@@ -914,11 +916,11 @@ let ghState={busy:false,msg:''}, showGhHelp=false, showKeyEdit=false;
 let paySubFor=null, paySubDate=today();
 let ownerFor=null;
 let needsTxn=null;
-let vehTab='', showVeh=false, vehRename=null, vehDraft={kind:'سكوتر',name:''}, mLogFor=null, mLogDraft={}, mCfgOpen=false;
+let vehTab='', showVeh=false, vehRename=null, vehDraft={kind:'سكوتر',name:''}, mLogFor=null, mLogDraft={}, mCfgOpen=false, mCfgF=null;
 let retFor=null, retAcct='', retDate=today();
 let fixMode='final', feeMode='final', feeEd=null, feeAsk=null;
 let feeFor=null, loanFor=false, negFor=null, negTo='', certEdit=null, certEarly=null, certEarlyD={d:'',bk:''};
-let ofeeFor=false, ofeeMode='full', ofeeAcct='', ofeeTo='', grpEdit=null;
+let ofeeFor=false, ofeeMode='full', ofeeAcct='', ofeeTo='', grpEdit=null, grpD=null;
 let owedOpen=false, catsOpen=false, incsOpen=false;
 /* تفاصيل كل شخص لما يبقى فيه أكتر من شخص (gid → مفتوح) */
 let owedDet={};
@@ -3311,7 +3313,8 @@ function periodStart(from){
   /* الفترة اللي فيها حركات اتسجلت بعد التقفيل في يومه بتبدأ من يوم التقفيل */
   if(from>'2000-01-01'){const pd=dayShift(from,-1);
     if((D.closings||[]).some(c=>c.to===pd)&&D.txns.some(t=>t.book==='office'&&t.date===pd&&!t.clIn))return pd;
-    return from;}
+    /* قفلت النهارده ولسه ماسجلتش حاجة بعده: بتبدأ من النهارده مش من بكرة */
+    return from>today()?today():from;}
   const d=D.txns.filter(t=>t.book==='office').map(t=>t.date).sort()[0];
   return d||today();
 }
@@ -3694,6 +3697,7 @@ function autoTrials(){
    «خدت الفلوس؟ أيوه» وقت الخصم: بتدخل حسابك على طول وفرق التقريب «باقي تقريب» ليك.
    «لسه»: المكتب عليه ليك، وفرق التقريب بيتسجل لما تاخدها من «خدتها».
    سطور المكتب بتتبني من حركاتك (الخصم والتدبير والمرتجعات) بأرقام ثابتة، فالبناء من تاني مابيغيّرش حاجة لو مفيش تغيير.
+   السطر اللي جوه فترة متقفلة مابيتلمسش: أي فرق بعد كده (مرتجع، تدبير، مبلغ نهائي) بيتسجل سطر لوحده (~1) في الفترة الجديدة.
    ========================================================================== */
 const ceil5=x=>{const c=Math.round((Number(x)||0)*100);return c<=0?c/100:Math.ceil(c/500)*5;};
 const r2s=x=>Math.round((Number(x)||0)*100)/100;
@@ -3725,23 +3729,30 @@ function subOffSync(s,p){
     D.floatLoans=(D.floatLoans||[]).map(l=>{if(l.sof!==key)return l;const n=nl.find(x=>x.id===l.id);if(n){used[n.id]=1;return n;}return null;}).filter(Boolean)
       .concat(nl.filter(x=>!used[x.id]));};
   const t=p.t&&D.txns.find(x=>x.id===p.t);if(!t){fin();return;}
-  const keep=o=>{const w=old[o.id];if(w&&w._q!==undefined)o._q=w._q;return o;};
+  /* po بيفضل عليه طول ما تاريخه ماتغيرش، والسطر الجديد اللي تاريخه جوه فترة متقفلة بيتحسب في اللي بعدها */
+  const keep=o=>{const w=old[o.id];if(w&&w._q!==undefined)o._q=w._q;const po=w&&w.date===o.date?w.po:o.book==='office'&&D.lastClose&&o.date<D.lastClose?D.lastClose:'';if(po)o.po=po;return o;};
+  /* اللي جوه فترة متقفلة: بيرجع زي ما هو بكل اللي معاه */
+  const shut=Object.values(old).filter(x=>x.book==='office'&&x.kind==='expense'&&offClosed(x));
+  shut.forEach(x=>{['',':in',':rd',':fl'].forEach(k=>{if(old[x.id+k])D.txns.push(old[x.id+k]);});const l=old[x.id+':ln'];if(l)nl.push(l);});
   const L=t.link, nm=s.name, it='اشتراك '+nm, isOc=c=>c&&(D.ocats||[]).some(x=>x.id===c)?c:'', /* اللي اتسجل قبل كده بيفضل على تصنيفه لو تصنيف الاشتراك اتغيّر */ oc=isOc((old['so:'+key+':c']||{}).ocat)||isOc(s.ocat)||defOcat(), card=isCreditAcc(t.account)?t.account:undefined;
   const c=r2s(t.amount);
   const fT=p.feeTxn&&D.txns.find(x=>x.id===p.feeTxn&&x.sofP===key), f=fT?r2s(fT.amount):0;
-  const refs=D.txns.filter(x=>x.sofP===key&&x.sofRef), rf=r2s(refs.reduce((a,x)=>a+(Number(x.amount)||0),0));
+  const refs=D.txns.filter(x=>x.sofP===key&&x.sofRef&&!x.refWait), rf=r2s(refs.reduce((a,x)=>a+(Number(x.amount)||0),0));
   const lines=[{k:'c',amt:ceil5(c),real:c,date:t.date,note:it}];
   if(f>0.004)lines.push({k:'f',amt:ceil5(f),real:f,date:fT.date,note:'تدبير — '+nm});
   if(rf>0.004){const prev=lines.reduce((a,l)=>a+l.amt,0), tot=ceil5(c+f-rf);
     lines.push({k:'r',amt:r2s(tot-prev),real:-rf,date:refs.map(x=>x.date).sort().pop(),note:'مرتجع — '+nm});}
   if(!(c>0)){fin();return;}
+  shut.forEach(x=>{const P='so:'+key+':', k=x.id.slice(P.length).split('~')[0], l=old[x.id+':ln'], rd=old[x.id+':rd'];
+    let ln=lines.find(a=>a.k===k);if(!ln)lines.push(ln={k:k,amt:0,real:0,date:x.date,note:x.note});
+    ln.n=(ln.n||0)+1;ln.amt=r2s(ln.amt-x.amount);ln.real=r2s(ln.real-x.amount+(Number((l&&l.rnd)||(rd&&rd.amount))||0));});
   lines.forEach(ln=>{
     if(Math.abs(ln.amt)<0.005)return;
-    const take=ln.k==='c'&&p.off.from&&p.off.to;
+    const take=ln.k==='c'&&!ln.n&&p.off.from&&p.off.to;
     const acc=take?p.off.from:(p.off.acc||officeCashId());
-    const oid='so:'+key+':'+ln.k;
+    const oid='so:'+key+':'+ln.k+(ln.n?'~'+ln.n:'');
     D.txns.push(keep({id:oid,book:'office',kind:'expense',amount:ln.amt,account:acc,date:ln.date,item:it,ocat:oc,note:ln.note,
-      real:(ln.k!=='r'&&Math.abs(ln.amt-ln.real)>0.004)?ln.real:undefined,link:L,ocard:card,sof:key}));
+      real:(ln.k!=='r'&&!ln.n&&Math.abs(ln.amt-ln.real)>0.004)?ln.real:undefined,link:L,ocard:card,sof:key}));
     if(take){
       D.txns.push(keep({id:oid+':in',book:'me',kind:'settle',dir:'in',amount:ln.real,account:p.off.to,date:ln.date,ocard:card?true:undefined,omine:card?undefined:true,
         link:L,sof:key,note:'من '+bookName()+' — '+it}));
@@ -4448,6 +4459,13 @@ function baseDrop(){baseMem=null;lsDel(BASEKEY);lsDel(PENDKEY);lsDel(REPKEY);
 /* بصمة آخر نسخة بعتناها، وأرقام الحاجات الجديدة اللي فيها: لو الرد ضاع (أو الأساس مااتحفظش) واللي على GitHub هو نفسه
    اللي بعتناه، يبقى هو الأساس. ولو جهاز تاني رفع بعده، الحاجات دي بتتحسب إنها كانت وصلت — فاللي مسحته بعدها مايرجعش */
 const PENDKEY=KP+'ghpend';
+/* آخر رد من GitHub كان رفض أو عطل (مش النت مقطوع): بيفضل متعلّم لحد ما مزامنة تنجح، حتى لو البرنامج اتقفل */
+const BADKEY=KP+'ghbad', DAY=864e5;
+const syncAge=()=>{const t=Date.parse(D.ghLastSync||'');return isNaN(t)?Infinity:Date.now()-t;};
+/* المزامنة واقفة: آخر مرة نجحت من أكتر من يوم، والمشكلة مش في النت */
+const syncStuck=()=>ghOn()&&lsGet(BADKEY)===ghSyncId()&&syncAge()>DAY;
+/* النسخة الاحتياطية مالهاش لزمة والمزامنة شغالة */
+const syncFresh=()=>ghOn()&&syncAge()<7*DAY;
 /* رجّعت نسخة قديمة والمزامنة شغالة: بتيجي مكان اللي على GitHub حتى لو آخر نسخة متزامنة ضاعت من الموبايل */
 const REPKEY=KP+'ghrepl';
 const strHash=t=>{let a=2166136261,b=5381;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=Math.imul(a^c,16777619);b=(Math.imul(b,33)+c)|0;}return t.length+'.'+(a>>>0)+'.'+(b>>>0);};
@@ -4463,10 +4481,13 @@ const lsDel=k=>{try{localStorage.removeItem(k);}catch(e){}};
 /* التسجيل التلقائي (اشتراكات، تأمين، دمغة، عوائد...) بيستنى لحد ما المزامنة تخلص،
    عشان مايتسجلش نفس الحاجة على جهازين */
 let autoHold=false, ghBusyP=null, ghAgain=false;
+let ghSoonT=null;
 function ghMaybePull(){
   if(!ghOn())return;
-  const now=Date.now();
-  if(now-ghLastPull<60000)return;
+  const now=Date.now(), gone=now-ghLastPull;
+  /* لسه شايف الجديد من أقل من دقيقة: يشوف تاني لما الدقيقة تخلص (أول 3 ثواني = نفس الفتحة) */
+  if(gone<60000){if(gone>3000&&!ghSoonT)ghSoonT=setTimeout(()=>{ghSoonT=null;ghTick();},60000-gone);return;}
+  clearTimeout(ghSoonT);ghSoonT=null;
   ghLastPull=now;
   holdAuto();
   ghSync();
@@ -4650,11 +4671,12 @@ async function ghSyncOnce(opt){
       D.ghLastSync=new Date().toISOString();
       saved=putD(JSON.stringify(D));
       await ghSetBase(merged,saved);await baseSweep();
-      ghState.msg='';ghState.failSaid='';ghState.badKey=false;
+      ghState.msg='';ghState.failSaid='';ghState.badKey=false;lsDel(BADKEY);
       try{await imgUpload();await imgSweep();}catch(e){}
       break;
     }
   }catch(err){ghState.msg=ghErrMsg(err);ghState.badKey=ghKeyErr(err);
+    if(err&&(err.status||err.bad)){try{localStorage.setItem(BADKEY,ghSyncId());}catch(e){}}
     /* المزامنة فشلت: بيقولك مرة (مش كل محاولة) */
     if(ghState.failSaid!==ghState.msg){ghState.failSaid=ghState.msg;try{app.toast('المزامنة ماتمتش: '+ghState.msg);}catch(e){}}}
   ghState.busy=false;
@@ -7547,7 +7569,8 @@ function alertsPanel(){
   /* مصروف لسه مااتكتبش في ملف الحساب، أو اتغير أو اتمسح بعد ما اتكتب */
   if(book==='office')fileWait().forEach(e=>{const lb=c=>(D.ocats||[]).some(x=>x.id===c)?ocatOf(c).label:'', cat=lb(e.c), S=[];
     if(e.k==='del')S.push('مسحته من هنا');
-    if(e.k==='edit'){if(Math.abs(e.w[0]-e.a)>=0.005)S.push(`كان <span class="n">${fileV(e.w[0])}</span> وبقى <span class="n">${fileV(e.a)}</span>`);
+    if(e.k==='edit'){if(e.w[2]&&e.w[2]!==e.n)S.push(`كان اسمه «<bdi>${esc(e.w[2])}</bdi>»`);
+      if(Math.abs(e.w[0]-e.a)>=0.005)S.push(`كان <span class="n">${fileV(e.w[0])}</span> وبقى <span class="n">${fileV(e.a)}</span>`);
       if(e.w[1]!==e.c&&lb(e.w[1]))S.push(`كان في «<bdi>${esc(lb(e.w[1]))}</bdi>»`);}
     rows.push(`<div class="alert">
       ${RAIL(4,e.d)}
@@ -8175,7 +8198,14 @@ ${s.cycle==='trial'
         <span class="s" style="display:block">بياناتك واخدة ${lsPct()} من المساحة اللي الموبايل بيديها للبرنامج. نزّل نسخة منها، واطلب من Claude ينقلها لمساحة أكبر</span></span>
       <div class="side"><button class="chip sm" onclick="app.exportData()">نزّل نسخة</button></div>
     </div>`);
-  if(book==='me'&&(!D.lastBackup||daysTo(D.lastBackup)<-30))rows.push(`
+  if(syncStuck())rows.push(`
+    <div class="alert">
+      ${RAIL(2,'')}
+      <span class="g"><span class="t">المزامنة واقفة</span>
+        <span class="s" style="display:block">${D.ghLastSync?`آخر مزامنة ${dLabelY(localDay(D.ghLastSync))} — `:''}اللي بتسجله متخزن على الجهاز ده بس</span></span>
+      <div class="side"><button class="chip sm" onclick="app.goSync()">ظبّطها</button></div>
+    </div>`);
+  if(book==='me'&&!syncFresh()&&(!D.lastBackup||daysTo(D.lastBackup)<-30))rows.push(`
     <div class="alert">
       ${RAIL(4,'')}
       <span class="g"><span class="t">نسخة احتياطية</span>
@@ -10059,18 +10089,22 @@ function closeLine(c){
 function wClose(){
   const from=periodFrom(), r=officeReport(from,closeTo), z=Math.abs(r.result)<0.005;
   const ob=balances('office',closeTo);
-  const nm=a=>a.scope!=='office'?'نصيبه في '+a.name.replace(/^حساب /,''):a.name;
-  const A=accountsShow('office').filter(a=>!a.credit&&!isStash(a)&&Math.abs(ob[a.id]||0)>=0.005);
+  /* الفلوس فين: كل حساب، واللي مع حد، وبعدهم فلوسك اللي جواها — المجموع هو الرقم الكبير */
+  const nm=a=>a.scope!=='office'?'نصيبه في '+a.name.replace(/^حساب /,''):a.name, on=x=>Math.abs(ob[x.id]||0)>=0.005;
+  const A=accountsShow('office').filter(a=>!a.credit&&!isStash(a)&&on(a)).map(a=>['في',nm(a),ob[a.id]])
+    .concat(holders().filter(on).map(h=>ob[h.id]>0?['مع',h.who,ob[h.id]]:['',bookName()+' عليه '+toName(h.who),ob[h.id]]));
+  const own=r2s(r.actResult-r.result), sum=A.reduce((x,a)=>x+a[2],0);
+  const W=A.map(a=>[a[0]==='مع'?'مع '+a[1]:a[1],a[2]]).concat(!A.length||!own?[]:[own<0?['عليك للعهدة',-own]:[own>sum+0.004?'حطيت من فلوسك':'منها فلوسك',-own]]);
   /* نفس كلام كارت الرئيسية: «رصيد العهدة معاك» / «العهدة عليها ليك»، و«استلمت» و«صرفت» */
   const lbl=z?'العهدة خلصت بالظبط':r.result<0?'العهدة عليها ليك':'رصيد العهدة معاك';
   const B=(Math.abs(r.opening)>=0.005?[['رصيد مرحّل',r.opening,r.opening<0?'red':'grn']]:[]).concat([['استلمت',r.floatsTotal,'grn'],['صرفت',r.spent,'red']]);
   return `<div class="hero" style="cursor:default">
       <div class="hl">${lbl}</div>
       <div class="hb${r.result<0?' red':''}">${fmt(Math.abs(r.result))}</div>
-      <div class="hs">من ${dLabelY(periodStart(from))} لحد ${dLabelY(closeTo)}</div>
+      <div class="hs">${spanY(periodStart(from),closeTo)}</div>
       <div class="parts" style="--np:${B.length}">${B.map(p=>`<div class="pt"><div class="pn">${p[0]}</div><div class="pv ${p[2]}">${fmt(p[1])}</div></div>`).join('')}</div>
-      ${A.length===1&&r.result>0.004?`<div class="hx"><span>كله في <bdi>${esc(nm(A[0]))}</bdi></span><b></b></div>`
-        :A.length>1?A.map(a=>`<div class="hx"><span><bdi>${esc(nm(a))}</bdi></span><b class="${(ob[a.id]||0)<0?'red':''}">${fmt(ob[a.id])}</b></div>`).join(''):''}
+      ${W.length>1?W.map(a=>`<div class="hx"><span><bdi>${esc(a[0])}</bdi></span><b class="${a[1]<0?'red':''}">${fmt(a[1])}</b></div>`).join('')
+        :W.length&&r.result>0.004?`<div class="hx"><span>كله ${A[0][0]} <bdi>${esc(A[0][1])}</bdi></span><b></b></div>`:''}
     </div>
     <div class="crow" onclick="app.closeDt()" style="margin-top:6px"><span>بتقفل لحد ${dLabelY(closeTo)}</span><span class="hlk">${closeDtOpen?'اقفل'+chev('up'):'غيّر'+chev('down')}</span></div>
     ${closeDtOpen?`<div style="padding-top:10px">${dateField(closeTo,'app.setCloseTo','','',D.lastClose?dayShift(D.lastClose,1):'')}</div>`:''}
@@ -10091,7 +10125,7 @@ function wClose(){
     ${(D.closings||[]).length?`<div class="sec"><div class="sec-h"><h3>تقفيلات قبل كده</h3></div>
       <div class="panel">${D.closings.slice().reverse().map((c,idx)=>`
         <div class="arow tap" onclick="app.viewClose('${c.id}')">
-          <span class="nm">من ${dLabelY(periodStart(c.from))} لحد ${dLabelY(c.to)}<span style="display:block;font-size:11px;color:var(--muted);margin-top:3px">${closeLine(c)}</span></span>
+          <span class="nm">${spanY(periodStart(c.from),c.to)}<span style="display:block;font-size:11px;color:var(--muted);margin-top:3px">${closeLine(c)}</span></span>
           <span class="hlk">${chev(viewClose===c.id?'up':'down')}</span>
         </div>
         ${viewClose===c.id?`<div style="padding:4px 14px 14px;border-bottom:1px solid var(--line)">
@@ -11006,7 +11040,7 @@ function wIns(){
 /* --- المحفظة: مركباتي --- */
 /* قسم الصيانة جوه كارت المركبة */
 function maintHtml(v){
-  const M=vehMaint(v.id), c=vehMcfg(v);
+  const M=vehMaint(v.id), c=vehMcfg(v), fil=mCfgF&&mCfgF.id===v.id?mCfgF.v:c.filter;
   const actL=a=>a==='clean'?'تنضيف':'تغيير';
   const row=r=>{
     const l=r.last;
@@ -11045,12 +11079,12 @@ function maintHtml(v){
       <label class="f">زيت الفتيس كل كام كيلو؟</label>
       <input class="f" id="mc_gear" type="text" inputmode="numeric" value="${esc(String(c.gear||''))}" oninput="numFix(this,0)">
       <label class="f">فلتر الهوا</label>
-      ${pickRow('mfil',[{id:'oil',label:'مع الزيت: مرة تغيير ومرة تنضيف'},{id:'km',label:'كل كام كيلو'}],c.filter,"((x)=>app.mCfgSet('"+v.id+"','filter',x))",1)}
-      ${c.filter==='km'?`<input class="f" style="margin-top:8px" id="mc_filterKm" type="text" inputmode="numeric" placeholder="كل كام كيلو" value="${esc(String(c.filterKm||''))}" oninput="numFix(this,0)">`:''}
+      ${pickRow('mfil',[{id:'oil',label:'مع الزيت: مرة تغيير ومرة تنضيف'},{id:'km',label:'كل كام كيلو'}],fil,"((x)=>app.mCfgFil('"+v.id+"',x))",1)}
+      ${fil==='km'?`<input class="f" style="margin-top:8px" id="mc_filterKm" type="text" inputmode="numeric" placeholder="كل كام كيلو" value="${esc(String(c.filterKm||''))}" oninput="numFix(this,0)">`:''}
       <label class="f">فكّرني قبلها بكام كيلو؟</label>
       <input class="f" id="mc_warn" type="text" inputmode="numeric" value="${esc(String(c.warn||''))}" oninput="numFix(this,0)">
       <div class="hint">الجاي بيتحسب من آخر مرة مقرّبة لأقرب 100 كيلو. خانة فاضية = مايفكّركش بيها.</div>
-      <button class="btn" data-need="${c.filter==='km'?'+mc_filterKm':''}" onclick="app.mCfgSave('${v.id}')">احفظ</button>
+      <button class="btn" data-need="${fil==='km'?'+mc_filterKm':''}" onclick="app.mCfgSave('${v.id}')">احفظ</button>
     </div>`:''}
     ${M.rows.map(row).join('')}
   </div>`;
@@ -11823,7 +11857,14 @@ const fileSetHtml=()=>stc('',`
       <p class="hint" style="margin-top:0">كل مصروف في ${esc(bookName())} بيستناك في «محتاج انتباهك» لحد ما تسجله في ملف الحساب وتدوس «سجلته». دوس على التصنيفات اللي بتسجلها في الملف.</p>
       <div class="chips" style="margin-top:12px">${D.ocats.map(c=>`<button class="chip sm${fileCatOn(c.id)?' on':''}" onclick="app.fileCatTog('${c.id}')">${esc(c.label)}</button>`).join('')}</div>
       <div class="hint">التصنيف اللي تختاره دلوقتي بيبدأ من المصاريف الجاية بس.</div>`);
-const groupSetHtml=()=>stc('',`
+/* نسخة المجموعة اللي بتتعدل: مابتتكتبش في البيانات غير مع «احفظ» */
+const grpNow=g=>({name:g.name||'',items:(g.items||[]).slice()});
+function grpSync(){const g=grpEdit&&(D.groups||[]).find(x=>x.id===grpEdit);if(!g){grpD=null;return null;}
+  if(!grpD||grpD.id!==g.id)grpD=Object.assign({id:g.id,was:grpNow(g)},grpNow(g));
+  else{grpD.was=draftSync(grpD,grpD.was,grpNow(g));grpD.items=grpD.items.slice();}
+  return g;}
+const grpOk=()=>!!grpD&&!grpD.items.some(it=>groupOwning(it,grpD.id));
+const groupSetHtml=()=>(grpSync(),stc('',`
     <p class="hint" style="margin-top:0">البنود اللي جوه المجموعة بتتسجل مفصّلة زي ما هي، بس بتظهر في تقرير التقفيل في سطر واحد باسم المجموعة.</p>
     <div class="panel" style="margin-top:12px">
       ${(D.groups||[]).length?(D.groups||[]).map(g=>`
@@ -11834,23 +11875,24 @@ const groupSetHtml=()=>stc('',`
         </div>
         ${grpEdit===g.id?`<div style="padding:4px 16px 18px;background:var(--surf2)">
           <label class="f" style="margin-top:12px">اسم المجموعة</label>
-          <input class="f" value="${esc(g.name)}" oninput="app.grpSet('${g.id}','name',this.value)">
+          <input class="f" value="${esc(grpD.name)}" oninput="app.grpSet(this.value)">
           <label class="f">البنود اللي جواها</label>
-          ${(g.items||[]).map((it,ix)=>{const own=groupOwning(it,g.id);
+          ${grpD.items.map((it,ix)=>{const own=groupOwning(it,g.id);
             return `<div style="display:grid;grid-template-columns:1fr 34px;gap:8px;margin-bottom:8px">
-            <input class="f" style="${own?'border-color:#5E332B':''}" value="${esc(it)}" oninput="app.grpItem('${g.id}',${ix},this.value)">
-            <button class="chip sm" style="padding:0" onclick="app.grpDelItem('${g.id}',${ix})">×</button>
+            <input class="f" style="${own?'border-color:#5E332B':''}" value="${esc(it)}" oninput="app.grpItem(${ix},this.value)">
+            <button class="chip sm" style="padding:0" onclick="app.grpDelItem(${ix})">×</button>
           </div>${own?`<div class="note warn" style="margin:0 0 10px">«${esc(it)}» موجود في مجموعة «${esc(own.name)}» — شيله من هنا أو من هناك.</div>`:''}`;}).join('')}
-          <button class="btn ghost" style="margin-top:0" onclick="app.grpAddItem('${g.id}')">ضيف بند فاضي</button>
-          ${(function(){const n=itemNames().filter(x=>!groupNameFor(x));
-            return n.length?`<div class="hint">أو اختار من بنودك:</div><div class="chips">${n.map(x=>`<button class="chip sm" onclick="app.grpAddNamed('${g.id}','${jsArg(x)}')">${esc(x)}</button>`).join('')}</div>`:'';})()}
-          <button class="btn" id="grpsave${g.id}" ${(g.items||[]).some(it=>groupOwning(it,g.id))?'disabled':''} onclick="app.saveGroup('${g.id}')">احفظ</button>
+          <button class="btn ghost" style="margin-top:0" onclick="app.grpAddItem()">ضيف بند فاضي</button>
+          ${(function(){const n=itemNames().filter(x=>!groupOwning(x,g.id)&&!grpD.items.some(i=>normItem(i)===normItem(x)));
+            return n.length?`<div class="hint">أو اختار من بنودك:</div><div class="chips">${n.map(x=>`<button class="chip sm" onclick="app.grpAddNamed('${jsArg(x)}')">${esc(x)}</button>`).join('')}</div>`:'';})()}
+          <button class="btn" id="grpsave" ${grpOk()?'':'disabled'} onclick="app.saveGroup()">احفظ</button>
+          <button class="btn ghost" onclick="app.editGroup('${g.id}')">إلغاء</button>
         </div>`:''}`).join(''):'<div class="empty" style="padding:16px 10px">مفيش مجموعات.</div>'}
     </div>
     <div class="frow">
       <input class="f" id="newgrp" placeholder="مجموعة جديدة">
       <button class="btn" data-need="~newgrp" onclick="app.addGroup()">ضيف</button>
-    </div>`);
+    </div>`));
 const dataSetHtml=()=>stc('المزامنة التلقائية',`
     <p class="hint" style="margin-top:0">بياناتك بتتخزن في ملف خاص بيك على حسابك في GitHub، وبتتزامن أوتوماتيك بين أجهزتك. مفيش حد غيرك يقدر يوصله. المفتاح بيتخزن على الموبايل بس.</p>
     ${ghOn()?`
@@ -12018,7 +12060,7 @@ const SETPGS={
   ocats:{on:officeOn,t:()=>'تصنيفات '+bookName(),v:()=>catN(D.ocats.length),b:ocatSetHtml},
   ofile:{on:()=>officeOn()&&D.ocats.length>0,t:()=>'ملف الحساب',s:()=>'أنهي مصاريف بتسجلها فيه',v:()=>{const n=D.ocats.filter(c=>fileCatOn(c.id)).length;return n===0?'مقفول':n===D.ocats.length?'كل التصنيفات':catN(n);},b:fileSetHtml},
   groups:{on:officeOn,t:()=>'تجميع البنود في التقرير',v:()=>{const n=(D.groups||[]).length;return n?plural(n,'مجموعة واحدة','مجموعتين','مجموعات','مجموعة'):'';},b:groupSetHtml},
-  data:{t:()=>'المزامنة والنسخة الاحتياطية',v:()=>!ghOn()?'مش مربوطة':ghState.msg&&!ghState.busy?'المزامنة واقفة':D.ghLastSync?agoTxt(D.ghLastSync):'مربوطة',b:dataSetHtml},
+  data:{t:()=>'المزامنة والنسخة الاحتياطية',v:()=>!ghOn()?'مش مربوطة':ghState.msg&&!ghState.busy||syncStuck()?'المزامنة واقفة':D.ghLastSync?agoTxt(D.ghLastSync):'مربوطة',b:dataSetHtml},
   key:{t:()=>'قراءة الفواتير',v:()=>getKey()?'شغّالة':'من غير مفتاح',b:keySetHtml},
   theme:{t:()=>'الشكل',v:()=>({auto:'زي الموبايل',light:'فاتح',dark:'غامق'})[themePref()],b:themeSetHtml},
   inst:{on:()=>!isInstalled(),t:()=>'نزّل البرنامج على الموبايل',b:instSetHtml},
@@ -12155,7 +12197,7 @@ function rememberY(){scrollMem[pageKey()]=curY();}
 const toTop=()=>{if(!dryRun)window.scrollTo(0,0);};
 function restoreY(){window.scrollTo(0,scrollMem[pageKey()]||0);}
 /* اللي مفتوح جوه صفحة من الإعدادات بيرجع لأوله مع كل فتحة */
-function setReset(){accOpen=null;catEdit=null;confirmKey='';showKeyEdit=false;showGhHelp=false;foodCatsOpen=false;foodCatsAll=false;grpEdit=null;feeEd=null;msDraft=null;accCfgInit();}
+function setReset(){accOpen=null;catEdit=null;confirmKey='';showKeyEdit=false;showGhHelp=false;foodCatsOpen=false;foodCatsAll=false;grpEdit=null;grpD=null;feeEd=null;msDraft=null;accCfgInit();}
 /* «احفظ» في صفحة إعدادات: بيقول «اتحفظ» ويرجّع للقايمة في نفس مكانها */
 function setDone(){setPg='';setReset();save();app.toast('اتحفظ');render();restoreY();}
 function render(){
@@ -12183,7 +12225,7 @@ function render(){
   /* ولو رجعت للشاشة من حتة تانية (شاشة تانية، الشهادات، الدفتر التاني): الشهر ده مختار تاني والرسم من أوله */
   /* الرسم: لما ترجعله، الفترة الشغالة والصفوف مقفولة */
   if(_acPg!==pageKey()){achM='';Object.keys(aOpen).forEach(k=>{if(k.indexOf('ac:')===0)delete aOpen[k];});}
-  if(_lvPg!==pageKey()){lvMoreT={};insStopD=null;lineFor=null;lineMode='';rbackFor=null;rbackAcc={};_lvPg=pageKey();}
+  if(_lvPg!==pageKey()){mCfgF=null;lvMoreT={};insStopD=null;lineFor=null;lineMode='';rbackFor=null;rbackAcc={};_lvPg=pageKey();}
   if(_clPg!==pageKey()){closeOpen=false;closeDtOpen=false;closeMode='carry';closeAcct='';closeFee=undefined;closeFeeAmt='';closeShared='';closeCash='';closeTo=today();_clPg=pageKey();}
   const _ac=document.querySelector('.ach-sc'), _acx=(_ac&&_acPg===pageKey())?_ac.scrollLeft:null;
   const _html=futMark(showWel?vWelcome():views[tab]())+imgViewHtml(), _k=formKey(), _kv=_k===_fKey?keptVals():null;_fKey=_k;
@@ -14487,6 +14529,7 @@ const appRaw={
   lvMore(s){lvMoreT[s]=!lvMoreT[s];render();},
   lvItemFor(id,k){const key=id+':'+k;lvItem=lvItem===key?'':key;render();},
   goCut(){app.openSet('cutlv');},
+  goSync(){app.openSet('data');},
   /* «اقترح»: بيبعت كل اللي لسه ماتبعتش (ولو فيه إرسال شغال بعد الحفظ، بيكمّل عليه) */
   lvSugGo(){if(lvSugBusy||!getKey())return;
     const n=Math.ceil(lvPending(true).length/LV_CHUNK);if(!n){render();app.toast('مفيش أصناف جديدة');return;}
@@ -15758,6 +15801,7 @@ const appRaw={
     /* آخر دفعة عادية (السحب المتكرر ليه زرار لوحده) */
     let ix=-1;for(let i=s.payments.length-1;i>=0;i--)if(!s.payments[i].dup){ix=i;break;}
     if(ix<0)return;
+    if(s.payments[ix].off&&D.txns.some(x=>x.sof===s.payments[ix].off.k&&offClosed(x))){app.toast('اتراجع عن التقفيل الأول');return;}
     const p=s.payments.splice(ix,1)[0];
     if(s.promo&&p.promo)s.promo.left=Number(s.promo.left||0)+1;
     if(s.promo&&p.promoEnd)s.promo.done=false;
@@ -16148,7 +16192,7 @@ const appRaw={
     vehTab=D.vehicles[D.vehicles.length-1].id;
     showVeh=false;vehDraft={kind:'سكوتر',name:''};save();render();app.toast('اتحفظت');
   },
-  setVehTab(id){vehTab=id;vehRename=null;render();},
+  setVehTab(id){vehTab=id;vehRename=null;mCfgF=null;render();},
   renameVeh(id){vehRename=vehRename===id?null:id;render();},
   saveVehName(id){
     const v=D.vehicles.find(x=>x.id===id);if(!v)return;
@@ -16157,13 +16201,13 @@ const appRaw={
     if(!n)return;
     v.name=n;vehRename=null;save();render();app.toast('اتغير');
   },
-  mCfgToggle(){mCfgOpen=!mCfgOpen;render();},
-  mCfgSet(id,k,val){const v=(D.vehicles||[]).find(x=>x.id===id);if(!v)return;v.maint=vehMcfg(v);
-    v.maint[k]=val;save();render();},
-  mCfgSave(id){const v=(D.vehicles||[]).find(x=>x.id===id);if(!v)return;const c=vehMcfg(v);
+  mCfgToggle(){mCfgOpen=!mCfgOpen;mCfgF=null;render();},
+  /* اختيار الفلتر بيستنى «احفظ» زي باقي الفورم */
+  mCfgFil(id,val){mCfgF={id:id,v:val};render();},
+  mCfgSave(id){const v=(D.vehicles||[]).find(x=>x.id===id);if(!v)return;const c=vehMcfg(v);if(mCfgF&&mCfgF.id===id)c.filter=mCfgF.v;
     if(c.filter==='km'&&!(numVal('mc_filterKm')>0))return;
     ['oil','gear','warn'].concat(c.filter==='km'?['filterKm']:[]).forEach(k=>{c[k]=numVal('mc_'+k)||'';});
-    v.maint=c;mCfgOpen=false;save();app.toast('اتحفظ');render();},
+    v.maint=c;mCfgOpen=false;mCfgF=null;save();app.toast('اتحفظ');render();},
   mLogOpen(id,part){mLogFor=id?id+':'+part:null;mLogDraft={date:today(),odo:'',act:'change'};render();},
   mLogSet(k,v){mLogDraft[k]=v;setDisabled('mlogsave',mLogOk());},
   mLogDel(id,mid){const v=(D.vehicles||[]).find(x=>x.id===id);if(!v||!v.maintLog)return;v.maintLog=v.maintLog.filter(m=>m.id!==mid);save();render();},
@@ -16378,37 +16422,24 @@ const appRaw={
     grpEdit=D.groups[D.groups.length-1].id;
     save();render();app.toast('اتضافت');
   },
-  editGroup(id){grpEdit=grpEdit===id?null:id;confirmKey='';render();},
-  grpSet(id,k,v){const g=(D.groups||[]).find(x=>x.id===id);if(g)g[k]=v;},
-  grpItem(id,ix,v){
-    const g=(D.groups||[]).find(x=>x.id===id);
-    if(g&&g.items){g.items[ix]=v;const own=groupOwning(v,id);setDisabled('grpsave'+id,!own);}
-  },
-  grpAddItem(id){const g=(D.groups||[]).find(x=>x.id===id);if(!g)return;
-    if(!g.items)g.items=[];g.items.push('');save();render();},
-  grpAddNamed(id,name){const g=(D.groups||[]).find(x=>x.id===id);if(!g)return;
-    const own=groupOwning(name,id);
-    if(own){alert('«'+name+'» موجود في مجموعة «'+own.name+'».');return;}
-    if(!g.items)g.items=[];
-    if(g.items.map(x=>normItem(x)).indexOf(normItem(name))<0)g.items.push(name);
-    save();render();},
-  grpDelItem(id,ix){const g=(D.groups||[]).find(x=>x.id===id);if(!g||!g.items)return;
-    g.items.splice(ix,1);save();render();},
-  saveGroup(id){
-    const g=(D.groups||[]).find(x=>x.id===id);if(!g)return;
-    g.name=String(g.name||'').trim()||'مجموعة';
-    g.items=(g.items||[]).map(x=>String(x||'').trim()).filter(Boolean);
-    const dup=g.items.find(it=>groupOwning(it,id));
-    if(dup){
-      const own=groupOwning(dup,id);
-      alert('«'+dup+'» موجود في مجموعة «'+own.name+'». شيله من واحدة منهم الأول.');
-      render();return;
-    }
+  editGroup(id){grpEdit=grpEdit===id?null:id;grpD=null;confirmKey='';render();},
+  grpSet(v){if(grpD)grpD.name=v;},
+  grpItem(ix,v){if(!grpD)return;grpD.items[ix]=v;setDisabled('grpsave',grpOk());},
+  grpAddItem(){if(!grpD)return;grpD.items.push('');render();},
+  grpAddNamed(name){if(!grpD)return;
+    if(!grpD.items.some(x=>normItem(x)===normItem(name)))grpD.items.push(name);
+    render();},
+  grpDelItem(ix){if(!grpD)return;grpD.items.splice(ix,1);render();},
+  saveGroup(){
+    const g=grpSync();if(!g)return;
+    if(!grpOk()){render();return;}
+    g.name=String(grpD.name||'').trim()||'مجموعة';
+    g.items=grpD.items.map(x=>String(x||'').trim()).filter(Boolean);
     // امنع تكرار نفس البند جوه نفس المجموعة
     const seen=[];
     g.items=g.items.filter(it=>{const n=normItem(it);
       if(seen.indexOf(n)>-1)return false;seen.push(n);return true;});
-    grpEdit=null;save();render();app.toast('اتحفظت');
+    grpEdit=null;grpD=null;save();render();app.toast('اتحفظت');
   },
   delGroup(id){
     D.groups=(D.groups||[]).filter(g=>g.id!==id);
