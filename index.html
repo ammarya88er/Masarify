@@ -8457,6 +8457,8 @@ function saveWhy(f){
         need(P>0&&P<A-0.005&&!d.mineFrom,'الفرق طلع من أنهي حساب عندك');need(P>A+0.005&&!D.accounts.some(x=>x.id===d.diffTo),'الفرق يدخل على أنهي حساب');}
     }
   }
+  /* الجزء من الحساب التاني بقى قد المبلغ أو أكبر (قلل المبلغ أو شال صنف بعد ما كتبه) */
+  if(!L.length&&partUsed(f)&&partTotal(f)>0&&partAmt(f)>=partTotal(f)-0.005)return '«جزء من حساب تاني» لازم يبقى أقل من المبلغ — قلّله';
   return L.length?'فاضل: '+L.join('، '):'';
 }
 /* بيرسم الشاشة، ويعدّ الأسئلة اللي لسه ماتجاوبتش، ويظبط زرار الحفظ على كده */
@@ -8866,7 +8868,7 @@ function oOk0(){oFixKinds();const k=draftO.kind;
   if(!oMineAll()){const a=Number(onlyNum(draftO.amount))||0,pd=Number(onlyNum(draftO.paid))||0;
     if(k==='expense'&&!isCreditAcc(draftO.account)&&pd>0&&pd<a-0.005&&!draftO.mineFrom)return false;
     if(k==='expense'&&!isCreditAcc(draftO.account)&&pd>a+0.005&&!D.accounts.some(x=>x.id===draftO.diffTo))return false;}
-  return !!(Number(onlyNum(draftO.amount))>0&&(draftO.account||oMineAll())&&(k==='float'||(draftO.item.trim()&&draftO.ocat))&&(!draftO.toMe||draftO.to));}
+  return !!(Number(onlyNum(draftO.amount))>0&&(draftO.account||oMineAll())&&(k==='float'||(draftO.item.trim()&&draftO.ocat&&(isCreditAcc(draftO.account)||!draftO.toMe||draftO.to))));}
 
 /* الحركات المربوطة (زي مصروف المكتب بالكارت) لو مبالغها مختلفة، المبلغ مايتعدلش من حركة واحدة */
 function linkSame(t){
