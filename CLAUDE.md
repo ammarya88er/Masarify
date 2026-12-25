@@ -506,9 +506,10 @@ Scope:
 - The look is measured at 402×874 too (his phone's size), next to 390px.
 - 4 agents, they only report: three together («فلوسي» figures; the office book, data and sync; behavior), then the look, after the fixes. Without agents, by Claude: the salary day on a copy of his data, and a test of every two actions meeting each other (stays in `tests/`).
 - Clear bugs get fixed after being reproduced. A clear visual bug (cut text, something touching an edge) too. Any change to order, look or colors goes to him with a before / after picture and waits. Everything that needs his opinion goes into one list at the end.
-- Status (24 Dec): the three agents and Claude's two parts are finished. Start from the notes repo's `review/deep/NEXT.md`: what's fixed, the fixes left in three batches, what comes after them, the opinion list (asked once, at the end), and what nobody checked. The reports and scripts are next to it.
+- Status (24 Dec): the three agents and Claude's two parts are finished. Start from the notes repo's `review/deep/NEXT.md`: what's fixed, the fixes left in three batches, what comes after them, the answered opinion list, and what nobody checked. The reports and scripts are next to it.
   - Fixed on the session branch, not on `main` yet: `tests/b170.js`, `b171.js` (the full suite passes; the `reviewer` agent hasn't seen them). They go to `main` with batch 1.
-  - Left: batches 1–3, a compact version of Claude's tests in `tests/`, the look agent, the opinion list.
+  - He answered the 11-item opinion list (24 Dec); they're built with the three batches, before the look agent, as written in `NEXT.md`. Two answers differ from what was recommended: a plain purchase's arrangement fee is reserved before the salary like a subscription's (waiting, and after «نزل» until it's paid; off «المصاريف»), and «قسّطها» stays on a refunded purchase (the bank's installment is still open) — don't propose removing it again.
+  - Left: batches 1–3 with those items, a compact version of Claude's tests in `tests/`, the look agent, then one list with what it finds.
 
 His two requests of 24 Dec (batches 3 and 4 above):
 1. **Settings redesign:** done (batch 3 above).
