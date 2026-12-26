@@ -35,4 +35,17 @@ const mk=o=>{const x=boot(seed(Object.assign({monthMode:'cal'},o||{})),NOW);x.J=
   x=go();x.run("sDraft.promo=true;sDraft.promoAmt='30';render()");t('سعر مخفض من غير مدة: مقفول', x.run('sdOk()')===false&&/لحد إمتى/.test(x.run('FWHY.sdsave()')), x.run('FWHY.sdsave()'));
   x.run("app.saveSubEdit('s')");t('والحفظ نفسه بيرفض', x.run('editSub')==='s');
 }
+{ // ---- حاجات كانت من غير اختبار
+  const mkI=c=>{const s=seed({monthMode:'cal'});s.accounts.push({id:'inv',name:'محفظة أسهم',opening:c||0,scope:'me',atype:'invest',balOn:'2026-09-01'},{id:'f1',name:'صندوق يومي',opening:1000,scope:'me',atype:'save',inv:'inv',rate:20,every:'day',balOn:'2026-09-01'});return boot(s,NOW);};
+  /* حساب الاستثمار كان بالسالب 300: حوّل له 1000، يبقى فيه 700 بس يتحطوا في الصندوق */
+  const x=mkI(-300);x.run("D.txns.unshift({id:uid(),book:'me',date:today(),kind:'transfer',amount:1000,account:'cib',to:'inv',note:''});sortTxns();save()");
+  t('«لسه برا الصندوق» مايزيدش عن اللي في الحساب', x.run("invOutX(D.accounts.find(a=>a.id==='inv')).v")===700, x.run("(invOutX(D.accounts.find(a=>a.id==='inv'))||{}).v"));
+  const y=mkI(500);y.run("D.txns.unshift({id:'k1',book:'me',date:'2026-09-10',kind:'transfer',amount:100,account:'inv',to:'f1',note:''},{id:'k2',book:'me',date:'2026-09-10',kind:'transfer',amount:100,account:'cib',to:'cash',note:''});sortTxns();save()");
+  t('«كرّر»: مش للتحويل القديم بين الاستثمار وصندوقه', y.run("rptOk(D.txns.find(z=>z.id==='k1'))")===false&&y.run("rptOk(D.txns.find(z=>z.id==='k2'))")===true);
+  t('يوم أكبر من 31 مش تاريخ', y.run("dayQ('45/12')")===null&&y.run("dayQ('12/45')")===null&&y.run("dayQ('25/12')")!==null);
+}
+{ // ---- رصيد بالسالب في «دفتر المكتب»: الرقم في خانته عشان الناقص مايتقلبش
+  const x=mk({});x.run("D.txns.unshift({id:'o9',book:'office',kind:'expense',amount:50,cat:'misc',item:'ورق',account:'ocash',date:'2026-09-10'});sortTxns();save();app.setBook('me');app.openSet('daftar')");
+  const h=(x.V().match(/لسه فيه رصيد عهدة:.*?<\/div>/)||[''])[0];t('الأرقام في رصيد العهدة معزولة', /<span class="n">[^<]*\d/.test(h)&&!/\d/.test(h.replace(/<span class="n">.*?<\/span>/g,'')), h.slice(0,200));
+}
 done();

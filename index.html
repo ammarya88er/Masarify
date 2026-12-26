@@ -12032,10 +12032,10 @@ function officeSetHtml(){
           const hds=holders().filter(h=>Math.abs(b[h.id]||0)>0.01);
           if(held.length||loan||fees||hds.length){
             const parts=[];
-            held.forEach(a=>parts.push(esc(a.name)+' '+fmt(b[a.id])));
-            hds.forEach(h=>parts.push('مع '+esc(h.who)+' '+fmt(b[h.id])));
-            if(loan)parts.push('سلفة عهدة '+fmt(Math.abs(loanBalance())));
-            if(fees)parts.push('رسوم ليك '+fmt(ofeeBalance()));
+            held.forEach(a=>parts.push(esc(a.name)+' <span class="n">'+fmt(b[a.id])+'</span>'));
+            hds.forEach(h=>parts.push('مع '+esc(h.who)+' <span class="n">'+fmt(b[h.id])+'</span>'));
+            if(loan)parts.push('سلفة عهدة <span class="n">'+fmt(Math.abs(loanBalance()))+'</span>');
+            if(fees)parts.push('رسوم ليك <span class="n">'+fmt(ofeeBalance())+'</span>');
             return `<div class="note warn">لسه فيه رصيد عهدة: ${parts.join(' · ')}. اقفل الفترة أو سدّد الباقي الأول.</div>`;
           }
           return confirmKey==='owipe'
