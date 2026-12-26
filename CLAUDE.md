@@ -42,6 +42,7 @@ The repo is **public**. It stays public (no GitHub Pro). Nothing personal goes i
 8. Push to `main` after every batch is implemented and fully tested, without waiting for him to ask. Don't show a version number in the app.
 9. Hunt for similar problems: when he points out an issue, search the whole app for the same kind of issue (verb vs noun or singular vs plural side by side, inconsistent placeholders, scroll strips resetting, keyboard closing while typing, a button stuck to the element under it) and fix or propose them too. With every batch, also review the app for other existing problems and report them.
 10. Don't ask him again about something already decided (see "Data notes" and the rules below).
+11. More than one agent at the same time is fine when the work really splits and finishes sooner for about the same usage (26 Dec). Tell him before starting them: how many, what each one does, and whether it uses more; if it uses clearly more, wait for his yes. They only report, never edit. Don't turn on ultracode by yourself.
 
 ## Mistakes I made before — read before every batch, add every new one
 Each line: what went wrong → why → what to do every time. When a new mistake happens (found by him, the reviewer or a test), add it here in the same commit as the fix, and tell him.
@@ -576,7 +577,7 @@ Scope:
     2. **How he uses the app** — the main one, he wants it wide and deep (high effort): one agent that only reports, then one list with pictures; nothing changes until he approves each item, then those get built.
     3. The look, on the final screens, together with a review of the three fix batches meeting each other (high effort). Only after 2 is on `main`.
     4. His review of everything, once.
-    One agent at a time, to save usage.
+    Agents: see workflow 11 (this replaced «one agent at a time», 26 Dec).
   - «قسّط» stays on a refunded purchase (the bank's installment is still open) — he said no to removing it, don't propose it again.
 
 **How he uses the app (number 2 above): done 26 Dec** (`tests/b186.js` for the clear bugs, `tests/b187.js` – `b190.js` for what he approved from `review/usage/LIST.md`; answers in `review/usage/BUILD.md`; rules in «UI conventions», «Money logic» and «Receipts and AI»). With it: «كرّر» in the log, the buttons' words (mistake 157's pass over every button), and the alert's dot in the middle of its row. Waiting for his review with the others. **Next: number 3, the look, in its own session.**
