@@ -964,7 +964,7 @@ function stmtPut(acc,key,amt,mn,due){
   if(e){e.amt=amt;e.min=mn;e.due=due;}else D.cardStmts.push({id:uid(),acct:acc,key:key,amt:amt,min:mn,due:due});
 }
 let flPay={from:'',to:''};
-let feeDate='';
+let feeDate='', alwSpl='';
 let paySubBal='', repBal='', upBal='';
 /* اشتراك المكتب وقت «اتخصم»: خدت الفلوس من المكتب؟ (undefined = لسه ماجاوبتش) ومن أنهي حساب ولأنهي حساب */
 let paySubTake=undefined, paySubFrom='', paySubTo='';
@@ -3660,6 +3660,62 @@ function donDue(){
   if(!(D.cats||[]).some(c=>c.id==='donation'))return false;
   return !D.txns.some(t=>(t.book||'me')==='me'&&t.kind==='expense'&&t.date>=L&&Number(t.amount)>0
     &&(t.cat==='donation'||(t.items||[]).some(i=>i.cat==='donation')));
+}
+/* دخل بينزل مع المرتب (زي بدل ثابت): نفس النوع بنفس المبلغ على نفس الحساب اتسجل مع مرتبين على الأقل من آخر 3.
+   بعد ما المرتب الجديد يتسجل بيطلع تنبيه لحد ما تسجله («نزل») أو تقول «مانزلش الشهر ده» (D.alwSkip[المفتاح] = يوم المرتب).
+   «مع المرتب» = من 3 أيام قبله لـ7 بعده. الدخل العادي بس: أي سطر البرنامج عامله من حاجة تانية (بيعة، سداد، عائد) مابيتحسبش */
+const ALW_KEYS=['id','book','kind','amount','cat','account','to','note','date','icat','_q','op','from','place','spl','sr','fromSms'];
+const alwTxt=v=>String(v||'').trim();
+function salWith(){
+  const S=salaryDatesAll(), L=S[S.length-1], P=S.slice(-4,-1);if(P.length<2)return [];
+  const inc=D.txns.filter(t=>(t.book||'me')==='me'&&t.kind==='income'&&Number(t.amount)>0&&t.date>=isoAdd(P[0],-3)
+    &&Object.keys(t).every(k=>ALW_KEYS.indexOf(k)>-1||t[k]===undefined||t[k]===null||t[k]===false||t[k]===''));
+  const ty=t=>t.icat||'other_in', G={};
+  P.forEach(d=>inc.forEach(t=>{if(t.date<isoAdd(d,-3)||t.date>isoAdd(d,7))return;
+    const k=ty(t)+':'+t.account+':'+n2(t.amount), g=G[k]=G[k]||{k,ty:ty(t),amt:Number(t.amount),acc:t.account,d:{},t:[]};g.d[d]=1;g.t.push(t);}));
+  /* «اتسجل مع المرتب ده»: من 3 أيام قبله، أو أبدر لو المرتب اتأخر — ومايدخلش في مواعيد المرتب اللي قبله */
+  const lo=[isoAdd(L,-10),isoAdd(P[P.length-1],8)].sort()[1], from=lo<isoAdd(L,-3)?lo:isoAdd(L,-3), eq=(a,b)=>Math.abs(Number(a)-Number(b))<0.005;
+  const reg=g=>Object.keys(g.d).length>1, L0=isoAdd(L,-15);
+  return Object.values(G).filter(g=>{
+    /* «مانزلش» بتفضل حتى لو تاريخ المرتب نفسه اتعدل يوم */
+    if(!reg(g)||((D.alwSkip||{})[g.k]||'')>=L0||g.ty==='certint'||g.ty==='sale')return false;
+    const a=D.accounts.find(x=>x.id===g.acc);if(!a||a.credit||isInv(a)||isFxAcc(a.id)||!(D.icats||[]).some(c=>c.id===g.ty))return false;
+    /* ملاحظة أو اسم فضلوا زي ما هم كل مرة بيتكتبوا تاني، واللي بيتغيّر لأ */
+    const same=f=>{const v=[...new Set(g.t.map(t=>alwTxt(t[f])))];return v.length===1?v[0]:'';};
+    g.note=same('note');g.from=same('from');g.sal=L;
+    g.nm=g.ty==='other_in'?(g.note||g.from):icatOf({icat:g.ty}).label;
+    const m=g.t.slice().sort((a,b)=>a.date<b.date?1:-1)[0];g.spl=m.spl;
+    if(!g.nm)return false;
+    /* اتسجل خلاص بأي طريقة: السطر بتاعه نفسه (مهما اتعدل)، أو نفس المبلغ على أي حساب، أو مبلغ تاني على نفس الحساب
+       (إلا لو ده مبلغ بدل تاني من نفس النوع)، أو رسالة بنك بنفس المبلغ لسه مستنية نوعها */
+    const oth=v=>Object.values(G).some(o=>o!==g&&o.ty===g.ty&&o.acc===g.acc&&reg(o)&&eq(o.amt,v));
+    return !D.txns.some(t=>(t.book||'me')==='me'&&t.kind==='income'&&!t.salary&&(t.id==='al:'+g.k+':'+L||t.date>=from
+      &&(t.needs?(!t.account||t.account===g.acc)&&eq(t.amount,g.amt)
+        :ty(t)===g.ty&&(g.ty!=='other_in'||alwTxt(t.note||t.from)===g.nm)&&(eq(t.amount,g.amt)||t.account===g.acc&&!oth(t.amount)))));
+  });
+}
+/* نوع بيتقسم: بياخد إجابة المرة اللي فاتت، ولو مفيش (اتقسم بعدها) الفورم بتسأل */
+const alwAsk=g=>splitAsk(g.ty,null,g.acc)&&!g.spl;
+function alwAlert(g){
+  const key='al|'+g.k, on=feeFor===key;
+  return `<div class="alert">
+      ${RAIL(2,g.sal)}
+      <span class="g" style="cursor:pointer" onclick="app.startFeeFix('${esc(key)}')"><span class="t">${esc(g.nm)}</span>
+        <span class="s" style="display:block">بينزل مع المرتب${on?'':` · <span class="edl">عدّل${chev('down')}</span>`}</span></span>
+      <div class="side"><span class="vl" style="white-space:nowrap">${money(g.amt,'EGP')}</span>
+        ${on?`<button class="chip sm" onclick="app.startFeeFix('${esc(key)}')">اقفل</button>`:`<button class="chip sm" onclick="app.alwGot('${esc(g.k)}',1)">نزل</button>`}</div>
+    </div>${on?`<div class="inline">
+    <label class="f">نزل كام؟</label>
+    <input class="f" id="feein" type="text" inputmode="decimal" value="${n2(g.amt)}" oninput="numFix(this,1)">
+    <label class="f">نزل إمتى؟</label>
+    ${dateField(feeDate||today(),'app.setFeeDate')}
+    <div class="hint">هيدخل على <bdi>${esc(accName(g.acc))}</bdi>.</div>
+    ${alwAsk(g)?`<label class="f">بيتقسم إزاي؟ <b>*</b></label>
+    ${pickRow('alwspl',[{id:'n',label:'تقسيم عادي'},{id:'save',label:'كله للادخار'}],alwSpl,'app.alwSplSet',1)}`:''}
+    ${alwAsk(g)&&!alwSpl?`<div class="hint xmiss">فاضل: بيتقسم إزاي</div><button class="btn" disabled>احفظ</button>`:`<button class="btn" data-need="+feein" onclick="app.alwGot('${esc(g.k)}')">احفظ</button>`}
+    <button class="btn ghost" onclick="app.alwNo('${esc(g.k)}')">مانزلش الشهر ده</button>
+    <button class="btn ghost" onclick="app.cancelFee()">إلغاء</button>
+  </div>`:''}`;
 }
 /* أيام المرتبات اللي بتبدأ فترات: مرتب نزل على جزئين (التاني خلال 15 يوم من الأول) فترة واحدة بتبدأ من الأول */
 const salDatesRaw=()=>[...new Set(D.txns.filter(t=>(t.book||'me')==='me'&&t.kind==='income'&&t.salary).map(t=>t.date))].sort();
@@ -7734,6 +7790,7 @@ function alertsPanel(){
       <div class="side"><button class="chip sm" onclick="app.goNames()">راجع</button></div>
     </div>`);}
   if(book==='me')lineAlerts(rows);
+  if(book==='me')salWith().forEach(g=>rows.push(alwAlert(g)));
   /* تذكير التبرع: بعد ما تسجل المرتب ولحد ما تسجل مصروف على «تبرعات» (أو تدوس «شفتها») — برّه «تقدر تصرف» */
   if(book==='me'&&donDue()){const L=salaryDatesAll().slice(-1)[0];rows.push(`<div class="alert">
       ${RAIL(3,L)}
@@ -12458,7 +12515,7 @@ function dayRoll(){
   /* دفعة اشتراك في ميعادها: تاريخها الميعاد مش النهارده */
   const ps=paySubFor&&(D.subs||[]).find(x=>x.id===paySubFor);
   if(payCard.date===o)payCard.date=n;if(paySubDate===o&&!(ps&&ps.next===o))paySubDate=n;if(retDate===o)retDate=n;if(closeTo===o)closeTo=n;
-  if(owedDate===o)owedDate=n;if(debtDate===o)debtDate=n;if(ofeeDate===o)ofeeDate=n;if(negDate===o)negDate=n;if(flPay.date===o)flPay.date=n;
+  if(owedDate===o)owedDate=n;if(debtDate===o)debtDate=n;if(feeDate===o&&String(feeFor||'').indexOf('al|')===0)feeDate=n;if(ofeeDate===o)ofeeDate=n;if(negDate===o)negDate=n;if(flPay.date===o)flPay.date=n;
 }
 const pageKey=()=>book+'|'+tab+(tab==='wallet'?'|'+wtab:tab==='assets'?'|'+atab:tab==='settings'?'|'+setPg:'');
 /* الخانة الرابعة في الشريط اللي تحت: «الأصول» في فلوسي و«التقفيل» في المكتب */
@@ -12555,7 +12612,7 @@ function uiRestore(s,ed=editOp){const u=JSON.parse(s), live=ed&&editHold?editHol
   editOp=u.editOp||null;editBack=u.editBack||null;needsTxn=u.needsTxn||null;editInline=u.editInline||null;if((u.setPg||'')!==setPg){setPg=u.setPg||'';setReset();}}
 const dKey=x=>{const o=JSON.parse(x);delete o._sv;delete o.ghLastSync;return o;};
 /* أزرار «شفتها / لأ»: «تراجع» بيقول إيه */
-const UNDO_SEEN={donSkip:'شفت تنبيه التبرع',clNotes:'شفت التنبيه',fuelSeen:'شفت تنبيه البنزين',nameNo:'قلت «لأ» على أسامي',placeNo:'قلت «لأ» على أماكن'};
+const UNDO_SEEN={donSkip:'شفت تنبيه التبرع',alwSkip:'قلت إنه مانزلش',clNotes:'شفت التنبيه',fuelSeen:'شفت تنبيه البنزين',nameNo:'قلت «لأ» على أسامي',placeNo:'قلت «لأ» على أماكن'};
 /* للمقارنة بس: علامات العمليات مش تغيير في الفلوس (فتح التعديل بيعلّم الحركة القديمة) */
 const dCmp=x=>{const o=dKey(x);delete o.ops;delete o.lastBackup;['txns','owed','floatLoans','ofees','arrPend'].forEach(c=>(o[c]||[]).forEach(r=>{if(r)delete r.op;}));return o;};
 function undoRecord(k,pre,ui){
@@ -12566,7 +12623,7 @@ function undoRecord(k,pre,ui){
   const txChanged=!jeq(a.txns,b.txns);
   /* تغيير في اشتراك أو حساب أو شهادة... من غير رسالة: برضو بيتسجل، عشان زرار التراجع
      مايفضلش شايل عملية قديمة ويرجّعها بعد حاجة اتعملت بعدها */
-  const UNDO_COLS=['massets','sales','cardStmts','subs','certs','installments','owed','accounts','vouchers','vehicles','gams','closings','floatLoans','ofees','cats','icats','ocats','arrPend','holders','lines','donSkip','clNotes','fuelSeen','nameNo','placeNo'];
+  const UNDO_COLS=['massets','sales','cardStmts','subs','certs','installments','owed','accounts','vouchers','vehicles','gams','closings','floatLoans','ofees','cats','icats','ocats','arrPend','holders','lines','donSkip','alwSkip','clNotes','fuelSeen','nameNo','placeNo'];
   const chCol=UNDO_COLS.find(c=>!jeq(a[c],b[c]));
   if(!txChanged&&!_lastToast&&!chCol)return;
   if(!txChanged&&!_lastToast&&!_undoLbl)_undoLbl=undoColLabel(chCol,a,b);
@@ -16170,7 +16227,8 @@ const appRaw={
     if(typeof sDraft.arr==='boolean'&&s.cur!=='USD')s.arr=sDraft.arr;
     editSub=null;save();render();app.toast('اتعدل');
   },
-  startFeeFix(id,m){m=m||'final';if(feeFor===id&&feeMode===m)feeFor=null;else{feeFor=id;feeMode=m;}
+  alwSplSet(v){alwSpl=v;render();},
+  startFeeFix(id,m){m=m||'final';alwSpl='';delete openRow.alwspl;if(feeFor===id&&feeMode===m)feeFor=null;else{feeFor=id;feeMode=m;}
     /* التأمين والدمغة: التاريخ أوله يوم الميعاد (يوم 1)، والباقي النهارده */
     const ae=String(id).indexOf('arr|')===0?(D.arrPend||[]).find(x=>x.id===String(id).slice(4)):null;
     feeDate=ae&&ae.fee?ae.date:today();render();},
@@ -16191,6 +16249,16 @@ const appRaw={
     D.arrPend=D.arrPend.filter(x=>x.id!==id);
     if(!now||feeFor==='arr|'+id)feeFor=null;sortTxns();save();render();app.toast('اتسجلت');
   },
+  /* دخل بينزل مع المرتب. now: «نزل» على طول، بنفس المبلغ وتاريخ النهارده. الرقم ثابت: لو اتسجل على جهازين من غير نت بيبقى مرة واحدة */
+  alwGot(k,now){
+    const g=salWith().find(x=>x.k===k);if(!g){feeFor=null;render();return;}
+    const v=now?g.amt:numVal('feein'), d=(!now&&feeDate)||today();if(!(v>0)||futBad(d))return;
+    if(alwAsk(g)&&!(alwSpl&&!now)){if(now)app.startFeeFix('al|'+k);return;}
+    D.txns.unshift({id:fixId('al:'+g.k+':'+g.sal),book:'me',kind:'income',amount:v,account:g.acc,to:null,note:g.note,date:d,
+      icat:g.ty==='other_in'?undefined:g.ty,from:g.from||undefined,...(splitAsk(g.ty,null,g.acc)?{spl:g.spl||alwSpl,sr:1}:{})});
+    if(!now||feeFor==='al|'+k)feeFor=null;sortTxns();save();render();app.toast('اتسجلت');
+  },
+  alwNo(k){const g=salWith().find(x=>x.k===k);if(!g)return;D.alwSkip=Object.assign({},D.alwSkip,{[k]:g.sal});feeFor=null;save();render();},
   noArr(id){D.arrPend=(D.arrPend||[]).filter(x=>x.id!==id);feeFor=null;save();render();},
   confirmFee(key,now){
     const [id,tid]=String(key).split('|');
