@@ -73,7 +73,7 @@ function X(o){
   x.put=s=>x.run(`localStorage.setItem(SKEY,${J(s)});load();lastUndo=null;editOp=null;editHold=null;editInline=null;eTxn=null;draftHold=null;draft=newDraft();draftO=newDraftO();openTxn=null;_pIx=null;_lrC=null;_nmIdx=null;_plIdx=null;closeTo=today();save();app.setBook('me');app.go('home');`);
   x.ids=()=>x.J('D.txns.map(t=>t.id)');
   /* السطر الأحمر اللي بيقول الحفظ مقفول ليه */
-  x.why=()=>(((x.V().match(/hint xmiss"[^>]*>[^<]+</g)||[]).filter(z=>z.indexOf('display:none')<0)[0]||'').replace(/^[^>]*>|<$/g,'')||(x.V().match(/(فاضل|جاوب على كل)[^<]*(<[^>]+>[^<]*){0,3}/)||[''])[0]).replace(/<[^>]+>/g,'').trim();
+  x.why=()=>(((x.V().match(/hint xmiss"[^>]*>[^<]+</g)||[]).filter(z=>z.indexOf('display:none')<0)[0]||'').replace(/^[^>]*>|<$/g,'')||(x.V().match(/فاضل[^<]*(<[^>]+>[^<]*){0,3}/)||[''])[0]).replace(/<[^>]+>/g,'').trim();
   /* زرار الحفظ: مقفول يعني مش هيعرف يدوس عليه، فبنرجّع السبب اللي ظاهر */
   x.save=fn=>{const w=x.pay(fn), b=x.run('JSON.stringify([D.txns,D.owed,D.floatLoans])'), was=x.run('editOp?1:0');if(w===''){x.run(`app['${fn}']()`);return x.run('JSON.stringify([D.txns,D.owed,D.floatLoans])')===b&&!was||x.run('editOp?1:0')?'مااتحفظش: '+x.msg():'';}
     return 'مقفول: '+(w===null?'مفيش زرار':w==='-'?x.why():w);};

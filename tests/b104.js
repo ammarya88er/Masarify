@@ -92,7 +92,7 @@ const S=o=>{const s=seed(o);s.accounts.push(WAL);return s;};
   const {run,V}=boot(S({certs:[cert],_certp1:1}),Date.UTC(2026,9,9,9));
   t('10 أكتوبر 2026 سبت: الميعاد الخميس 8 أكتوبر', run("certPayDay(D.certs[0])")==='2026-10-08'&&run("certNext(D.certs[0])")==='2026-10-10');
   t('ومستني العائد من الخميس', run("certWaiting(D.certs[0])")===true);
-  run("app.go('assets');app.setAtab('certs');app.certPayOpen('c1');");t('التاريخ الأولاني الخميس والمبلغ 187.50', V().indexOf('value="2026-10-08"')>-1&&V().indexOf('187.50')>-1);
+  run("app.go('assets');app.setAtab('certs');app.certPayOpen('c1');");t('التاريخ الأولاني النهارده (مش الميعاد) والمبلغ 187.50', V().indexOf('value="2026-10-09"')>-1&&V().indexOf('value="2026-10-08"')<0&&V().indexOf('187.50')>-1);
   t('يوم عادي بيفضل زي ما هو (10 نوفمبر تلات)', run("bankDay('2026-11-10')")==='2026-11-10'&&run("bankDay('2026-11-13')")==='2026-11-12'&&run("bankDay('2026-11-14')")==='2026-11-12');
 }
 done();

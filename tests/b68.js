@@ -3,9 +3,9 @@ const {boot,seed,t,done}=require('./harness');
 const ex=(id,date,amount,o)=>Object.assign({id,book:'me',kind:'expense',amount,cat:'other',account:'cash',date},o||{});
 { // الأسئلة لازم تتجاوب
   const {run,V}=boot(seed());
-  run("app.go('add');app.setKind('expense');app.setAccount('cash');app.setCat('other');app.dset('amount','50');");
+  run("app.go('add');app.setKind('expense');app.setAccount('cash');app.setCat('other');app.dset('amount','50');render();");
   t('مفيش «لأ» متختارة لوحدها', run("draft.hasFee===undefined&&draft.hasDisc===undefined&&draft.owed===undefined"));
-  t('الحفظ مقفول ومكتوب «جاوب على كل الأسئلة»', run("entryOk()")===false&&V().indexOf('جاوب على كل الأسئلة الأول')>-1&&/id="entrysave" disabled/.test(V()));
+  t('الحفظ مقفول ومكتوب فاضل إيه من الأسئلة', run("entryOk()")===false&&/id="xmiss-entry">فاضل: [^<]*؟</.test(V())&&/id="entrysave" disabled/.test(V()));
   run("app['saveEntry']();");
   t('مااتحفظش', run("D.txns.length")===0);
   run("app.setHasFee(false);app.setExtra(false);app.setFromFloat(false);");

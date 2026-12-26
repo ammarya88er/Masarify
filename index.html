@@ -517,7 +517,7 @@ nav .fab svg{width:28px;height:28px;stroke-width:2;}
 /* عمود الشمال: المبلغ فوق والزراير تحته، كلهم بنفس العرض */
 .alert .side{flex:none;display:flex;flex-direction:column;align-items:stretch;gap:6px;width:96px;max-width:48%;}
 /* لون التنبيه نقطة جنب العنوان، والزراير كلها بإطار بنفس المقاس */
-.alert .rail{width:8px;height:8px;border-radius:4px;align-self:flex-start;margin-top:8px;}
+.alert .rail{width:8px;height:8px;border-radius:4px;}
 .alert .side .chip{background:transparent;border:1.5px solid var(--accTx);color:var(--accTx);font-weight:600;font-size:13px;padding:6px 0;border-radius:10px;}
 .alert .side .chip.on{background:var(--accent);border-color:var(--accent);color:var(--on);}
 .alert .tg{display:inline-flex;align-items:center;gap:4px;color:var(--accTx);font-size:12px;padding:8px 0;margin:0 0 -8px;cursor:pointer;}
@@ -811,7 +811,7 @@ const gamNm=n=>/^\s*(ال)?جمعي[ةه](\s|$)/.test(String(n||''))?String(n).t
 const nItems=n=>plural(n,'صنف واحد','صنفين','أصناف','صنف');
 const nTx=n=>plural(n,'عملية واحدة','عمليتين','عمليات','عملية');
 function setDisabled(id,ok){const b=document.getElementById(id);if(b){b.disabled=!ok;if(b.dataset)delete b.dataset.over;}
-  const f=XBTN[id];if(f)setText('xmiss-'+f,ynLast?'':saveWhy(f));}
+  const f=XBTN[id];if(f)setText('xmiss-'+f,saveWhy(f));}
 const pad=n=>String(n).padStart(2,'0');
 /* رقم محسوب يتكتب جوه خانة: رقمين بعد العلامة من غير كسور زيادة */
 const n2=x=>String(Math.round((Number(x)||0)*100)/100);
@@ -1539,7 +1539,7 @@ const sDate=t=>_sdM[t.id]||t.date;
 /* السجل: التحصيل بس بيتحسب في شهر صرفته (الرسوم في السجل في يومها زي ما هي) */
 const cDate=t=>_sdC[t.id]||t.date;
 function collectOwed(list,got,acct,who,on){
-  const owedAcct=acct, dt=on||today();
+  const owedAcct=acct, dt=on||today(), colL=[];
   let lastCat='lentcat';
   /* الأقدم الأول؛ واللي اتغطى جزء منه يفضل مفتوح بالباقي */
   list.slice().sort((a,b)=>String(a.ref.date||'')<String(b.ref.date||'')?-1:String(a.ref.date||'')>String(b.ref.date||'')?1:0)
@@ -1565,7 +1565,7 @@ function collectOwed(list,got,acct,who,on){
     const t={id:uid(),book:'me',kind:'expense',amount:-take,cat:cat,account:owedAcct,
       date:dt,note:'تحصيل'+(who?' من '+who:'')+(label?' — '+label:'')};
     D.txns.unshift(t);
-    if(!o.gotTxns)o.gotTxns=[];o.gotTxns.push(t.id);
+    if(!o.gotTxns)o.gotTxns=[];o.gotTxns.push(t.id);colL.push(t.id);
     o.gotAmount=Math.round(((Number(o.gotAmount)||0)+take)*100)/100;
     if(take>=rem-0.005){o.got=true;o.gotOn=dt;}
     else{if(o.orig===undefined)o.orig=rem;o.amount=Math.round((rem-take)*100)/100;}
@@ -1573,13 +1573,9 @@ function collectOwed(list,got,acct,who,on){
   });
   if(got>0.001){
     const allLent=list.every(x=>x.src==='owed'&&x.ref.lent);
-    if(allLent){
-      D.txns.unshift({id:uid(),book:'me',kind:'income',amount:got,account:owedAcct,date:dt,
-        note:'زيادة'+(who?' من '+who:''),icat:'diff'});
-    }else{
-      D.txns.unshift({id:uid(),book:'me',kind:'income',amount:got,icat:'diff',
-        account:owedAcct,date:dt,note:'زيادة تحصيل'+(who?' من '+who:'')});
-    }
+    /* exOf: سطور التحصيل اللي الزيادة دي جت معاها (في السجل بتبقى جوه صفهم) */
+    D.txns.unshift(Object.assign({id:uid(),book:'me',kind:'income',amount:got,icat:'diff',account:owedAcct,date:dt,
+      note:(allLent?'زيادة':'زيادة تحصيل')+(who?' من '+who:'')},colL.length?{exOf:colL}:{}));
   }
 }
 /* «بيعة» من «إضافة» ← «دخل»: بعت حاجة لحد بمبلغ متفق عليه، ولو استلمت جزء بيتسجل دخل «بيع حاجات» */
@@ -1601,7 +1597,7 @@ function saleEntryHtml(){
     <input class="f" value="${esc(draft.saleWhat||'')}" oninput="app.dset('saleWhat',this.value)">
     ${fromField('لمين؟',1)}
     <label class="f">استلمت حاجة دلوقتي؟</label>
-    ${yesNo('saleGot',draft.saleGot,'app.setSaleGot')}
+    ${yesNo('saleGot',draft.saleGot,'app.setSaleGot','','','استلمت حاجة دلوقتي؟')}
     ${draft.saleGot?`<label class="f">استلمت كام؟ <b>*</b></label>
       <input class="f" type="text" inputmode="decimal" value="${esc(draft.saleGotAmt||'')}" oninput="app.dset('saleGotAmt',numFix(this,1))">
       <label class="f">على أنهي حساب؟ <b>*</b></label>
@@ -2280,7 +2276,7 @@ function insBankEditForm(i){
     <label class="f" style="margin-top:0">الاسم</label>
     <input class="f" value="${esc(iDraft.name)}" oninput="app.iDraftSet('name',this.value)">
     <label class="f">المحل أو المكان (اختياري)</label>
-    <input class="f" value="${esc(iDraft.place||'')}" oninput="app.iDraftSet('place',this.value)">
+    <input class="f" value="${esc(iDraft.place||'')}" oninput="app.iDraftSet('place',this.value)">${sgBox('place','me','expense',iDraft.cat)}
     ${it?'':`<label class="f">التصنيف</label>
     ${catPick('icat'+i.id,iDraft.cat,"((v)=>app.iDraftPick('cat',v))")}`}
     ${lk?`<div class="hint">أكدت فايدة في القسط ده قبل كده، فالمبلغ وتاريخ الشراء مش بيتغيروا.</div>`:`
@@ -4933,6 +4929,20 @@ function learnFollow(id,L,was){
       if((o&&o!==id)||(oc&&c&&c!==oc)||left(!o))return;
       M[k]=Object.assign({},m,{n:nn,c:nc||c});});});
 }
+/* اسم المحل زي ما بيتقرا من الفاتورة ← الاسم اللي سيبته وقت الحفظ (D.placeLearn). o = العملية (أو الخصم) اللي اتقرا فيها آخر مرة */
+const placeLearned=r=>{const m=(D.placeLearn||{})[rawKey(r)];return m&&m.n||r;};
+function placeLearnSave(raw,name,o){
+  const k=rawKey(raw), n=cleanNm(name);if(!k||!n)return;
+  if(!D.placeLearn)D.placeLearn={};delete D.placeLearn[k];D.placeLearn[k]=o?{n,o}:{n};
+  const ks=Object.keys(D.placeLearn);if(ks.length>300)ks.slice(0,ks.length-300).forEach(x=>{delete D.placeLearn[x];});
+}
+/* غيّرت المحل بعد الحفظ: اللي اتعلمه بيمشي معاه، من آخر فاتورة اتقرا فيها الاسم ده بس (أو أي واحدة لو الأخيرة اتمسحت).
+   ids: العملية وسطورها. raw: الاسم اللي اتقرا في الفاتورة دي */
+function placeFollow(ids,raw,was,now){
+  const M=D.placeLearn, n=cleanNm(now);if(!M||!n||n===cleanNm(was))return;
+  Object.keys(M).forEach(k=>{const m=M[k];if(!m)return;
+    if(ids.indexOf(m.o)>-1||(k===rawKey(raw)&&!D.txns.some(t=>t.op===m.o||t.id===m.o)))M[k]=Object.assign({},m,{n});});
+}
 /* الصورة للقراءة: الموديل بيصغّر أي صورة لحد ~1568 بكسل في الطول، فالفاتورة الطويلة بتتقسم أجزاء
    ورا بعض (وفيه جزء متكرر بين كل جزء واللي بعده) عشان الحروف تفضل واضحة */
 async function shrinkAll(file){
@@ -5285,14 +5295,16 @@ function pickRow(key,items,sel,fn,sm,raw){
 }
 /* صف «لأ / أيوه» — بيبعت true/false من غير علامات تنصيص */
 /* لو لسه ماتجاوبش (undefined) مفيش اختيار، وبيتعد في الأسئلة اللي لازم تتجاوب قبل الحفظ */
-let ynOpen=0, ynLast=0;
-function yesNo(key,on,fn,noLbl,yesLbl){
-  const none=on===undefined||on===null;if(none)ynOpen++;
+let ynOpen=0, ynLast=0, ynQ=[];
+/* سؤال لسه ماتجاوبش: بيتعد، واسمه بيتقال في السطر اللي فوق «احفظ» (saveWhy) */
+const ynMiss=q=>{ynOpen++;if(q)ynQ.push(q);};
+function yesNo(key,on,fn,noLbl,yesLbl,q){
+  const none=on===undefined||on===null;if(none)ynMiss(q);
   return pickRow(key,[{id:false,label:noLbl||'لأ'},{id:true,label:yesLbl||'أيوه'}],none?null:!!on,fn,1,1);
 }
 /* نفس السؤال في سطر واحد (جوه كروت الفورم): السؤال يمين و«لأ / أيوه» شمال، ومابيتلمّش */
 function ynRow(q,on,fn,noLbl,yesLbl){
-  const none=on===undefined||on===null;if(none)ynOpen++;
+  const none=on===undefined||on===null;if(none)ynMiss(q);
   return `<div class="ynq"><span>${q}</span>${pickRow('',[{id:false,label:noLbl||'لأ'},{id:true,label:yesLbl||'أيوه'}],none?null:!!on,fn,1,1)}</div>`;
 }
 /* الوعاء بيتشال من كل صفوف الحسابات، إلا لو allowSave (التحويلات بس) */
@@ -8393,7 +8405,7 @@ function xallX(){
   const P=partsCalc();return P&&P.a>0.004?r2i(P.a):null;
 }
 const xallNeed=()=>xallX()!==null;
-function xallCard(){const X=xallX();if(X===null)return '';if(!draft.xall)ynOpen++;
+function xallCard(){const X=xallX();if(X===null)return '';if(!draft.xall)ynMiss('تحوّل كام؟');
   return `<div class="fcard" id="xallrow"><label class="f">تحوّل كام؟ <b>*</b></label>${pickRow('xall',[{id:'all',label:'الأصول كلها (<span class="n">'+fmt(X)+'</span>)'},{id:'part',label:'مبلغ تاني'}],draft.xall,'app.setXall',1)}</div>`;}
 function entryOk(){return !ynLast&&entryOk0()&&!extraMiss('entry')&&!(xallNeed()&&!draft.xall)&&partOk('entry')&&!dVchOver()&&!(draft.kind==='income'&&!draft.loan&&!saleK()&&!draftIcat())&&!(splNeed()&&!draft.spl)&&!(wsvNeed()&&!draft.wsv)&&!(fuelNeed()&&!draft.fuelType);}
 /* البنزين: «نوع البنزين» بيبدأ فاضي ولازم تختار 92 أو 95 (نفس شرط ظهور الكارت في الفورم) */
@@ -8480,15 +8492,16 @@ function saveWhy(f){
   }
   /* الجزء من الحساب التاني بقى قد المبلغ أو أكبر (قلل المبلغ أو شال صنف بعد ما كتبه) */
   if(!L.length&&partUsed(f)&&partTotal(f)>0&&partAmt(f)>=partTotal(f)-0.005)return '«جزء من حساب تاني» لازم يبقى أقل من المبلغ — قلّله';
-  return L.length?'فاضل: '+L.join('، '):'';
+  /* والأسئلة اللي لسه ماتجاوبتش بأساميها */
+  L.push(...ynQ);
+  return L.length?'فاضل: '+L.join('، ').replace(/؟، /g,'؟ '):'';
 }
 /* بيرسم الشاشة، ويعدّ الأسئلة اللي لسه ماتجاوبتش، ويظبط زرار الحفظ على كده */
 function ynWrap(fn,btn,okFn){
-  ynOpen=0;let h=fn();ynLast=ynOpen;
+  ynOpen=0;ynQ=[];let h=fn();ynLast=ynOpen;
   const re=new RegExp('id="'+btn+'"( disabled)?');
   h=h.replace(re,okFn()?'id="'+btn+'"':'id="'+btn+'" disabled');
-  h=h.replace('<button class="btn" id="'+btn+'"',(ynLast?'<div class="hint" style="text-align:center;margin:14px 0 -6px">جاوب على كل الأسئلة الأول</div>'
-    :XBTN[btn]?'<div class="hint xmiss" id="xmiss-'+XBTN[btn]+'">'+saveWhy(XBTN[btn])+'</div>':'')+'<button class="btn" id="'+btn+'"');
+  h=h.replace('<button class="btn" id="'+btn+'"','<div class="hint xmiss" id="xmiss-'+XBTN[btn]+'">'+saveWhy(XBTN[btn])+'</div>'+'<button class="btn" id="'+btn+'"');
   return h;
 }
 /* المبلغ بعد الخصم، ونصيب الناس مايعديهوش */
@@ -8622,7 +8635,7 @@ function vAddOffice0(){
           <div class="hint">هتتخصم من ${esc(accName(draftO.account))}. الرسوم بتتحسب عليك أنت، ولما توصل <span class="n">${fmt(D.ofeeLimit)}</span> جنيه هفكرك تاخدها من العهدة.</div>`:''}`:''}
       `}
       </div><div class="fcard"><label class="f">ملاحظة (اختياري)</label>
-      <input class="f" value="${esc(draftO.note)}" oninput="app.oSet('note',this.value)"></div>
+      <input class="f" value="${esc(draftO.note)}" oninput="app.oSet('note',this.value)">${sgBox('note','office','transfer')}</div>
     `:''}
     ${k==='loan'?`<div class="fcard">${pickRow('odir',[{id:'take',label:'خدت من العهدة'},{id:'back',label:'رجّعت للعهدة'}],draftO.dir,'app.oDir',1)}
     <div class="hint">رصيد العهدة مش هيتغير — ده بس تسجيل إن معاك فلوس منها عشان ترجّعها.</div></div>`:''}
@@ -8655,7 +8668,7 @@ function vAddOffice0(){
     `:`<div class="fcard">
       <label class="f">اسم البند <b>*</b></label>
       <input class="f" id="oitem" value="${esc(draftO.item)}" oninput="app.oSet('item',this.value)">
-      ${itemSuggestions('app.oItemPick')}
+      ${itemSuggestions('app.oItemPick',draftO.item)}
       <div class="hint">دوس على اسم جاهز أو اكتب اسم جديد — نفس الاسم بيتجمع في سطر واحد وقت التقفيل.</div>
       <label class="f">التصنيف <b>*</b></label>
       <div id="ocatrow">${pickRow('ocat',D.ocats.map(c=>({id:c.id,label:esc(c.label)})),draftO.ocat,'app.oCat')}${ocatAutoHint(draftO)}</div>
@@ -8684,10 +8697,10 @@ function vAddOffice0(){
           <input class="f" type="text" inputmode="decimal" value="${esc(draftO.paid)}" oninput="app.oSet('paid',numFix(this,1))">
           <div id="opaidx">${oPaidInfo()}</div>`:''}
         ${xon('place')?`<label class="f">المحل أو المكان</label>
-          <input class="f" value="${esc(draftO.place)}" oninput="app.oSet('place',this.value)">`:''}
+          <input class="f" value="${esc(draftO.place)}" oninput="app.oSet('place',this.value)">${sgBox('place','office','expense',draftO.ocat)}`:''}
         </div>
         <div class="fcard"><label class="f">ملاحظة (اختياري)</label>
-        <input class="f" value="${esc(draftO.onote)}" oninput="app.oSet('onote',this.value)"></div>
+        <input class="f" value="${esc(draftO.onote)}" oninput="app.oSet('onote',this.value)">${sgBox('note','office','expense',draftO.ocat)}</div>
       `:''}
     `}
 
@@ -8752,6 +8765,19 @@ function peopleNames(){
   debtNames().forEach(add);
   return out.slice(0,8);
 }
+/* «فلوس ليا عند حد»: أسامي اللي كان ليك عندهم فلوس قبل كده (واللي اشتروا منك واللي في الاشتراكات)، الأحدث الأول */
+function owerNames(){
+  const m={}, add=(n,d)=>{n=String(n||'').trim();if(!n||n==='حد')return;const k=pk(n);if(!m[k])m[k]={n,d:''};if(String(d||'')>m[k].d)m[k].d=String(d);};
+  (D.owed||[]).forEach(o=>add(o.who,o.date));(D.sales||[]).forEach(s=>add(s.who,s.date));
+  (D.subs||[]).forEach(s=>{subPeople(s).forEach(p=>add(p.name));(s.dues||[]).forEach(u=>add(u.who,u.date));});
+  return Object.values(m).sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0).map(x=>x.n);
+}
+/* الصفوف بتاعة الناس في كل فورم، والأسامي الجاهزة تحتها. اسم موجود في الصفوف مابيظهرش */
+const WHOL={owed:()=>draft.owedPeople||(draft.owedPeople=[]),scan:()=>scan.people||(scan.people=[]),sub:()=>subDraft.people,sd:()=>sDraft.people};
+function whoChips(f){
+  const L=WHOL[f](), n=owerNames().filter(x=>!L.some(p=>pk(p.name)===pk(x))).slice(0,8);
+  return n.length?`<div class="chips" style="margin:2px 0 12px">${n.map(x=>`<button class="chip sm" onclick="app.whoPick('${f}','${jsArg(x)}')"><bdi>${esc(x)}</bdi></button>`).join('')}</div>`:'';
+}
 /* أسامي الناس اللي اتعاملت معاهم (دخل، سلف، سداد، وفلوس ليك عندهم)، الأحدث الأول */
 function personNames(){
   const out=[],ks={},add=n=>{n=String(n||'').trim();if(n&&!ks[pk(n)]){ks[pk(n)]=1;out.push(n);}};
@@ -8783,12 +8809,13 @@ const CAT_TOP=8;
    ولا اللي البرنامج سجّله لوحده (تأمين، دمغة، تدبير، فايدة، باقي الدفع) */
 const CAT_NOPICK=['fees','subs','lentcat'];
 const catSelfPicked=t=>!(String(t.id||'').indexOf('auto:')===0||t.insFee||t.stampFee||t.arrFee||t.insInt||t.accFee||t.partOf||t.fxDiff||t.refundOf||t.line);
-function catsByUse(){
+/* محسوبة من اللي بتسجله بإيدك: أصناف الفواتير تصنيفها جاي من القراءة. all: «فلوس الأكل» بتعد الفواتير كمان */
+function catsByUse(all){
   const from=dayShift(today(),-90), n={};
   /* أقساط اتدفعت من شاشة الأقساط: تصنيفها من القسط مش منك */
   const insT={};(D.installments||[]).forEach(i=>(i.payments||[]).forEach(p=>{if(p&&p.t)insT[p.t]=1;}));
   D.txns.forEach(t=>{if((t.book||'me')!=='me'||t.kind!=='expense'||t.date<from||!(Number(t.amount)>0)||!catSelfPicked(t)||insT[t.id])return;
-    if(t.items&&t.items.length)[...new Set(t.items.map(i=>i.cat))].forEach(c=>{n[c]=(n[c]||0)+1;});else n[t.cat]=(n[t.cat]||0)+1;});
+    if(t.items&&t.items.length){if(all)[...new Set(t.items.map(i=>i.cat))].forEach(c=>{n[c]=(n[c]||0)+1;});}else n[t.cat]=(n[t.cat]||0)+1;});
   const top=D.cats.filter(c=>n[c.id]&&CAT_NOPICK.indexOf(c.id)<0).sort((a,b)=>n[b.id]-n[a.id]).slice(0,CAT_TOP);
   return top.length>=3?top:D.cats;   /* لسه مفيش استخدام كفاية: كلهم */
 }
@@ -8840,12 +8867,12 @@ function fromField(label,req){
       <input class="f" id="incfrom" value="${esc(draft.from||'')}" oninput="app.dset('from',this.value)">
       ${n.length?`<div class="chips" style="margin-top:10px">${n.map(x=>`<button class="chip sm${String(draft.from||'').trim()===x?' on':''}" onclick="app.setFrom('${jsArg(x)}')">${esc(x)}</button>`).join('')}</div>`:''}`;
 }
+/* أسامي بنود المكتب: الأكتر استخدامًا في آخر 3 شهور الأول */
 function itemNames(){
-  const seen=[],out=[];
-  D.txns.filter(t=>t.book==='office'&&t.kind==='expense'&&t.item).forEach(t=>{
-    const n=normItem(t.item);
-    if(n&&seen.indexOf(n)<0){seen.push(n);out.push(n);}});
-  return out.slice(0,8);
+  const c={}, out=[], from=dayShift(today(),-90);
+  D.txns.forEach(t=>{if(t.book!=='office'||t.kind!=='expense'||!t.item||t.partOf)return;
+    const n=normItem(t.item);if(!n)return;if(c[n]===undefined){c[n]=0;out.push(n);}if(t.date>=from)c[n]++;});
+  return out.sort((a,b)=>c[b]-c[a]);
 }
 /* تصنيف البند في دفتر المكتب من آخر مرة اتسجل فيها: لو البند اتسجل بتصنيف واحد بس ياخده،
    ولو بأكتر من تصنيف (زي «فاتورة») ياخد تصنيف الملاحظة أو المكان (اسم الشركة) لو اتسجلت قبل كده، وإلا مايختارش حاجة */
@@ -8868,10 +8895,35 @@ function ocatAutoSet(d,item,note,place){
   return was!==d.ocat;
 }
 const ocatAutoHint=d=>(d.ocat&&d.ocatAuto&&!d.ocatPicked)?'<div class="hint">ده التصنيف اللي اخترته آخر مرة سجلت حاجة زيها — غيّره لو مش هو.</div>':'';
-function itemSuggestions(fn){
-  const n=itemNames();
-  if(!n.length)return '';
-  return `<div class="chips" style="margin-top:10px">${n.map(x=>`<button class="chip sm" onclick="${fn}('${jsArg(x)}')">${esc(x)}</button>`).join('')}</div>`;
+/* اللي بيتكتب بيبدأ بيه الاسم ده أو كلمة جواه (و«ال» في الأول مابتفرقش)؟ الاسم نفسه بالظبط لأ */
+function sgHit(name,v){
+  const al=w=>w.replace(/^ال(?=.)/,''), n=normTxt(name).trim(), k=normTxt(v).replace(/\s+/g,' ').trim();if(!k||n===k)return false;
+  const W=n.split(/\s+/);return W.some((w,i)=>{const r=W.slice(i).join(' ');return r.indexOf(k)===0||al(r).indexOf(k)===0||al(r).indexOf(al(k))===0;});
+}
+/* أسامي جاهزة تحت «اسم البند». v = المكتوب في الخانة: وانت بتكتب (typing) بيظهر اللي شبهه بس */
+function itemChips(fn,v,typing){
+  const L=itemNames(), nv=normItem(v), n=(nv&&(typing||L.indexOf(nv)<0)?L.filter(x=>sgHit(x,nv)):L.filter(x=>x!==nv)).slice(0,8);
+  return n.length?`<div class="chips" style="margin-top:10px">${n.map(x=>`<button class="chip sm" onclick="${fn}('${jsArg(x)}')">${esc(x)}</button>`).join('')}</div>`:'';
+}
+const itemSuggestions=(fn,v)=>`<div class="sgb" data-sg="item" data-fn="${fn}">${itemChips(fn,v)}</div>`;
+/* «المحل» و«الملاحظة»: اللي كتبته قبل كده بيظهر بعد أول حرف (3 بالكتير)، نفس التصنيف الأول وبعده الأكتر استخدامًا.
+   من نفس الدفتر ونفس نوع العملية، ومن اللي كتبته بإيدك بس */
+const sgBox=(f,b,k,c)=>`<div class="sgb" data-sg="${f}" data-b="${b}" data-k="${k}" data-c="${esc(c||'')}"></div>`;
+function sgVals(f,b,k,c,v){
+  if(!normTxt(v).trim())return [];
+  const m={}, insT={};(D.installments||[]).forEach(i=>(i.payments||[]).forEach(p=>{if(p&&p.t)insT[p.t]=1;}));
+  D.txns.forEach(t=>{if((t.book||'me')!==b||t.kind!==k||!(Number(t.amount)>0)||!catSelfPicked(t)||insT[t.id]||t.feeOf||t.saleOf||t.fromOffice||t.pending||t.swap||t.icat==='certint'||(k==='transfer'&&isCreditAcc(t.to)))return;
+    if(f==='note'&&((t.items&&t.items.length)||(t.op&&isFeeLn(t))||(b==='office'&&k==='expense'&&normItem(t.note)===normItem(t.item))))return;
+    const x=cleanNm(f==='place'?t.place||t.merchant:t.note);if(!x||x.length>40||!sgHit(x,v))return;
+    const e=m[normTxt(x)]||(m[normTxt(x)]={x,n:0,c:0});e.n++;if(c&&(b==='office'?t.ocat:t.cat)===c)e.c=1;});
+  return Object.values(m).sort((p,q)=>q.c-p.c||q.n-p.n).slice(0,3).map(e=>e.x);
+}
+/* بعد كل حرف: الصندوق اللي تحت الخانة بيتملي من غير ما الشاشة تترسم */
+function sgUp(inp){
+  const b=inp&&inp.nextElementSibling;if(!b||!b.dataset||!b.dataset.sg)return;const d=b.dataset;
+  if(d.sg==='item'){b.innerHTML=itemChips(d.fn,inp.value,1);return;}
+  const L=sgVals(d.sg,d.b,d.k,d.c,inp.value);
+  b.innerHTML=L.length?`<div class="chips" style="margin-top:10px">${L.map(x=>`<button class="chip sm" data-v="${esc(x)}" onclick="app.sgPick(this)"><bdi>${esc(x)}</bdi></button>`).join('')}</div>`:'';
 }
 function oOk0(){oFixKinds();const k=draftO.kind;
   if(k==='loan')return Number(onlyNum(draftO.amount))>0;
@@ -8956,11 +9008,11 @@ function txnEditForm(t){
 
     ${isTransfer?'':`<label class="f">${isOffice&&t.kind==='expense'?'اسم البند':'ملاحظة (اختياري)'}</label>
       <input class="f" value="${esc(eTxn.note)}" oninput="app.eTxnSet('note',this.value)">
+      ${isOffice&&t.kind==='expense'?itemSuggestions('app.eTxnItem',eTxn.note):sgBox('note',t.book||'me',t.kind,t.cat)}
       ${isOffice&&t.kind==='expense'?`<label class="f">ملاحظات</label>
-        <input class="f" value="${esc(eTxn.onote)}" oninput="app.eTxnSet('onote',this.value)">`:''}
+        <input class="f" value="${esc(eTxn.onote)}" oninput="app.eTxnSet('onote',this.value)">${sgBox('note','office','expense',eTxn.ocat)}`:''}
       ${t.kind==='expense'||String(t.place||'').trim()?`<label class="f">المحل أو المكان (اختياري)</label>
-      <input class="f" value="${esc(eTxn.place)}" oninput="app.eTxnSet('place',this.value)">`:''}
-      ${isOffice&&t.kind==='expense'?itemSuggestions('app.eTxnItem'):''}`}
+      <input class="f" value="${esc(eTxn.place)}" oninput="app.eTxnSet('place',this.value)">${sgBox('place',t.book||'me',t.kind,isOffice?eTxn.ocat:t.cat)}`:''}`}
 
     ${isOffice&&t.kind==='expense'?`<label class="f">التصنيف</label>
       ${pickRow('etocat',D.ocats.map(c=>({id:c.id,label:esc(c.label)})),eTxn.ocat,"((v)=>app.eTxnPick('ocat',v))",1)}`:''}
@@ -9199,7 +9251,7 @@ function noteOut(d){const n=d.noteOn;delete d.noteOn;if(d.kind!=='expense')retur
    فمخبياه (بيرجع لو شلت الفاوتشر)، فالسؤال متجاوب */
 function extraHtml(q,on,fn,opts,tog,hid){
   const any=hid||opts.some(o=>o[2]);
-  if(on&&!any)ynOpen++;
+  if(on&&!any)ynMiss('إيه الحاجة التانية اللي فيها؟');
   return ynRow(q,on,fn)+(on!==true?`<div class="moreh">${opts.map(o=>o[1]).join('، ')}</div>`
     :`<label class="f">اختار اللي فيها:</label><div class="chips">${opts.map(o=>`<button class="chip sm mchip${o[2]?' on':''}" onclick="${tog}('${o[0]}')">${o[2]?'✓ ':'+ '}${o[1]}</button>`).join('')}</div>`);
 }
@@ -9281,7 +9333,7 @@ function vAdd0(){
       <div id="catrow">${catRowHtml()}</div></div>`:''}
 
     ${saleK()||!(exp||String(draft.place||'').trim())?'':`<div class="fcard"><label class="f">المحل أو المكان (اختياري)</label>
-    <input class="f" value="${esc(draft.place)}" oninput="app.dset('place',this.value)"></div>`}
+    <input class="f" value="${esc(draft.place)}" oninput="app.dset('place',this.value)">${sgBox('place','me',k,draft.cat)}</div>`}
 
     ${(exp&&!fxA&&vehOn()&&(draft.cat==='fuel'||draft.cat==='repair'))?`<div class="fcard">
       ${(D.vehicles||[]).length>1?`<label class="f">أنهي مركبة؟</label>
@@ -9306,7 +9358,7 @@ function vAdd0(){
         <input class="f" type="text" inputmode="decimal" value="${esc(draft.discAmt)}" oninput="app.dset('discAmt',numFix(this,1))">
         <div class="hint">اكتب المبلغ قبل الخصم تحت، واللي هيتسجل <span class="n" id="dischint">${fmt(Math.max(0,(Number(onlyNum(draft.amount))||0)-(Number(onlyNum(draft.discAmt))||0)))}</span> جنيه.</div>`:''}
       ${(draft.extra===true&&xon('owed'))?`<label class="f">فلوس ليا عند حد</label>
-        ${(draft.owedKind===undefined?(ynOpen++,''):'')+pickRow('owedk',[{id:'share',label:'متقسمة'},{id:'lent',label:'كلها ليا عند حد'}],draft.owedKind,'app.setOwedKind',1)}
+        ${(draft.owedKind===undefined?(ynMiss('متقسمة ولا كلها ليا عند حد؟'),''):'')+pickRow('owedk',[{id:'share',label:'متقسمة'},{id:'lent',label:'كلها ليا عند حد'}],draft.owedKind,'app.setOwedKind',1)}
         ${draft.owedKind?`<div class="hint">${draft.owedKind==='lent'
           ?'هيتسجل في تصنيف «فلوس عند الناس»، وأول ما تستلم بيتخصم منه.'
           :'المبلغ كله هيتحسب عليك دلوقتي، وأول ما حد يبعتلك بيتخصم من مصاريفك.'}</div>
@@ -9316,6 +9368,7 @@ function vAdd0(){
           <input class="f" type="text" inputmode="decimal" placeholder="المبلغ" value="${esc(p.amount)}" oninput="app.owedPerson(${i},'amount',numFix(this,1))">
           <button class="chip sm" style="padding:0" onclick="app.owedPersonDel(${i})">×</button>
         </div>`).join('')}
+        ${whoChips('owed')}
         <button class="btn ghost" style="margin-top:0" onclick="app.owedPersonAdd()">ضيف شخص</button>
         ${draft.owedKind==='lent'?'<div class="hint">لو حد بعتلك أكتر من اللي عليه، الزيادة هتتسجل دخل.</div>':`<div class="hint">لو حد بعت أكتر أو أقل، الفرق بيتظبط على نصيبك أنت. <span id="owedhint">${owedHintTxt()}</span></div>`}`:''}`:''}
       ${(draft.extra===true&&xon('float'))?`${officeAccs().length>1?`<label class="f">خدته من أنهي حساب في العهدة؟</label>
@@ -9329,7 +9382,7 @@ function vAdd0(){
     </div>`:''}
 
     ${saleK()?'':`<div class="fcard"><label class="f">ملاحظة (اختياري)</label>
-    <input class="f" value="${esc(draft.note)}" oninput="app.dset('note',this.value)"></div>`}
+    <input class="f" value="${esc(draft.note)}" oninput="app.dset('note',this.value)">${sgBox('note','me',k,draft.cat)}</div>`}
 
     <div class="fcard"><label class="f">التاريخ</label>
     ${dateField(draft.date,'app.setDate')}</div>
@@ -9538,19 +9591,23 @@ function catHint(it,k){
 }
 /* نفس الصنف (ونفس الحجم) كان أرخص في مكان تاني — بسعر الوحدة.
    مش للرسوم والتوصيل، ولا للحاجة اللي بتتوزن (خضار وفاكهة ولحوم: سعرها على الوزن مش الصنف)،
-   ولو أرخص بأكتر من النص يبقى غالبًا حجم أو وزن تاني */
+   ولو أرخص بأكتر من النص يبقى غالبًا حجم أو وزن تاني.
+   واسم من غير حجم سعره في المحل الواحد بيفرق أكتر من الثلث: أحجام مختلفة بنفس الاسم، فمابيتقارنش */
 const CHEAP_SKIP=['fees','delivery','lentcat','produce','meat'];
 function itemCheaper(name,amount,qty,place,skip,cat){
   if(cat&&CHEAP_SKIP.indexOf(cat)>-1)return null;
   const n=normTxt(String(name||'').trim());if(!n||/رسوم|ضريبة|خصم/.test(n))return null;
   const unit=(Number(amount)||0)/(Number(qty)||1);if(!(unit>0))return null;
-  const pl=normTxt(String(place||'').trim());let best=null;
-  D.txns.forEach(t=>{if(skip&&t.id===skip)return;const tp=normTxt(String(t.place||t.merchant||'').trim());if(!tp||tp===pl)return;
+  const pl=normTxt(String(place||'').trim()), sized=nmInfo(name).size, R={};let best=null, mix=false;
+  const rng=(p,u)=>{if(sized||!p)return;const r=R[p]||(R[p]=[u,u]);r[0]=Math.min(r[0],u);r[1]=Math.max(r[1],u);if(r[1]>r[0]*4/3+0.005)mix=true;};
+  rng(pl,unit);
+  D.txns.forEach(t=>{const tp=normTxt(String(t.place||t.merchant||'').trim());if(!tp)return;
     (t.items||[]).forEach(i=>{if(normTxt(String(i.name||'').trim())!==n||!(Number(i.amount)>0))return;
-      const u=Math.round(Number(i.amount)/(Number(i.qty)||1)*100)/100;
+      const u=Math.round(Number(i.amount)/(Number(i.qty)||1)*100)/100;rng(tp,u);
+      if((skip&&t.id===skip)||tp===pl)return;
       if(i.cat&&CHEAP_SKIP.indexOf(i.cat)>-1)return;
       if(u<unit-0.005&&u>=unit*0.5&&(!best||u<best.price||(u===best.price&&t.date>best.date)))best={price:u,place:t.place||t.merchant,date:t.date};});});
-  return best;
+  return mix?null:best;
 }
 function cheapHint(it){
   if(it.off||book==='office')return '';
@@ -9795,6 +9852,7 @@ function vScan0(){
             <input class="f" type="text" inputmode="decimal" placeholder="نصيبه" value="${esc(p.amount)}" oninput="app.scanPerson(${i},'amount',numFix(this,1))">
             <button class="chip sm" style="padding:0" onclick="app.scanPersonDel(${i})">×</button>
           </div>`).join('')}
+          ${whoChips('scan')}
           <button class="btn ghost" style="margin-top:0" onclick="app.scanPersonAdd()">ضيف شخص</button>
           <div class="hint">بيتقسم على المبلغ اللي ليك بعد ما تشيل أصناف الناس والعهدة. <span id="scanshare">${scanShareTxt()}</span></div>
         `:''}
@@ -9817,7 +9875,7 @@ function vScan0(){
       ${book==='office'?`<div class="fcard">
         <label class="f">اسم البند <b>*</b></label>
         <input class="f" value="${esc(scan.item||scan.merchant||'')}" oninput="app.scanItem(this.value)">
-        ${itemSuggestions('app.scanItemPick')}
+        ${itemSuggestions('app.scanItemPick',scan.item)}
         <label class="f">التصنيف <b>*</b></label>
         <div id="socatrow">${pickRow('socat2',D.ocats.map(c=>({id:c.id,label:esc(c.label)})),scan.ocat,'app.scanOcat')}${ocatAutoHint(scan)}</div></div>
       `:needsTxn?'':`<div id="vchbox" class="fcard">${vchPickerScan(scanSums().net+scanMoved())}</div>`}
@@ -9827,7 +9885,7 @@ function vScan0(){
         ${dateField(scan.date,'app.scanDate')}
         ${scan.dateWarn?'<div class="note warn">اتأكد من التاريخ — ماقدرتش أقراه بثقة.</div>':''}`}
         <label class="f">المحل أو المكان (اختياري)</label>
-        <input class="f" value="${esc(scan.merchant)}" oninput="app.scanMerchant(this.value)">`
+        <input class="f" value="${esc(scan.merchant)}" oninput="app.scanMerchant(this.value)">${sgBox('place',book,'expense',book==='office'?scan.ocat:'')}`
       :`<label class="f">${needsTxn?'':'التاريخ · '}المحل</label>
         <div class="pkd"><b onclick="app.scanDpOpen()">${needsTxn?'':esc(dLabelY(scan.date||today()))+(String(scan.merchant||'').trim()?' · ':'')}<bdi>${esc(String(scan.merchant||'').trim()||(needsTxn?'—':''))}</bdi></b><button class="chip sm pkch" onclick="app.scanDpOpen()">غيّر</button></div>`}</div>
 
@@ -10786,6 +10844,7 @@ function wSubs(){
           <input class="f" type="text" inputmode="decimal" placeholder="المبلغ" value="${esc(p.amount)}" oninput="app.personSet(${i},'amount',numFix(this,1))">
           <button class="chip sm" style="padding:0" onclick="app.personDel(${i})">×</button>
         </div>`).join('')}
+        ${whoChips('sub')}
         <button class="btn ghost" style="margin-top:0" onclick="app.personAdd()">ضيف شخص</button>
         <div class="hint">نصيبك أنت هيطلع <span class="n" id="subshare">${fmt(Math.max(0,(Number(onlyNum(subDraft.amount))||0)-subDraft.people.reduce((a,p)=>a+(Number(onlyNum(p.amount))||0),0)))}</span> ${subDraft.cur==='USD'?'دولار':subDraft.cur?'جنيه':''} — المبلغ كله هيتخصم من الكارت وكل واحد هيتسجل عليه نصيبه.</div>`:''}
       `:''}
@@ -10904,6 +10963,7 @@ function wSubs(){
               <input class="f" type="text" inputmode="decimal" placeholder="المبلغ" value="${esc(p.amount)}" oninput="app.sdPerson(${i},'amount',numFix(this,1))">
               <button class="chip sm" style="padding:0" onclick="app.sdPersonDel(${i})">×</button>
             </div>`).join('')}
+            ${whoChips('sd')}
             <button class="btn ghost" style="margin-top:0" onclick="app.sdPersonAdd()">ضيف شخص</button>
             <div class="hint">نصيبك هيطلع <span class="n" id="sdshare">${fmt(Math.max(0,(Number(onlyNum(sDraft.amount))||0)-sDraft.people.reduce((a,p)=>a+(Number(onlyNum(p.amount))||0),0)))}</span> ${sDraft.cur==='USD'?'دولار':'جنيه'}.</div>`:''}
 
@@ -11030,14 +11090,14 @@ function wIns(){
       ${insDraft.src==='office'?`<label class="f">من مين؟ (اختياري)</label>
       <input class="f" value="${esc(insDraft.from||'')}" oninput="app.insSet('from',this.value)">
       <label class="f">المحل أو المكان (اختياري)</label>
-      <input class="f" value="${esc(insDraft.place||'')}" oninput="app.insSet('place',this.value)">`:''}
+      <input class="f" value="${esc(insDraft.place||'')}" oninput="app.insSet('place',this.value)">${sgBox('place','me','expense',insDraft.cat)}`:''}
       ${isCreditAcc(insDraft.src)?`
       <label class="f">تاريخ الشراء</label>
       ${dateField(insDraft.buyDate||today(),'app.insBuyDate')}
       <label class="f">التصنيف <b>*</b></label>
       ${catPick('inscat',insDraft.cat,'app.insCat')}
       <label class="f">المحل أو المكان (اختياري)</label>
-      <input class="f" value="${esc(insDraft.place||'')}" oninput="app.insSet('place',this.value)">
+      <input class="f" value="${esc(insDraft.place||'')}" oninput="app.insSet('place',this.value)">${sgBox('place','me','expense',insDraft.cat)}
       <label class="f">المبلغ الأصلي <b>*</b></label>
       <input class="f" type="text" inputmode="decimal" value="${esc(insDraft.total)}" oninput="app.insSet('total',numFix(this,1))">
       <label class="f">عدد الشهور <b>*</b></label>
@@ -11119,7 +11179,7 @@ function wIns(){
           ${iDraft.src==='office'?`<label class="f">من مين؟ (اختياري)</label>
           <input class="f" value="${esc(iDraft.from||'')}" oninput="app.iDraftSet('from',this.value)">`:''}
           <label class="f">المحل أو المكان (اختياري)</label>
-      <input class="f" value="${esc(iDraft.place||'')}" oninput="app.iDraftSet('place',this.value)">
+      <input class="f" value="${esc(iDraft.place||'')}" oninput="app.iDraftSet('place',this.value)">${sgBox('place','me','expense',iDraft.cat)}
           <label class="f">بيتدفع من أنهي حساب؟</label>
           ${payChips(iDraft.account,'app.iDraftAcct','','me','',0,{src:1,later:1})}
           <div class="hint">التعديل بيغيّر الأقساط الجاية بس: الدفعات اللي اتسجلت قبل كده مبالغها زي ما هي (المكان بس بيتغير فيها).</div>
@@ -11316,7 +11376,7 @@ function wCerts(){
       </div>
       ${(certEarly===c.id&&certEarlyOk(c))?`<div id="certe" style="padding:4px 16px 18px;background:var(--surf2)">
         <label class="f" style="margin-top:12px">عائد ${dayLabel(certPayDay(c))} نزل يوم</label>
-        ${dateField(certEarlyD.d||(certPayDay(c)<today()?certPayDay(c):today()),'app.setCertEarlyD')}
+        ${dateField(certEarlyD.d||today(),'app.setCertEarlyD')}
         <label class="f">نزل كام؟</label>
         <input class="f" id="cera" type="text" inputmode="decimal" value="${n2(c.monthly)}" onfocus="this.select()" oninput="numFix(this,1)">
         <div class="hint">المبلغ ده للشهر ده بس، والعائد الجاي هيستناك في ميعاده.</div>
@@ -11468,8 +11528,15 @@ function opRows(list){
   const whoOf={};
   const addW=o=>(o.gotTxns||[]).forEach(g=>{if(o.who&&!whoOf[g])whoOf[g]=o.who;});
   (D.owed||[]).forEach(addW);(D.subs||[]).forEach(s=>(s.dues||[]).forEach(addW));
-  const rows=[], byId={}, collK={};
+  const rows=[], byId={}, collK={}, exL=[];
+  /* «زيادة تحصيل»: بتدخل صف التحصيل اللي جت معاه. القديمة (من غير exOf): العملية اللي اتسجلت قبلها على طول،
+     لو هي تحصيل من نفس الشخص في نفس اليوم وعلى نفس الحساب */
+  const exM=t=>{if(t.kind!=='income'||t.icat!=='diff'||(!t.exOf&&!/^زيادة( تحصيل)? من /.test(t.note||'')))return null;
+    if(t.exOf)return list.find(x=>t.exOf.indexOf(x.id)>-1&&whoOf[x.id]&&x.date===t.date)||null;
+    if(t._q===undefined)return null;const nm=pk(String(t.note).replace(/^زيادة( تحصيل)? من /,''));
+    return list.find(x=>x._q===t._q-1&&whoOf[x.id]&&pk(whoOf[x.id])===nm&&x.date===t.date&&x.account===t.account&&Number(x.amount)<0)||null;};
   list.forEach(t=>{
+    {const m=exM(t);if(m&&!m.op){exL.push([t,(m.book||'me')+'|'+m.date+'|'+pk(whoOf[m.id])]);return;}}
     let p=par(t);
     /* صاحب السطر نفسه جوه صف تاني (زي رسوم على «باقي الدفع»): بيروح لأصل الصف */
     for(let k=0;p&&k<3;k++){const q=par(list[pos[p]]);if(!q)break;p=q;}
@@ -11486,24 +11553,25 @@ function opRows(list){
     if(r){delete r._wait;}else{r={t,fees:[],parts:[],coll:null};byId[t.id]=r;}
     rows.push(r);
   });
-  rows.forEach(r=>{r.date=r.t.date;if(r.coll&&r.coll.length<2)r.coll=null;
+  exL.forEach(([t,k])=>{const r=collK[k];if(r)(r.ex=r.ex||[]).push(t);else rows.push({t,fees:[],parts:[],coll:null});});
+  rows.forEach(r=>{r.date=r.t.date;if(r.coll&&r.coll.length<2&&!r.ex)r.coll=null;
     r.arr={};r.fees.forEach(x=>{if(x.arrFee||arrMain[x.id])r.arr[x.id]=1;});
-    r.ids=[r.t.id].concat(r.fees.map(x=>x.id),r.parts.map(x=>x.id),(r.coll||[]).slice(1).map(x=>x.id));
-    r.all=[r.t].concat(r.fees,r.parts,(r.coll||[]).slice(1));});
+    r.ids=[r.t.id].concat(r.fees.map(x=>x.id),r.parts.map(x=>x.id),(r.coll||[]).slice(1).concat(r.ex||[]).map(x=>x.id));
+    r.all=[r.t].concat(r.fees,r.parts,(r.coll||[]).slice(1),r.ex||[]);});
   return rows;
 }
 let collOpen='';
 /* صف التحصيل من شخص في يوم: «تحصيل من فلان» وعدد الحاجات، ولما تفتحه بتظهر كل واحدة لوحدها */
 function collRow(r,nd){
-  const L=r.coll, tot=Math.round(L.reduce((a,x)=>a-(Number(x.amount)||0),0)*100)/100, sg=amtSig(tot), on=collOpen===r.key;
+  const L=r.coll, X=r.ex||[], ex=r2i(X.reduce((a,x)=>a+(Number(x.amount)||0),0)), tot=r2i(L.reduce((a,x)=>a-(Number(x.amount)||0),0)+ex), sg=amtSig(tot), on=collOpen===r.key;
   const accs=[...new Set(L.map(x=>accNm(x)))], lbls=[...new Set(L.map(x=>{const n=String(x.note||''),k=n.indexOf(' — ');return k>-1?n.slice(k+3):'';}).filter(Boolean))];
   const n=L.length;
   return `<div class="tx" onclick="app.toggleColl('${jsArg(r.key)}')">
     <span class="ic" style="background:${sg.bg};color:${sg.color}">${sg.glyph}</span>
-    <span class="g"><span class="t">تحصيل من <bdi>${esc(r.who)}</bdi> <span class="cnum">${n===2?'حاجتين':n+' '+(n<=10?'حاجات':'حاجة')}${chev(on?'up':'down')}</span></span>
-      <span class="s" style="display:block">${nd?'':dLabel(r.date)+' · '}${accs.map(a=>'<bdi>'+esc(a)+'</bdi>').join(' + ')}${lbls.length?' · '+lbls.map(x=>'<bdi>'+esc(x)+'</bdi>').join('، '):''}</span></span>
+    <span class="g"><span class="t">تحصيل من <bdi>${esc(r.who)}</bdi> <span class="cnum">${plural(n,'حاجة واحدة','حاجتين','حاجات','حاجة')}${chev(on?'up':'down')}</span></span>
+      <span class="s" style="display:block">${nd?'':dLabel(r.date)+' · '}${accs.map(a=>'<bdi>'+esc(a)+'</bdi>').join(' + ')}${lbls.length?' · '+lbls.map(x=>'<bdi>'+esc(x)+'</bdi>').join('، '):''}${ex>0.004?` · منهم <span class="n">${fmt(ex)}</span> زيادة`:''}</span></span>
     <span class="a" style="color:${sg.color}">${sg.txt}</span>
-  </div>${(on||L.some(x=>x.id===openTxn||x.id===editInline))?`<div class="subrows">${L.map(x=>txnRow(x,1)).join('')}</div>`:''}`;
+  </div>${(on||r.all.some(x=>x.id===openTxn||x.id===editInline))?`<div class="subrows">${L.concat(X).map(x=>txnRow(x,1)).join('')}</div>`:''}`;
 }
 /* صف عملية: السطر الأساسي، والرسوم والجزء من حساب تاني جواه؛ لما تفتحه بيظهر كل سطر من دول لوحده */
 function opRowHtml(r,withDate){
@@ -11808,7 +11876,7 @@ function foodSetHtml(){
   const L=spendTxns().filter(t=>t.kind==='expense'&&!t.refWait&&!t.pending);
   const hist=ids.length?pers.map(p=>({p,v:Math.round(L.reduce((a,t)=>{return inF(t,sDate(t),p)?a+foodOf(t,fc,ML):a;},0)*100)/100})):[];
   /* الأكتر استخدامًا والمختار دايمًا ظاهر، والباقي ورا «كل التصنيفات» */
-  const ok=c=>FOOD_NO.indexOf(c.id)<0, top=catsByUse().filter(ok);
+  const ok=c=>FOOD_NO.indexOf(c.id)<0, top=catsByUse(1).filter(ok);
   let pick=foodCatsAll||top.length===D.cats.filter(ok).length?top.concat(D.cats.filter(c=>ok(c)&&top.indexOf(c)<0)):top.slice();
   D.cats.forEach(c=>{if(ids.indexOf(c.id)>-1&&pick.indexOf(c)<0)pick.push(c);});
   const more=pick.length<D.cats.filter(ok).length;
@@ -12003,7 +12071,7 @@ const groupSetHtml=()=>(grpSync(),stc('',`
             <button class="chip sm" style="padding:0" onclick="app.grpDelItem(${ix})">×</button>
           </div>${own?`<div class="note warn" style="margin:0 0 10px">«${esc(it)}» موجود في مجموعة «${esc(own.name)}» — شيله من هنا أو من هناك.</div>`:''}`;}).join('')}
           <button class="btn ghost" style="margin-top:0" onclick="app.grpAddItem()">ضيف بند فاضي</button>
-          ${(function(){const n=itemNames().filter(x=>!groupOwning(x,g.id)&&!grpD.items.some(i=>normItem(i)===normItem(x)));
+          ${(function(){const n=itemNames().filter(x=>!groupOwning(x,g.id)&&!grpD.items.some(i=>normItem(i)===normItem(x))).slice(0,8);
             return n.length?`<div class="hint">أو اختار من بنودك:</div><div class="chips">${n.map(x=>`<button class="chip sm" onclick="app.grpAddNamed('${jsArg(x)}')">${esc(x)}</button>`).join('')}</div>`:'';})()}
           <button class="btn" id="grpsave" ${grpOk()?'':'disabled'} onclick="app.saveGroup()">احفظ</button>
           <button class="btn ghost" onclick="app.editGroup('${g.id}')">إلغاء</button>
@@ -12939,7 +13007,8 @@ function opWrap(o,f,k,args){
     if(err){tryWhy=err;D=JSON.parse(pre);save();
       Object.keys(uiKeep).forEach(k=>{if(uiKeep[k]!==undefined)spec[k]=uiKeep[k];});if(form==='entry')draft=spec;else if(form==='office')draftO=spec;else scan=spec;
       render();app.toast(err);return r;}}
-  if(form==='receipt'){learnK.forEach(k=>{const m=D.scanLearn&&D.scanLearn[k];if(m)m.o=id;});if(gone)learnFollow(id,(spec.items||[]).filter(i=>i&&i.lw),oldSpec&&oldSpec.items);}
+  if(form==='receipt'){learnK.forEach(k=>{const m=D.scanLearn&&D.scanLearn[k];if(m)m.o=id;});{const m=!gone&&spec.mraw&&D.placeLearn&&D.placeLearn[rawKey(spec.mraw)];if(m)m.o=id;}if(gone)learnFollow(id,(spec.items||[]).filter(i=>i&&i.lw),oldSpec&&oldSpec.items);}
+  if(gone&&oldSpec&&form!=='office')placeFollow([id].concat(gone.all_txns.filter(x=>x.op===id).map(x=>x.id)),spec.mraw,oldSpec.merchant||oldSpec.place,spec.merchant||spec.place);
   if(!D.ops)D.ops={};
   D.ops[id]={f:form,b:book,d:opPrune(spec,defs())};if(v2&&form!=='receipt')D.ops[id].v=2;if(!oldOp||oldOp.r5)D.ops[id].r5=1;
   if(gone){
@@ -13039,7 +13108,7 @@ const PAYUI=Object.assign({},FORMV,{tab:[()=>tab,v=>tab=v],wtab:[()=>wtab,v=>wta
   scan:[()=>scan,v=>scan=v],eTxn:[()=>eTxn,v=>eTxn=v],openTxn:[()=>openTxn,v=>openTxn=v],editOp:[()=>editOp,v=>editOp=v],editBack:[()=>editBack,v=>editBack=v],needsTxn:[()=>needsTxn,v=>needsTxn=v],needsFor:[()=>needsFor,v=>needsFor=v],
   editInline:[()=>editInline,v=>editInline=v],scanFocusK:[()=>scanFocusK,v=>scanFocusK=v],_backY:[()=>_backY,v=>_backY=v],priceFor:[()=>priceFor,v=>priceFor=v],ownerFor:[()=>ownerFor,v=>ownerFor=v],
   poEd:[()=>poEd,v=>poEd=v],_svDay:[()=>_svDay,v=>_svDay=v],_undoLbl:[()=>_undoLbl,v=>_undoLbl=v],payDate:[()=>payDate,v=>payDate=v],payMode:[()=>payMode,v=>payMode=v],closeDtOpen:[()=>closeDtOpen,v=>closeDtOpen=v],closeAcct:[()=>closeAcct,v=>closeAcct=v],_lastToast:[()=>_lastToast,v=>_lastToast=v],
-  ynOpen:[()=>ynOpen,v=>ynOpen=v],msg:[()=>msg,v=>msg=v],editHold:[()=>editHold,v=>editHold=v],draftHold:[()=>draftHold,v=>draftHold=v],scanLive:[()=>scanLive,v=>scanLive=v]});
+  ynOpen:[()=>ynOpen,v=>ynOpen=v],ynQ:[()=>ynQ,v=>ynQ=v],msg:[()=>msg,v=>msg=v],editHold:[()=>editHold,v=>editHold=v],draftHold:[()=>draftHold,v=>draftHold=v],scanLive:[()=>scanLive,v=>scanLive=v]});
 const cpDeep=v=>Array.isArray(v)?v.map(x=>cpDeep(x)):v&&typeof v==='object'?Object.keys(v).reduce((a,k)=>{a[k]=cpDeep(v[k]);return a;},{}):v;
 const noImg=s=>Object.assign({},s,{imgs:[]});
 function payTry(k,args){
@@ -13181,7 +13250,7 @@ function payLock(){
     if(H){if(H.innerHTML!==t)H.innerHTML=t;}else b.insertAdjacentHTML('beforebegin',`<div class="hint xmiss paymsg" role="status">${t}</div>`);
   });
 }
-if(document.addEventListener)document.addEventListener('input',e=>{if(e.target&&/^(INPUT|TEXTAREA)$/.test(e.target.tagName)&&e.target.closest&&e.target.closest('#view'))payLock();});
+if(document.addEventListener)document.addEventListener('input',e=>{if(e.target&&/^(INPUT|TEXTAREA)$/.test(e.target.tagName)&&e.target.closest&&e.target.closest('#view')){sgUp(e.target);payLock();}});
 /* دوستين ورا بعض في نفس المكان: لو الأولى سجّلت حاجة، الشاشة اتحركت والتانية هتيجي على زرار تاني — فمابتتحسبش */
 const TAP_MS=500, TAP_PX=30;
 let _tap={t:0,x:0,y:0,n:0};
@@ -13355,6 +13424,9 @@ const appRaw={
   oCardFrom(id){draftO.cardFrom=id;draftO.cardTo='';if(id==='later')oPaidOff();render();},
   oCardTo(id){draftO.cardTo=id;render();},
   oMineFrom(id){draftO.mineFrom=id;render();},
+  /* اسم جاهز تحت خانة: بيتكتب فيها زي ما تكون كتبته بإيدك */
+  sgPick(b){const x=b.closest('.sgb'), i=x&&x.previousElementSibling;if(!i)return;
+    i.value=b.dataset.v;x.innerHTML='';i.dispatchEvent(new Event('input',{bubbles:true}));x.innerHTML='';},
   oItemPick(v){draftO.item=v;if(draftO.kind==='expense')ocatAutoSet(draftO,draftO.item,draftO.onote,draftO.place);render();},
   oDate(v){if(!v)return;draftO.date=v;render();},
   oTo(id){draftO.to=id;draftO.xFee=undefined;draftO.xFeeAmt='';render();},
@@ -13861,6 +13933,7 @@ const appRaw={
       });
     }
     if(t.items&&(eTxn.itemCats||eTxn.itemNames))learnFollow(t.op||'',t.items.map((i,ix)=>{const o=old.items[ix]||{};return {name:i.name,cat:i.cat,lw:[cleanNm(o.name),o.cat||'']};}).filter(i=>i.lw[0]),old.items);
+    {const op=t.op&&D.ops&&D.ops[t.op];placeFollow([t.op||t.id,t.id],op&&op.d&&op.d.mraw,old.place||old.merchant,t.place);}
     if(eTxn.owedDel)D.owed=(D.owed||[]).filter(o=>!(eTxn.owedDel[o.id]&&o.srcTxn===t.id&&!o.got));
     if(eTxn.owedEdits){
       Object.keys(eTxn.owedEdits).forEach(oid=>{
@@ -14181,6 +14254,9 @@ const appRaw={
     const oh=document.getElementById('owedhint');if(oh)oh.innerHTML=owedHintTxt();
     setDisabled('entrysave',entryOk());
   },
+  /* اسم جاهز: بيملا أول صف من غير اسم (أو اللي بدأت تكتب فيه نفس الاسم)، وإلا صف جديد */
+  whoPick(f,n){const L=WHOL[f](), k=pk(n);if(L.some(p=>pk(p.name)===k))return;
+    const e=L.find(p=>pk(p.name)&&k.indexOf(pk(p.name))===0)||L.find(p=>!pk(p.name));if(e)e.name=n;else L.push({name:n,amount:''});render();},
   owedPersonAdd(){if(!draft.owedPeople)draft.owedPeople=[];draft.owedPeople.push({name:'',amount:''});render();},
   owedPersonDel(i){if(!draft.owedPeople)draft.owedPeople=[];draft.owedPeople.splice(i,1);if(!draft.owedPeople.length)draft.owedPeople.push({name:'',amount:''});render();},
   startOwedGet(gid){
@@ -14694,7 +14770,7 @@ const appRaw={
       for(let k=items.length-1;k>=0;k--){
         if(/^خصم/.test(items[k].name.trim())&&items[k].amount<0){dsc+=-items[k].amount;items.splice(k,1);}}
       if(!items.length)throw new Error('empty');
-      scan.items=items;scan.disc=dsc>0?String(Math.round(dsc*100)/100):'';scan.merchant=aiText(r.merchant)||(nt&&nt.place)||'';scan.account=(nt&&nt.account)||'';
+      scan.items=items;scan.disc=dsc>0?String(Math.round(dsc*100)/100):'';scan.mraw=aiText(r.merchant)||undefined;scan.merchant=placeLearned(scan.mraw||'')||(nt&&nt.place)||'';scan.account=(nt&&nt.account)||'';
       if(nt){scan.date=nt.date;scan.dateWarn=false;}
       else{const sd=scanDateRead(r.date);scan.date=sd.date;scan.dateWarn=!sd.sure;}
       scan.match=nt?'':scanMatch(items,scan.date,dsc);scan.matchYes=undefined;scan.split=undefined;
@@ -14795,6 +14871,8 @@ const appRaw={
       if(typeof t.note==='string'&&names.indexOf(cleanNm(t.note))>-1&&was.indexOf(cleanNm(t.note))>-1)t.note=to;});
     Object.values(D.ops||{}).forEach(o=>{if(!o||!o.d)return;const was=[o.d.place,o.d.merchant].map(cleanNm);fix(o.d,['place','merchant']);
       if(typeof o.d.note==='string'&&names.indexOf(cleanNm(o.d.note))>-1&&was.indexOf(cleanNm(o.d.note))>-1)o.d.note=to;});
+    /* واللي اتعلمه من الفواتير: الفاتورة الجاية ماترجّعش الاسم القديم */
+    Object.values(D.placeLearn||{}).forEach(m=>{if(m&&names.indexOf(cleanNm(m.n))>-1)m.n=to;});
     delete plSel[g.key];delete plCustom[g.key];_plIdx=null;
     if(c)_undoLbl='وحّدت '+plural(g.list.length,'مكان','مكانين','أماكن','مكان')+' على «'+to+'»';
     save();render();app.toast(c?'بقوا كلهم «'+to+'»':'مفيش حاجة اتغيّرت');},
@@ -14983,6 +15061,7 @@ const appRaw={
     if(book!=='office')scan.items.forEach(i=>{if(i.cs&&!i.who&&!i.off&&CUT_NO.indexOf(i.cat)<0)lvSuggest(i.name,i.cs);});
     const scanImgs=(scan.imgs||[]).slice();
     scanLearnSave(scan.items);
+    if(!editOp)placeLearnSave(scan.mraw,scan.merchant,needsTxn);
     const items=scan.items;
     const offItems=items.filter(i=>i.off);
     const whoItems=items.filter(i=>!i.off&&i.who);
@@ -16499,7 +16578,7 @@ const appRaw={
     if(force)setTimeout(()=>{const el=document.getElementById('certe');if(el&&el.scrollIntoView)el.scrollIntoView({block:'center'});},60);},
   confirmCertEarly(cid){
     const c=(D.certs||[]).find(x=>x.id===cid);if(!certEarlyOk(c))return;
-    const d=certEarlyD.d||(certPayDay(c)<today()?certPayDay(c):today()), amt=numVal('cera');
+    const d=certEarlyD.d||today(), amt=numVal('cera');
     const last=(c.payments||[]).slice(-1)[0];
     /* مايبقاش بعد النهارده، ولا قبل ميعاده بأكتر من أسبوع، ولا قبل آخر عائد اتسجل */
     if(d>today()||d<dayShift(certPayDay(c),-7)||d<((last&&last.d)||c.start)){app.toast('التاريخ مش مظبوط');return;}
