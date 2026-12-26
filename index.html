@@ -1854,10 +1854,11 @@ function invParts(a){
    بينزل منها، واللي يرجع من الصندوق مابيزودهاش (خارج على مزاجك). «سيبهم» (outSeen) بيبدأ العد من بعده */
 function invOutX(a){
   const kid=id=>{const x=(D.accounts||[]).find(y=>y.id===id);return !!x&&x.inv===a.id;}, from=Number(a.outSeen)||0;
-  let v=0, last=null;
+  let v=0, bk=0, last=null;   /* bk: اللي رجع من الصندوق — اللي بيخرج برا الاستثمار بينزل منه الأول */
   D.txns.filter(t=>t.kind==='transfer'&&(t.to===a.id||t.account===a.id)&&(Number(t._q)||0)>from).sort((x,y)=>(Number(x._q)||0)-(Number(y._q)||0)).forEach(t=>{
     const m=Number(t.amount)||0;
-    if(t.account===a.id)v=Math.max(0,r2i(v-m));else if(!kid(t.account)){v=r2i(v+m);last=t;}});
+    if(t.account===a.id){const x=kid(t.to)?0:Math.min(bk,m);bk=r2i(bk-x);v=Math.max(0,r2i(v-(m-x)));}
+    else if(kid(t.account))bk=r2i(bk+m);else{v=r2i(v+m);last=t;}});
   const cash=r2i(balances('me')[a.id]||0);v=Math.min(v,cash);
   return last&&v>=1?{v:cash-v<0.5?cash:v,t:last}:null;
 }
@@ -5204,6 +5205,10 @@ function editEnd(){const h=editHold;editOp=null;editBack=null;editHold=null;legS
 /* تنبيه بيفتح فورم جديد («اتبرعت»، «حوّل») وفيه فورم مكتوب نصه: بيتركن لحد ما الجديد يتحفظ */
 let draftHold=null;
 function draftNew(){rptDrop();if(!draftHold&&!jeq(Object.assign({},draft,{date:''}),Object.assign(newDraft(),{date:''})))draftHold=draft;draft=newDraft();}
+/* فيه عمليتين مكتوب نصهم: مفيش مكان لتالتة، فبيرجّعك للي بتكتبها بدل ما تضيع */
+function draftFull(off){
+  rptDrop();if(off?!dWork(draftO,newDraftO()):!(draftHold&&dWork(draft,newDraft())))return false;
+  book=off?'office':'me';tab='add';openRow={};render();window.scrollTo(0,0);app.toast('كنت بتكتب عملية — احفظها أو الغيها الأول');return true;}
 /* فيها كلام اتكتب (مش بس النوع أو الحساب أو التاريخ)؟ */
 const dTyped=(d,nd)=>{const f=o=>JSON.stringify(Object.keys(o).filter(k=>!/^(date|kind|account|to|myAcc|sOff|sMy|noSwap)$/.test(k)&&o[k]!==undefined&&o[k]!==null&&o[k]!==''&&o[k]!==false).sort().map(k=>[k,o[k]]));return f(d)!==f(nd);};
 function draftBack(){if(editOp){draft=newDraft();return;}draft=draftHold||newDraft();draftHold=null;}
@@ -5219,12 +5224,15 @@ const dWork=(d,nd)=>{const c=Object.assign({},d), n=Object.assign({},nd);
   ['cur','sdir','fuelType'].forEach(k=>{delete c[k];delete n[k];});return dTyped(c,n);};
 let _dfLast=null, _dfKey='', _picSig='', restOn={}, scanTiles=null, scanRest=null;
 function draftState(){
-  const F=editOp&&editHold?editHold:{draft,draftO,scan,needsTxn}, s=F.scan, on=s.stage!=='idle';
-  const e=!(editOp&&!editHold)&&dWork(F.draft,newDraft()), o=!(editOp&&!editHold)&&dWork(F.draftO,newDraftO()), h=draftHold&&dWork(draftHold,newDraft());
+  const F0=editOp&&editHold?editHold:{draft,draftO,scan,needsTxn}, F=Object.assign({},F0);let dh=draftHold;
+  /* فورم «كرّر» اللي مااتغيرش فيه حاجة مش كلام اتكتب: مابيترجعش، واللي كان مستني وراه بيرجع مكانه */
+  if(rptWas&&JSON.stringify(rptWas.f==='office'?F.draftO:F.draft)===rptWas.s){if(rptWas.f==='office')F.draftO=newDraftO();else{F.draft=dh||newDraft();dh=null;}}
+  const s=F.scan, on=s.stage!=='idle';
+  const e=!(editOp&&!editHold)&&dWork(F.draft,newDraft()), o=!(editOp&&!editHold)&&dWork(F.draftO,newDraftO()), h=dh&&dWork(dh,newDraft());
   const w=isFresh()&&welTyped();
   if(!e&&!o&&!on&&!h&&!w)return null;
   let sc;if(on){if(!s.sid)s.sid=uid();sc=Object.assign({},s,{n:s.imgWait||(s.imgs||[]).length,rp:restPic(s)?1:undefined});['imgs','busy','more','rid','imgWait','err','noPic'].forEach(k=>{delete sc[k];});}
-  return {v:1,draft:e?F.draft:undefined,draftO:o?F.draftO:undefined,hold:h?draftHold:undefined,scan:sc,needsTxn:on?F.needsTxn||undefined:undefined,wel:w?wel:undefined,
+  return {v:1,draft:e?F.draft:undefined,draftO:o?F.draftO:undefined,hold:h?dh:undefined,scan:sc,needsTxn:on?F.needsTxn||undefined:undefined,wel:w?wel:undefined,
     book,tab:(tab==='add'||tab==='scan')&&!editOp?tab:''};}
 const picPut=(sid,o)=>idbTx('readwrite',s=>{s.put(o,'draft:'+sid);});
 /* شباك تاني ممكن يكون كاتب حاجته: بنمسح اللي احنا كاتبينه بس */
@@ -8942,10 +8950,13 @@ const itemSuggestions=(fn,v)=>`<div class="sgb" data-sg="item" data-fn="${fn}">$
 /* «المحل» و«الملاحظة»: اللي كتبته قبل كده بيظهر بعد أول حرف (3 بالكتير)، نفس التصنيف الأول وبعده الأكتر استخدامًا.
    من نفس الدفتر ونفس نوع العملية، ومن اللي كتبته بإيدك بس */
 const sgBox=(f,b,k,c)=>`<div class="sgb" data-sg="${f}" data-b="${b}" data-k="${k}" data-c="${esc(c||'')}"></div>`;
+/* سطر البرنامج كتب ملاحظته: زيادة تحصيل، «باقي تقريب»، تدبير */
+const exLn=t=>t.kind==='income'&&t.icat==='diff'&&(!!t.exOf||(!t.op&&/^زيادة( تحصيل)? من /.test(t.note||'')));
+const sgAuto=t=>exLn(t)||/^باقي تقريب( |$)/.test(t.note||'')||(!t.op&&/^تدبير( |$)/.test(t.note||''));
 function sgVals(f,b,k,c,v){
   if(!normTxt(v).trim())return [];
-  const m={}, insT={};(D.installments||[]).forEach(i=>(i.payments||[]).forEach(p=>{if(p&&p.t)insT[p.t]=1;}));
-  D.txns.forEach(t=>{if((t.book||'me')!==b||t.kind!==k||!(Number(t.amount)>0)||!catSelfPicked(t)||insT[t.id]||t.feeOf||t.saleOf||t.fromOffice||t.pending||t.swap||t.icat==='certint'||(k==='transfer'&&isCreditAcc(t.to)))return;
+  const m={}, insT={};(D.installments||[]).concat(D.subs||[],D.certs||[]).forEach(i=>(i.payments||[]).forEach(p=>{if(p){insT[p.t]=1;insT[p.feeTxn]=1;}}));
+  D.txns.forEach(t=>{if(sgAuto(t)||(t.book||'me')!==b||t.kind!==k||!(Number(t.amount)>0)||!catSelfPicked(t)||insT[t.id]||t.feeOf||t.saleOf||t.fromOffice||t.pending||t.swap||t.icat==='certint'||(k==='transfer'&&isCreditAcc(t.to)))return;
     if(f==='note'&&((t.items&&t.items.length)||(t.op&&isFeeLn(t))||(b==='office'&&k==='expense'&&normItem(t.note)===normItem(t.item))))return;
     const x=cleanNm(f==='place'?t.place||t.merchant:t.note);if(!x||x.length>40||!sgHit(x,v))return;
     const e=m[normTxt(x)]||(m[normTxt(x)]={x,n:0,c:0});e.n++;if(c&&(b==='office'?t.ocat:t.cat)===c)e.c=1;});
@@ -11597,7 +11608,7 @@ let collOpen='';
 /* صف التحصيل من شخص في يوم: «تحصيل من فلان» وعدد الحاجات، ولما تفتحه بتظهر كل واحدة لوحدها */
 function collRow(r,nd){
   const L=r.coll, X=r.ex||[], ex=r2i(X.reduce((a,x)=>a+(Number(x.amount)||0),0)), tot=r2i(L.reduce((a,x)=>a-(Number(x.amount)||0),0)+ex), sg=amtSig(tot), on=collOpen===r.key;
-  const accs=[...new Set(L.map(x=>accNm(x)))], lbls=[...new Set(L.map(x=>{const n=String(x.note||''),k=n.indexOf(' — ');return k>-1?n.slice(k+3):'';}).filter(Boolean))];
+  const accs=[...new Set(L.concat(X).map(x=>accNm(x)))], lbls=[...new Set(L.map(x=>{const n=String(x.note||''),k=n.indexOf(' — ');return k>-1?n.slice(k+3):'';}).filter(Boolean))];
   const n=L.length;
   return `<div class="tx" onclick="app.toggleColl('${jsArg(r.key)}')">
     <span class="ic" style="background:${sg.bg};color:${sg.color}">${sg.glyph}</span>
@@ -12719,7 +12730,7 @@ function opTidy(d){
    مصروف أو تحويل أو دخل كتبته بإيدك من غير أصناف: بيفتح فورم التسجيل بنفس الخانات بتاريخ النهارده، ومابيتسجلش غير بـ«احفظ».
    مش للفواتير ولا سداد الكارت ولا الاشتراكات والأقساط والتحصيل (ليهم شاشتهم)، ولا السطور اللي جوه عملية تانية */
 function rptOk(t){
-  if(!t||['expense','transfer','income'].indexOf(t.kind)<0||(t.items&&t.items.length)||t.partOf||t.feeOf||t.insBuy)return false;
+  if(!t||['expense','transfer','income'].indexOf(t.kind)<0||(t.items&&t.items.length)||t.partOf||t.feeOf||t.insBuy||exLn(t))return false;
   if(t.kind==='transfer'&&isCreditAcc(t.to))return false;
   const op=t.op&&D.ops&&D.ops[t.op];
   if(op&&!op.leg)return (op.f==='entry'||op.f==='office')&&(op.b||'me')===(t.book||'me')&&!(isFeeLn(t)&&!(op.f==='entry'&&op.d.cat==='fees'));
@@ -13840,9 +13851,8 @@ const appRaw={
     if(e&&e.stopPropagation)e.stopPropagation();
     const t=D.txns.find(x=>x.id===id);if(!t||!rptOk(t))return;
     const S=rptSpec(t), off=S.f==='office';
-    rememberY();editInline=null;eTxn=null;if(editOp)editEnd();rptDrop();
-    /* فيه عملية مكتوب نصها: مابتتمسحش */
-    if(off?dWork(draftO,newDraftO()):draftHold&&dWork(draft,newDraft())){book=off?'office':'me';tab='add';openRow={};render();window.scrollTo(0,0);app.toast('كنت بتكتب عملية — احفظها أو الغيها الأول');return;}
+    rememberY();editInline=null;eTxn=null;if(editOp)editEnd();
+    if(draftFull(off))return;
     const same=(v,a)=>{const x=Number(onlyNum(v))||0;return x>0&&Math.abs(x-(Number(a)||0))<0.005;};
     if(off){draftO=draftClean(Object.assign(S.v===2?newDraftO():draftODef(),S.d));if(draftO.ocat)draftO.ocatPicked=true;
       if(draftO.extra===undefined)draftO.extra=oExtraAny();
@@ -13854,7 +13864,7 @@ const appRaw={
       const nv={vchIds:draft.vchIds,voucherId:draft.voucherId};Object.assign(draft,S.vch);const fa=()=>autoFee(feeAccE(),feeBaseE());
       draft.feeAuto=!!draft.hasFee&&same(draft.feeAmt,fa());Object.assign(draft,nv);if(draft.feeAuto)draft.feeAmt=feeStr(fa());
       draft.svFeeAuto=!!draft.svFee&&same(draft.svFeeAmt,svFeeCalc());
-      if(xallX()!==null)draft.xall='part';}
+      if(xallX()!==null)draft.xall='part';draftFit();}
     book=off?'office':'me';tab='add';openRow={};catAll=false;render();window.scrollTo(0,0);
     rptWas={f:S.f,s:JSON.stringify(off?draftO:draft)};
   },
@@ -14291,7 +14301,7 @@ const appRaw={
     openRow={};catAll=false;render();window.scrollTo(0,0);},
   setDate(v){if(!v)return;draft.date=v;render();},
   /* «اتبرعت»: تسجيل مصروف على «تبرعات»، والمبلغ والحساب فاضيين */
-  donGo(){editInline=null;if(editOp)editEnd();draftNew();draft.kind='expense';draft.cat='donation';draft.catPicked=true;book='me';tab='add';render();window.scrollTo(0,0);},
+  donGo(){editInline=null;if(editOp)editEnd();if(draftFull())return;draftNew();draft.kind='expense';draft.cat='donation';draft.catPicked=true;book='me';tab='add';render();window.scrollTo(0,0);},
   donSkip(){const L=salaryDatesAll().slice(-1)[0];if(!L)return;D.donSkip=L;save();render();},
   setKind(k){draft.kind=k;delete draft.noSwap;if(k==='transfer')draft.cur='EGP';draftFit();render();},
   setAccount(id){draft.account=id;autoOff('account');
@@ -14345,9 +14355,9 @@ const appRaw={
     const oh=document.getElementById('owedhint');if(oh)oh.innerHTML=owedHintTxt();
     setDisabled('entrysave',entryOk());
   },
-  /* اسم جاهز: بيملا أول صف من غير اسم (أو اللي بدأت تكتب فيه نفس الاسم)، وإلا صف جديد */
+  /* اسم جاهز: بيكمّل الصف اللي بدأت تكتب فيه الاسم ولسه من غير مبلغ (اللي ليه مبلغ ممكن يكون حد تاني)، أو أول صف من غير اسم، وإلا صف جديد */
   whoPick(f,n){const L=WHOL[f](), k=pk(n);if(L.some(p=>pk(p.name)===k))return;
-    const e=L.find(p=>pk(p.name)&&k.indexOf(pk(p.name))===0)||L.find(p=>!pk(p.name));if(e)e.name=n;else L.push({name:n,amount:''});render();},
+    const e=L.find(p=>pk(p.name)&&k.indexOf(pk(p.name))===0&&!String(p.amount===undefined?'':p.amount).trim())||L.find(p=>!pk(p.name));if(e)e.name=n;else L.push({name:n,amount:''});render();},
   owedPersonAdd(){if(!draft.owedPeople)draft.owedPeople=[];draft.owedPeople.push({name:'',amount:''});render();},
   owedPersonDel(i){if(!draft.owedPeople)draft.owedPeople=[];draft.owedPeople.splice(i,1);if(!draft.owedPeople.length)draft.owedPeople.push({name:'',amount:''});render();},
   startOwedGet(gid){
@@ -15496,7 +15506,7 @@ const appRaw={
   partsMove(){const P=partsCalc();if(!P)return;
     const b=balances('me'), to=accountsFor('me').filter(a=>!a.closed&&isStash(a)&&!a.inv&&!isFxAcc(a.id)).sort((x,y)=>(y.atype==='invest')-(x.atype==='invest'))[0];
     const from=accountsFor('me').filter(a=>liqAcc(a)&&(!to||xferOk(a.id,to.id))).sort((x,y)=>(b[y.id]||0)-(b[x.id]||0))[0];
-    rememberY();tab='add';if(editOp)editEnd();draftNew();draft.kind='transfer';draft.noSwap=1;
+    rememberY();if(editOp)editEnd();if(draftFull())return;tab='add';draftNew();draft.kind='transfer';draft.noSwap=1;
     if(from)draft.account=from.id;if(to&&from)draft.to=to.id;draft.amount=String(P.a);
     openRow={};if(xallX()!==null){draft.xall='all';openRow.xall='shut';}
     render();window.scrollTo(0,0);},
@@ -16984,7 +16994,7 @@ const appRaw={
     o[k]=v;if(rr)render();else if(sc==='new')setDisabled('accadd',accAddOk());else setDisabled('svsave',svOk());},
   saveSaveCfg(id){const a=saveAcc(id);if(!a||!svEdit||!svOk())return;applySaveCfg(a,svEdit);svEdit=null;save();app.toast('اتحفظ');render();},
   saveWithdrawGo(id){
-    rememberY();tab='add';openRow={};if(editOp)editEnd();draftNew();book='me';draft.kind='transfer';draft.noSwap=1;draft.account=id;draft.to='';draft.cur='EGP';
+    rememberY();if(editOp)editEnd();if(draftFull())return;tab='add';openRow={};draftNew();book='me';draft.kind='transfer';draft.noSwap=1;draft.account=id;draft.to='';draft.cur='EGP';
     render();window.scrollTo(0,0);
   },
   saveWithdrawDone(id){const a=saveAcc(id);if(!a)return;delete a.saveWithdraw;save();render();},

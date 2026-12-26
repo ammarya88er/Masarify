@@ -64,4 +64,22 @@ const rpt=(x,id)=>x.run(`app.go('log');app.rptTxn(${E},'${id}')`);
 { // ---- عنوان الزراير جنب بعض بنفس الشكل
   const x=X();x.add('E','card');const h=V(x,x.last);t('«عدّل / قسّط / كرّر / امسح»', ['عدّل','قسّط','كرّر','امسح'].every(k=>h.indexOf('>'+k+'<')>-1)&&!/>[^<]*قسّطها</.test(h));
 }
+{ // «كرّر» مااتغيرش فيه حاجة والموبايل قفل البرنامج: مابيرجعش، واللي كان مستني وراه بيرجع مكانه
+  const H=require('./harness'), again=x=>{const o={};Object.keys(x.store).forEach(k=>o[k]=x.store[k]);H.boot.raw=o;return H.boot(null,Date.UTC(2026,11,16,12));};
+  const x=X();x.add('E','cash');const id=x.last;rpt(x,id);x.run('render()');let y=again(x);
+  t('قفل وفتح: الفورم فاضي ومن غير «رجّعنالك»', y.run('draft.amount')===''&&!/رجّعنالك/.test(y.run("app.go('add');document.getElementById('view').innerHTML")), y.run('draft.amount'));
+  x.run("app.dset('amount','305');render()");y=again(x);t('غيّر المبلغ: بيرجع', y.run('draft.amount')==='305', y.run('draft.amount'));
+  const z=X();z.add('E','cash');const i2=z.last;z.run("app.setBook('me');app.go('add');app.setKind('expense');app.dset('amount','77');app.dset('note','نصها');render()");rpt(z,i2);z.run('render()');y=again(z);
+  t('كان كاتب 77 قبله: هي اللي بترجع', y.run('draft.amount')==='77'&&y.run('draftHold')===null, y.run('draft.amount'));
+  /* مكانين مليانين: «حوّل» مابتمسحش التالت */
+  z.run("app.dset('amount','305');render()");z.run('app.donGo()');t('عمليتين مكتوب نصهم: «اتبرعت» بترجّعه للي بيكتبها', z.run('draft.amount')==='305'&&z.run('draftHold.amount')==='77'&&z.run('tab')==='add', z.run('draft.amount'));
+}
+{ // تحويل قديم بين حسابين مابقاش ينفع بينهم: الوجهة بتفضى
+  const s=base();s.txns.push({id:'w1',book:'me',kind:'transfer',amount:300,account:'wal',to:'cib',date:'2026-12-10',note:'',_q:6});const x=X({s});
+  t('الشكل نفسه موجود: المحفظة للبنك ممنوع', !x.run("xferOk('wal','cib')"));rpt(x,'w1');t('الوجهة فاضية والحفظ مقفول بالسبب', x.run('draft.to')===''&&!x.run('entryOk()')&&/لأنهي حساب/.test(x.why()), x.run('draft.to')+' '+x.why());
+}
+{ // «زيادة تحصيل» مالهاش «كرّر»
+  const s=base();s.txns.push({id:'xa',book:'me',kind:'income',amount:20,icat:'diff',account:'cash',date:'2026-12-10',note:'زيادة تحصيل من زيزو',_q:6},{id:'xb',book:'me',kind:'income',amount:20,icat:'diff',account:'cash',date:'2026-12-10',note:'لقيتها',_q:7});const x=X({s});
+  t('الزيادة: مفيش، ودخل عادي من نفس النوع: فيه', !has(x,'xa')&&has(x,'xb'));
+}
 done();

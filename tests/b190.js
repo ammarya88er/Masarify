@@ -59,4 +59,8 @@ const W=require('./world'), {X,SH,FORM,J,E,base,bag,t,done}=W, {boot,seed}=W.H;
   t('بينهم عملية تانية: لوحدها، وفي مكانها', old([X2(7),T('m',6,{amount:10,note:'x',cat:'home'}),T('c',5)]).map(r=>r[0]).join()==='ex,m,c', JSON.stringify(old([X2(7),T('m',6,{amount:10,note:'x',cat:'home'}),T('c',5)])));
   t('شخص تاني: لوحدها', old([X2(6,{note:'زيادة من ميمي'}),T('c',5)]).length===2);
 }
+{ // الزيادة نزلت على حساب تاني: الصف بيقول الحسابين
+  const x=boot(seed({owed:[{id:'o1',who:'زيزو',amount:100,date:'2026-09-20',note:'غدا'}]}));x.run("app.setBook('me');app.go('home');alertsOpen=true;app.startOwedGet('g_زيزو');owedAcct='cash';owedGot='120';app.confirmOwedGet('g_زيزو');D.txns.find(z=>z.exOf).account='cib';save();app.go('log')");
+  const n=x.run("D.accounts.find(a=>a.id==='cib').name"), h=x.run('logList()').replace(/<svg.*?<\/svg>/g,'').replace(/<[^>]+>/g,'');t('اسم الحساب التاني في الصف', h.split('منهم')[0].indexOf(n)>-1, n+' | '+h.slice(0,200));
+}
 done();

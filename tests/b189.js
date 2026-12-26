@@ -72,7 +72,19 @@ const chips=h=>(h.match(/<button[^>]*>([^<]*)</g)||[]).map(z=>z.replace(/^.*>([^
   const C=()=>(x.V().match(/app\.whoPick\('owed','([^']+)'\)/g)||[]).map(z=>z.slice(20,-2)).join();t('ظاهرين في الفورم', C()==='ميمي,زيزو,توتو', C());
   x.run("app.whoPick('owed','ميمي')");t('دوسة: الاسم اتكتب ومابقاش في الاختيارات', x.J('draft.owedPeople.map(p=>p.name)').join()==='ميمي'&&C()==='زيزو,توتو', JSON.stringify(x.J('draft.owedPeople')));
   x.run("app.owedPerson(0,'amount','40');app.whoPick('owed','زيزو')");t('التانية: صف جديد، والأول زي ما هو', JSON.stringify(x.J('draft.owedPeople'))==='[{"name":"ميمي","amount":"40"},{"name":"زيزو","amount":""}]', JSON.stringify(x.J('draft.owedPeople')));
-  x.run("draft.owedPeople=[{name:'ز',amount:'15'}];render();app.whoPick('owed','زيزو')");t('كاتب أول حرف: بيكمّله في مكانه', JSON.stringify(x.J('draft.owedPeople'))==='[{"name":"زيزو","amount":"15"}]', JSON.stringify(x.J('draft.owedPeople')));
+  x.run("draft.owedPeople=[{name:'ز',amount:''}];render();app.whoPick('owed','زيزو')");t('كاتب أول حرف: بيكمّله في مكانه', JSON.stringify(x.J('draft.owedPeople'))==='[{"name":"زيزو","amount":""}]', JSON.stringify(x.J('draft.owedPeople')));
+}
+{ // الاسم الجاهز مابيمسحش حد تاني كتبه بمبلغه
+  const x=boot(seed({owed:[{id:'o1',who:'سامي بدر',amount:50,date:'2026-09-01',note:'غدا'}]}));x.J=c=>JSON.parse(x.run('JSON.stringify('+c+')'));
+  x.run("app.setBook('me');app.go('add');app.setKind('expense');app.setExtra&&0;app.setOwed(true);draft.owedPeople=[{name:'سامي',amount:'100'}];render();app.whoPick('owed','سامي بدر')");
+  t('«سامي» بـ100 فضل، والتاني صف جديد', JSON.stringify(x.J('draft.owedPeople.map(p=>[p.name,p.amount])'))==='[["سامي","100"],["سامي بدر",""]]', JSON.stringify(x.J('draft.owedPeople')));
+  /* ملاحظات كتبها البرنامج مش بتتعرض */
+  const T=(id,q,o)=>Object.assign({id,book:'me',kind:'income',amount:20,icat:'diff',account:'cash',date:'2026-09-10',_q:q},o);
+  const y=boot(seed({subs:[{id:'s1',name:'Musicly',amount:200,cur:'EGP',cycle:'monthly',next:'2026-10-14',account:'card',cat:'subs',payments:[{t:'p1',d:'2026-09-14'}],dues:[]}],
+    txns:[T('a',1,{note:'زيادة تحصيل من زيزو'}),T('b',2,{note:'باقي تقريب — نور'}),T('c',3,{note:'زيارة'}),{id:'p1',book:'me',kind:'expense',amount:200,account:'card',cat:'subs',date:'2026-09-14',note:'Musicly',_q:4},
+      {id:'d',book:'me',kind:'expense',amount:9,account:'card',cat:'fees',date:'2026-09-14',note:'تدبير عملة — سحابة',_q:5}]}));
+  const S=(k,v)=>y.run(`sgVals('note','me','${k}','','${v}').join()`);
+  t('الزيادة: لأ، وملاحظته هو: أيوه', S('income','ز')==='زيارة', S('income','ز'));t('«باقي تقريب» والاشتراك والتدبير: لأ', S('income','ب')+S('expense','M')+S('expense','ت')==='', S('income','ب')+S('expense','M')+S('expense','ت'));
 }
 done();
 })();

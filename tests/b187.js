@@ -107,4 +107,11 @@ const W=(n,now)=>{const x=boot(INV(n),now||NOW);x.J=c=>JSON.parse(x.run('JSON.st
   t('من غير صندوق: مفيش تنبيه', !/لسه برا الصندوق/.test(TX(x.V())));
   const y=W(1);y.tr('cib','inv',700);y.run("app.setBook('office');app.go('home');alertsOpen=true;render()");t('المكتب: مايظهرش', !/لسه برا الصندوق/.test(y.tx()));
 }
+{ // اللي رجع من الصندوق وخرج للبنك مابينقصش من اللي لسه ماتحطش
+  const s=seed({monthMode:'cal'});s.accounts.push({id:'inv',name:'محفظة أسهم',opening:0,scope:'me',atype:'invest',balOn:'2026-09-01'},{id:'f1',name:'صندوق يومي',opening:1000,scope:'me',atype:'save',inv:'inv',rate:20,every:'day',balOn:'2026-09-01'});
+  const x=boot(s,NOW),k=(a,b,m)=>x.run(`D.txns.unshift({id:uid(),book:'me',date:today(),kind:'transfer',amount:${m},account:'${a}',to:'${b}',note:''});sortTxns();save()`),v=()=>x.run("(o=>o?o.v:0)(invOutX(D.accounts.find(a=>a.id==='inv')))");
+  k('cib','inv',700);k('f1','inv',500);t('رجع 500 من الصندوق: لسه 700 برا', v()===700, v());
+  k('inv','cib',500);t('وخرجوا للبنك: لسه 700', v()===700, v());k('inv','cib',300);t('خرج 300 تاني: 400', v()===400, v());
+  k('inv','f1',400);t('اتحطوا: مفيش', v()===0, v());
+}
 done();
