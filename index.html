@@ -838,9 +838,11 @@ const localTime=iso=>{const d=new Date(iso);let hh=d.getHours();const ap=hh<12?'
 const dLabel=d=>{if(d===today())return 'النهارده';if(d===yesterday())return 'إمبارح';
   const p=d.split('-');return Number(p[2])+' '+MONTHS[Number(p[1])-1];};
 /* زيه، والسنة معاه لو مش السنة دي */
-const dLabelY=d=>dLabel(d)+(d&&d.slice(0,4)!==today().slice(0,4)?' '+d.slice(0,4):'');
+const dLabelY=d=>{const l=dLabel(d);return l+(/^\d/.test(l)&&d.slice(0,4)!==today().slice(0,4)?' '+d.slice(0,4):'');};
+/* جوه الكلام: «يوم 3 سبتمبر»، و«النهارده / إمبارح» من غير «يوم» قبلها */
+const onDayY=d=>{const l=dLabelY(d);return (/^\d/.test(l)?'يوم ':'')+l;};
 /* فترة من يوم ليوم، ولو يوم واحد: «النهارده بس» / «يوم 3 سبتمبر بس» */
-const spanY=(a,b)=>a===b?(/^\d/.test(dLabelY(a))?'يوم ':'')+dLabelY(a)+' بس':'من '+dLabelY(a)+' لحد '+dLabelY(b);
+const spanY=(a,b)=>a===b?onDayY(a)+' بس':'من '+dLabelY(a)+' لحد '+dLabelY(b);
 const mAdd=(m,n)=>{const p=m.split('-');const d=new Date(Number(p[0]),Number(p[1])-1+n,1);
   return d.getFullYear()+'-'+pad(d.getMonth()+1);};
 const dAdd=(ds,n)=>{const p=ds.split('-').map(Number);
@@ -2328,7 +2330,7 @@ function qstHint(t){
 const qstOk=()=>Number(onlyNum(qDraft.months))>0&&Number(onlyNum(qDraft.monthly))>0;
 function qstForm(t){
   return `<div onclick="event.stopPropagation()" style="border-top:1px solid var(--line);margin-top:10px;padding-top:4px">
-    <div class="hint">هتتقسط <span class="n">${fmt(Math.abs(Number(t.amount)||0))}</span> جنيه على ${esc(accName(t.account))} من يوم ${dLabel(t.date)}.</div>
+    <div class="hint">هتتقسط <span class="n">${fmt(Math.abs(Number(t.amount)||0))}</span> جنيه على ${esc(accName(t.account))} من ${onDayY(t.date)}.</div>
     <label class="f">عدد الشهور</label>
     <input class="f" type="text" inputmode="numeric" value="${esc(qDraft.months||'')}" oninput="app.qSet('months',numFix(this,0))">
     <label class="f">القسط الشهري</label>
@@ -5591,7 +5593,7 @@ function hdSettleForm(h,v){
     <button class="btn ghost" style="margin-top:0" onclick="app.hdLineAdd()">ضيف بند</button>
     ${(()=>{hdD._sg=rest>0.005?1:rest<-0.005?-1:0;return '';})()}<div class="hint" id="hdrest">${hdSettleHint(v)}</div>
     ${rest>0.005?`<label class="f">رجّعلك كام؟</label>
-      <input class="f" id="hdback" type="text" inputmode="decimal" placeholder="${esc(n2(rest))}" value="${esc(hdD.back||'')}" oninput="app.hdSet('back',numFix(this,1))">
+      <input class="f" id="hdback" type="text" inputmode="decimal" value="${esc(hdD.back||'')}" oninput="app.hdSet('back',numFix(this,1))">
       ${hdNum('back')>0?`<label class="f">على أنهي حساب؟ <b>*</b></label>${pickRow('hdbacc',hdAccs().map(x=>({id:x.id,label:esc(offAccLabel(x))})),hdOnly(1),'app.hdAcc',1)}`:''}`
     :rest<-0.005?`<label class="f">اديتهوله دلوقتي؟</label>${yesNo('hdpaynow',hdD.payNow,'app.hdPayNow')}
       ${hdD.payNow?`<label class="f">من أنهي حساب؟ <b>*</b></label>${pickRow('hdpacc',srcItems(hdAccs(),'office'),hdOnly(),'app.hdAcc',1)}${hdFeeHtml(hdD.acc)}`:''}`:''}
@@ -5928,7 +5930,7 @@ async function reportCanvas(r,short){
     ws.forEach(wd=>{const tr=cur?cur+' '+wd:wd;if(cur&&x.measureText(tr).width>w){out.push(cur);cur=wd;}else cur=tr;});if(cur)out.push(cur);return out.length?out:[''];};
   rows.forEach(o=>{if(o.t==='l'||o.t==='tot'||o.t==='sum'){const b=(o.t==='tot'||o.t==='sum')?'700 ':'500 ';o.lines=wrap(o.a,b+'30px '+CV.AR,LX-L);}
     if(o.s)o.sl=wrap(o.s,'500 22px '+CV.AR,LX-L);});
-  const sh=o=>o.sl?o.sl.length*30:0;
+  const sh=o=>o.sl?o.sl.length*30+8:0;
   const top=460,H=top+rows.reduce((a,o)=>a+RH[o.t]+sh(o)+((o.lines||[1]).length-1)*38,0)+230;
   cv.width=W;cv.height=H;
   const txt=(t,px,py,font,col,al,ltr)=>{x.font=font;x.fillStyle=col;x.direction=ltr?'ltr':'rtl';x.textAlign=al||'right';x.fillText(t,px,py);};
@@ -5970,7 +5972,10 @@ async function reportCanvas(r,short){
     x.font='700 38px '+CV.NM;const nw=x.measureText(num(Math.abs(r.result))).width;
     txt(num(Math.abs(r.result)),R-30,y+68,'700 38px '+CV.NM,rc,'right',1);
     txt('جنيه',R-30-nw-14,y+68,'700 30px '+CV.AR,rc);
-    txt(repResLbl(r,1)+repSetLbl(r),LX,y+68,'700 36px '+CV.AR,CV.brown);
+    /* الكلام بيبدأ بعد «جنيه» لو الرقم طويل، ويصغر لو مش مكفّي */
+    x.font='700 30px '+CV.AR;const lx=Math.min(LX,R-30-nw-14-x.measureText('جنيه').width-24), lb=repResLbl(r,1)+repSetLbl(r);
+    let fs=36;for(x.font='700 36px '+CV.AR;fs>22&&x.measureText(lb).width>lx-L-24;)x.font='700 '+(--fs)+'px '+CV.AR;
+    txt(lb,lx,y+68,'700 '+fs+'px '+CV.AR,CV.brown);
   }
   txt('اتعمل في '+dayFull(today()),L,H-40,'500 22px '+CV.AR,CV.muted,'left');
   return cv;
@@ -7521,7 +7526,7 @@ function masScreen(m){
     <label class="f">التاريخ</label>${dateField(x.date||today(),'app.masXDate')}${amtIn('بعته بكام؟')}
     ${D.psplit?wsvCard(x.wsv,"((v)=>app.masXPick('wsv',v))",'masxwsv'):''}${saveB}`;
   if(masAct==='del')form=`<div class="hint" style="margin-top:0">هشيل الأصل من القايمة، والعمليات اللي سجلتها عليه هتفضل في السجل.</div>
-    <button class="btn" style="background:var(--clay)" onclick="app.masDel()">امسح</button><button class="btn ghost" onclick="app.masGo('')">إلغاء</button>`;
+    <button class="btn" style="background:var(--clay)" onclick="app.masDel()">أكّد المسح</button><button class="btn ghost" onclick="app.masGo('')">إلغاء</button>`;
   return `<div class="panel">
     ${m.sold?row('بعته',fmt(S.sell),on(m.soldOn)):row('قيمته دلوقتي',fmt(Number(m.value)||0),m.vAt?'غيّرتها '+on(m.vAt):'')}
     ${!m.sold&&Number(m.monthly)>0?row('بيجيبلك في الشهر',fmt(Number(m.monthly))):''}
@@ -7702,7 +7707,7 @@ function alertsPanel(){
       ${RAIL(4,e.d)}
       <span class="g"><span class="t">${esc(e.n)}</span>
         <span class="s" style="display:block"><b>${e.k==='new'?'سجله':'عدّله'} في ملف الحساب</b>${S.map(x=>'<br>'+x).join('')}<br>${cat?`<bdi>${esc(cat)}</bdi> · `:''}<span style="white-space:nowrap">${dLabel(e.d)}</span></span></span>
-      <div class="side"><span class="vl"><span class="n">${fileV(e.a)}</span></span>
+      <div class="side"><span class="vl" style="white-space:nowrap"><span class="n">${fileV(e.a)}</span> جنيه</span>
         <button class="chip sm" onclick="app.fileOk('${esc(e.id)}')">${e.k==='new'?'سجلته':'عدّلته'}</button></div>
     </div>`);});
   /* اقتراحات «أقلله / أبطّله» مستنية رأيك */
@@ -9046,7 +9051,7 @@ function txnEditForm(t){
         <button class="btn" onclick="app.doReturn('${t.id}',${ix})">احفظ</button>
         <button class="btn ghost" onclick="app.cancelReturn()">إلغاء</button>
       </div>`:''}`).join('')}
-      <div class="hint">تقدر تغيّر اسم الصنف${isOffice?'':'، تحوّله '+esc(toBook())}، أو تسجّل إنك رجّعته. المبلغ والتصنيف زي ما هما.</div>
+      <div class="hint">تقدر تغيّر اسم الصنف${isOffice?'':'، تحوّله '+esc(toBook())}، أو تسجّل إنك رجّعته. المبلغ زي ما هو.</div>
     `:`
       <label class="f">${t.toAmt!==undefined?'حوّلت كام؟':'المبلغ'}</label>
       ${t.invQ?`<div class="hint">المبلغ جاي من عدد الأسهم والسعر. لو غلط، امسح العملية وسجلها من جديد.</div>`
@@ -9058,7 +9063,7 @@ function txnEditForm(t){
     ${isTransfer?'':`<label class="f">${isOffice&&t.kind==='expense'?'اسم البند':'ملاحظة (اختياري)'}</label>
       <input class="f" value="${esc(eTxn.note)}" oninput="app.eTxnSet('note',this.value)">
       ${isOffice&&t.kind==='expense'?itemSuggestions('app.eTxnItem',eTxn.note):sgBox('note',t.book||'me',t.kind,t.cat)}
-      ${isOffice&&t.kind==='expense'?`<label class="f">ملاحظات</label>
+      ${isOffice&&t.kind==='expense'?`<label class="f">ملاحظة (اختياري)</label>
         <input class="f" value="${esc(eTxn.onote)}" oninput="app.eTxnSet('onote',this.value)">${sgBox('note','office','expense',eTxn.ocat)}`:''}
       ${t.kind==='expense'||String(t.place||'').trim()?`<label class="f">المحل أو المكان (اختياري)</label>
       <input class="f" value="${esc(eTxn.place)}" oninput="app.eTxnSet('place',this.value)">${sgBox('place',t.book||'me',t.kind,isOffice?eTxn.ocat:t.cat)}`:''}`}
@@ -10183,7 +10188,7 @@ function wOAccounts(){
       ${editAcct===a.id?`<div style="padding:4px 16px 18px;background:var(--surf2)">
         <label class="f" style="margin-top:12px">رصيد العهدة الحالي في الحساب ده</label>
         <input class="f" id="obalin" type="text" inputmode="decimal" value="${n2(b[a.id]||0)}" oninput="numFix(this,1)">
-        <div class="hint">لو معاك باقي من تقفيل قديم مش مسجل هنا، اكتب الرقم الصح وهيتسجل كرصيد فتح للعهدة.</div>
+        <div class="hint">لو معاك باقي من تقفيل قديم مش مسجل هنا، اكتب الرقم الصح وهيدخل في رصيد العهدة.</div>
         <button class="btn" data-need="obalin" style="margin-top:14px" onclick="app.setOfficeBalance('${a.id}')">ظبّط الرصيد</button>
       </div>`:''}`).join('')}
     </div>
@@ -11655,8 +11660,12 @@ function logSrc(){
   fundLogLines().forEach(v=>{let i=H.findIndex(t=>t.date<v.date);if(i<0)i=H.length;H.splice(i,0,v);});
   return H;
 }
+/* الرقم المكتوب على صف فيه أكتر من سطر (تحصيل، رسوم أو تدبير جوه العملية، دفع من حسابين): البحث بيه بيجيب الصف كله */
+const rowTot=r=>r.coll?r.coll.reduce((a,x)=>a-(Number(x.amount)||0),0)+(r.ex||[]).reduce((a,x)=>a+(Number(x.amount)||0),0)
+  :isFxAcc(r.t.account)?Number(r.t.amount)||0:r.all.reduce((a,x)=>a+(Number(x.amount)||0),0);
+function rowAmtIds(L,nq){const o={};if(/^[\d.,]+$/.test(nq))opRows(L).forEach(r=>{if(r.all.length>1&&amtHit(nq,r2i(rowTot(r))))r.all.forEach(x=>{o[x.id]=1;});});return o;}
 function logList(){
-  const dq=dayQ(normTxt(q).trim());
+  const dq=dayQ(normTxt(q).trim());let rowHit={};
   const list=logSrc().filter(t=>(t.book||'me')===book)
    .filter(t=>{
      if(!fDir)return true;
@@ -11670,9 +11679,10 @@ function logList(){
    .filter(t=>!fMonth||monthOf(t.date)===fMonth)
    .filter(t=>!fAcct||t.account===fAcct||t.to===fAcct)
    .filter(t=>!fCat||(book==='office'?t.ocat===fCat:fDir==='in'?(t.kind==='income'&&!t.repay&&icatOf(t).id===fCat):(txCat(t)===fCat||(t.items||[]).some(i=>i.cat===fCat)||(t.kind==='expense'&&breakdown(t).some(p=>p.cat===fCat&&Math.abs(p.amount)>0.004)))))
-   .filter(t=>{
+   .filter((t,i,L)=>{
     const nq=normTxt(q).trim();
     if(!nq)return true;
+    if(!i)rowHit=rowAmtIds(L,nq);if(rowHit[t.id])return true;
     const hay=normTxt([t.note,t.merchant,t.item,t.place,t.from,catOf(txCat(t)).label,ocatOf(t.ocat).label,t.kind==='income'?icatOf(t).label:''].concat((t.items||[]).map(i=>i.name)).join(' '));
     return txHit(hay,nq)||dayHit(dq,t.date)||amtHit(nq,t.amount)||(t.items||[]).some(i=>amtHit(nq,i.amount));});
   /* حساب بعملة تانية: المجموع بعملته، غير كده بالجنيه */
@@ -17067,7 +17077,7 @@ const appRaw={
       const ok=dataOk(d)&&d.accounts.length&&d.accounts.every(a=>a&&typeof a==='object'&&a.id)&&d.txns.every(t=>t&&typeof t==='object'&&t.id&&t.kind);
       if(!ok)throw new Error('bad');
       /* فيه بيانات على الموبايل: بيقولك إيه اللي هيحصل الأول */
-      const say=L=>'فيها '+nTx(L.length)+(L.length?'، آخرها يوم '+dLabelY(L.map(t=>String(t.date||'')).sort().slice(-1)[0]):'');
+      const say=L=>'فيها '+nTx(L.length)+(L.length?'، آخرها '+onDayY(L.map(t=>String(t.date||'')).sort().slice(-1)[0]):'');
       if((D.txns||[]).length&&!confirm('النسخة دي '+say(d.txns)+'.\nبياناتك دلوقتي '+say(D.txns)+'.\n\n'+(ghOn()
         ?'النسخة هتيجي مكان بياناتك هنا وعلى GitHub وباقي أجهزتك، واللي سجلته بعدها هيتمسح.':'النسخة هتيجي مكان بياناتك دلوقتي، واللي سجلته بعدها هيتمسح.')+'\nترجّعها؟'))return;
       lsTake();keep=D;const pre=JSON.stringify(D), ui=uiSnap();

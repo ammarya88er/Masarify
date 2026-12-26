@@ -30,7 +30,7 @@ block('البداية', ()=>{
 });
 block('«سجله» و«سجلته»', ()=>{
   const x=mk(), id=x.exp('طابعة',600,'c1',{onote:'شركة تجربة',date:'2026-09-22'});x.exp('شاي',30,'shared');x.f({kind:'float',amount:'500'});
-  const a=x.al();t('صف واحد: الاسم والملاحظة والمبلغ والتصنيف واليوم والزرار', a.length===1&&/طابعة — شركة تجربة/.test(a[0])&&/سجله في ملف الحساب/.test(a[0])&&/شركات/.test(a[0])&&/22 سبتمبر/.test(a[0])&&/600 سجلته$/.test(a[0]), a.join(' / '));
+  const a=x.al();t('صف واحد: الاسم والملاحظة والمبلغ والتصنيف واليوم والزرار', a.length===1&&/طابعة — شركة تجربة/.test(a[0])&&/سجله في ملف الحساب/.test(a[0])&&/شركات/.test(a[0])&&/22 سبتمبر/.test(a[0])&&/600 جنيه سجلته$/.test(a[0]), a.join(' / '));
   t('في «فلوسي» مفيش حاجة', x.al('me').length===0);
   const m0=x.J("[balances('me'),balances('office')]");x.ok(id);
   t('«سجلته»: اختفى والأرصدة زي ما هي', x.al().length===0&&JSON.stringify(x.J("[balances('me'),balances('office')]"))===JSON.stringify(m0));
@@ -38,14 +38,14 @@ block('«سجله» و«سجلته»', ()=>{
   x.run('app.undoLast()');t('«تراجع» بيرجّعه', x.al().length===1);x.ok(id);
   x.edit(id,"draftO.onote='شركة تانية'");t('الملاحظة أو اليوم اتغيروا: مفيش تنبيه', x.w()==='', x.w());
   x.edit(id,'');t('تعديل من غير تغيير: مفيش تنبيه', x.w()==='');
-  x.edit(id,"draftO.amount='650'");const b=x.al();t('المبلغ اتغير: «عدّله» بالقديم والجديد', b.length===1&&/عدّله في ملف الحساب/.test(b[0])&&/كان 600 وبقى 650/.test(b[0])&&/650 عدّلته$/.test(b[0]), b.join());
+  x.edit(id,"draftO.amount='650'");const b=x.al();t('المبلغ اتغير: «عدّله» بالقديم والجديد', b.length===1&&/عدّله في ملف الحساب/.test(b[0])&&/كان 600 وبقى 650/.test(b[0])&&/650 جنيه عدّلته$/.test(b[0]), b.join());
   x.edit(id,"draftO.amount='600'");t('رجع زي الأول: التنبيه راح', x.w()==='');
   x.edit(id,"draftO.amount='650'");x.ok(id);t('«عدّلته»: اختفى', x.w()==='');
   x.edit(id,"draftO.ocat='c3'");const c=x.al();t('التصنيف اتغير: «عدّله» وكان في إيه', c.length===1&&/كان في « ?شركات ?»/.test(c[0])&&/صيانة/.test(c[0]), c.join());x.ok(id);
   x.edit(id,"draftO.ocat='shared'");t('اتنقل للمشترك: لازم يتشال من الملف', /^edit/.test(x.w()));x.ok(id);t('وبعدها خلاص', x.w()==='');
   x.edit(id,"draftO.amount='700'");t('وهو في المشترك: مابنسألش', x.w()==='', x.w());
   x.edit(id,"draftO.ocat='c1'");x.ok(id);
-  x.del(id);const e=x.al();t('اتمسح: «عدّله» واسمه ومبلغه', e.length===1&&/طابعة — شركة تانية/.test(e[0])&&/عدّله في ملف الحساب/.test(e[0])&&/مسحته من هنا/.test(e[0])&&/700 عدّلته$/.test(e[0]), e.join());
+  x.del(id);const e=x.al();t('اتمسح: «عدّله» واسمه ومبلغه', e.length===1&&/طابعة — شركة تانية/.test(e[0])&&/عدّله في ملف الحساب/.test(e[0])&&/مسحته من هنا/.test(e[0])&&/700 جنيه عدّلته$/.test(e[0]), e.join());
   x.run('app.undoLast()');t('رجّعت المسح: التنبيه راح', x.w()==='', x.w());
   x.del(id);x.ok(id);t('«عدّلته» على الممسوح: خلاص', x.w()===''&&!x.J('D.ofile.r')[id]);
   const n=x.exp('حبر',20);x.del(n);t('اتمسح قبل ما يتكتب في الملف: مفيش تنبيه', x.w()==='', x.w());
@@ -63,7 +63,7 @@ block('كل أنواع المصاريف', ()=>{
   x.run("D.txns.unshift({id:'adj',book:'office',kind:'expense',amount:15,account:'ocash',date:'2026-09-24',adj:true,item:'فرق رصيد',ocat:'c1',note:'فرق رصيد'});sortTxns();save()");t('«فرق رصيد» مابنسألش عليه', x.w()==='');
   /* مرتجع صنف */
   x.run("D.txns.unshift({id:'rc',book:'office',kind:'expense',amount:300,account:'ocash',date:'2026-09-24',item:'فاتورة',note:'فاتورة',ocat:'c1',items:[{name:'كرسي',amount:200},{name:'لمبة',amount:100}]});sortTxns();save()");x.ok('rc');
-  x.run("retDate='2026-09-25';retAcct='ocash';app.doReturn('rc',0)");t('مرتجع صنف: سطر لوحده بالسالب', x.w()==='new:مرتجع — كرسي:-200'&&/−200 سجلته$/.test(x.al()[0]), x.w()+x.al());
+  x.run("retDate='2026-09-25';retAcct='ocash';app.doReturn('rc',0)");t('مرتجع صنف: سطر لوحده بالسالب', x.w()==='new:مرتجع — كرسي:-200'&&/−200 جنيه سجلته$/.test(x.al()[0]), x.w()+x.al());
   x.ok(x.J('fileWait()[0].id'));
   /* صنف من فاتورتي بيتنقل للمكتب (التصنيف الأول أو المشترك) */
   x.run("D.txns.unshift({id:'mr',book:'me',kind:'expense',amount:50,account:'cash',date:'2026-09-24',cat:'grocery',items:[{name:'صابون',amount:20,cat:'grocery'},{name:'شنطة',amount:30,cat:'grocery'}]});sortTxns();save();app.setBook('me');app.eItemOffice('mr',0)");

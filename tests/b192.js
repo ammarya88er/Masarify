@@ -68,6 +68,24 @@ const mk=o=>{const x=boot(seed(Object.assign({monthMode:'cal'},o||{})),NOW);x.J=
   const x=mk({});const g=d=>{x.run(`app.setBook('me');app.go('wallet');app.setWtab('veh');app.setLicExp('${d}');render()`);return x.V();};
   t('خلصت: «كانت بتنتهي»، ولسه: «بتنتهي»', />كانت بتنتهي 1 سبتمبر</.test(g('2026-09-01'))&&/>بتنتهي 1 أكتوبر</.test(g('2026-10-01')));
 }
+{ // ---- «إمبارح / النهارده»: من غير سنة لازقة فيها أول يناير، ومن غير «يوم» قبلها
+  const x=boot(seed({monthMode:'cal'}),Date.UTC(2027,0,1,12));
+  t('أول يناير: «إمبارح» من غير 2026، واليوم اللي قبله بسنته', x.run("dLabelY('2026-12-31')+'|'+dLabelY('2026-12-30')+'|'+spanY('2026-12-31','2027-01-01')")==='إمبارح|30 ديسمبر 2026|من إمبارح لحد النهارده', x.run("dLabelY('2026-12-31')"));
+  t('«يوم» قبل الرقم بس', x.run("onDayY('2027-01-01')+'|'+onDayY('2026-12-31')+'|'+onDayY('2026-12-30')")==='النهارده|إمبارح|يوم 30 ديسمبر 2026');
+}
+{ // ---- البحث بالرقم المكتوب على الصف لما يكون فيه أكتر من سطر
+  const x=mk({txns:[
+    {id:'c1',book:'me',kind:'expense',amount:-100,account:'cash',cat:'owed',date:'2026-09-10',note:'زيزو — غدا',_q:1},{id:'c2',book:'me',kind:'expense',amount:-250,account:'cash',cat:'owed',date:'2026-09-10',note:'زيزو — هدية',_q:2},
+    {id:'m',book:'me',kind:'expense',amount:400,account:'cib',cat:'home',date:'2026-09-09',note:'مكنسة',_q:3},{id:'f',book:'me',kind:'expense',amount:0.5,account:'cib',cat:'fees',date:'2026-09-09',note:'عمولة تحويل',feeOf:'m',_q:4},
+    {id:'p',book:'me',kind:'expense',amount:380,account:'cib',cat:'home',date:'2026-09-08',note:'طلب',_q:5},{id:'p2',book:'me',kind:'expense',amount:120,account:'cash',cat:'home',date:'2026-09-08',note:'طلب',partOf:'p',_q:6},
+    {id:'z',book:'me',kind:'expense',amount:77,account:'cash',cat:'home',date:'2026-09-07',note:'حاجة لوحدها',_q:7}],
+    owed:[{id:'o1',who:'زيزو',amount:100,got:true,gotTxns:['c1'],date:'2026-09-01'},{id:'o2',who:'زيزو',amount:250,got:true,gotTxns:['c2'],date:'2026-09-01'}]});
+  x.run("app.setBook('me');app.go('log')");const S=v=>{x.run(`q='${v}'`);return TX(x.run('logList()'));};
+  t('350: صف التحصيل كله', /تحصيل من زيزو/.test(S('350'))&&/350/.test(S('350'))&&!/مكنسة|لوحدها/.test(S('350')), S('350'));
+  t('400.5: العملية برسومها', /مكنسة/.test(S('400.5'))&&/400\.50/.test(S('400.5'))&&!/طلب/.test(S('400.5')), S('400.5'));
+  t('500: الدفع من حسابين، و120 لسه بيلاقي جزءه', /طلب/.test(S('500'))&&!/مكنسة/.test(S('500'))&&/120/.test(S('120')), S('500'));
+  t('ورقم مش موجود: مفيش نتايج', /مفيش نتايج/.test(S('351')), S('351'));
+}
 { // ---- كلام اتوحّد: مايرجعش القديم
   const s=require('fs').readFileSync(process.env.MASARIFY_HTML||__dirname+'/../index.html','utf8');
   t('«ماقدرتش» و«ماعملتش» و«لحد» بس', !/(^|[^ا])مقدرتش|معملتش|لغاية|مفيهوش/.test(s));
