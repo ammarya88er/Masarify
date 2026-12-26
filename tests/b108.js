@@ -124,7 +124,7 @@ const offSeed=()=>{const L='L1';const S=seed({txns:[
   const old=JSON.parse(run("JSON.stringify(officeReport(D.closings[0].from,D.closings[0].to))"));
   t('التقفيل القديم لسه «مطلوب لصالحي 80»', old.result===-80&&run("repSetLbl(officeReport(D.closings[0].from,D.closings[0].to))")==='');
   run("app.go('home');alertsOpen=true;render();");let a=txt(V());
-  t('«العهدة عليها ليك» مكتوب جنبها إنها من التقفيل اللي فات', a.indexOf('العهدة عليها ليك من التقفيل اللي فات (لغاية 30 نوفمبر')>-1, a.slice(a.indexOf('العهدة عليها ليك')-10,a.indexOf('العهدة عليها ليك')+80));
+  t('«العهدة عليها ليك» مكتوب جنبها إنها من التقفيل اللي فات', a.indexOf('العهدة عليها ليك من التقفيل اللي فات (لحد 30 نوفمبر')>-1, a.slice(a.indexOf('العهدة عليها ليك')-10,a.indexOf('العهدة عليها ليك')+80));
   t('وجنبها «وصل» و«خدتها»، ومفيش «سوّها»، ومفيش سطر تاني بنفس الـ80', V().indexOf(">وصل</button>")>-1&&V().indexOf(">خدتها</button>")>-1&&V().indexOf('سوّها')<0&&(a.match(/العهدة عليها ليك/g)||[]).length===1);
   run("app.clOpen('got','"+run("D.closings[0].id")+"');");
   t('«وصل»: سطر الشرح، و«وصل إزاي؟» تحويل / كاش من غير اختيار', txt(V()).indexOf('حد حوّلهالك أو اداهالك كاش')>-1&&V().indexOf('وصل إزاي؟')>-1&&V().indexOf("app.clGot(")<0);

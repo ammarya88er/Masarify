@@ -9,7 +9,7 @@ const fake=x=>x.run(`globalThis.__n=[];shrinkAll=async f=>['t:'+f];shrinkKeep=as
 const mk=(o,raw)=>{boot.idb=1;if(raw)boot.raw=raw;const x=wrap(boot(raw?null:seed(Object.assign({cats:CATS,monthMode:'salary',salDay:8,officeOn:true},o)),NOW));boot.idb=0;fake(x);return x;};
 const reopen=x=>{boot.idb=1;boot.raw=Object.assign({},x.store,{[require('./harness').IDB]:x.store[require('./harness').IDB]});const y=wrap(boot(null,NOW));boot.idb=0;fake(y);return y;};
 (async()=>{
-  for(const [c,m] of [['net','الطلب ماوصلش'],['slow','النت بطيء'],['busy','الخدمة زحمة'],['bad','مش مفهوم'],['authentication_error','المفتاح غلط'],['zzz','مقدرتش أقرا الفاتورة']]){
+  for(const [c,m] of [['net','الطلب ماوصلش'],['slow','النت بطيء'],['busy','الخدمة زحمة'],['bad','مش مفهوم'],['authentication_error','المفتاح غلط'],['zzz','ماقدرتش أقرا الفاتورة']]){
     const x=mk();x.run(`__r='${c}';app.pickFile({files:['A'],value:''})`);await wait();
     t(c+': السبب باين والصورة موجودة', x.run('scan.stage')==='held'&&x.tx().includes(m)&&/app\.scanResume/.test(x.V())&&!/scanResume[^>]*disabled|disabled[^>]*scanResume/.test(x.V()), x.tx().slice(0,120));
     x.run(`__r=${IT};app.scanResume()`);await wait();

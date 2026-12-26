@@ -166,7 +166,7 @@ block('مراجعة: رفع الصور', async()=>{
     if(o&&o.method==='PUT'){if(/bad/.test(p))return {ok:false,status:403,json:async()=>({}),text:async()=>'{}'};if(files[p]&&b.sha!==files[p])return {ok:false,status:422,json:async()=>({}),text:async()=>'{}'};files[p]='s'+n;log.push(p);if(self.onPut)self.onPut();return {ok:true,status:200,json:async()=>({content:{sha:files[p]}})};}
     return files[p]?{ok:true,status:200,json:async()=>({sha:files[p],encoding:'base64',content:'QQ==',size:1})}:{ok:false,status:404,json:async()=>({}),text:async()=>'{}'};};}};};
   const go=(q,imgs)=>{const x=mk({rcImgs:imgs.map(i=>({id:i,t:'a',until:'2026-12-20',n:1})),txns:[exp('a')]}), N=net();x.run('globalThis').fetch=N.fetch(N);x.run("ghToken='x';ghRepo='a/b';localStorage.setItem(IMGQ,'"+JSON.stringify(q)+"')");return [x,N];};
-  const up=x=>x.run("imgUpload().then(()=>'ok',()=>'err')"), left=x=>x.run('Object.keys(imgQ()).join()'), al=x=>{x.run("app.go('home');");return /مقدرتش أرفع صورة/.test(x.V());};
+  const up=x=>x.run("imgUpload().then(()=>'ok',()=>'err')"), left=x=>x.run('Object.keys(imgQ()).join()'), al=x=>{x.run("app.go('home');");return /ماقدرتش أرفع صورة/.test(x.V());};
   let [x,N]=go({e1:['AA','BB'],e2:['CC']},['e1','e2']);N.failAt=2;await up(x);t('النت قطع بعد أول صورة: الفاتورة لسه مستنية ومن غير تنبيه', left(x)==='e1,e2'&&!al(x), left(x));
   await up(x);t('المرة التانية بتكمّل الصورتين والفاتورة اللي بعدها', left(x)===''&&N.log.length===3&&x.run('D.rcImgs.every(e=>e.p)'), left(x)+N.log.join());
   [x,N]=go({bad:['AA'],e2:['CC']},['bad','e2']);await up(x);t('فاتورة مرفوضة مابتوقفش اللي بعدها، والتنبيه ظاهر', left(x)==='bad'&&al(x), left(x));
