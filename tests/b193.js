@@ -48,4 +48,20 @@ const mk=o=>{const x=boot(seed(Object.assign({monthMode:'cal'},o||{})),NOW);x.J=
   const x=mk({});x.run("D.txns.unshift({id:'o9',book:'office',kind:'expense',amount:50,cat:'misc',item:'ورق',account:'ocash',date:'2026-09-10'});sortTxns();save();app.setBook('me');app.openSet('daftar')");
   const h=(x.V().match(/لسه فيه رصيد عهدة:.*?<\/div>/)||[''])[0];t('الأرقام في رصيد العهدة معزولة', /<span class="n">[^<]*\d/.test(h)&&!/\d/.test(h.replace(/<span class="n">.*?<\/span>/g,'')), h.slice(0,200));
 }
+{ // ---- البحث بإجمالي الصف مع تصنيف متختار، ومع صنف في اسمه نفس الرقم
+  const x=mk({txns:[{id:'r1',book:'me',kind:'expense',amount:380,account:'cib',cat:'home',merchant:'محل',date:'2026-09-10',_q:1,items:[{name:'كيس 500',amount:228,cat:'home'},{name:'لمبة',amount:152,cat:'home'}]},{id:'r2',book:'me',kind:'expense',amount:120,account:'cash',cat:'home',date:'2026-09-10',partOf:'r1',note:'باقي الدفع',_q:2}]});
+  const S=c=>{x.run(`app.setBook('me');app.go('log');fCat='${c}';q='500'`);return TX(x.run('logList()'));};
+  let r=S('home');t('بتصنيف: الفاتورة كلها، 500', /مصروف 500 /.test(r)&&/لمبة/.test(r), r.slice(0,200));
+  r=S('');t('من غير تصنيف: الصف كامل بـ 500 مش صنف لوحده', /مصروف 500 /.test(r), r.slice(0,200));
+}
+{ // ---- سنة اللي فات: يوم من السنة اللي فاتت بسنته، واللي جاي قريب من غيرها
+  const y=boot(seed({monthMode:'cal'}),Date.UTC(2027,0,5,12));
+  t('5 يناير: يوم من السنة اللي فاتت', y.run("dLabel('2026-02-08')")==='8 فبراير 2026'&&y.run("dLabel('2027-01-02')")==='2 يناير'&&y.run("dLabel('2027-01-04')")==='إمبارح');
+  const z=boot(seed({monthMode:'cal'}),Date.UTC(2027,0,1,12));t('1 يناير: «إمبارح» من غير سنة', z.run("dLabel('2026-12-31')+dLabelY('2026-12-31')")==='إمبارحإمبارح');
+  const w=boot(seed({monthMode:'cal'}),Date.UTC(2026,11,30,12));t('اللي جاي قريب من غير سنة', w.run("dLabel('2027-01-02')")==='2 يناير'&&w.run("dLabelY('2027-01-02')")==='2 يناير 2027');
+  t('صورة التقفيل: «اتسوّت يوم …» بسنته', w.run("repSetLbl({result:-5,clOwn:{done:1,date:'2026-12-20'}},1)")===' — اتسوّت يوم 20 ديسمبر 2026'&&w.run("repSetLbl({result:-5,clOwn:{done:1,date:'2026-12-20'}})")===' — اتسوّت يوم 20 ديسمبر');
+}
+{ // ---- تحويل من رسالة بنك حسابه مش معروف: الحساب اللي طلع منه مايتعرضش يدخل عليه
+  const x=mk({});x.run("nd={acct:'',to:'cib'};app.ndAcct('cib')");t('اختيار نفس الحساب بيفضّي «اتحولت لأنهي حساب»', x.run('nd.to')==='');
+}
 done();

@@ -835,10 +835,10 @@ const localDay=iso=>{const d=new Date(iso);return d.getFullYear()+'-'+pad(d.getM
 const localTime=iso=>{const d=new Date(iso);let hh=d.getHours();const ap=hh<12?'ص':'م';
   hh=hh%12; if(hh===0)hh=12;
   return hh+':'+pad(d.getMinutes())+' '+ap;};
-const dLabel=d=>{if(d===today())return 'النهارده';if(d===yesterday())return 'إمبارح';
-  const p=d.split('-');return Number(p[2])+' '+MONTHS[Number(p[1])-1];};
-/* زيه، والسنة معاه لو مش السنة دي */
-const dLabelY=d=>{const l=dLabel(d);return l+(/^\d/.test(l)&&d.slice(0,4)!==today().slice(0,4)?' '+d.slice(0,4):'');};
+const dayName=d=>d===today()?'النهارده':d===yesterday()?'إمبارح':'';
+/* يوم فات من سنة تانية بيتكتب بسنته. اللي جاي قريب («الجاي 2 يناير») من غيرها؛ dLabelY بيكتبها في الحالتين */
+const dLabel=d=>dayName(d)||(d<today()?shortY(d):shortDay(d));
+const dLabelY=d=>dayName(d)||shortY(d);
 /* جوه الكلام: «يوم 3 سبتمبر»، و«النهارده / إمبارح» من غير «يوم» قبلها */
 const onDayY=d=>{const l=dLabelY(d);return (/^\d/.test(l)?'يوم ':'')+l;};
 /* فترة من يوم ليوم، ولو يوم واحد: «النهارده بس» / «يوم 3 سبتمبر بس» */
@@ -3351,7 +3351,7 @@ function clGotTo(how){const L=myOnly().filter(a=>moneyKind(a)===(how==='cash'?'c
   return L.find(a=>a.scope==='both')||L[0]||null;}
 const setLbl=f=>f.oldCl?'رجعلي فلوسي من التقفيل اللي فات':'رجعلك من فلوسك';
 /* «اتسوّت يوم …» جنب «مطلوب لصالحي» في التقفيل القديم */
-const repSetLbl=r=>(r&&r.result<0&&r.clOwn&&r.clOwn.done&&r.clOwn.date)?' — اتسوّت يوم '+dayLabel(r.clOwn.date):'';
+const repSetLbl=(r,img)=>(r&&r.result<0&&r.clOwn&&r.clOwn.done&&r.clOwn.date)?' — اتسوّت يوم '+(img?dayFull:dayLabel)(r.clOwn.date):'';
 /* أول يوم في الفترة: بعد آخر تقفيل، ولو مفيش تقفيل = يوم أول حركة في الدفتر */
 /* يوم التقفيل: اللي كان متسجل وقت التقفيل بيتعلّم (clIn) ويفضل جوه التقفيل.
    أي حاجة في الدفتر تتسجل بعد التقفيل بتاريخ يومه بتتحسب في الفترة الجديدة — كأنها في اليوم اللي بعده */
@@ -5977,7 +5977,7 @@ async function reportCanvas(r,short){
     txt(num(Math.abs(r.result)),R-30,y+68,'700 38px '+CV.NM,rc,'right',1);
     txt('جنيه',R-30-nw-14,y+68,'700 30px '+CV.AR,rc);
     /* الكلام بيبدأ بعد «جنيه» لو الرقم طويل، ويصغر لو مش مكفّي */
-    x.font='700 30px '+CV.AR;const lx=Math.min(LX,R-30-nw-14-x.measureText('جنيه').width-24), lb=repResLbl(r,1)+repSetLbl(r);
+    x.font='700 30px '+CV.AR;const lx=Math.min(LX,R-30-nw-14-x.measureText('جنيه').width-24), lb=repResLbl(r,1)+repSetLbl(r,1);
     let fs=36;for(x.font='700 36px '+CV.AR;fs>22&&x.measureText(lb).width>lx-L-24;)x.font='700 '+(--fs)+'px '+CV.AR;
     txt(lb,lx,y+68,'700 '+fs+'px '+CV.AR,CV.brown);
   }
@@ -8259,7 +8259,7 @@ ${s.cycle==='trial'
           ${ndSpl(t)?`<label class="f">بيتقسم إزاي؟ <b>*</b></label>
           ${pickRow('ndspl',[{id:'n',label:'تقسيم عادي'},{id:'save',label:'كله للادخار'}],nd.spl,"((v)=>app.ndPick('spl',v))",1)}`:''}`:''}
         ${t.kind==='transfer'&&!t.to?`<label class="f">اتحولت لأنهي حساب؟ <b>*</b></label>
-          ${payChips(nd.to,'app.ndTo',t.account,'me')}`:''}
+          ${payChips(nd.to,'app.ndTo',t.account||nd.acct,'me')}`:''}
         ${t.kind==='expense'?`
           <label class="f">تسجلها إزاي؟</label>
           ${pickRow('ndmode',[{id:'one',label:'حاجة واحدة'},{id:'manual',label:'اكتب فاتورة بإيدك'},{id:'bill',label:'ارفع الفاتورة'}],nd.mode,'app.ndMode',1)}
@@ -10419,8 +10419,8 @@ function closeSettleForm(r){
     ${S?`<div class="hint">${recv?'هيوصلك':'هتحوّل'} <span class="n">${fmt(Math.abs(tot))}</span> ${recv?'على '+esc(S.name):'من '+srcSay(S,'me')}:<br>${lines.join('<br>')}${heldAt(closeTo).who||!closeZero()?'':`<br>وأرصدة ${esc(bookName())} كلها هترجع صفر.`}</div>`:''}
     ${(recv||Math.abs(tot)<0.005)?'':`<label class="f">فيها عمولات ورسوم؟</label>
       ${pickRow('closefee',[{id:false,label:'لأ'},{id:true,label:'أيوه'}],closeFee===undefined?null:!!closeFee,'app.setCloseFee',1,1)}
-      ${closeFee?`<input class="f" style="margin-top:8px" type="text" inputmode="decimal" placeholder="العمولة" value="${esc(closeFeeAmt)}" oninput="app.setCloseFeeAmt(numFix(this,1))">
-        <div class="hint">العمولة عليك، وهتتسجل مصروف في «عمولات ورسوم» من ${esc(S?S.name:'')}.</div>`:''}`}`;
+      ${closeFee?`<label class="f">قيمة الرسوم</label><input class="f" type="text" inputmode="decimal" value="${esc(closeFeeAmt)}" oninput="app.setCloseFeeAmt(numFix(this,1))">
+        <div class="hint">الرسوم عليك، وهتتسجل مصروف في «عمولات ورسوم» من ${esc(S?S.name:'')}.</div>`:''}`}`;
 }
 function closeOk(r){
   if(closeMode!=='settle'||!sharedAccs().length)return true;
@@ -11476,7 +11476,8 @@ function wCerts(){
           :`<label class="f">كسرتها؟</label>
             ${certAtTerm(c)?'<div class="hint">جه ميعادها، فمفيش غرامة.</div>':`<input class="f" id="cpen" type="text" inputmode="decimal" placeholder="غرامة الكسر (اختياري)" oninput="numFix(this,1)">`}
             ${D.psplit?wsvCard(certWsv[c.id],"((v)=>app.certWsvSet('"+c.id+"',v))",'cwsv'+c.id):''}
-            <button class="btn ghost"${D.psplit&&!certWsv[c.id]?' disabled':''} onclick="app.breakCert('${c.id}')">كسرتها — المبلغ رجع ${esc(accName(c.bank||c.account))}</button>`}
+            <button class="btn ghost"${D.psplit&&!certWsv[c.id]?' disabled':''} onclick="app.breakCert('${c.id}')">كسرتها</button>
+            <div class="hint">المبلغ هيدخل على <bdi>${esc(accName(c.bank||c.account))}</bdi>.</div>`}
         <button class="btn ghost" onclick="app.cancelCertEdit()">إلغاء</button>
       </div>`:''}`).join('')}</div>`:'<div class="empty" style="padding:18px 10px">مفيش حاجة مسجلة.</div>'}
 
@@ -11711,11 +11712,11 @@ function logList(){
       const b=t.kind==='expense'?breakdown(t):[];
       const n=(t.items||[]).length;
       const nq=normTxt(q).trim(), tHay=normTxt([t.note,t.merchant,t.item,t.place,t.from,catOf(txCat(t)).label].join(' ')), dHit=dayHit(dq,t.date);
-      const nameHit=i=>!nq||dHit||txHit(normTxt(i.name+(book==='office'?'':' '+catOf(i.cat).label)),nq)||txHit(tHay,nq)||amtHit(nq,i.amount)||amtHit(nq,t.amount);
+      const rHit=!!rowHit[t.id], nameHit=i=>!nq||dHit||rHit||txHit(normTxt(i.name+(book==='office'?'':' '+catOf(i.cat).label)),nq)||txHit(tHay,nq)||amtHit(nq,i.amount)||amtHit(nq,t.amount);
       (t.items||[]).forEach((i,k)=>{if(b[k]&&b[k].cat===fCat&&nameHit(i))ents.push({t,i,k,date:t.date,amt:r2(b[k].amount)});});
       /* اللي مش صنف (المصروف كله أو نصيب الناس فيه) سطر بالحركة */
       const rest=b.slice(n).filter(p=>p.cat===fCat).reduce((a,p)=>a+p.amount,0);
-      if((Math.abs(rest)>0.004||(!n&&t.kind!=='expense'))&&(!nq||!n||dHit||txHit(tHay,nq)||amtHit(nq,t.amount)))ents.push({t,date:t.date,amt:r2(rest)});
+      if((Math.abs(rest)>0.004||(!n&&t.kind!=='expense'))&&(!nq||!n||dHit||rHit||txHit(tHay,nq)||amtHit(nq,t.amount)))ents.push({t,date:t.date,amt:r2(rest)});
     });
     {const nq=normTxt(q).trim();
       insShareTx(today()).forEach(x=>{
@@ -11738,7 +11739,7 @@ function logList(){
     list.forEach(t=>{
       const base=normTxt([t.note,t.merchant,t.item,t.place,t.from,catOf(txCat(t)).label,t.kind==='income'?icatOf(t).label:''].join(' '));
       const its=(t.items||[]).map((i,k)=>({i,k})).filter(x=>txHit(normTxt(x.i.name),nq));
-      if(its.length&&!txHit(base,nq)&&!dayHit(dq,t.date)){hit=true;const b=t.kind==='expense'?breakdown(t):[];
+      if(its.length&&!rowHit[t.id]&&!txHit(base,nq)&&!dayHit(dq,t.date)){hit=true;const b=t.kind==='expense'?breakdown(t):[];
         its.forEach(x=>ents.push({t,i:x.i,k:x.k,date:t.date,amt:r2(b[x.k]?b[x.k].amount:Number(x.i.amount)||0)}));}
       else ents.push({t,date:t.date,amt:t.kind==='expense'?mySpend(t):0,whole:1});
     });
@@ -13318,7 +13319,7 @@ const FWHY={
   accadd(){const d=accDraft;if(d.atype==='save'&&svDayBad(d))return 'يوم الإضافة: '+DAYW;if(d.credit&&dayBad(d.stmtDay))return 'يوم كشف الحساب: '+DAYW;if(d.credit&&dayBad(d.graceDay))return 'آخر يوم للسداد: '+DAYW;
     return fwList([[FT(d.name),'اسم الحساب'],[/\d/.test(onlyNum(d.bal||'')),d.credit?'عليك كام للكارت دلوقتي':'الرصيد الحالي',1]].concat(d.credit?[[d.sec!==undefined&&d.sec!==null,'فيه ضمان'],[d.insure!==undefined&&d.insure!==null,'فيه رسوم تأمين'],[d.stamp!==undefined&&d.stamp!==null,'فيه ضريبة دمغة']]:[]));},
   closebtn(){if(closeMode!=='settle'||!sharedAccs().length)return '';const S=closeShAcc(), mv=S?closeMoves():[], asks=S&&closeFee===undefined&&!closeOk(officeReport(periodFrom(),closeTo));
-    return fwList([[1,'',1],[!!S,'من أنهي حساب مشترك'],[!mv.some(m=>m.acc!==S.id&&!m.tgt),'الكاش يدخل على أنهي حساب'],[!asks,'فيه عمولة'],[!closeFee||FN(closeFeeAmt)>0,'العمولة']]);}
+    return fwList([[1,'',1],[!!S,'من أنهي حساب مشترك'],[!mv.some(m=>m.acc!==S.id&&!m.tgt),'الكاش يدخل على أنهي حساب'],[!asks,'فيها عمولات ورسوم'],[!closeFee||FN(closeFeeAmt)>0,'قيمة الرسوم']]);}
 };
 /* إعدادات الحساب: زرار لكل حساب */
 function accCfgWhy(id){const a=(D.accounts||[]).find(x=>x.id===id), c=accCfg&&accCfg[id];if(!a||!c)return '';const D0=v=>/\d/.test(onlyNum(v));
@@ -15666,7 +15667,7 @@ const appRaw={
   },
   ndSet(k,v){nd[k]=v;const t=D.txns.find(x=>x.id===needsFor);if(t)setDisabled('ndsave',ndOk(t));},
   ndPick(k,v){nd[k]=v;render();},
-  ndAcct(id){nd.acct=id;render();},
+  ndAcct(id){nd.acct=id;if(nd.to===id)nd.to='';render();},
   ndTo(id){nd.to=id;render();},
   dropNeeds(id){
     const t=D.txns.find(x=>x.id===id);if(!t)return;
