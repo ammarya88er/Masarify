@@ -70,7 +70,7 @@ const {boot,seed,t,done,r2}=require('./harness');
   run("app.go('wallet');wtab='subs';render();app.toggleSub();app.subSet('name','يوتيوب');app.subPick('cur','EGP');app.subSet('amount','110');");
   t('٤٤ سؤال السعر المخفض موجود', V().indexOf('فيه سعر مخفض لفترة؟')>0);
   run("app.subPick_on(true);app.subSet('promoAmt','59.99');app.subPick('promoN','3');app.subPick('next','2026-09-25');");
-  t('٤٤ بيوري السعر العادي هيبدأ إمتى', V().indexOf('السعر العادي هيبدأ من دفعة 25 ديسمبر 2026')>0, (V().match(/السعر العادي هيبدأ[^<]*/)||[''])[0]);
+  t('٤٤ بيوري السعر العادي هيبدأ إمتى', V().indexOf('السعر العادي هيبدأ من دفعة 25 ديسمبر')>0, (V().match(/السعر العادي هيبدأ[^<]*/)||[''])[0]);
   run("app.subPick('owner','me');app.subPick('split',false);app.addSub();");
   const s=JSON.parse(run("JSON.stringify(D.subs[0])"));
   t('٤٤ اتحفظ', s.amount===110 && s.promo && s.promo.amount===59.99 && s.promo.left===3, JSON.stringify(s));

@@ -61,10 +61,10 @@ const MSG=(l4,amt,mn,due,mon)=>'كشف حساب شهر '+mon+' لبطاقتك ا
   // فرق مش متفسر
   const S2=JSON.parse(JSON.stringify(S));S2.cardStmts[0].amt=1100;
   const b=boot(S2,at(11,26));b.run("app.go('home');alertsOpen=true;render();");const v2=txt(b.V());
-  t('فرق مش متفسر: التنبيه زي ما هو', v2.indexOf('كشف كارت المشتريات — نوفمبر 2026')>-1&&v2.indexOf('لسه مانزلتش')<0);
+  t('فرق مش متفسر: التنبيه زي ما هو', v2.indexOf('كشف كارت المشتريات — نوفمبر')>-1&&v2.indexOf('لسه مانزلتش')<0);
   const S3=JSON.parse(JSON.stringify(S));S3.cardStmts[0].amt=1800;
   const c=boot(S3,at(11,26));c.run("app.go('home');alertsOpen=true;render();");
-  t('الكشف أكبر من البرنامج: التنبيه زي ما هو', txt(c.V()).indexOf('كشف كارت المشتريات — نوفمبر 2026')>-1);
+  t('الكشف أكبر من البرنامج: التنبيه زي ما هو', txt(c.V()).indexOf('كشف كارت المشتريات — نوفمبر')>-1);
   const S4=JSON.parse(JSON.stringify(S));S4.cardStmts[0].amt=1500;
   const d=boot(S4,at(11,26));d.run("app.go('home');alertsOpen=true;render();");
   t('حركة واحدة: «عملية يوم 19 نوفمبر»', txt(d.V()).indexOf('عملية يوم 19 نوفمبر لسه مانزلتش')>-1);

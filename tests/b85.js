@@ -26,7 +26,7 @@ const sub=o=>Object.assign({id:'a',name:'خدمة',amount:100,cur:'EGP',cycle:'m
   const v=V(), i1=v.indexOf('id="sub-a"'), i2=v.indexOf('id="sub-y"'), i3=v.indexOf('id="sub-z"');
   t('المتوقفة تحت (حتى اللي لسه مدته ماخلصتش)', i1>-1&&i1<i2&&i1<i3, [i1,i2,i3].join());
   t('باهتة', /id="sub-y" style="[^"]*opacity:\.5/.test(v)&&/id="sub-z" style="[^"]*opacity:\.5/.test(v));
-  t('مكتوب «هيقف» و«اتوقف»', v.indexOf('هيقف يوم 1 نوفمبر 2026')>-1&&v.indexOf('اتوقف يوم 20 أكتوبر 2026')>-1);
+  t('مكتوب «هيقف» و«اتوقف»', v.indexOf('هيقف يوم 1 نوفمبر')>-1&&v.indexOf('اتوقف يوم 20 أكتوبر')>-1);
   t('العدد للشغالين بس', /<b>1<\/b><span>اشتراك/.test(v));
   const blk=v.slice(i2,i3);
   t('المتوقف: «رجّع التجديد» و«امسح» بس', blk.indexOf('رجّع التجديد')>-1&&blk.indexOf('سجّل الدفع')<0&&blk.indexOf('⋯')<0);

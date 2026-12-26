@@ -40,9 +40,38 @@ const mk=o=>{const x=boot(seed(Object.assign({monthMode:'cal'},o||{})),NOW);x.J=
   x.run("scan.items[0].off=true;scan.items[0].cat='home';render()");t('صنف واحد للعهدة: «هيتسجل … لوحده»', /صنف واحد للعهدة[^]*هيتسجل في دفتر [^<]* لوحده\./.test(x.V()));
   x.run("scan.items.push({name:'تاني',amount:5,cat:'home',qty:1,off:true});render()");t('واتنين: «هتتسجل … لوحدها»', /صنفين للعهدة[^]*هتتسجل في دفتر [^<]* لوحدها\./.test(x.V()));
 }
+{ // ---- «ضيف قسط» على الكارت: من غير تصنيف مايتحفظش
+  const x=mk({});x.run("app.setBook('me');app.go('wallet');app.setWtab('ins');showIns=true;app.insSrc('card');app.insSet('name','غسالة');app.insSet('total','12000');app.insSet('months','12');app.insSet('monthly','1100');render()");
+  t('قسط على الكارت من غير تصنيف: الحفظ مقفول والسبب ظاهر', x.run('insOk()')===false&&/التصنيف/.test(x.run('FWHY.inssave()')), x.run('FWHY.inssave()'));
+  x.run("insDraft.cat='home';render()");t('ومع التصنيف بيتفتح', x.run('insOk()')===true&&x.run('FWHY.inssave()')==='');
+}
+{ // ---- السنة بتبان بس لو مش السنة دي، والمتسجل بسنته
+  const x=mk({});
+  t('السنة دي: من غير سنة، وغيرها بسنتها', x.run("dayLabel('2026-12-24')+'|'+dayLabel('2027-01-03')+'|'+mLabel('2026-12')+'|'+mLabel('2025-12')")==='24 ديسمبر|3 يناير 2027|ديسمبر|ديسمبر 2025');
+  t('ملاحظات السطور بسنتها', x.run("mFull('2026-12')+'|'+dayFull('2026-12-24')")==='ديسمبر 2026|24 ديسمبر 2026');
+  const s=require('fs').readFileSync(process.env.MASARIFY_HTML||__dirname+'/../index.html','utf8');
+  const bad=s.split('\n').filter(l=>/note:[^\n]*\b(dayLabel|mLabel)\(/.test(l)&&!/cloMsg/.test(l));t('مفيش ملاحظة بتتخزن من غير سنتها', bad.length===0, bad.map(l=>l.trim().slice(0,120)).join(' || '));
+}
+{ // ---- سداد الكارت: المبلغ على الزرار، وبيمشي مع الكتابة
+  const x=mk({txns:[{id:'p',book:'me',kind:'expense',amount:900,account:'card',cat:'home',date:'2026-09-10',note:'حاجة',_q:1}]});
+  x.run("app.setBook('me');app.go('wallet');app.startPayCard('card')");
+  t('الزرار «احفظ — 900 جنيه»', /احفظ — 900 جنيه/.test(TX(x.V())));
+  x.run("app.payCardMode('part');app.payCardSet('amount','250')");t('«مبلغ تاني»: بيمشي مع اللي كتبته', TX(x.run('LIVE.paycbtn()')).trim()==='احفظ — 250 جنيه');
+  x.run("app.payCardSet('amount','')");t('فاضي: «احفظ» بس', x.run('LIVE.paycbtn()')==='احفظ');
+}
+{ // ---- مركباتي: مفيش «مفيش صيانات» فوق صيانة مسجلة
+  const v=ml=>({vehicles:[{id:'v1',name:'سكوتر',type:'scooter',maintLog:ml}]}),go=ml=>{const x=mk(v(ml));x.run("app.setBook('me');app.go('wallet');app.setWtab('veh')");return x.V();};
+  t('صيانة بإيدك: السطر مابيظهرش', !/مفيش صيانات مسجلة/.test(go([{id:'m1',part:'oil',odo:8000,date:'2026-09-10'}]))&&/عند <span class="n">8,000/.test(go([{id:'m1',part:'oil',odo:8000,date:'2026-09-10'}])));
+  t('ومن غير أي صيانة بيظهر', /مفيش صيانات مسجلة/.test(go([])));
+}
+{ // ---- رخصة خلصت: «كانت بتنتهي»
+  const x=mk({});const g=d=>{x.run(`app.setBook('me');app.go('wallet');app.setWtab('veh');app.setLicExp('${d}');render()`);return x.V();};
+  t('خلصت: «كانت بتنتهي»، ولسه: «بتنتهي»', />كانت بتنتهي 1 سبتمبر</.test(g('2026-09-01'))&&/>بتنتهي 1 أكتوبر</.test(g('2026-10-01')));
+}
 { // ---- كلام اتوحّد: مايرجعش القديم
   const s=require('fs').readFileSync(process.env.MASARIFY_HTML||__dirname+'/../index.html','utf8');
   t('«ماقدرتش» و«ماعملتش» و«لحد» بس', !/(^|[^ا])مقدرتش|معملتش|لغاية|مفيهوش/.test(s));
+  t('«جددت بدري» و«ماسجلتش» و«اقفل» بس', !/خلصت بدري|(^|[^ا])مسجلتش|اقفل التعديل|تراكمي ويبان|خلال الربع\.</.test(s));
   t('زرار الحفظ «احفظ» في تأكيد المبلغ وتجديد الباقة', /app\.confirmFix\('\$\{t\.id\}'\)">احفظ</.test(s)&&/app\.lineRenew\('\$\{l\.id\}'\)">احفظ</.test(s));
 }
 done();
