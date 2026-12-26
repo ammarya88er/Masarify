@@ -12736,8 +12736,9 @@ function rptSpec(t){
     if(op.f==='office'&&d.toMe&&!d.toMeIcat){const mi=D.txns.find(x=>x.op===id&&x.fromOffice&&x.kind==='income');if(mi)d.toMeIcat=icatOf(mi).id;}
     if(d.wsvOld)delete d.wsv;
     /* حاجات بتاعة المرة اللي فاتت بس: الفاوتشر، والعداد واللترات ونوع البنزين، والرصيد بعد الخصم بالدولار */
+    const vch={vchIds:d.vchIds,voucherId:d.voucherId};
     ['voucherId','voucherAmt','vchIds','odo','liters','fuelType','balAfter','hold','toAmt','xall','noSwap','wsvOld'].forEach(k=>{delete d[k];});
-    d.date=today();return {f:op.f,v:op.v,d};
+    d.date=today();return {f:op.f,v:op.v,d,vch};
   }finally{if(D!==D0){D=D0;_pIx=null;}}
 }
 /* فورم اتفتح بـ«كرّر» ومااتغيرش فيه حاجة وسيبته: بيتشال، واللي كنت بتكتبه قبله بيرجع */
@@ -13848,7 +13849,10 @@ const appRaw={
     else{draftNew();draft=draftClean(Object.assign(S.v===2?newDraft():draftDef(),S.d));if(draft.cat)draft.catPicked=true;
       if(draft.extra===undefined)draft.extra=extraAny();
       if(draft.kind==='expense'&&!draft.arr)draft.arr=arrAsk()?false:undefined;
-      draft.feeAuto=!!draft.hasFee&&same(draft.feeAmt,autoFee(feeAccE(),feeBaseE()));draft.svFeeAuto=!!draft.svFee&&same(draft.svFeeAmt,svFeeCalc());
+      /* الرسوم كانت محسوبة لوحدها: بتتحسب من جديد على المبلغ من غير الفاوتشر */
+      const nv={vchIds:draft.vchIds,voucherId:draft.voucherId};Object.assign(draft,S.vch);const fa=()=>autoFee(feeAccE(),feeBaseE());
+      draft.feeAuto=!!draft.hasFee&&same(draft.feeAmt,fa());Object.assign(draft,nv);if(draft.feeAuto)draft.feeAmt=feeStr(fa());
+      draft.svFeeAuto=!!draft.svFee&&same(draft.svFeeAmt,svFeeCalc());
       if(xallX()!==null)draft.xall='part';}
     book=off?'office':'me';tab='add';openRow={};catAll=false;render();window.scrollTo(0,0);
     rptWas={f:S.f,s:JSON.stringify(off?draftO:draft)};
@@ -16126,7 +16130,7 @@ const appRaw={
   /* now: «نزل» من التنبيه على طول — المبلغ المتوقع وتاريخ النهارده */
   confirmArr(id,now){
     const e=(D.arrPend||[]).find(x=>x.id===id);if(!e)return;
-    const v=now?Number(e.amount)||0:numVal('feein');if(!(v>0))return;
+    const v=now?Number(e.amount)||0:numVal('feein');if(!(v>0)){if(now)app.startFeeFix('arr|'+id);return;}
     if(e.fee){
       /* نفس الـ id: لو اتسجل من جهاز تاني مايتكررش */
       if(!D.txns.some(t=>t.id===e.id))D.txns.unshift(Object.assign({id:e.id,book:'me',kind:'expense',amount:v,cat:'fees',account:e.acct,
@@ -16144,7 +16148,7 @@ const appRaw={
     const [id,tid]=String(key).split('|');
     const s=D.subs.find(x=>x.id===id);if(!s)return;
     const p=(s.payments||[]).find(x=>x.t===tid);if(!p||(now&&!p.feePending)){feeFor=null;render();return;}
-    const v=now?Number(p.fee)||0:numVal('feein');if(!(v>0))return;
+    const v=now?Number(p.fee)||0:numVal('feein');if(!(v>0)){if(now)app.startFeeFix(key);return;}
     if(s.cur==='USD'){
       // بالدولار: بنظبط المبلغ الحقيقي بالجنيه
       const t=D.txns.find(x=>x.id===p.t);
