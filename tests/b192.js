@@ -86,6 +86,12 @@ const mk=o=>{const x=boot(seed(Object.assign({monthMode:'cal'},o||{})),NOW);x.J=
   t('500: الدفع من حسابين، و120 لسه بيلاقي جزءه', /طلب/.test(S('500'))&&!/مكنسة/.test(S('500'))&&/120/.test(S('120')), S('500'));
   t('ورقم مش موجود: مفيش نتايج', /مفيش نتايج/.test(S('351')), S('351'));
 }
+{ // ---- سجل فاضي خالص، وسعر صنف طويل، وتحويل المكتب بنفس اسم الحساب في الناحيتين
+  const x=mk({txns:[]});x.run("app.setBook('me');app.go('log')");t('مفيش أي عملية: «لسه مفيش عمليات»', /لسه مفيش عمليات/.test(x.run('logList()')));
+  const y=mk({});t('السعر الطويل بيصغر', y.run("[prFs('1234.75'),prFs('12345.75'),prFs('123456.75')].join('|')")==='|font-size:12.5px|font-size:11px');
+  y.run("app.setBook('office');app.go('add');app.oKind('xfer');app.oAccount('ocash')");
+  t('«لأنهي حساب؟» في المكتب: «نصيب المكتب في …»', /نصيب المكتب/.test(y.V().split('لأنهي حساب؟')[1]||''), TX(y.V().split('لأنهي حساب؟')[1]||'').slice(0,200));
+}
 { // ---- كلام اتوحّد: مايرجعش القديم
   const s=require('fs').readFileSync(process.env.MASARIFY_HTML||__dirname+'/../index.html','utf8');
   t('«ماقدرتش» و«ماعملتش» و«لحد» بس', !/(^|[^ا])مقدرتش|معملتش|لغاية|مفيهوش/.test(s));

@@ -46,7 +46,7 @@ const ex=(id,amt,date,item,note,o)=>Object.assign({id:id,book:'office',kind:'exp
   const {run,V,B}=boot(S);
   const me0={cash:B('me','cash'),cib:B('me','cib')};
   run("app.setBook('office');app.goClose();app.closeTog();closeTo='2026-09-21';app.setCloseMode('settle');");
-  t('مفيش سؤال عمولة في الاستلام', V().indexOf('فيه عمولة؟')<0&&V().indexOf('استلمت الفرق')>-1);
+  t('مفيش سؤال عمولة في الاستلام', V().indexOf('فيها عمولات ورسوم؟')<0&&V().indexOf('استلمت الفرق')>-1);
   run("app.closePeriod();");
   t('أرصدة المكتب صفر', B('office','ocash')===0&&B('office','cib')===0);
   t('فلوسك كلها زي ما هي (الفرق ليك اتسدد)', r2(B('me','cash')+B('me','cib')-me0.cash-me0.cib)===0);
@@ -129,7 +129,7 @@ const ex=(id,amt,date,item,note,o)=>Object.assign({id:id,book:'office',kind:'exp
   S.accounts.find(a=>a.id==='ocash').openingOffice=3000;
   const {run,V}=boot(S);
   run("app.setBook('office');app.goClose();app.closeTog();closeTo='2026-09-21';app.setCloseMode('settle');");
-  t('مفيش «فيه عمولة؟» لما مفيش حاجة تتحول', V().indexOf('فيه عمولة؟')<0||run("officeReport(periodFrom(),closeTo).result")!==0);
+  t('مفيش «فيها عمولات ورسوم؟» لما مفيش حاجة تتحول', V().indexOf('فيها عمولات ورسوم؟')<0||run("officeReport(periodFrom(),closeTo).result")!==0);
   const r=boot(seed({txns:[ex('a',200,'2026-09-20','ورق')]}));
   r.run("app.setBook('office');app.goClose();app.closeTog();app.setCloseMode('settle');app.setCloseFee(true);app.setCloseMode('carry');app.setCloseMode('settle');");
   t('السؤال رجع من غير اختيار', r.run("closeFee===undefined"));
