@@ -580,7 +580,7 @@ Scope:
     Agents: see workflow 11 (this replaced «one agent at a time», 26 Dec).
   - «قسّط» stays on a refunded purchase (the bank's installment is still open) — he said no to removing it, don't propose it again.
 
-**How he uses the app (number 2 above): done 26 Dec** (`tests/b186.js` for the clear bugs, `tests/b187.js` – `b190.js` for what he approved from `review/usage/LIST.md`; answers in `review/usage/BUILD.md`; rules in «UI conventions», «Money logic» and «Receipts and AI»). With it: «كرّر» in the log, the buttons' words (mistake 157's pass over every button), and the alert's dot in the middle of its row. Waiting for his review with the others. **Next: number 3, the look, in its own session.**
+**How he uses the app (number 2 above): done 26 Dec** (`tests/b186.js` for the clear bugs, `tests/b187.js` – `b190.js` for what he approved from `review/usage/LIST.md`; answers in `review/usage/BUILD.md`; rules in «UI conventions», «Money logic» and «Receipts and AI»). With it: «كرّر» in the log, the buttons' words (mistake 157's pass over every button), and the alert's dot in the middle of its row. Waiting for his review with the others. **Number 3 (the look, and the three batches together) started 26 Dec and stopped early at his request; nothing in the app changed.** What was found, the list of all 65 screens with what's still unseen, and how to continue: the notes repo's `review/look/README.md`. No finding there is reproduced yet.
 - Refused, don't propose again: the screen scrolling by itself to a field that opened, the next certificate opening by itself, not offering an item's long name («قصدك …؟» stays), and removing the suggestions line from home.
 
 His two requests of 24 Dec (batches 3 and 4 above):
