@@ -75,7 +75,7 @@ const EX=(id,date,amount,o)=>Object.assign({id,book:'me',kind:'expense',amount,a
   const x=mk({subs:[S('s1'),S('s2',{owner:'other',ownerName:'رامز'}),S('s3',{next:'2026-09-16',payments:[],owner:'other',ownerName:'نادر'})],
     txns:[EX('ts1','2026-09-14',100,{account:'card',cat:'subs',note:'Musicly'}),EX('ts2','2026-09-14',100,{account:'card',cat:'subs',note:'Musicly'})]});
   x.run("app.go('home');alertsOpen=true;render()");const h=x.tx();
-  t('تنبيه التدبير: بتاع مين', (h.match(/Musicly \(بتاع رامز\) مصاريف تدبير/g)||[]).length===1&&/Musicly مصاريف تدبير/.test(h), h.slice(0,600));
+  t('تنبيه التدبير: بتاع مين', (h.match(/Musicly \(بتاع رامز\) تدبير دفعة/g)||[]).length===1&&/Musicly تدبير دفعة/.test(h), h.slice(0,600));
   t('و«مستني الخصم» كمان', /Musicly \(بتاع نادر\) مستني الخصم/.test(h));
 }
 { // ---- «شيلها خالص» و«امسح» في سجل الصيانة بدوستين

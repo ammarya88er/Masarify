@@ -37,7 +37,7 @@ t('أرقام الكارت الكبير على اليمين', /\.hero \.hb\{[^}]
   const x=mk({subs:[{id:'s',name:'اشتراك',amount:100,cur:'EGP',cycle:'monthly',next:'2026-10-20',day:20,account:'cib',cat:'subs',arr:false,people:[],dues:[],payments:[{d:'2026-09-20',t:'p0',paid:100}]}]});
   const b=x.B('me','cib');
   x.run("app.go('wallet');app.setWtab('subs');app.toggleSubMore('s')");
-  t('الزرار «غيّرت الباقة»', x.V().indexOf('>غيّرت الباقة<')>-1&&x.V().indexOf('>وقف التجديد<')>-1);
+  t('الزرار «غيّرت الباقة»', x.V().indexOf('>غيّرت الباقة<')>-1&&x.V().indexOf('>وقّف التجديد<')>-1);
   x.run("app.startUpgrade('s');app.upSet('amount','150');app.upSet('refund','40');app.doUpgrade('s')");
   const N=JSON.parse(x.run("JSON.stringify(D.txns.filter(t=>t.id!=='sal').map(t=>[t.note,t.amount]))"));
   t('السطرين بالاسم الجديد', N.some(n=>n[0]==='اشتراك — الباقة الجديدة'&&n[1]===150)&&N.some(n=>n[0]==='مرتجع الباقة القديمة — اشتراك'&&n[1]===-40), JSON.stringify(N));

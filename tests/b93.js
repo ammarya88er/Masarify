@@ -1,4 +1,4 @@
-// الأقساط: مصروف قسط الكارت والقسط حاجة واحدة، «عدّل» بالخانات اللي ليها معنى، المكان، «قسّطها»
+// الأقساط: مصروف قسط الكارت والقسط حاجة واحدة، «عدّل» بالخانات اللي ليها معنى، المكان، «قسّط»
 const {boot,seed,t,done,r2}=require('./harness');
 const E='{stopPropagation(){}}';
 const NOW=Date.UTC(2026,10,16,9);
@@ -49,14 +49,14 @@ const buy=(run,id)=>JSON.parse(run("JSON.stringify(D.txns.find(x=>x.insBuy==='"+
   run("app.go('log');app.toggleTxn('"+bid+"');app.startTxnEdit("+E+",'"+bid+"');app.eTxnSet('amount','100');app.saveTxnEdit('"+bid+"');");
   t('السجل: تغيير المبلغ اترفض', buy(run,id).amount===P0&&ins(run,id).principal===20000);
 }
-{ // «قسّطها»
+{ // «قسّط»
   const tx=[{id:'b1',book:'me',kind:'expense',amount:3000,cat:'grocery',account:'card',date:'2026-11-03',merchant:'كارفور',
       items:[{name:'زيت',amount:1000,cat:'grocery'},{name:'مكنسة',amount:2000,cat:'home'}]},
     {id:'c1',book:'me',kind:'expense',amount:50,cat:'eatout',account:'cash',date:'2026-11-03'}];
   const {run,V,B}=boot(seed({txns:tx}),NOW);
   const b0=B('me','card');
-  run("app.go('log');app.toggleTxn('c1');");t('مصروف كاش: مفيش «قسّطها»', V().indexOf("app.qOpen")<0);
-  run("app.toggleTxn('b1');");t('فاتورة على الكارت: فيه «قسّطها»', V().indexOf("app.qOpen(event,'b1')")>-1);
+  run("app.go('log');app.toggleTxn('c1');");t('مصروف كاش: مفيش «قسّط»', V().indexOf("app.qOpen")<0);
+  run("app.toggleTxn('b1');");t('فاتورة على الكارت: فيه «قسّط»', V().indexOf("app.qOpen(event,'b1')")>-1);
   run("app.qOpen("+E+",'b1');");t('بيسأل الشهور والقسط والنسبة بس', V().indexOf("app.qSet('months'")>-1&&V().indexOf("app.qSet('monthly'")>-1&&V().indexOf("app.qSet('rate'")>-1&&V().indexOf('qsave" disabled')>-1);
   run("app.qSet('months','6');app.qSet('rate','0');");
   t('النسبة صفر: القسط بيتحسب', run("qDraft.monthly")==='500');

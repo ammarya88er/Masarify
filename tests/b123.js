@@ -1,4 +1,4 @@
-// تذكير «حوّل لأصولك» (مالوش تأجيل)، وعائد الشهادات بعد آخر عائد في الشهر بـ«أجّلها»، وقبض الجمعية «كلها للادخار / هصرفها»
+// تذكير «حوّل لأصولك» (مالوش تأجيل)، وعائد الشهادات بعد آخر عائد في الشهر بـ«أجّل»، وقبض الجمعية «كلها للادخار / هصرفها»
 const {boot,seed,t,done,r2}=require('./harness');
 const inv={id:'inv',name:'استثمار',atype:'invest',scope:'me',opening:0,openingOffice:0};
 const S=o=>{const s=seed(o);s.accounts.push(Object.assign({},inv));return s;};
@@ -11,13 +11,13 @@ const home=(run,V)=>{run("app.go('home');alertsOpen=true;render();");return stri
   add(run,tx({id:'s1',kind:'income',salary:true,amount:3000,account:'cib',spl:'n'}));
   const h=home(run,V);
   t('«حوّل لأصولك» بالمبلغ', /حوّل لأصولك 1,000 لسه ماتحولش/.test(h), h.slice(0,600));
-  t('مالوش «أجّلها»', !/أجّلها/.test(h));
+  t('مالوش «أجّل»', !/أجّل/.test(h));
   run("app.partsMove();");
   t('فورم تحويل للاستثمار بالمبلغ', run("tab")==='add'&&run("draft.kind")==='transfer'&&run("draft.to")==='inv'&&run("draft.amount")==='1000'&&run("draft.account")==='cib');
   run("app.saveEntry();");
   t('اتحول: التذكير راح', run("partsCalc().a")===0&&!/حوّل لأصولك/.test(home(run,V)));
 }
-{ // عائد الشهادات لوحده: بعد آخر عائد في الشهر، وليه «أجّلها» لحد المرتب الجاي
+{ // عائد الشهادات لوحده: بعد آخر عائد في الشهر، وليه «أجّل» لحد المرتب الجاي
   const s=S({certs:[{id:'c1',name:'شهادة',amount:10000,monthly:100,day:10,start:'2026-08-10',account:'cib',covered:'2026-08'},
                     {id:'c2',name:'شهادة 2',amount:10000,monthly:50,day:28,start:'2026-08-28',account:'cib',covered:'2026-08'}]});
   const {run,V}=boot(s);
@@ -27,12 +27,12 @@ const home=(run,V)=>{run("app.go('home');alertsOpen=true;render();");return stri
   t('لسه فيه عائد في الشهر: مفيش تذكير', !/حوّل عائد الشهادات/.test(h));
   run("D.certs[1].covered='2026-09';");
   h=home(run,V);
-  t('آخر عائد نزل: «حوّل عائد الشهادات» و«أجّلها»', /حوّل عائد الشهادات 100/.test(h)&&/أجّلها/.test(h), h.slice(0,500));
+  t('آخر عائد نزل: «حوّل عائد الشهادات» و«أجّل»', /حوّل عائد الشهادات 100/.test(h)&&/أجّل/.test(h), h.slice(0,500));
   run("app.ciPost();");
   t('اتأجل', !/حوّل عائد الشهادات/.test(home(run,V)));
   add(run,tx({id:'s2',kind:'income',salary:true,amount:900,account:'cib',spl:'n',date:'2026-09-26'}));
   h=home(run,V);
-  t('بعد المرتب: رجع مع أصول المرتب من غير تأجيل', /حوّل لأصولك 400/.test(h)&&!/أجّلها/.test(h), h.slice(0,500));
+  t('بعد المرتب: رجع مع أصول المرتب من غير تأجيل', /حوّل لأصولك 400/.test(h)&&!/أجّل/.test(h), h.slice(0,500));
 }
 { // الجمعية: القبض بيسأل
   const s=S({gams:[{id:'g1',name:'جمعية',amount:500,months:4,turn:1,start:'2026-09',account:'cash',col:{}}]});

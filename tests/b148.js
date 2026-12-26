@@ -40,7 +40,7 @@ const page=b=>({ok:true,body:b,clone(){return {ok:true,body:b};}});
     run("for(let i=0;i<12000;i++)normTxt('ص'+i);");
     t('وبعد أسامي كتير لسه مظبوطة', run("normTxt('أحمد')+normTxt('ص11999')")==='احمدص11999');
   }
-  { // الأماكن اللي شبه بعض: القايمة المحفوظة بتتحدث بعد أي تسجيل وبعد «دول مختلفين»
+  { // الأماكن اللي شبه بعض: القايمة المحفوظة بتتحدث بعد أي تسجيل وبعد «سيبهم مختلفين»
     const S=seed();const x=(id,p)=>({id,book:'me',kind:'expense',amount:10,date:'2026-09-10',account:'cash',cat:'other',place:p});
     S.txns=[x('p1','سوق النور'),x('p2','سوق النور')];const {run}=boot(S);
     t('مكان واحد: مفيش اقتراح', run('placeGroups().length')===0);
@@ -48,7 +48,7 @@ const page=b=>({ok:true,body:b,clone(){return {ok:true,body:b};}});
     t('مكان شبهه اتسجل: الاقتراح ظهر', run('placeGroups().length')===1, run('JSON.stringify(D.txns.map(t=>t.place))'));
     t('ونفس القايمة من غير حساب تاني', run('placeGroups()===placeGroups()')===true);
     run("app.placeGroupNo(placeGroups()[0].key)");
-    t('«دول مختلفين»: الاقتراح راح', run('placeGroups().length')===0);
+    t('«سيبهم مختلفين»: الاقتراح راح', run('placeGroups().length')===0);
   }
   const html=fs.readFileSync(process.env.MASARIFY_HTML||path.join(__dirname,'../index.html'),'utf8');
   t('مفيش اسم شركة محمول ثابت في كلام الباقات', !/أنا فودافون|رسالة فودافون/.test(html));

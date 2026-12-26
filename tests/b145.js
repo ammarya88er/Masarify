@@ -92,14 +92,14 @@ const K=(run,n)=>run(`lvKey(${JSON.stringify(n)})`);
   t('8 صفوف و«شوف الباقي (3)»', (v.match(/<span class="lvb">/g)||[]).length===8&&strip(v).indexOf('شوف الباقي (3)')>-1);
   run("app.lvMore('less');");t('«كمان»: الـ11 كلهم', (V().match(/<span class="lvb">/g)||[]).length===11);
   run("app.go('home');app.goCut();");t('رجعت للقايمة: مقفولة تاني على 8', (V().match(/<span class="lvb">/g)||[]).length===8);
-  run("app.lvMore('less');app.go('home');render();app.go('settings');app.openSet('cutlv');");t('رجعت من الترس (مش «راجعها»): مقفولة برضو على 8', (V().match(/<span class="lvb">/g)||[]).length===8);
+  run("app.lvMore('less');app.go('home');render();app.go('settings');app.openSet('cutlv');");t('رجعت من الترس (مش «راجع»): مقفولة برضو على 8', (V().match(/<span class="lvb">/g)||[]).length===8);
 }
 { // --- التنبيه وصف الرئيسية
   const {run,V}=boot(S({cutSug:{}}));run("lvSuggest('مشروب أزرق','less');");
   run("app.go('home');alertsOpen=true;render();");let s=strip(V());
-  t('تنبيه «اقتراحات مستنية رأيك» بالعدد: 3 حاجات', /اقتراحات مستنية رأيك 3 حاجات — أقلله، أبطّله، ولا لأ؟ راجعها/.test(s), s.slice(s.indexOf('محتاج انتباهك'),s.indexOf('محتاج انتباهك')+400));
+  t('تنبيه «اقتراحات مستنية رأيك» بالعدد: 3 حاجات', /اقتراحات مستنية رأيك 3 حاجات — أقلله، أبطّله، ولا لأ؟ راجع/.test(s), s.slice(s.indexOf('محتاج انتباهك'),s.indexOf('محتاج انتباهك')+400));
   t('صف «اللي بتقلله وتبطّله» مستخبي لحد أول اختيار', V().indexOf('class="crow" onclick="app.goCut()"')<0&&s.indexOf('أقلله · ')<0);
-  run("app.goCut();");t('«راجعها» بتفتح القايمة في الإعدادات', run("tab")==='settings'&&run("setPg")==='cutlv'&&V().indexOf('class="lvs"')>-1);
+  run("app.goCut();");t('«راجع» بتفتح القايمة في الإعدادات', run("tab")==='settings'&&run("setPg")==='cutlv'&&V().indexOf('class="lvs"')>-1);
   run("app.lvSetCat('snacks','quit');app.go('home');render();");s=strip(V());
   t('بعد أول اختيار: «كل «سناكس وحلويات»» ظهر في «الشهر ده» بأيامه (آخر مرة 15 سبتمبر)', /كل «سناكس وحلويات» بقالك 10 أيام من غيره/.test(s)&&V().indexOf('class="crow" onclick="app.goCut()"')>-1, s.slice(s.indexOf('آخر حاجات')-300,s.indexOf('آخر حاجات')));
   run("app.lvAcceptAll('less');app.go('home');alertsOpen=true;render();");

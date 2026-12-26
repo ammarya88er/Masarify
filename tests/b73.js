@@ -21,11 +21,11 @@ const S=()=>seed({txns:[
   run("app.go('home');alertsOpen=true;render();");
   t('سطر في «محتاج انتباهك»', V().indexOf('أسامي أصناف شبه بعض')>-1&&V().indexOf('app.goNames()')>-1);
   run("app.goNames();");
-  t('الإعدادات: الاقتراحات بأزرارها', V().indexOf('يتوحّدوا على:')>-1&&V().indexOf('>اسم تاني<')>-1&&V().indexOf('دول مختلفين')>-1);
+  t('الإعدادات: الاقتراحات بأزرارها', V().indexOf('يتوحّدوا على:')>-1&&V().indexOf('>اسم تاني<')>-1&&V().indexOf('سيبهم مختلفين')>-1);
   run("{const k=simGroups().findIndex(g=>g.cat==='stimulants'&&g.list.some(x=>x.name==='مونستر'));app.nameGroupPick(k,'مشروب طاقة مونستر');app.nameGroupMerge(k);}");
   t('اتغيّر في الفواتير القديمة', run("D.txns.find(x=>x.id==='c').items[0].name")==='مشروب طاقة مونستر'&&!run("simPairs().some(p=>p.from.name==='مونستر')"));
   run("app.nameNo('فلفل أخضر حار','فلفل حار اخضر');");
-  t('«دول مختلفين» مايرجعش', !run("simPairs().some(p=>p.from.name.indexOf('فلفل')>-1)"));
+  t('«سيبهم مختلفين» مايرجعش', !run("simPairs().some(p=>p.from.name.indexOf('فلفل')>-1)"));
 }
 { // في الفاتورة
   const {run,V}=boot(S());

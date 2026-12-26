@@ -107,14 +107,14 @@ const offLines=(run,sid)=>JSON.parse(run("JSON.stringify(D.txns.filter(x=>x.book
   t('الاقتراحات: الكابيتال وحرف مختلف وكلمة جوه التانية', g.length===2&&g[0].join()==='Super Market,super market,Super'&&g[1].length===2, JSON.stringify(g));
   t('الأسامي المختلفة مش متقترحة', !g.some(l=>l.indexOf('مطعم')>-1||l.indexOf('كشري')>-1));
   run("app.go('home');alertsOpen=true;render();");t('تنبيه في الرئيسية', V().indexOf('أسامي أماكن شبه بعض')>-1);
-  run("app.goPlaces();");t('صفحة التوحيد', V().indexOf('id="setplaces"')>-1&&V().indexOf('وحّدهم')>-1);
+  run("app.goPlaces();");t('صفحة التوحيد', V().indexOf('id="setplaces"')>-1&&V().indexOf('وحّد<')>-1);
   const k=run("placeGroups()[0].key");
   run("app.placeGroupMerge('"+k+"');");
   t('اتوحّدوا في الحركات (المكان واسم المحل والملاحظة)', run("D.txns.filter(x=>['a','b','c','d'].indexOf(x.id)>-1).every(x=>x.place==='Super Market'&&x.merchant==='Super Market'&&x.note==='Super Market')"));
   t('وفي العملية عشان التعديل بعدين', run("D.ops.o1.d.place")==='Super Market'&&run("D.ops.o1.d.note")==='Super Market');
   t('ملاحظة مش هي اسم المكان ماتتغيرش', run("D.txns.find(x=>x.id==='h').note")==='كشري حلو');
   const k2=run("placeGroups()[0].key");run("app.placeGroupNo('"+k2+"');");
-  t('«دول مختلفين» بيتحفظ', run("placeGroups().length")===0&&run("D.placeNo.length")===1);
+  t('«سيبهم مختلفين» بيتحفظ', run("placeGroups().length")===0&&run("D.placeNo.length")===1);
 }
 { // ٦ «تقدر تصرف»: سطر يساوي اللي قبله مابيظهرش
   const S=seed({txns:[{id:'s',book:'me',kind:'income',amount:10000,account:'cib',date:'2026-10-25',salary:true}],

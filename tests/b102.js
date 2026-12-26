@@ -1,5 +1,5 @@
 // الدفعة ٢ — العهدة: اللي في الإيد واللي ناقص وهو فين، «عليك للعهدة» في الدفترين،
-// «اديت عهدة لحد» و«صفّي» و«ادفعله»، وسؤال الرسوم مع حساب البنك بس
+// «اديت عهدة لحد» و«صفّي» و«ادفع له»، وسؤال الرسوم مع حساب البنك بس
 const {boot,seed,t,done}=require('./harness');
 const E='{stopPropagation(){}}';
 const NOW=Date.UTC(2026,10,23,9);
@@ -47,8 +47,8 @@ t('خلص: صفر معاه والتنبيه اتشال', run("holderBal('"+h.id+
 const r=boot(S(),NOW);r.run("app.setBook('office');app.go('home');app.hdOpen('new','give');app.hdSet('who','سامي');app.hdAcc('ocash');app.hdSet('amt','100');app.hdGiveSave();");
 const sid=r.run("D.holders[0].id");
 r.run("app.hdOpen('"+sid+"','settle');app.hdLine(0,'item','شاي');app.hdLine(0,'ocat','c2',1);app.hdLine(0,'amount','150');app.hdPayNow(false);app.hdSettleSave('"+sid+"');");
-t('الدفتر عليه لسامي 50 (أحمر) بزرار «ادفعله»', r.run("holderBal('"+sid+"')")===-50&&r.V().indexOf('عليه <bdi>لسامي</bdi>')>-1&&r.V().indexOf('>ادفعله</button>')>-1);
-r.run("app.hdOpen('"+sid+"','pay');");t('«ادفعله» بالمبلغ اللي عليه', r.run("hdD.amt")==='50');
+t('الدفتر عليه لسامي 50 (أحمر) بزرار «ادفع له»', r.run("holderBal('"+sid+"')")===-50&&r.V().indexOf('عليه <bdi>لسامي</bdi>')>-1&&r.V().indexOf('>ادفع له</button>')>-1);
+r.run("app.hdOpen('"+sid+"','pay');");t('«ادفع له» بالمبلغ اللي عليه', r.run("hdD.amt")==='50');
 r.run("app.hdAcc('ocash');app.hdPaySave('"+sid+"');");t('اتدفعله: صفر', r.run("holderBal('"+sid+"')")===0);
 // من البنك: سؤال الرسوم، والرسوم عليك ومربوطة بالتحويل
 const q=boot(S(),NOW);q.run("app.setBook('office');app.go('home');app.hdOpen('new','give');app.hdSet('who','علي');app.hdAcc('cib');app.hdSet('amt','200');render();");

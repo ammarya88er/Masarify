@@ -86,7 +86,7 @@ const I=(name,amount,off)=>({name,amount,cat:'other',off:off||undefined});
   t('التصفية: الرصيد جنب الحساب', /كاش العهدة · 50/.test(x.T()));let d0=x.raw();x.run("app.hdSettleSave('hd1')");let m=x.msg();
   t('التصفية: اترفضت، والفورم زي ما هو', m.includes('«كاش العهدة» فيه 50 بس')&&m.includes('اختار «لأ»')&&!m.includes('جزء من فلوسي')&&x.raw()===d0&&x.J("hdFor==='hd1'&&hdD.lines[0].amount==='850'"), m);
   x.run("app.hdPayNow(false);app.hdSettleSave('hd1')");t('ومن غير دفع دلوقتي بتتسجل', x.J("holderBal('hd1')")===-800&&x.B('office','ocash')===50);
-  t('«ادفعله»: الرصيد جنب الحساب', /كاش العهدة · 50/.test(txt(x.run("hdPayForm(holderOf('hd1'),800)"))));
+  t('«ادفع له»: الرصيد جنب الحساب', /كاش العهدة · 50/.test(txt(x.run("hdPayForm(holderOf('hd1'),800)"))));
   x=mk();x.run("D.accounts.find(a=>a.id==='cib').opening=100;save()");x.flt(1000);x.off({kind:'expense',item:'ورق',ocat:'c1',amount:'200',account:'ocash',date:'2026-09-24',hasFee:false});d0=x.raw();x.msg();x.close('2026-09-25','settle');m=x.msg();
   t('سداد التقفيل أكتر من نصيبك في البنك: اترفض', m.includes('فيه 100 بس')&&m.includes('الباقي ينتقل')&&x.raw()===d0&&x.J("closeMode==='settle'&&closeTo==='2026-09-25'&&closeOpen"), m);
   x.close('2026-09-25','carry');t('و«الباقي ينتقل» بيقفل', x.J('D.closings.length')===1);

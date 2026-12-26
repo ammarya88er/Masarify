@@ -61,9 +61,9 @@ const {boot,seed,t,done}=require('./harness');
   const sub={id:'s1',name:'نت',amount:300,cur:'EGP',cycle:'monthly',next:'2026-10-01',account:'cib',cat:'subs',payments:[],dues:[]};
   const {run,V}=boot(seed({subs:[sub]}));
   run("app.go('wallet');app.setWtab('subs');");
-  t('ظاهر «سجّل الدفع» و⋯ بس', V().indexOf('سجّل الدفع')>-1&&V().indexOf('وقف التجديد')<0&&V().indexOf("app.askDel('subs1')")<0);
+  t('ظاهر «سجّل الدفع» و⋯ بس', V().indexOf('سجّل الدفع')>-1&&V().indexOf('وقّف التجديد')<0&&V().indexOf("app.askDel('subs1')")<0);
   run("app.toggleSubMore('s1');");
-  t('⋯ بيفتح الباقي', V().indexOf('وقف التجديد')>-1&&V().indexOf('أجّل دورة')<0&&V().indexOf("app.askDel('subs1')")>-1);
+  t('⋯ بيفتح الباقي', V().indexOf('وقّف التجديد')>-1&&V().indexOf('أجّل دورة')<0&&V().indexOf("app.askDel('subs1')")>-1);
 }
 { // «فلوس ليك» لشخص واحد: سطر واحد
   const {run,V}=boot(seed({owed:[{id:'o1',amount:100,who:'شادي',date:'2026-09-20',note:'سلفة',got:false,lent:true,cat:'lentcat'},{id:'o2',amount:50,who:'شادي',date:'2026-09-21',note:'غدا',got:false,lent:true,cat:'lentcat'}]}));

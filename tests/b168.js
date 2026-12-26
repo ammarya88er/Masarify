@@ -12,7 +12,7 @@ block('القايمة', ()=>{
   t('من غير باقات ولا أصناف مكررة: صفوفهم مش باينة', !x.has('lines')&&!x.has('catdup')&&x.has('accs')&&x.has('wipe'));
   const y=mk({lines:[{id:'l',name:'خط',price:100,next:'2026-10-05',every:28}],txns:[1,2].map(i=>({id:'d'+i,book:'me',kind:'expense',amount:10,account:'cash',date:'2026-09-2'+i,cat:'grocery',items:[{name:'صنف تجربة',amount:10,cat:i===1?'grocery':'snacks'}]}))});
   y.run("app.go('settings')");t('وبيبانوا لما يبقى فيه', y.has('lines')&&y.has('catdup'));
-  y.run("app.goCatDup();");t('«راجعها» بتفتح صفحة الأصناف المكررة', y.pg()==='catdup'&&y.run('tab')==='settings');
+  y.run("app.goCatDup();");t('«راجع» بتفتح صفحة الأصناف المكررة', y.pg()==='catdup'&&y.run('tab')==='settings');
   y.run("app.catDupSet('صنف تجربة','grocery');");t('ظبطت آخر واحد: الرئيسية زي الأول', y.run('tab')==='home');
   y.run("tab='settings';setPg='catdup';render()");t('صفحة مابقاش ليها لازمة: القايمة بتظهر مكانها', y.pg()===''&&!y.has('catdup')&&y.has('accs'));
   const z=mk({officeOn:false});z.run("app.go('settings')");t('المكتب مقفول: صف الدفتر بس', z.has('daftar')&&!z.has('ocats')&&!z.has('groups'));
