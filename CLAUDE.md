@@ -202,6 +202,7 @@ Each line: what went wrong → why → what to do every time. When a new mistake
 154. Wrote «everywhere» and «everything» in three new rules without listing the places (#80 again) → a rule with «everywhere» comes after the list from the code, or it names the places.
 155. Proposed a change that saves a tap with a picture where the alert's row had grown taller, and he had to say so → measure the row's height before and after in every before / after picture; a proposal keeps the old size unless the size is the point.
 156. The pictures carried numbers different from the message's, so he couldn't answer by number → the number on a picture is the number in the message; check them one by one before sending.
+157. Named a new button «كرّرها» next to «عدّل» and «امسح» (one with «ها» on its end, the others without; found by him) → checked the new word alone, not next to its neighbours. The general rule was already there (workflow 9: verb vs noun side by side), but not this form. Before adding or renaming a button, read all the buttons of its row or card together, in every state: the same form for all (all orders or all past, all with «ها / ه» or all without).
 
 ## Privacy (public repo)
 - His real data never goes into the repo: `tests/backup.json`, any `masarify-*.json` or `masareef-*.json`, any uploaded backup under any name. These patterns are in `.gitignore`; keep them there, delete stray copies, and check `git status` before every push.
@@ -225,6 +226,7 @@ Each line: what went wrong → why → what to do every time. When a new mistake
 - Add buttons say «ضيف», not «زوّد».
 - One word for a recorded thing: «عملية» (never «حركة»). A longer list opens with «شوف الباقي (N)», never «كمان N». A plan change is «غيّرت الباقة» / «الباقة الجديدة» / «مرتجع الباقة القديمة» (old lines keep their old text). A figure not final yet is «بالتقريب». `tests/b166.js` fails when an old literal translation comes back.
 - Button text must not make a button bigger than the app's existing buttons — keep labels short.
+- Buttons next to each other have the same form: «عدّل / كرّر / امسح», never «عدّل / كرّرها / امسح». (Older rows that break this are listed in the notes repo's `review/usage/BUILD.md`, to fix in the next session.)
 - The amount field stays at the bottom of the add form on purpose (he fills the details first so he doesn't record just the amount).
 - Every number uses English digits, never Arabic-Indic digits — including inside inputs while he types.
 - "Today" comes from the device's local time, not a fixed country.
@@ -565,7 +567,8 @@ Scope:
 
 **How he uses the app (number 2 above), 25 Dec:** the agent's report and my own checks are in the notes repo's `review/usage/`. The clear bugs are fixed (`tests/b186.js`: search by day and by number, names changed in a saved receipt, a friend's subscription in the alerts, two taps to delete, a message shown twice). Everything else was one list (`review/usage/LIST.md`), and he answered it on 26 Dec. **Next session: build what he approved; the answers and how to build each one are in `review/usage/BUILD.md`** (tests from b187). None of it is in the app yet.
 - Approved: office item names by use and by what he types; places and notes he wrote before, after the first letter; the categories shown first counted from what he records by hand; the certificate's «نزل؟» starts on «النهارده»; a shop name he corrected is remembered; names in «فلوس ليا عند حد» (only people who owed him before); «كان ممكن توفر» doesn't compare different sizes; the closed «احفظ» names the open question; «زيادة تحصيل» inside its collection's row.
-- Waiting for his OK (pictures sent): the arrangement fee's «نزل» in one tap, the line that moves the investment account's cash into the fund, a bigger touch area for a receipt item's quantity and price, and «كرّرها» in the log (he asked for it).
+- Waiting for his OK (pictures sent): the arrangement fee's «نزل» in one tap, the line that moves the investment account's cash into the fund, a bigger touch area for a receipt item's quantity and price, and «كرّر» in the log (he asked for it; it was «كرّرها» in the picture).
+- He asked (26 Dec) for a pass over all the app's buttons for the same mistake as 157; the start of the list is in `BUILD.md`.
 - Refused, don't propose again: the screen scrolling by itself to a field that opened, the next certificate opening by itself, not offering an item's long name («قصدك …؟» stays), and removing the suggestions line from home.
 
 His two requests of 24 Dec (batches 3 and 4 above):
