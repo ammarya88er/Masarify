@@ -200,6 +200,8 @@ Each line: what went wrong → why → what to do every time. When a new mistake
 152. Almost changed a default as a «clear bug» from an agent's report (the day «نزل؟» starts on), though it was chosen on purpose and has a test → before calling something a bug, look for its test and the commit that made it; if it was on purpose, it goes to him as a proposal.
 153. The fix for names changed in a saved receipt (151's batch) matched what the app learned by the item's old name, so two items with the same name took each other's new one; it also missed the small edit form, a deleted operation and a deleted category (#5, #54, #71 again; found by the reviewer) → before matching anything by name, try two with the same name in one receipt, and when it can't tell, change nothing.
 154. Wrote «everywhere» and «everything» in three new rules without listing the places (#80 again) → a rule with «everywhere» comes after the list from the code, or it names the places.
+155. Proposed a change that saves a tap with a picture where the alert's row had grown taller, and he had to say so → measure the row's height before and after in every before / after picture; a proposal keeps the old size unless the size is the point.
+156. The pictures carried numbers different from the message's, so he couldn't answer by number → the number on a picture is the number in the message; check them one by one before sending.
 
 ## Privacy (public repo)
 - His real data never goes into the repo: `tests/backup.json`, any `masarify-*.json` or `masareef-*.json`, any uploaded backup under any name. These patterns are in `.gitignore`; keep them there, delete stray copies, and check `git status` before every push.
@@ -561,7 +563,10 @@ Scope:
     One agent at a time, to save usage.
   - «قسّطها» stays on a refunded purchase (the bank's installment is still open) — he said no to removing it, don't propose it again.
 
-**How he uses the app (number 2 above), 25 Dec:** the agent's report and my own checks are in the notes repo's `review/usage/`. The clear bugs are fixed (`tests/b186.js`: search by day and by number, names changed in a saved receipt, a friend's subscription in the alerts, two taps to delete, a message shown twice). Everything else is one list waiting for his approval, item by item: `review/usage/LIST.md`. Nothing in it gets built before that.
+**How he uses the app (number 2 above), 25 Dec:** the agent's report and my own checks are in the notes repo's `review/usage/`. The clear bugs are fixed (`tests/b186.js`: search by day and by number, names changed in a saved receipt, a friend's subscription in the alerts, two taps to delete, a message shown twice). Everything else was one list (`review/usage/LIST.md`), and he answered it on 26 Dec. **Next session: build what he approved; the answers and how to build each one are in `review/usage/BUILD.md`** (tests from b187). None of it is in the app yet.
+- Approved: office item names by use and by what he types; places and notes he wrote before, after the first letter; the categories shown first counted from what he records by hand; the certificate's «نزل؟» starts on «النهارده»; a shop name he corrected is remembered; names in «فلوس ليا عند حد» (only people who owed him before); «كان ممكن توفر» doesn't compare different sizes; the closed «احفظ» names the open question; «زيادة تحصيل» inside its collection's row.
+- Waiting for his OK (pictures sent): the arrangement fee's «نزل» in one tap, the line that moves the investment account's cash into the fund, a bigger touch area for a receipt item's quantity and price, and «كرّرها» in the log (he asked for it).
+- Refused, don't propose again: the screen scrolling by itself to a field that opened, the next certificate opening by itself, not offering an item's long name («قصدك …؟» stays), and removing the suggestions line from home.
 
 His two requests of 24 Dec (batches 3 and 4 above):
 1. **Settings redesign:** done (batch 3 above).
