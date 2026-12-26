@@ -1,5 +1,5 @@
 // فحص الاستخدام — الغلط الواضح: البحث باليوم زي ما بيتكتب (ورقم لوحده = مبلغ بس)، واسم الصنف اللي اتعدل بعد الحفظ
-// بيتعلّم، وتنبيه الاشتراك بيقول بتاع مين، و«شيلها خالص» بدوستين، ومفيش رسالة مرتين
+// بيتعلّم، وتنبيه الاشتراك بيقول بتاع مين، و«شيل خالص» بدوستين، ومفيش رسالة مرتين
 const {boot,seed,t,done}=require('./harness');
 const TX=h=>h.replace(/<[^>]+>/g,' ').replace(/\s+/g,' '), EV='{stopPropagation(){}}';
 const NOW=Date.UTC(2026,8,16,12), tick=()=>new Promise(r=>setImmediate(r));
@@ -78,11 +78,11 @@ const EX=(id,date,amount,o)=>Object.assign({id,book:'me',kind:'expense',amount,a
   t('تنبيه التدبير: بتاع مين', (h.match(/Musicly \(بتاع رامز\) تدبير دفعة/g)||[]).length===1&&/Musicly تدبير دفعة/.test(h), h.slice(0,600));
   t('و«مستني الخصم» كمان', /Musicly \(بتاع نادر\) مستني الخصم/.test(h));
 }
-{ // ---- «شيلها خالص» و«امسح» في سجل الصيانة بدوستين
+{ // ---- «شيل خالص» و«امسح» في سجل الصيانة بدوستين
   const x=mk({owed:[{id:'o1',who:'رامز',amount:500,date:'2026-09-10',note:'سلفة'}]});
   x.run("app.go('home');alertsOpen=true;app.startOwedGet('g_رامز')");
   t('أول دوسة بتسأل بس', /askDel\('owdg_رامز'\)/.test(x.V())&&!/onclick="app\.dropOwedGroup/.test(x.V()));
-  x.run("app.askDel('owdg_رامز')");t('وبعدها «أكّد»', /onclick="app\.dropOwedGroup\('g_رامز'\)">أكّد — شيلها خالص/.test(x.V())&&x.run('D.owed.length')===1);
+  x.run("app.askDel('owdg_رامز')");t('وبعدها «أكّد»', /onclick="app\.dropOwedGroup\('g_رامز'\)">أكّد — شيل خالص/.test(x.V())&&x.run('D.owed.length')===1);
   x.run("app.cancelOwedGet();app.startOwedGet('g_رامز')");t('قفل الفورم بيرجّع السؤال من الأول', !/onclick="app\.dropOwedGroup/.test(x.V()));
   const b=x.run('JSON.stringify(D.owed)');x.run("app.dropOwedGroup('g_رامز')");t('زرار التراجع بيقول اللي حصل', x.run('lastUndo.label')==='شلت اللي ليك عند رامز', x.run('lastUndo.label'));
   x.run('app.undoLast()');t('والتراجع بيرجّعها', x.run('JSON.stringify(D.owed)')===b);

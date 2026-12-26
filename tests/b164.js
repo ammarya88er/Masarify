@@ -124,7 +124,7 @@ block('اللي كان بيتكتب بيرجع', async()=>{
   let y=again(x);t('رجع في نفس الفورم بالسطر', y.run('tab')==='add'&&y.J('[draft.place,draft.amount,draft.account,draft.cat]').join()==='مطعم,75,cash,eatout'&&/رجّعنالك اللي كنت بتكتبه/.test(y.txt()));
   y.run(YN+"render();app['saveEntry']()");t('اتسجل مرة، والمخزن اتمسح', y.J('D.txns.length')===1&&!y.store['masarify:draft']&&!/رجّعنالك/.test((y.run("app.go('add')"),y.txt())));
   y=again(y);t('وفتحه تاني مايرجعش حاجة', y.run('tab')==='home'&&y.run('draft.amount')==='');
-  y=again(x);y.run('app.draftDrop()');t('«امسحه»', y.run('draft.amount')===''&&!y.store['masarify:draft']&&!/رجّعنالك/.test(y.txt()));
+  y=again(x);y.run('app.draftDrop()');t('«امسح»', y.run('draft.amount')===''&&!y.store['masarify:draft']&&!/رجّعنالك/.test(y.txt()));
   x.run("app.go('home')");y=again(x);t('كان على شاشة تانية: بيفتح على الرئيسية واللي كتبه مستني في «+»', y.run('tab')==='home'&&(y.run("app.go('add')"),/رجّعنالك/.test(y.txt())));
   /* تاريخه يوم ما اتكتب */
   y=again(x,NOW+864e5);t('تاني يوم: التاريخ زي ما كتبه', y.run('draft.date')==='2026-09-25'&&y.run('today()')==='2026-09-26');

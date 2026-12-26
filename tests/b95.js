@@ -33,7 +33,7 @@ const sal={id:'sal',book:'me',kind:'income',amount:8000,account:'cib',date:'2026
   run("app.startOwedGet('g_سامي');app.setOwedAcct('cash');app.setOwedGot('120',0);app.confirmOwedGet('g_سامي');");
   t('وصل أكتر: 100 بيع و20 فرق فلوس', run("D.txns.find(x=>x.note==='بيع — كرسي').amount")===100&&run("D.txns.some(x=>x.icat==='diff'&&x.amount===20)"));
 }
-{ // شيلها خالص
+{ // شيل خالص
   const {run}=boot(seed({txns:[sal]}),NOW);
   run("D.sales=[{id:'s1',what:'ساعة',who:'علي',amount:500,date:'2026-11-01'},{id:'s2',what:'شنطة',who:'علي',amount:300,date:'2026-11-02'}];");
   run("app.startOwedGet('g_علي');app.setOwedAcct('cash');app.setOwedGot('200',0);app.confirmOwedGet('g_علي');");

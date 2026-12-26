@@ -108,7 +108,7 @@ block('23', ()=>{ const x=mk({vehicles:[{id:'v1',name:'العربية'}],lines:[
   x.run("app.gamSet('prePaid','4');render();");t('23: 4 شهور: مفتوح', x.on('saveGam')); });
 
 block('24 و25', ()=>{ const x=mk({vehicles:[{id:'v1',name:'العربية',regExp:'2026-10-01'},{id:'v2',name:'السكوتر'}],accounts:seed().accounts.concat([{id:'iv',name:'منصة',atype:'invest',scope:'me',opening:0,openingOffice:0,closed:true,secured:[]},{id:'fd',name:'صندوق',atype:'save',scope:'inv',inv:'iv',opening:0,openingOffice:0,saveFreq:'month',saveDay:1,saveStart:'2026-09-01',saveRate:0,saveRates:[],saveWithdraw:'2026-09-27'}])});
-  x.run("vehTab='v2';app.go('home');alertsOpen=true;render();");const oc=(x.V().match(/onclick="(app\.goVeh\([^"]*\))">جدّدها/)||[])[1];x.run(oc.replace(/&#39;/g,"'"));t('24: «جدّدها» بتفتح نفس المركبة', x.run('vehTab')==='v1', x.run('vehTab'));
+  x.run("vehTab='v2';app.go('home');alertsOpen=true;render();");const oc=(x.V().match(/onclick="(app\.goVeh\([^"]*\))">جدّد<\/button>/)||[])[1];x.run(oc.replace(/&#39;/g,"'"));t('24: «جدّد» بتفتح نفس المركبة', x.run('vehTab')==='v1', x.run('vehTab'));
   x.run("app.go('home');render();");t('25: صندوق جوه حساب استثمار مقفول: مفيش تنبيه سحب', x.txt().indexOf('سحب من صندوق')<0); });
 block('26', ()=>{ const x=mk({accounts:seed().accounts.concat([{id:'sv',name:'توفير',atype:'save',scope:'me',opening:1000,openingOffice:0,saveFreq:'month',saveDay:1,saveStart:'2026-09-01',saveRate:0,saveRates:[],saveWithdraw:'2026-09-28'}]),
     txns:[exp('rf',{refWait:true,amount:-40,refundOf:'q',date:'2026-09-22',note:'مرتجع'}),exp('rs',{refundSince:'2026-09-14',refundWait:true})]});

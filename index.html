@@ -2675,7 +2675,7 @@ function saveFieldsHtml(o,sc){
     <label class="f">ميعاد سحب (اختياري)</label>
     <div class="drow">
       <input class="f" type="date" value="${esc(o.saveWithdraw||'')}" onchange="app.svSet('${sc}','saveWithdraw',this.value,1)">
-      ${o.saveWithdraw?`<button class="chip sm" onclick="app.svSet('${sc}','saveWithdraw','',1)">شيله</button>`:''}
+      ${o.saveWithdraw?`<button class="chip sm" onclick="app.svSet('${sc}','saveWithdraw','',1)">شيل</button>`:''}
     </div>
     <div class="hint">لو حطيته، هيجيلك تنبيه قبله بأسبوع.</div>`;
 }
@@ -5302,7 +5302,7 @@ function restBar(){
   if(!draftHold&&restOn.entry&&!dWork(draft,newDraft()))restOn.entry=0;
   if(restOn.office&&!dWork(draftO,newDraftO()))restOn.office=0;
   if(!restOn[k]||(k==='entry'&&draftHold))return '';
-  return `<div class="note restb"><span>رجّعنالك اللي كنت بتكتبه</span><button class="chip sm" onclick="app.draftDrop()">امسحه</button></div>`;}
+  return `<div class="note restb"><span>رجّعنالك اللي كنت بتكتبه</span><button class="chip sm" onclick="app.draftDrop()">امسح</button></div>`;}
 let sms={busy:false,err:''};
 
 /* ==========================================================================
@@ -5784,7 +5784,7 @@ function vWelcome(){
     ${wel.accs.map((x,i)=>`<div style="border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:12px">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
         <span style="font-size:12.5px;color:var(--muted)">${esc(x.kindLabel)}</span>
-        <button class="chip sm" onclick="app.welDel(${i})">شيله</button>
+        <button class="chip sm" onclick="app.welDel(${i})">شيل</button>
       </div>
       <label class="f">الاسم</label>
       <input class="f" value="${esc(x.name)}" oninput="app.welSet(${i},'name',this.value)">
@@ -5981,7 +5981,7 @@ function installHtml(){
     <span class="rail" style="background:var(--accent)"></span>
     <span class="g"><span class="t">نزّل البرنامج على الموبايل</span>
       <span class="s" style="display:block">يبقى على الشاشة الرئيسية زي أي تطبيق، ويفتح من غير المتصفح.</span></span>
-      <div class="side"><button class="chip sm on" onclick="app.doInstall()">نزّله</button>
+      <div class="side"><button class="chip sm on" onclick="app.doInstall()">نزّل</button>
     <button class="chip sm" onclick="app.noInstall()">مش دلوقتي</button></div>
     </div>`;
 }
@@ -7622,7 +7622,7 @@ function vHome(){
   ${(done&&D.sumSeen!==done.key&&!editInline&&sumFresh())?`<div class="sec" style="margin-top:24px">
     <div class="sec-h" style="${sumNew?'':'margin-bottom:0'}"><h3 style="font-size:14px">ملخص الشهر اللي فات جاهز</h3>
       <span style="display:flex;gap:8px"><button class="chip sm${sumNew?' on':''}" onclick="app.sumNewToggle()">${sumNew?'اقفل':'افتح'}</button>
-      <button class="chip sm" aria-label="شيله" onclick="app.sumHide('${done.key}')">✕</button></span></div>
+      <button class="chip sm" aria-label="شيل" onclick="app.sumHide('${done.key}')">✕</button></span></div>
     ${sumNew?`<div class="hint" style="margin:-4px 0 10px">${esc(done.title)}</div>${sumBody(done)}`:''}</div>`:''}
   ${secHead('حساباتك','',`<button class="hlk" onclick="app.go('wallet');app.setWtab('accounts')">كل الحسابات${chev('left')}</button>`)}
   <div class="card">${accountsShow('me').map(a=>homeAcctRow(a,b)).join('')}</div>
@@ -7841,7 +7841,7 @@ function alertsPanel(){
       return;}
     rows.push(`<div class="alert">${RAIL(2,sd)}<span class="g"><span class="t">نزل كشف <bdi>${esc(a.name)}</bdi></span>
       <span class="s" style="display:block">${mLabel(key)} · السداد قبل ${dLabel(due)} · البرنامج حاسب <span class="n">${fmt(calc)}</span></span></span>
-      <div class="side"><button class="chip sm" onclick="app.stmtOpen('${a.id}')">${stmtFor===a.id?'اقفل':'اكتبه'}</button></div></div>
+      <div class="side"><button class="chip sm" onclick="app.stmtOpen('${a.id}')">${stmtFor===a.id?'اقفل':'اكتب'}</button></div></div>
       ${stmtFor!==a.id?'':`<div class="inline">
         <label class="f">مبلغ الكشف</label><input class="f" id="stin${a.id}" type="text" inputmode="decimal" oninput="numFix(this,1)">
         <label class="f">الحد الأدنى للسداد (اختياري)</label><input class="f" id="stmin${a.id}" type="text" inputmode="decimal" oninput="numFix(this,1)">
@@ -8117,8 +8117,8 @@ ${s.cycle==='trial'
         ${dateField(owedDate||today(),'app.setOwedDate')}
         <button class="btn" id="owedok" ${owedAcct&&owedGotOk(owedGot,x.debtTot>0.005)?'':'disabled'} onclick="app.confirmOwedGet('${jsArg(gid)}')">احفظ</button>
         ${confirmKey==='owd'+gid
-          ?`<div class="hint">هتشيلها من اللي ليك من غير ما توصلك فلوس.</div><button class="btn ghost" style="color:var(--clay)" onclick="app.dropOwedGroup('${jsArg(gid)}')">أكّد — شيلها خالص</button>`
-          :`<button class="btn ghost" onclick="app.askDel('owd${jsArg(gid)}')">شيلها خالص</button>`}
+          ?`<div class="hint">هتشيلها من اللي ليك من غير ما توصلك فلوس.</div><button class="btn ghost" style="color:var(--clay)" onclick="app.dropOwedGroup('${jsArg(gid)}')">أكّد — شيل خالص</button>`
+          :`<button class="btn ghost" onclick="app.askDel('owd${jsArg(gid)}')">شيل خالص</button>`}
         <button class="btn ghost" onclick="app.cancelOwedGet()">إلغاء</button>
       </div>`:''}`;
       });
@@ -8209,7 +8209,7 @@ ${s.cycle==='trial'
         ${RAIL(late?1:3,x.d)}
         <span class="g"><span class="t">${late?'انتهت ':''}${esc(x.t)}</span>
           <span class="s" style="display:block">${late?'كانت بتنتهي':'بتنتهي'} ${dayLabel(x.d)} · ${whenLabel(x.d)}</span></span>
-      <div class="side"><button class="chip sm" onclick="app.goVeh('${x.id}')">جدّدها</button></div>
+      <div class="side"><button class="chip sm" onclick="app.goVeh('${x.id}')">جدّد</button></div>
     </div>`);
     });
   }
@@ -8344,14 +8344,14 @@ ${s.cycle==='trial'
       ${RAIL(2,'')}
       <span class="g"><span class="t">المزامنة واقفة</span>
         <span class="s" style="display:block">${D.ghLastSync?`آخر مزامنة ${dLabelY(localDay(D.ghLastSync))} — `:''}اللي بتسجله متخزن على الجهاز ده بس</span></span>
-      <div class="side"><button class="chip sm" onclick="app.goSync()">ظبّطها</button></div>
+      <div class="side"><button class="chip sm" onclick="app.goSync()">ظبّط</button></div>
     </div>`);
   if(book==='me'&&!syncFresh()&&(!D.lastBackup||daysTo(D.lastBackup)<-30))rows.push(`
     <div class="alert">
       ${RAIL(4,'')}
       <span class="g"><span class="t">نسخة احتياطية</span>
         <span class="s" style="display:block">${D.lastBackup?('آخر نسخة من '+dayLabel(D.lastBackup)):'لسه معملتش نسخة من بياناتك'}</span></span>
-      <div class="side"><button class="chip sm" onclick="app.exportData()">اعملها</button></div>
+      <div class="side"><button class="chip sm" onclick="app.exportData()">نزّل نسخة</button></div>
     </div>`);
 
   /* الترتيب بالأهمية: ٠ جزء من فلوسك خلص، ١ مطلوب النهارده أو متأخر، ٢ محتاج تأكيد منك، ٣ فيه ميعاد جاي، ٤ أرصدة ومعلومات.
@@ -9252,7 +9252,7 @@ function snapHtml(){
   const me=book!=='office';
   /* فيه فاتورة لسه بتتقرا أو بتتراجع: مانبدأش واحدة جديدة فوقها من غير ما تاخد بالك */
   if(scanBusy())return `<div class="note warn">${scan.stage==='working'?'فيه فاتورة لسه بتتقرا':'فيه فاتورة لسه ماحفظتهاش'}${officeOn()?' في «'+esc(scanBook()==='office'?bookName():'فلوسي')+'»':''}.
-      <div class="chips" style="margin-top:10px"><button class="chip sm" onclick="app.scanGo()">ارجعلها</button></div></div>`;
+      <div class="chips" style="margin-top:10px"><button class="chip sm" onclick="app.scanGo()">ارجع للفاتورة</button></div></div>`;
   return `<div class="snap" style="--ns:${me?3:2}">
       <button class="big" onclick="document.getElementById('picker2').click()">${ic.cam}صوّر فاتورة</button>
       <button onclick="app.pasteImage()">${ic.img}الصق صورة</button>
@@ -9805,14 +9805,14 @@ const scanShareTxt=()=>scanSplitOver()?'<b style="color:var(--clay)">اللي ع
 function scanMyShare(){
   return Math.max(0,Math.round((scanMineNet()-scanOthers())*100)/100);
 }
-/* صنف اتشال بـ× من الفاتورة: سطر صغير مكانه «رجّعه» لحد ما تعمل حاجة تانية */
+/* صنف اتشال بـ× من الفاتورة: سطر صغير مكانه «رجّع» لحد ما تعمل حاجة تانية */
 let scanDel=null;
 const delItemBar=k=>(scanDel&&scanDel.s===scan&&scanDel.k===k)?`<div class="rl" style="justify-content:space-between;color:var(--muted);font-size:12px">
-  <span>اتشال «${esc(scanDel.item.name||'صنف')}»</span><button class="chip sm" onclick="app.undoDelItem()">رجّعه</button></div>`:'';
-/* «فيها حاجة تانية؟» في الفاتورة: قسّمها مع ناس، جزء من العهدة، جزء من حساب تاني */
+  <span>اتشال «${esc(scanDel.item.name||'صنف')}»</span><button class="chip sm" onclick="app.undoDelItem()">رجّع</button></div>`:'';
+/* «فيها حاجة تانية؟» في الفاتورة: قسّم مع ناس، جزء من العهدة، جزء من حساب تاني */
 function scanExtraOpts(){
   const L=[];
-  if(book!=='office'&&!needsTxn)L.push(['split','قسّمها مع ناس',!!scan.split]);
+  if(book!=='office'&&!needsTxn)L.push(['split','قسّم مع ناس',!!scan.split]);
   if(!needsTxn&&book!=='office'&&officeOn()&&floatAskFor(scan.account,scan.fromFloat))L.push(['float','جزء من العهدة',!!scan.fromFloat]);
   if(partAsk('scan'))L.push(['part','جزء من حساب تاني',!!scan.partOn]);
   return L;
@@ -9890,7 +9890,7 @@ function vScan0(){
           <input class="f" id="sfeeamt" type="text" inputmode="decimal" value="${esc(scan.feeAmt||'')}" oninput="app.scanVal('feeAmt',numFix(this,1))">
           ${book==='office'?`<div class="hint">الرسوم بتتحسب عليك أنت، ولما توصل <span class="n">${fmt(D.ofeeLimit)}</span> جنيه هفكرك تاخدها من العهدة.</div>`:''}`:''}</div>`:''}`}
       ${xo.length?`<div class="fcard">${extraHtml('فيها حاجة تانية؟',scan.extra,'app.scanExtra',xo,'app.scanXtra',vNo('scan')&&(scan.fromFloat||scan.partOn))}
-        ${xon('split')?`<label class="f">قسّمها مع ناس</label>
+        ${xon('split')?`<label class="f">قسّم مع ناس</label>
           ${(scan.people||[]).map((p,i)=>`<div style="display:grid;grid-template-columns:1fr 100px 34px;gap:8px;margin-bottom:8px">
             <input class="f" placeholder="الاسم" value="${esc(p.name)}" oninput="app.scanPerson(${i},'name',this.value)">
             <input class="f" type="text" inputmode="decimal" placeholder="نصيبه" value="${esc(p.amount)}" oninput="app.scanPerson(${i},'amount',numFix(this,1))">
@@ -12236,7 +12236,7 @@ const accSetHtml=()=>{accCfgSync();return `
 
         ${a.credit?`${a.closed
           ?`<div class="note warn" style="margin-top:12px">الكارت ده موقوف من ${dayLabel(a.closedOn||today())}. عملياته موجودة في السجل.</div>
-            <button class="btn ghost" onclick="app.reopenCard('${a.id}')">رجّعه</button>`
+            <button class="btn ghost" onclick="app.reopenCard('${a.id}')">رجّع الكارت</button>`
           :`${cardLinkHtml(a,a.payFrom,"app.setPayFrom_"+a.id)}
             ${cardDebt(a)>0.01
               ?`<div class="note warn">عشان توقفه لازم تسدد اللي عليه الأول (<span class="n">${fmt(cardDebt(a))}</span>).</div>`

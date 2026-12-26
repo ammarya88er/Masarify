@@ -19,7 +19,7 @@ const entry=()=>{const x=mk();x.run("app.go('add');app.setKind('expense');app.se
   is('المكتب: مكان فاضي',x.st('osave'),'مقفول|فاضل تكمّل: المحل أو المكان');x.run("app.oSet('place','س')");is('المكتب: اتكتبت',x.st('osave'),'مفتوح|');
   x.run("app.oXtra('mine')");is('المكتب: جزء من فلوسي فاضي',x.st('osave'),'مقفول|فاضل تكمّل: جزء من فلوسي'); }
 { const x=mk();x.run("app.go('scan');app.manualBill();scan.items=[{name:'شاي',amount:100,cat:'eatout'}];scan.account='cash';scan.merchant='م';app.scanExtra(true);app.scanXtra('split')");
-  is('الفاتورة: قسّمها فاضية',x.st('saveRec'),'مقفول|فاضل تكمّل: قسّمها مع ناس');x.run("app.scanPerson(0,'name','زيزو');app.scanPerson(0,'amount','30')");t('بيفتح وهو بيكتب', x.doc.getElementById('saveRec').disabled===false);is('اتكتبت',x.st('saveRec'),'مفتوح|');
+  is('الفاتورة: قسّم فاضية',x.st('saveRec'),'مقفول|فاضل تكمّل: قسّم مع ناس');x.run("app.scanPerson(0,'name','زيزو');app.scanPerson(0,'amount','30')");t('بيفتح وهو بيكتب', x.doc.getElementById('saveRec').disabled===false);is('اتكتبت',x.st('saveRec'),'مفتوح|');
   x.run("app.scanXtra('float')");is('الفاتورة: العهدة فاضية',x.st('saveRec'),'مقفول|فاضل تكمّل: جزء من العهدة'); }
 { /* عملية قديمة متحفوظة باختيار فاضي: بتتفتح وتتحفظ عادي ومفيش رقم بيتغير */
   const x=entry();x.run("app.setExtra(false);app.saveEntry()");x.run("Object.values(D.ops).forEach(o=>{Object.assign(o.d,{extra:true,hasDisc:true,fromFloat:true,owed:true,owedKind:'share'});});save();");

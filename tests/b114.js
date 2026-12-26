@@ -61,7 +61,7 @@ t('مفيش تبويب «فاتورة» ولا «إضافة» بالكلام', n
   x.run("app.cancelScan();");
   t('«إلغاء» الفاتورة بيرجعك لفورم الإضافة', x.V().indexOf('class="snap"')>-1&&x.V().indexOf('class="receipt"')<0);
   x.run("app.manualBill();app.go('home');tab='add';render();");
-  t('فيه فاتورة بتتراجع والفورم اتفتح من حتة تانية: مفيش «صوّر فاتورة»، فيه «ارجعلها»', x.V().indexOf('class="snap"')<0&&x.V().indexOf('ارجعلها')>-1);
+  t('فيه فاتورة بتتراجع والفورم اتفتح من حتة تانية: مفيش «صوّر فاتورة»، فيه «ارجع للفاتورة»', x.V().indexOf('class="snap"')<0&&x.V().indexOf('ارجع للفاتورة')>-1);
   x.run("app.cancelScan();app.go('add');app.pickFile({files:[{name:'a.jpg'}],value:''});");
   t('صورة من فورم المصروف بتفتح شاشة الفاتورة', x.run("tab")==='scan'&&x.run("scan.stage")==='working');
   x.run("app.cancelScan();app.setBook('office');app.go('add');");v=x.V();

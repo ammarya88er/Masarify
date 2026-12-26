@@ -63,9 +63,9 @@ const oe=(id,item,ocat,note,o)=>Object.assign({id,book:'office',kind:'expense',a
 { // ٩ الفاتورة: × بيتراجع
   const {run,V}=boot(seed(),NOW);
   run("app.go('scan');app.manualBill();scan.items=[{name:'أ',amount:5,cat:'eatout'},{name:'ب',amount:6,cat:'eatout'}];app.delItem(0);");
-  t('اتشال وفيه «رجّعه»', run("scan.items.length")===1&&V().indexOf('رجّعه')>-1);
+  t('اتشال وفيه «رجّع»', run("scan.items.length")===1&&V().indexOf('>رجّع</button>')>-1);
   run("app.undoDelItem();");t('رجع مكانه', run("scan.items.map(i=>i.name).join()")==='أ,ب');
-  run("app.delItem(1);app.cancelScan();app.manualBill();");t('فاتورة جديدة: مفيش «رجّعه» قديم', V().indexOf('رجّعه')<0);
+  run("app.delItem(1);app.cancelScan();app.manualBill();");t('فاتورة جديدة: مفيش «رجّع» قديم', V().indexOf('>رجّع</button>')<0);
 }
 { // ٩ إلغاء التعديل بيرجع لنفس المكان
   const S=seed({txns:[{id:'a',book:'me',kind:'expense',amount:10,cat:'eatout',account:'cash',date:'2026-10-20',op:'o1'}],

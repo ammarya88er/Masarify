@@ -34,11 +34,11 @@ await block('المزامنة واقفة', async()=>{
   const s=new Srv(), x=mk(s);await x.sync();t('شغالة: مفيش تنبيه', !x.stuck().length&&x.run('D.ghLastSync')===new Date(NOW).toISOString());
   x.setNow(NOW+2*D);s.fail='drop';await x.sync();t('النت مقطوع يومين: مفيش «واقفة»', !x.stuck().length&&/نت/.test(x.run('ghState.msg')), x.run('ghState.msg'));
   x.setNow(NOW+D-M);s.fail=401;await x.sync();t('المفتاح اترفض ولسه ماعدّاش يوم: مفيش تنبيه', !x.stuck().length&&!!x.run('ghState.msg'));
-  x.setNow(NOW+D+M);const a=x.stuck();t('عدّى يوم: «المزامنة واقفة» بآخر مرة نجحت', a.length===1&&/آخر مزامنة إمبارح — اللي بتسجله متخزن على الجهاز ده بس ظبّطها/.test(a[0]), a.join());
+  x.setNow(NOW+D+M);const a=x.stuck();t('عدّى يوم: «المزامنة واقفة» بآخر مرة نجحت', a.length===1&&/آخر مزامنة إمبارح — اللي بتسجله متخزن على الجهاز ده بس ظبّط(?!ها)/.test(a[0]), a.join());
   t('وفي المكتب كمان', x.stuck('office').length===1);
   s.fail='drop';await x.sync();t('والنت قطع بعد الرفض: لسه ظاهر', x.stuck().length===1);
   const y=mk(s,null,x.close(),NOW+3*D);t('قفلت البرنامج وفتحته: لسه ظاهر من غير ما يستنى محاولة', y.stuck().length===1&&/آخر مزامنة/.test(y.stuck()[0]), y.stuck().join());
-  y.run('app.goSync()');t('«ظبّطها» بتفتح صفحة المزامنة', y.run("setPg")==='data'&&/المزامنة التلقائية/.test(y.V()), y.run('setPg'));
+  y.run('app.goSync()');t('«ظبّط» بتفتح صفحة المزامنة', y.run("setPg")==='data'&&/المزامنة التلقائية/.test(y.V()), y.run('setPg'));
   y.run("app.openSet('')");t('والقايمة مكتوب فيها «المزامنة واقفة»', /المزامنة والنسخة الاحتياطية<[\s\S]{0,300}المزامنة واقفة/.test(y.V()));
   s.fail=null;await y.sync();t('نجحت: راح', !y.stuck().length&&!y.run('lsGet(BADKEY)'));
   y.setNow(NOW+6*D);t('وبعد 3 أيام من غير ما يفتحه: مش واقفة', !y.stuck().length);

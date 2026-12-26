@@ -78,8 +78,8 @@ const rec="scan=Object.assign(scan0(),{stage:'review',items:[{name:'لبن',amou
     x.run(`app.go('log');app.startTxnEdit({stopPropagation(){}},'${id}');`);await x.reply(0,'باقي');t('9ب: «صوّر الباقي» مادخلش على فاتورة تانية', x.J("scan.items.map(i=>i.name)").join()==='لبن,عيش');
     x.run("app.go('home');app.go('add');");t('وراح لفاتورته', x.J("scan.items.map(i=>i.name)").join()==='لبن,عيش,باقي'&&x.run("tab")==='scan', J(x.J("scan.items.map(i=>i.name)"))); }
   { const x=mkR();x.run("app.go('add');");await x.pick('a');x.run("app.setBook('office');app.go('add');");await x.reply(0,'لبن');
-    t('9ج: غيّرت الدفتر وهي بتتقرا: مابتتفتحش في المكتب', x.run("tab")==='add'&&x.run("book")==='office'&&x.V().indexOf('ارجعلها')>-1&&x.V().indexOf('«فلوسي»')>-1);
-    x.run("app.scanGo();");t('«ارجعلها» بيرجّعك لدفترها', x.run("book")==='me'&&x.run("tab")==='scan'&&x.V().indexOf('class="receipt"')>-1); }
+    t('9ج: غيّرت الدفتر وهي بتتقرا: مابتتفتحش في المكتب', x.run("tab")==='add'&&x.run("book")==='office'&&x.V().indexOf('ارجع للفاتورة')>-1&&x.V().indexOf('«فلوسي»')>-1);
+    x.run("app.scanGo();");t('«ارجع للفاتورة» بيرجّعك لدفترها', x.run("book")==='me'&&x.run("tab")==='scan'&&x.V().indexOf('class="receipt"')>-1); }
   { const x=mkR();x.run("app.go('add');");await x.pick('a');x.run("app.cancelScan();");await x.pick('b');await x.reply(1,'التانية');await x.reply(0,'الأولى');
     t('9د: رد الصورة القديمة مابيبدّلش الجديدة', x.J("scan.items.map(i=>i.name)").join()==='التانية', J(x.J("scan.items.map(i=>i.name)"))); }
   { const x=mkR();x.run(rec+"tab='scan';app.saveReceipt();app.go('add');");const id=x.run("D.txns[0].id");await x.pick('a');x.run(`app.go('log');app.startTxnEdit({stopPropagation(){}},'${id}');`);

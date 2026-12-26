@@ -99,10 +99,10 @@ const rec=(run,o)=>run("app.go('scan');scan=Object.assign({stage:'review',items:
   t('«صنف ناقص أو الفاتورة طويلة؟» و«ضيف صنف» و«صوّر الباقي»', /class="fcard radd"><span>صنف ناقص أو الفاتورة طويلة؟<\/span>/.test(v)&&v.indexOf('>ضيف صنف<')>-1&&v.indexOf('صوّر الباقي')>-1);
   t('«التاريخ · المحل»: «إمبارح · محل» و«غيّر»', /التاريخ · المحل<\/label>\s*<div class="pkd"><b onclick="app\.scanDpOpen\(\)">إمبارح · <bdi>محل<\/bdi><\/b>/.test(v)&&v.indexOf('app.scanDate')<0);
   run("app.scanDpOpen();");v=x.V();t('«غيّر»: التاريخ وخانة المحل', v.indexOf('app.scanDate')>-1&&v.indexOf('app.scanMerchant(this.value)')>-1);
-  t('«فيها حاجة تانية؟»: قسّمها مع ناس وجزء من العهدة وجزء من حساب تاني', /class="moreh">قسّمها مع ناس، جزء من العهدة، جزء من حساب تاني</.test(v)&&v.indexOf('قسّم المبلغ مع ناس؟')<0);
+  t('«فيها حاجة تانية؟»: قسّم مع ناس وجزء من العهدة وجزء من حساب تاني', /class="moreh">قسّم مع ناس، جزء من العهدة، جزء من حساب تاني</.test(v)&&v.indexOf('قسّم المبلغ مع ناس؟')<0);
   run("app.setItemCat(1,'other');");t('الحفظ مقفول لحد ما تجاوب', run("scanSaveOk()")===false);
   run("app.scanExtra(true);app.scanXtra('split');scan.people=[{name:'سامي',amount:'50'}];render();");
-  t('«قسّمها مع ناس»: الأسماء ظهرت', x.V().indexOf("app.scanPerson(0,'name'")>-1&&run("scan.split")===true);
+  t('«قسّم مع ناس»: الأسماء ظهرت', x.V().indexOf("app.scanPerson(0,'name'")>-1&&run("scan.split")===true);
   run("app['saveReceipt']();");t('الفاتورة اتسجلت وسامي عليه 50', run("D.txns.some(z=>z.items&&z.items.length===2)")&&run("D.owed.some(o=>o.who==='سامي'&&o.amount===50)"));
 }
 {const x=boot(seed(),NOW);const run=x.run;
