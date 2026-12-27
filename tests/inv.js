@@ -80,6 +80,8 @@ if(!PART||PART==='undo'){ // ٤) التراجع: أي تسجيل أو تعديل
   const all=JSON.parse(run("JSON.stringify(D.txns.map(t=>t.id))"));
   const bad=[];
   for(let i=0;i<60;i++){
+    /* التراجع عن تعديل بيرجّع فورمه مفتوح: بيتقفل الأول، عشان المقارنة تبقى على بيانات من غير تعديل مفتوح */
+    run('if(editOp)app.cancelEditOp()');
     let before=strip(run('JSON.stringify(D)'));
     const what=i%3;
     if(what===0)run(`app.go('add');app.setKind('expense');app.setAccount('${pick(accs)}');app.setCat('other');app.dset('amount','${(i+1)*7}');app.saveEntry();`);

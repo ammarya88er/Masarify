@@ -121,7 +121,7 @@ const vS=()=>seed({monthMode:'',txns:[{id:'s',book:'me',kind:'income',amount:500
   t('تعديل من غير تغيير مايغيرش حاجة', run("JSON.stringify(D.txns)")===pre);
 }
 
-// --- اشتراك بتاع حد تاني: الالتزام التدبير بس، ونصيبه مصاريف جاية لحد ما يدفعه
+// --- اشتراك بتاع حد تاني: الالتزام التدبير بس، ونصيبه مش محجوز (على الكارت، دفعة 27 ديسمبر)
 { const sal={id:'s',book:'me',kind:'income',salary:true,amount:9000,account:'cib',date:'2026-11-14'};
   const s=seed({txns:[sal],subs:[{id:'f',name:'Spotify',amount:79,cur:'EGP',cycle:'monthly',next:'2026-11-20',account:'card',cat:'subs',arr:true,owner:'other',ownerName:'وليد',payments:[],dues:[]},
     {id:'m',name:'نت',amount:300,cur:'EGP',cycle:'monthly',next:'2026-11-22',account:'cib',cat:'subs',payments:[],dues:[],people:[{name:'ياسر',amount:100}]}]});
@@ -130,11 +130,11 @@ const vS=()=>seed({monthMode:'',txns:[{id:'s',book:'me',kind:'income',amount:500
   const C=JSON.parse(run("JSON.stringify(spendCalc())"));
   const fl=C.C.filter(i=>i.k==='sub:f'), fo=C.C.filter(i=>i.oth);
   t('بتاع وليد: الالتزام التدبير بس (2.37)', fl.length===1&&fl[0].amt===2.37&&fl[0].liab===1&&fl[0].label==='Spotify (بتاع وليد) — تدبير', JSON.stringify(C.C));
-  t('ونصيبه (79) مصاريف جاية', fo.length===1&&fo[0].amt===79&&!fo[0].liab);
+  t('ونصيبه (79) على الكارت: مش محجوز', fo.length===0&&!C.X.some(i=>i.amt===79), JSON.stringify(C.C));
   const ml=C.X.filter(i=>i.k==='sub:m'), mo=C.X.filter(i=>!i.liab&&/نت/.test(i.label));
   t('متقسم مع حد: الالتزام نصيبك (200) ونصيب الناس (100) مصاريف جاية', ml.length===1&&ml[0].amt===200&&mo.length===1&&mo[0].amt===100, JSON.stringify(C.X));
   const v=JSON.parse(run("JSON.stringify(partsView())"));
-  t('في الأجزاء: نصيب الناس من المصاريف (oth 179)', v.oth===179, JSON.stringify(v.oth));
+  t('في الأجزاء: نصيب الناس من حساب البنك بس (oth 100)', v.oth===100, JSON.stringify(v.oth));
   const L=JSON.parse(run("JSON.stringify(liabRows())"));
   t('«التزاماتك»: «Spotify (بتاع وليد) — تدبير» بالتدبير بس', L.rows.some(r=>r.nm==='Spotify (بتاع وليد) — تدبير'&&r.amt===2.37), JSON.stringify(L.rows));
 }

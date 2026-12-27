@@ -6562,7 +6562,7 @@ function monthStats(){
    X = فلوسك الجاهزة (كاش وبنك ومحافظ، من غير فلوس المكتب والتوفير)
        ناقص كل اللي هيتخصم منها لحد يوم المرتب (يومه نفسه محسوب): اشتراكات وتدبيرها، أقساط،
        مصاريف حسابات، وكشف الكارت اللي ميعاد سداده قبل المرتب.
-   C = X ناقص الاشتراكات (وتدبيرها) اللي هتتخصم على الكارت لحد المرتب، حتى لو طلع بالسالب.
+   C = X ناقص نصيبك من الاشتراكات (وتدبيرها) اللي هتتخصم على الكارت لحد المرتب، حتى لو طلع بالسالب.
    Y = C ناقص باقي اللي عليك: اللي على الكارت دلوقتي (غير الكشف اللي في X) وفلوس عليك لحد.
    Z = Y زايد اللي ليك عند الناس.
    يوم المرتب = شهر من آخر مرتب؛ لو عدّى ولسه مااتسجلش، الحسبة بتمشي يوم بيوم.
@@ -6589,11 +6589,12 @@ function spendCalc(){
     while(c.next&&c.next<=target&&g++<24){
       const price=c.cur==='USD'?r2(subPrice(c)*(D.rate||0)):subPrice(c);
       const fee=c.cur==='USD'?0:subFeeAt(s,price);
-      /* الالتزام نصيبك والتدبير بس؛ نصيب الناس (أو الاشتراك كله لو بتاع حد تاني) مصاريف جاية لحد ما يدفعوه (oth) */
+      /* الالتزام نصيبك والتدبير بس. نصيب الناس (أو الاشتراك كله لو بتاع حد تاني) مصاريف جاية لو هيتخصم من حساب فيه فلوسك،
+         ومش محجوز لو على الكارت: مفيش فلوس بتطلع منك يومها، وهم بيدفعوه قبل ما الكشف يتسدد */
       /* (بتاع الدفتر التاني: زي ما كان، كله) */
       const L0=where(subAcc(s))||(isCard(subAcc(s))?C:null), mine=subOwner(s)==='office'?price:c.cur==='USD'?r2(subMineAt(s,subPrice(c))*(D.rate||0)):subMineAt(s,price);
       if(L0){add(L0,subOwner(s)==='other'?subLiabName(s):s.name+(fee?' + تدبير':''),mine+fee,c.next,1,{k:'sub:'+s.id,nm:subLiabName(s)});
-        add(L0,s.name+' — نصيب '+(subOwner(s)==='other'?(String(s.ownerName||'').trim()||'حد'):'الناس'),price-mine,c.next,0,{oth:1});}
+        if(L0===X)add(X,s.name+' — نصيب '+(subOwner(s)==='other'?(String(s.ownerName||'').trim()||'حد'):'الناس'),price-mine,c.next);}
       if(c.promo&&Number(c.promo.left)>0)c.promo.left--;
       c.next=subNextOf(c);
     }
@@ -6995,7 +6996,7 @@ function partsView(S){
   const C=liabInfo(S,F);
   const over=r2(Math.max(0,C.liab-P.l)), stmtE=r2(Math.max(0,C.stmt-C.stmtLiab));
   /* اللي جاي ومش التزام: من المصاريف. تدبير شرا عادي (زي تدبير الاشتراك: وهو مستني، وبعد ما ينزل على الكارت لحد ما يتسدد)،
-     ونصيب الناس في اشتراك على الكارت (لحد ما يدفعوه) */
+     ونصيب الناس في اشتراك هيتخصم من حساب فيه فلوسك */
   const AF=arrOnCard(S,F), oth=r2(S.X.filter(i=>!i.liab&&!i.acct).concat(S.C.filter(i=>i.oth),AF).reduce((a,i)=>a+i.amt,0));
   const food=foodCalc(S,F);
   return {P,ps,C,over,stmtE,oth,AF,food,e:r2(P.e-stmtE-oth-over-(food?food.left:0)),
@@ -7161,7 +7162,7 @@ function splitPanel(S,pv){
   /* كشف الكارت اللي ميعاد سداده قبل المرتب (من غير الالتزامات اللي فيه — دي في الصف اللي فوقه) */
   const SL=S.X.filter(i=>i.acct&&i.sd).map(i=>{const lb=(F.Q[i.acct]||[]).filter(q=>q.d&&q.d<i.sd).reduce((a,q)=>a+q.l,0);
     return {label:i.label,amt:r2(i.amt-Math.min(i.amt,lb)),sub:'آخر ميعاد للسداد '+on(i.when),d:i.when};}).filter(i=>i.amt>0.004);
-  /* مصاريف جاية ومش التزامات: تدبير شرا عادي (مستني، أو نزل على الكارت ولسه ماتسددش)، ونصيب الناس في اشتراك لحد ما يدفعوه */
+  /* مصاريف جاية ومش التزامات: تدبير شرا عادي (مستني، أو نزل على الكارت ولسه ماتسددش)، ونصيب الناس في اشتراك جاي على حساب مش كارت */
   const OL=byD(S.X.filter(i=>!i.liab&&!i.acct).concat(S.C.filter(i=>i.oth)).map(i=>({label:i.label,amt:i.amt,sub:when(i),d:(i.now||!i.when)?td:i.when}))
     .concat(pv.AF.map(i=>({label:i.label,amt:i.amt,d:i.d,sub:'نزل على الكارت '+dLabel(i.d)+' · لسه ماسددتهوش'}))));
   const E=pv.e, tot=r2(pv.P.liquid-E), neg=E<0;
