@@ -46,7 +46,7 @@ const mk=o=>{const x=boot(seed(Object.assign({monthMode:'cal'},o||{})),NOW);x.J=
 }
 { // ---- رصيد بالسالب في «دفتر المكتب»: الرقم في خانته عشان الناقص مايتقلبش
   const x=mk({});x.run("D.txns.unshift({id:'o9',book:'office',kind:'expense',amount:50,cat:'misc',item:'ورق',account:'ocash',date:'2026-09-10'});sortTxns();save();app.setBook('me');app.openSet('daftar')");
-  const h=(x.V().match(/لسه فيه رصيد عهدة:.*?<\/div>/)||[''])[0];t('الأرقام في رصيد العهدة معزولة', /<span class="n">[^<]*\d/.test(h)&&!/\d/.test(h.replace(/<span class="n">.*?<\/span>/g,'')), h.slice(0,200));
+  const h=(x.V().match(/تصفّي الرصيد<\/b>.*?<\/div>/)||[''])[0];t('الأرقام في رصيد العهدة معزولة', /<span class="n">[^<]*\d/.test(h)&&!/\d/.test(h.replace(/<span class="n">.*?<\/span>/g,'')), h.slice(0,200));
 }
 { // ---- البحث بإجمالي الصف مع تصنيف متختار، ومع صنف في اسمه نفس الرقم
   const x=mk({txns:[{id:'r1',book:'me',kind:'expense',amount:380,account:'cib',cat:'home',merchant:'محل',date:'2026-09-10',_q:1,items:[{name:'كيس 500',amount:228,cat:'home'},{name:'لمبة',amount:152,cat:'home'}]},{id:'r2',book:'me',kind:'expense',amount:120,account:'cash',cat:'home',date:'2026-09-10',partOf:'r1',note:'باقي الدفع',_q:2}]});

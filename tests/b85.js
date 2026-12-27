@@ -25,7 +25,7 @@ const sub=o=>Object.assign({id:'a',name:'خدمة',amount:100,cur:'EGP',cycle:'m
   run("app.lvMore('subs');");
   const v=V(), i1=v.indexOf('id="sub-a"'), i2=v.indexOf('id="sub-y"'), i3=v.indexOf('id="sub-z"');
   t('المتوقفة تحت (حتى اللي لسه مدته ماخلصتش)', i1>-1&&i1<i2&&i1<i3, [i1,i2,i3].join());
-  t('باهتة', /id="sub-y" style="[^"]*opacity:\.5/.test(v)&&/id="sub-z" style="[^"]*opacity:\.5/.test(v));
+  t('باهتة', /class="panel fd" id="sub-y"/.test(v)&&/class="panel fd" id="sub-z"/.test(v));
   t('مكتوب «هيقف» و«اتوقف»', v.indexOf('هيقف يوم 1 نوفمبر')>-1&&v.indexOf('اتوقف يوم 20 أكتوبر')>-1);
   t('العدد للشغالين بس', /<b>1<\/b><span>اشتراك/.test(v));
   const blk=v.slice(i2,i3);
@@ -35,7 +35,7 @@ const sub=o=>Object.assign({id:'a',name:'خدمة',amount:100,cur:'EGP',cycle:'m
   run("app.resSet('next','2026-11-15');app.resSet('amount','150');app.resSet('cycle','yearly');app.resDo('z');");
   const z=JSON.parse(run("JSON.stringify(D.subs.find(s=>s.id==='z'))"));
   t('رجع بالبيانات الجديدة', !z.cancelAtEnd&&z.next==='2026-11-15'&&z.amount===150&&z.cycle==='yearly'&&z.day===15);
-  run("render();");t('ورجع مكانه وشكله', !/id="sub-z" style="[^"]*opacity/.test(V()));
+  run("render();");t('ورجع مكانه وشكله', !/fd" id="sub-z"/.test(V()));
   run("app.resOpen('y');app.resSet('next','2026-10-01');");
   t('ميعاد قبل النهارده مايتقبلش', run("resOk()")===false);
   run("app.resSet('next',today());app.resDo('y');");
@@ -47,7 +47,7 @@ const sub=o=>Object.assign({id:'a',name:'خدمة',amount:100,cur:'EGP',cycle:'m
     certs:[{id:'r',name:'اتصرفت',type:'cert',amount:1000,monthly:10,start:'2026-03-01',account:'cib',bank:'cib',redeemed:true,redeemedOn:'2026-09-01',payments:[]},
       {id:'k',name:'شغالة',type:'cert',amount:1000,monthly:10,start:'2026-01-01',account:'cib',bank:'cib',payments:[]}]});
   const {run,V}=boot(S,NOW);run("app.go('wallet');wtab='ins';render();");
-  t('القسط اللي خلص تحت وباهت', V().indexOf('id="pay-n"')<V().indexOf('id="pay-d"')&&/id="pay-d" style="[^"]*opacity:\.5/.test(V()));
+  t('القسط اللي خلص تحت وباهت', V().indexOf('id="pay-n"')<V().indexOf('id="pay-d"')&&/class="panel fd" id="pay-d"/.test(V())&&!/fd" id="pay-n"/.test(V()));
   run("app.go('assets');app.setAtab('certs');");
   t('الشهادة اللي اتصرفت تحت وباهتة', V().indexOf('شغالة')<V().indexOf('اتصرفت<')&&/opacity:\.5/.test(V()));
 }

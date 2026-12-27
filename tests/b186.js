@@ -76,7 +76,7 @@ const EX=(id,date,amount,o)=>Object.assign({id,book:'me',kind:'expense',amount,a
     txns:[EX('ts1','2026-09-14',100,{account:'card',cat:'subs',note:'Musicly'}),EX('ts2','2026-09-14',100,{account:'card',cat:'subs',note:'Musicly'})]});
   x.run("app.go('home');alertsOpen=true;render()");const h=x.tx();
   t('تنبيه التدبير: بتاع مين', (h.match(/Musicly \(بتاع رامز\) تدبير دفعة/g)||[]).length===1&&/Musicly تدبير دفعة/.test(h), h.slice(0,600));
-  t('و«مستني الخصم» كمان', /Musicly \(بتاع نادر\) مستني الخصم/.test(h));
+  t('و«مستني الخصم» كمان', /Musicly \(بتاع نادر\) 100 جنيه · مستني الخصم/.test(h));
 }
 { // ---- «شيل خالص» و«امسح» في سجل الصيانة بدوستين
   const x=mk({owed:[{id:'o1',who:'رامز',amount:500,date:'2026-09-10',note:'سلفة'}]});
@@ -156,7 +156,7 @@ const EX=(id,date,amount,o)=>Object.assign({id,book:'me',kind:'expense',amount,a
 { // ---- اشتراك المكتب ليه نفس اسم اشتراكك، وزرار التراجع بعد التصفية
   const S=(id,o)=>Object.assign({id,name:'Musicly',amount:100,cur:'EGP',cycle:'month',next:'2026-09-16',account:'card',payments:[]},o);
   const x=mk({officeOn:true,subs:[S('s1'),S('s2',{owner:'office',ocat:'c1'})]});x.run("app.go('home');alertsOpen=true;render()");
-  t('اشتراك المكتب باين إنه بتاع المكتب', /Musicly \(بتاع المكتب\) مستني الخصم/.test(x.tx())&&/Musicly مستني الخصم/.test(x.tx()), x.tx().slice(0,400));
+  t('اشتراك المكتب باين إنه بتاع المكتب', /Musicly \(بتاع المكتب\) 100 جنيه · مستني الخصم/.test(x.tx())&&/Musicly 100 جنيه · مستني الخصم/.test(x.tx()), x.tx().slice(0,400));
   x.run("app.setBook('office');app.go('home');app.hdOpen('new','give');app.hdSet('who','سامي');app.hdAcc('ocash');app.hdSet('amt','100');app.hdGiveSave()");
   const h=x.run('D.holders[0]&&D.holders[0].id');x.run(`app.hdOpen('${h}','settle');app.hdLine(0,'item','شاي');app.hdLine(0,'ocat',D.ocats[0].id,1);app.hdLine(0,'amount','100');app.hdSettleSave('${h}')`);
   t('زرار التراجع بيقول إن التصفية اتسجلت', x.run(`holderBal('${h}')`)===0&&x.run('lastUndo.label')==='صفّيت مع سامي', x.run('lastUndo&&lastUndo.label'));

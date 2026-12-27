@@ -336,6 +336,8 @@ input[type=time].f::-webkit-datetime-edit{padding:0;line-height:1;}
   font:inherit;font-size:12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;}
 .snap button.big{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600;font-size:13.5px;}
 .snap button:disabled{opacity:.5;}
+/* حاجة خلصت أو وقفت: الكلام بس باهت، والزراير واللي تحتها (فورم التعديل) زي ما هم */
+.fd>:has(~.chips){opacity:.5;}
 .snap svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;}
 .lnk{background:none;border:0;color:var(--accTx);font:inherit;font-size:12.5px;padding:8px 2px 0;cursor:pointer;}
 
@@ -522,11 +524,11 @@ nav .fab svg{width:28px;height:28px;stroke-width:2;}
 /* لون التنبيه نقطة جنب العنوان، والزراير كلها بإطار بنفس المقاس */
 .alert .rail{width:8px;height:8px;border-radius:4px;}
 .alert .side .chip{background:transparent;border:1.5px solid var(--accTx);color:var(--accTx);font-weight:600;font-size:13px;padding:6px 0;border-radius:10px;}
-.alert .side .chip.on{background:var(--accent);border-color:var(--accent);color:var(--on);}
 .alert .tg{display:inline-flex;align-items:center;gap:4px;color:var(--accTx);font-size:12px;padding:8px 0;margin:0 0 -8px;cursor:pointer;}
 .edl{color:var(--accTx);white-space:nowrap;font-weight:600}.edl .chev{width:12px;height:12px;vertical-align:-2px;margin-inline-start:2px}
 .alert .side .vl{text-align:center;display:block;overflow:hidden;white-space:nowrap;}
 .alert .side .chip{text-align:center;}
+.alv{white-space:nowrap;}.alv .n{color:var(--ink);font-weight:600;}
 .alert .g{flex:1;min-width:0;}
 .alert .t{display:block;font-size:14px;line-height:1.45;overflow-wrap:anywhere;}
 .alert .s{font-size:11px;color:var(--muted);margin-top:6px;}
@@ -2851,12 +2853,12 @@ function promoFields(o,setFn,pickFn,key){
       <input class="f" type="text" inputmode="numeric" maxlength="3" value="${esc(o.promoN||'')}" oninput="${setFn}('promoN',numFix(this,0))" onchange="${pickFn}('promoN',this.value)">
       ${promoEndDate(o.next,o.cycle,o.promoN,o.every)?`<div class="hint">السعر العادي هيبدأ من دفعة ${dayLabel(promoEndDate(o.next,o.cycle,o.promoN,o.every))}.</div>`:''}`:''}`;
 }
-/* «النوع»: أسبوعي (كل أسبوع · كل أسبوعين · عدد تاني) · شهري (كل شهر · كل 3 شهور · كل 6 شهور · كل سنة · عدد تاني)،
+/* «النوع»: بالأسابيع (كل أسبوع · كل أسبوعين · عدد تاني) · بالشهور (كل شهر · كل 3 شهور · كل 6 شهور · كل سنة · عدد تاني)،
    و«تجربة مجانية» و«باقة برصيد» في «ضيف اشتراك» بس. dn: أنهي فورمة، pre: 'after' لـ«هيتجدد إزاي؟» بعد التجربة */
 function cycRows(key,d,dn,pre,opt){
   opt=opt||{};const ck=pre?'afterCycle':'cycle', ek=pre?'afterEvery':'every', ok=pre?'afterOther':'evOther';
   const c=d[ck]||'monthly', top=c==='yearly'?'monthly':c;
-  const tops=[{id:'weekly',label:'أسبوعي'},{id:'monthly',label:'شهري'}].concat(opt.trial?[{id:'trial',label:'تجربة مجانية'}]:[]).concat(opt.line?[{id:'line',label:'باقة برصيد'}]:[]);
+  const tops=[{id:'weekly',label:'بالأسابيع'},{id:'monthly',label:'بالشهور'}].concat(opt.trial?[{id:'trial',label:'تجربة مجانية'}]:[]).concat(opt.line?[{id:'line',label:'باقة برصيد'}]:[]);
   let h=pickRow(key,tops,top,`((v)=>app.cycSet('${dn}','${pre||''}','cycle',v))`,1);
   if(top!=='weekly'&&top!=='monthly')return h;
   const pre0=top==='weekly'?[1,2]:[1,3,6,12], n=cycPer(c,d[ek]).n, oth=!!d[ok]||pre0.indexOf(n)<0;
@@ -3428,6 +3430,10 @@ function parseVchMsg(raw){
 }
 /* ترتيب الفاوتشرات: الشغال ← المبعوت ← المستخدم والمنتهي، وجوه كل مجموعة اللي ينتهي بعدين فوق */
 const vchRank=v=>vchLive(v)?0:(v.given&&vchOpen(v))?1:2;
+/* ترتيب الفاوتشرات في كل مكان: اللي ينفع يتستخدم، اللي بينتهي الأول فوق (من غير تاريخ في الآخر)، وبعده المبعوت بنفس الترتيب،
+   وبعدهم اللي خلص والأحدث فوق */
+const vchSort=L=>L.map((v,i)=>({v,i,r:vchRank(v),d:String(v.expiry||'')}))
+  .sort((a,b)=>a.r-b.r||(a.d===b.d?b.i-a.i:a.r<2?(!a.d?1:!b.d?-1:a.d<b.d?-1:1):a.d<b.d?1:-1)).map(x=>x.v);
 const vchOpen=v=>!v.used&&(!v.expiry||v.expiry>=today());
 /* فاوتشرات الحركة: t.voucher (واحد) أو t.vouchers (أكتر من واحد في فاتورة) */
 const txVchs=t=>t.vouchers||(t.voucher?[t.voucher]:[]);
@@ -3759,7 +3765,7 @@ const insLast=i=>{const l=(i.payments||[]).filter(p=>p.type!=='skip');return l.l
 function insWhen(i){
   if(insDone(i))return 'خلص';
   if(i.mode==='bank'){const e=insSchedule(i)[Number(i.paid)||0];return e?('الجاي مع كشف '+mLabel(e.key)):'';}
-  if(insByDay(i)){const d=insDueDate(i);return daysTo(d)>3?'الجاي '+dLabel(d):dLabel(d)+' · '+whenLabel(d);}
+  if(insByDay(i)){const d=insDueDate(i);const a=dLabel(d), b=whenLabel(d);return daysTo(d)>3?'الجاي '+a:a===b?a:a+' · '+b;}
   if(!salaryThisPeriod())return 'مستني المرتب';
   if(!insDue(i))return 'دافع لحد '+mLabel(insCov(i)||insFirst(i));
   return 'مع المرتب';
@@ -6050,7 +6056,7 @@ function installHtml(){
     <span class="rail" style="background:var(--accent)"></span>
     <span class="g"><span class="t">نزّل البرنامج على الموبايل</span>
       <span class="s" style="display:block">يبقى على الشاشة الرئيسية زي أي تطبيق، ويفتح من غير المتصفح.</span></span>
-      <div class="side"><button class="chip sm on" onclick="app.doInstall()">نزّل</button>
+      <div class="side"><button class="chip sm" onclick="app.doInstall()">نزّل</button>
     <button class="chip sm" onclick="app.noInstall()">مش دلوقتي</button></div>
     </div>`;
 }
@@ -7704,6 +7710,9 @@ function vHome(){
 const canHoldFix=t=>!!(t&&t.usd&&!t.hold&&isCreditAcc(t.account));
 /* لون خط التنبيه على حسب أهميته */
 const ALC={0:'var(--clay)',1:'var(--clay)',2:'#E8A03C',3:'#4F86C6',4:'#9AA3AE'};
+/* تنبيه فيه مبلغ وزرارين (أو أكتر): المبلغ أول السطر اللي تحت الاسم، عشان الصف مايطولش. بزرار واحد: المبلغ فوق الزرار (alSide) */
+const alAmt=(v,cur)=>`<span class="alv">${money(v,cur)}</span> · `;
+const alSide=(v,cur)=>`<span class="vl" style="white-space:nowrap">${money(v,cur)}</span>`;
 const RAIL=(g,d)=>'<span class="rail" data-g="'+g+'" data-d="'+esc(String(d||''))+'" style="background:'+ALC[g]+'"></span>';
 function alertsPanel(){
   let rows=[];
@@ -7810,10 +7819,9 @@ function alertsPanel(){
     <div class="alert">
       ${RAIL(2,t.date)}
       <span class="g"><span class="t">${esc(T.title)}</span>
-        <span class="s" style="display:block">${T.extra?esc(T.extra)+' · ':''}${t.insInt?'فايدة قسط متوقعة':money(t.usd,'USD')+' · '+(t.hold?'محجوز':'سعر تقريبي')} · ${dLabel(t.date)}</span></span>
-      <div class="side"><span class="vl" style="white-space:nowrap">${money(t.amount,'EGP')}</span>
-      ${canHoldFix(t)?`<button class="chip sm${fixFor===t.id&&fixMode==='hold'?' on':''}" onclick="app.startFix('${t.id}','hold')">محجوز</button>`:''}
-      <button class="chip sm${fixFor===t.id&&fixMode!=='hold'?' on':''}" onclick="app.startFix('${t.id}','final')">أكّد المبلغ</button></div>
+        <span class="s" style="display:block">${canHoldFix(t)?alAmt(t.amount,'EGP'):''}${T.extra?esc(T.extra)+' · ':''}${t.insInt?'فايدة قسط متوقعة':money(t.usd,'USD')+' · '+(t.hold?'محجوز':'سعر تقريبي')} · ${dLabel(t.date)}</span></span>
+      <div class="side">${canHoldFix(t)?`<button class="chip sm" onclick="app.startFix('${t.id}','hold')">${fixFor===t.id&&fixMode==='hold'?'اقفل':'محجوز'}</button>`:alSide(t.amount,'EGP')}
+      <button class="chip sm" onclick="app.startFix('${t.id}','final')">${fixFor===t.id&&(fixMode!=='hold'||!canHoldFix(t))?'اقفل':'أكّد المبلغ'}</button></div>
     </div>
     ${fixFor===t.id?(fixMode==='hold'&&canHoldFix(t)?`<div class="inline">
       ${holdField('fixbal','',"app.holdLive('fixbal','"+t.account+"',"+t.amount+")",t.account,t.amount,Number(t.usd)||0)}
@@ -7832,7 +7840,7 @@ function alertsPanel(){
       ${RAIL(2,f.next)}
       <span class="g"><span class="t">${esc(f.name)} — ${esc(a.name)}</span>
         <span class="s" style="display:block">اتخصم كام؟ · ${dLabel(f.next)}</span></span>
-      <div class="side"><button class="chip sm${feeAsk===k?' on':''}" onclick="app.feeAskOpen('${k}')">سجّل</button></div>
+      <div class="side"><button class="chip sm" onclick="app.feeAskOpen('${k}')">${feeAsk===k?'اقفل':'سجّل'}</button></div>
     </div>
     ${feeAsk===k?`<div class="inline">
       <label class="f">اتخصم كام؟</label>
@@ -7848,10 +7856,10 @@ function alertsPanel(){
     rows.push(`<div class="alert"${certAsk===c.id?' style="flex-wrap:wrap"':''}>
       ${RAIL(2,c.end)}
       <span class="g"><span class="t">${esc(c.name)}</span>
-        <span class="s" style="display:block">ميعاد التجديد ${dLabel(c.end)}${sec?' · ضامنة '+esc(sec.name):''}</span></span>
-      <div class="side"><span class="vl" style="white-space:nowrap">${money(c.amount,'EGP')}</span>
+        <span class="s" style="display:block">${sec?'':alAmt(c.amount,'EGP')}ميعاد التجديد ${dLabel(c.end)}${sec?' · ضامنة '+esc(sec.name):''}</span></span>
+      <div class="side">${sec?alSide(c.amount,'EGP'):''}
       <button class="chip sm" onclick="app.renewCert('${c.id}')">جددتها</button>
-      ${sec?'':`<button class="chip sm" onclick="app.cashCert('${c.id}')">صرفتها</button>`}</div>
+      ${sec?'':`<button class="chip sm" onclick="app.cashCert('${c.id}')">${certAsk===c.id?'اقفل':'صرفتها'}</button>`}</div>
       ${certAsk===c.id?`<div style="flex-basis:100%;margin-top:4px">${wsvCard('',"((v)=>app.cashCert('"+c.id+"',v))",'cask'+c.id)}
         <button class="btn ghost" onclick="app.cashCert('${c.id}')">إلغاء</button></div>`:''}
     </div>`);
@@ -7882,7 +7890,7 @@ function alertsPanel(){
       <span class="g"><span class="t">${esc(T.title)}</span>
         <span class="s" style="display:block">${T.extra?esc(T.extra)+' · ':''}مستني مرتجع · ${w===0?'من النهارده':'بقاله '+nDays(w)} · ${(RL.length?RL.map(e=>e.x.account):[t.account]).map(a=>'<bdi>'+esc(accName(a))+'</bdi>').join(' و')}${t.usd?' · '+money(t.usd,'USD'):''}</span></span>
       <div class="side"><span class="vl" style="white-space:nowrap">${money(rv,'EGP')}</span>
-      <button class="chip sm" onclick="app.startRefundBack('${t.id}')">رجع</button></div>
+      <button class="chip sm" onclick="app.startRefundBack('${t.id}')">${rbackFor===t.id?'اقفل':'رجع'}</button></div>
     </div>
     ${rbackFor===t.id?`<div class="inline">
       ${RL.filter(e=>!e.x.usd).map(e=>`<label class="f">${RL.length>1?'<span class="n">'+fmt(e.v)+'</span> من <bdi>'+esc(accName(e.x.account))+'</bdi> — ':''}رجعت على أنهي حساب؟</label>
@@ -7947,7 +7955,7 @@ function alertsPanel(){
       ${RAIL(3,'')}
       <span class="g"><span class="t"><bdi>${esc(a.name)}</bdi>: <span class="n">${fmtI(X.v)}</span> لسه برا الصندوق</span>
         <span class="s" style="display:block">حوّلتهم ${dLabel(X.t.date)}، ولسه ماحطيتهمش في ${F.length>1?'صندوق':'<bdi>'+esc(F[0].name)+'</bdi>'}</span></span>
-      <div class="side"><button class="chip sm" onclick="app.invPut('${a.id}')">حطيتهم</button>
+      <div class="side"><button class="chip sm" onclick="app.invPut('${a.id}')">${outAsk===a.id&&F.length>1?'اقفل':'حطيتهم'}</button>
       <button class="chip sm" onclick="app.invLeave('${a.id}')">سيبهم</button></div>
       ${outAsk===a.id&&F.length>1?`<div style="flex-basis:100%;margin-top:4px"><label class="f">في أنهي صندوق؟ <b>*</b></label>
         ${pickRow('',F.map(f=>({id:f.id,label:'<bdi>'+esc(f.name)+'</bdi>'})),'',"((v)=>app.invPut('"+a.id+"',v))",1)}
@@ -7967,9 +7975,8 @@ function alertsPanel(){
     <div class="alert">
       ${RAIL(d<=0?1:3,a.saveWithdraw)}
       <span class="g"><span class="t">سحب من <bdi>${esc(a.name)}</bdi></span>
-        <span class="s" style="display:block">${d>0?'باقي '+nDays(d)+' · '+dLabel(a.saveWithdraw):d===0?'النهارده':d===-1?'كان إمبارح':'فات '+nDays(-d)+' · '+dLabel(a.saveWithdraw)}</span></span>
-      <div class="side"><span class="vl" style="white-space:nowrap">${money((bs[a.id]||0)+saveAccrued(a),'EGP')}</span>
-      <button class="chip sm" onclick="app.saveWithdrawGo('${a.id}')">حوّل</button>
+        <span class="s" style="display:block">${alAmt((bs[a.id]||0)+saveAccrued(a),'EGP')}${d>0?'باقي '+nDays(d)+' · '+dLabel(a.saveWithdraw):d===0?'النهارده':d===-1?'كان إمبارح':'فات '+nDays(-d)+' · '+dLabel(a.saveWithdraw)}</span></span>
+      <div class="side"><button class="chip sm" onclick="app.saveWithdrawGo('${a.id}')">حوّل</button>
       <button class="chip sm" onclick="app.saveWithdrawDone('${a.id}')">خلاص</button></div>
     </div>`);});}
 
@@ -7995,21 +8002,22 @@ function alertsPanel(){
     <div class="alert">
       ${RAIL(insDue(i)?1:3,'')}
       <span class="g"><span class="t">${esc(i.name)}</span>
-        <span class="s" style="display:block">قسط · ${insWhen(i)} · ${esc(accName(i.account))}</span></span>
-      <div class="side"><span class="vl" style="white-space:nowrap">${money(insNextAmount(i),'EGP')}</span>
-      <button class="chip sm${insDue(i)?' on':''}" onclick="app.startPay('${i.id}')">سدد</button>
+        <span class="s" style="display:block">${canPostpone(i)?alAmt(insNextAmount(i),'EGP'):''}قسط · ${insWhen(i)} · ${esc(accName(i.account))}</span></span>
+      <div class="side">${canPostpone(i)?'':alSide(insNextAmount(i),'EGP')}
+      <button class="chip sm" onclick="app.startPay('${i.id}')">سدد</button>
       ${canPostpone(i)?`<button class="chip sm" onclick="app.postponeIns('${i.id}')">أجّل شهر</button>`:''}</div>
     </div>`));
 
+  const sub2=s=>s.cycle!=='trial'&&daysTo(s.next)<=0&&s.held!==s.next;   /* «اتخصم» و«لسه» */
   if(book==='me')(D.subs||[]).filter(s=>subSoon(s)&&!(s.hideUntil===s.next&&daysTo(s.next)>0)).forEach(s=>rows.push(`
     <div class="alert">
       ${RAIL(daysTo(s.next)<=0?1:3,s.next+' '+(s.at||''))}
       <span class="g"><span class="t">${subWhoH(s)}</span>
-        <span class="s" style="display:block">${s.cycle==='trial'?(daysTo(s.next)<=0?(s.willRenew?'التجربة خلصت — حوّل لاشتراك':'التجربة خلصت — كنت هتلغيها'):'التجربة بتنتهي'):(daysTo(s.next)<=0?'مستني الخصم':cycleLabel(s))} · ${whenLabel(s.next)}${(s.promo&&Number(s.promo.left)===0&&!s.promo.done)?' · الدفعة دي بالسعر العادي':''}</span></span>
-      <div class="side">${s.cycle==='trial'?'':`<span class="vl" style="white-space:nowrap">${money(subPrice(s),s.cur)}</span>`}
+        <span class="s" style="display:block">${sub2(s)?alAmt(subPrice(s),s.cur):''}${s.cycle==='trial'?(daysTo(s.next)<=0?(s.willRenew?'التجربة خلصت — حوّل لاشتراك':'التجربة خلصت — كنت هتلغيها'):'التجربة بتنتهي'):(daysTo(s.next)<=0?'مستني الخصم':cycleLabel(s))} · ${whenLabel(s.next)}${(s.promo&&Number(s.promo.left)===0&&!s.promo.done)?' · الدفعة دي بالسعر العادي':''}</span></span>
+      <div class="side">${s.cycle==='trial'||sub2(s)?'':alSide(subPrice(s),s.cur)}
 ${s.cycle==='trial'
         ?`<button class="chip sm" onclick="app.${(s.willRenew&&daysTo(s.next)<=0)?'convertNow':'goSubs'}('${s.id}')">${(s.willRenew&&daysTo(s.next)<=0)?'حوّل':'شوف'}</button>`
-        :(daysTo(s.next)<=0?`<button class="chip sm" onclick="app.subCharged('${s.id}')">اتخصم</button>${s.held===s.next?'':`<button class="chip sm" onclick="app.subHold('${s.id}')">لسه</button>`}`:'')}
+        :(daysTo(s.next)<=0?`<button class="chip sm" onclick="app.subCharged('${s.id}')">اتخصم</button>${!sub2(s)?'':`<button class="chip sm" onclick="app.subHold('${s.id}')">لسه</button>`}`:'')}
       ${daysTo(s.next)>0?`<button class="chip sm" onclick="app.hideSubAlert('${s.id}')">شفتها</button>`:''}</div>
     </div>`));
 
@@ -8050,10 +8058,9 @@ ${s.cycle==='trial'
     rows.push(`<div class="alert">
       ${RAIL(4,'')}
       <span class="g"><span class="t">العهدة عليها ليك</span>
-        <span class="s" style="display:block">من التقفيل اللي فات (لحد ${dayLabel(c.to)})</span></span>
-      <div class="side"><span class="vl" style="white-space:nowrap">${money(x.rem,'EGP')}</span>
-      <button class="chip sm${loanFor==='got:'+k?' on':''}" onclick="app.clOpen('got','${k}')">وصل</button>
-      <button class="chip sm${loanFor==='cl:'+k?' on':''}" onclick="app.clOpen('cl','${k}')">خدتها</button></div>
+        <span class="s" style="display:block">${alAmt(x.rem,'EGP')}من التقفيل اللي فات (لحد ${dayLabel(c.to)})</span></span>
+      <div class="side"><button class="chip sm" onclick="app.clOpen('got','${k}')">${loanFor==='got:'+k?'اقفل':'وصل'}</button>
+      <button class="chip sm" onclick="app.clOpen('cl','${k}')">${loanFor==='cl:'+k?'اقفل':'خدتها'}</button></div>
     </div>
     ${loanFor==='got:'+k?`<div class="inline">
       <div class="hint">حد حوّلهالك أو اداهالك كاش. حسابات ${esc(bookName())} مش هتتأثر.</div>
@@ -8238,12 +8245,11 @@ ${s.cycle==='trial'
     <div class="alert">
       ${RAIL(2,p.d)}
       <span class="g"><span class="t">سحب متكرر — ${subWhoH(s)}</span>
-        <span class="s" style="display:block">اتسحب تاني ${dLabel(p.d)}${
+        <span class="s" style="display:block">${usd?alAmt(s.amount,'USD'):alAmt(p.paid,'EGP')}اتسحب تاني ${dLabel(p.d)}${
           usd?` · <span class="n">${fmt(p.paid)}</span> ${((D.txns.find(x=>x.id===p.t)||{}).hold)?'محجوز':'بالتقريب'}`:(p.feePending?` · تدبير تقريبًا <span class="n">${fmt(p.fee)}</span>`:'')}</span></span>
-      <div class="side"><span class="vl" style="white-space:nowrap">${usd?money(s.amount,'USD'):money(p.paid,'EGP')}</span>
-      <button class="chip sm" onclick="app.undoDup('${s.id}','${p.t}')">رجعت</button>
-      ${(usd&&canHoldFix(D.txns.find(x=>x.id===p.t)))?`<button class="chip sm${feeFor===key&&feeMode==='hold'?' on':''}" onclick="app.startFeeFix('${esc(key)}','hold')">محجوز</button>`:''}
-      <button class="chip sm${feeFor===key&&feeMode!=='hold'?' on':''}" onclick="app.startFeeFix('${esc(key)}','final')">أكّد المبلغ</button></div>
+      <div class="side"><button class="chip sm" onclick="app.undoDup('${s.id}','${p.t}')">رجعت</button>
+      ${(usd&&canHoldFix(D.txns.find(x=>x.id===p.t)))?`<button class="chip sm" onclick="app.startFeeFix('${esc(key)}','hold')">${feeFor===key&&feeMode==='hold'?'اقفل':'محجوز'}</button>`:''}
+      <button class="chip sm" onclick="app.startFeeFix('${esc(key)}','final')">${feeFor===key&&feeMode!=='hold'?'اقفل':'أكّد المبلغ'}</button></div>
     </div>
     ${feeFor===key?(usd?(function(){const tx=D.txns.find(x=>x.id===p.t);
       return (feeMode==='hold'&&canHoldFix(tx))?`<div class="inline">
@@ -9829,7 +9835,7 @@ function scanWho(){
     return {name:n,share:by[n],cover,def,owe:v};});
 }
 function vchPickerScan(total){
-  const sel=scanVchs(), live=(D.vouchers||[]).filter(v=>vchLive(v)||sel.indexOf(v.id)>-1);
+  const sel=scanVchs(), live=vchSort((D.vouchers||[]).filter(v=>vchLive(v)||sel.indexOf(v.id)>-1));
   if(!live.length)return '';
   const used=sel.reduce((a,id)=>a+vchAmt(id),0), left=Math.round((total-used)*100)/100;
   const ok=live.filter(x=>sel.indexOf(x.id)>-1||Number(x.amount)<=left+0.005);
@@ -10517,7 +10523,7 @@ function wAccounts(){
           <button class="btn ghost" data-need="~goalnm +goalamt" onclick="app.addGoal('${a.id}')">ضيف</button>`:''}
         <label class="f" style="margin-top:12px">${a.credit?'المتاح دلوقتي':'الرصيد الحالي'}</label>
         <input class="f" id="balin" type="text" inputmode="decimal" value="${n2(isSave(a)?shownBal(a):b[a.id])}" oninput="numFix(this,1)">
-        <button class="btn ghost" data-need="balin" style="margin-top:14px" onclick="app.setBalance('${a.id}')">ظبّط الرصيد</button>
+        <button class="btn" data-need="balin" style="margin-top:14px" onclick="app.setBalance('${a.id}')">ظبّط الرصيد</button>
       </div>`:''}
       ${payCard.id===a.id?`<div id="payc-${a.id}" style="padding:4px 16px 20px;background:var(--surf2)">
         <div class="sec-h" style="margin:14px 0 4px"><h3 style="font-size:14px">سداد ${esc(a.name)}</h3>
@@ -10535,7 +10541,7 @@ function wAccounts(){
         <button class="btn ghost" onclick="app.cancelPayCard()">إلغاء</button>
       </div>`:''}`}).join('')}
     </div>
-    <div class="sec">${!(showAddAcc||!D.accounts.length)?`<button class="btn ghost" onclick="app.toggleAddAcc()">ضيف حساب</button>`:`<div class="sec-h"><h3>ضيف حساب</h3>${D.accounts.length?'<button class="chip sm" onclick="app.toggleAddAcc()">إلغاء</button>':''}</div>
+    <div class="sec">${!(showAddAcc||!D.accounts.length)?`<button class="btn ghost" onclick="app.toggleAddAcc()">ضيف حساب</button>`:`<div class="sec-h"><h3>ضيف حساب</h3></div>
       <label class="f">اسم الحساب <b>*</b></label>
       <input class="f" id="newacc" value="${esc(accDraft.name)}" oninput="app.accSet('name',this.value)">
       <label class="f">نوع الحساب <b>*</b></label>
@@ -10584,21 +10590,15 @@ function wAccounts(){
       ${accDraft.credit?'':`<label class="f">الرصيد الحالي${(fxOn()&&FXTYPES.indexOf(accDraft.atype)>-1&&accDraft.cur&&accDraft.cur!=='EGP')?' ('+esc(fxName(accDraft.cur))+')':''} <b>*</b></label>
         <input class="f" id="newbal" type="text" inputmode="decimal" value="${esc(accDraft.bal)}" oninput="app.accSet('bal',numFix(this,1))">
         <div class="hint">لو لسه فاضي اكتب 0.</div>`}
-      <button class="btn" id="accadd" ${accAddOk()?'':'disabled'} onclick="app.addAccount()">احفظ</button>`}
+      <button class="btn" id="accadd" ${accAddOk()?'':'disabled'} onclick="app.addAccount()">احفظ</button>
+      ${D.accounts.length?'<button class="btn ghost" onclick="app.toggleAddAcc()">إلغاء</button>':''}`}
     </div>
   </div>`;
 }
 
 function wVouchers(){
   const src=D.vouchers||[];
-  const list=src.map((v,i)=>({v:v,i:i}))
-    .sort((a,b)=>{
-      const ra=vchRank(a.v), rb=vchRank(b.v);
-      if(ra!==rb)return ra-rb;
-      const da=String(a.v.expiry||''), db=String(b.v.expiry||'');
-      if(da!==db)return da<db?1:-1;
-      return b.i-a.i;
-    }).map(x=>x.v);
+  const list=vchSort(src);
   const live=list.filter(vchLive);
   const tot=live.reduce((a,v)=>a+(Number(v.amount)||0),0);
   const ok=vchAddOk();
@@ -10642,7 +10642,7 @@ function wVouchers(){
     ${list.length?list.map((v,i)=>{
       const dead=!vchLive(v), end=vchRank(v)===2, hd=end&&(!i||vchRank(list[i-1])!==2)?doneRow('vch','فاوتشرات خلصت',list.filter(x=>vchRank(x)===2).length):'';
       if(end&&!lvMoreT.vch)return hd;
-      return hd+`<div class="panel" style="padding:15px 16px;margin-bottom:10px;${dead?'opacity:.5':''}">
+      return hd+`<div class="panel${dead?' fd':''}" style="padding:15px 16px;margin-bottom:10px">
         <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px">
           <span class="n" style="font-size:16px;font-weight:600;letter-spacing:1px">${esc(v.code)}</span>
           <span class="n" style="font-size:15px;font-weight:600;color:${dead?'var(--muted)':'var(--mint)'}">${fmt(v.amount)}</span>
@@ -10716,7 +10716,7 @@ const dVchOver=()=>draft.kind==='expense'&&dVchs().length>0&&dVchSum()>entryNet(
 function vchBoxLive(){const box=document.getElementById('vchbox');
   if(box)box.innerHTML=(draft.kind==='expense'&&draft.cur==='EGP'&&!isFxAcc(draft.account)&&draft.account!=='__other__')?vchPicker(entryNet()):'';}
 function vchPicker(total){
-  const sel=dVchs(), live=(D.vouchers||[]).filter(v=>vchLive(v)||sel.indexOf(v.id)>-1);
+  const sel=dVchs(), live=vchSort((D.vouchers||[]).filter(v=>vchLive(v)||sel.indexOf(v.id)>-1));
   if(!live.length)return '';
   /* اللي هيتخصم من الحساب الأساسي = بعد الخصم والفاوتشرات، ناقص الجزء اللي من الحساب التاني (زي الحفظ بالظبط) */
   const used=dVchSum(), left=Math.round((total-used)*100)/100, mainLeft=Math.max(0,Math.round((left-(partUsed('entry')?partAmt('entry'):0))*100)/100);
@@ -10869,28 +10869,28 @@ function lineAlerts(rows){
   const salNext=sal?nextSalary():'';
   const afterSal=sal?L.filter(l=>daysTo(l.next)>lineAhead()&&lineNextPay(l)>0&&(l.since||'')<=sal
     &&l.next<salNext&&!D.txns.some(t=>t.line===l.id&&t.date>=sal)).sort((a,b)=>a.next<b.next?-1:a.next>b.next?1:0):[];
-  const btn=(l,m,t,on)=>`<button class="chip sm${on?' on':''}" onclick="app.lineGo('${l.id}','${m}')">${t}</button>`;
+  const btn=(l,m,t)=>`<button class="chip sm" onclick="app.lineGo('${l.id}','${m}')">${t}</button>`;
   /* نفس اليوم = تنبيه واحد */
   const byDay=a=>{const g={};a.forEach(l=>{(g[l.next]=g[l.next]||[]).push(l);});return Object.keys(g).sort().map(k=>g[k]);};
   byDay(due).forEach(G=>rows.push(`<div class="alert">${RAIL(2,G[0].next)}
     <span class="g"><span class="t">${G.length>1?'الباقات':esc(lineTitle(G[0]))} اتجددت؟</span>
       <span class="s" style="display:block">${G.map(l=>(G.length>1?esc(lineTitle(l))+': ':'')+'الرصيد <span class="n">'+fmt(lineBal(l))+'</span> · الباقة <span class="n">'+fmt(l.price)+'</span>').join('<br>')}</span></span>
-    <div class="side">${G.map(l=>btn(l,'renew',G.length>1?'اتجددت '+esc(lineShort(l)):'اتجددت',1)).join('')}
+    <div class="side">${G.map(l=>btn(l,'renew',G.length>1?'اتجددت '+esc(lineShort(l)):'اتجددت')).join('')}
       <button class="chip sm" onclick="app.lineWait('${G.map(l=>l.id).join(',')}')">لسه</button></div></div>`));
   byDay(soon).forEach(G=>rows.push(`<div class="alert">${RAIL(3,G[0].next)}
     <span class="g"><span class="t">${G.map(l=>esc(lineTitle(l))).join(' و')} ${G.length>1?'بيتجددوا':'بتتجدد'} ${dn1(G[0].next)}</span>
       <span class="s" style="display:block">${G.map(l=>(G.length>1?esc(lineTitle(l))+': ':'')+'محتاج تشحن تقريبًا <span class="n">'+fmt(lineNextPay(l))+'</span>').join('<br>')}</span></span>
-    <div class="side">${G.map(l=>btn(l,'charge',G.length>1?'شحنت '+esc(lineShort(l)):'شحنت',1)).join('')}${G.map(l=>btn(l,'renew',G.length>1?'جددت بدري — '+esc(lineShort(l)):'جددت بدري')).join('')}</div></div>`));
+    <div class="side">${G.map(l=>btn(l,'charge',G.length>1?'شحنت '+esc(lineShort(l)):'شحنت')).join('')}${G.map(l=>btn(l,'renew',G.length>1?'جددت بدري — '+esc(lineShort(l)):'جددت بدري')).join('')}</div></div>`));
   if(afterSal.length)rows.push(`<div class="alert">${RAIL(3,sal)}
     <span class="g"><span class="t">اشحن رصيد</span>
       <span class="s" style="display:block">${afterSal.map(l=>esc(lineTitle(l))+' تقريبًا <span class="n">'+fmt(lineNextPay(l))+'</span> · بتتجدد '+dayLabel(l.next)).join('<br>')}</span></span>
-    <div class="side">${afterSal.map(l=>btn(l,'charge',afterSal.length>1?'شحنت '+esc(lineShort(l)):'شحنت',1)).join('')}</div></div>`);
+    <div class="side">${afterSal.map(l=>btn(l,'charge',afterSal.length>1?'شحنت '+esc(lineShort(l)):'شحنت')).join('')}</div></div>`);
 }
 /* اشتراك وقفت تجديده (حتى لو مدته لسه ماخلصتش): بينزل تحت وباهت زي الفاوتشر المستخدم */
 const subStopped=s=>s.cycle!=='trial'&&!!s.cancelAtEnd;
 function subStoppedCard(s){
   const open=resFor===s.id, cur=s.cur==='USD'?'بالدولار':'بالجنيه';
-  return `<div class="panel" id="sub-${s.id}" style="padding:15px 16px;margin-bottom:10px;${open?'':'opacity:.5'}">
+  return `<div class="panel fd" id="sub-${s.id}" style="padding:15px 16px;margin-bottom:10px">
     <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px">
       <span style="font-family:var(--f-disp);font-size:14.5px;font-weight:600">${esc(s.name)}</span>
       <span style="font-size:15px;font-weight:600;white-space:nowrap">${money(Number(s.amount)||0,s.cur)}</span>
@@ -11259,7 +11259,7 @@ function wIns(){
     ${list.length?list.map((i,k)=>({i,k})).sort((a,b)=>(insDone(a.i)?1:0)-(insDone(b.i)?1:0)||a.k-b.k).map(x=>x.i).map(i=>{
       /* القسط اللي خلص بينزل تحت وباهت (زي الفاوتشر المستخدم) */
       const paid=Number(i.paid)||0,done=insDone(i),allM=i.mode==='bank'?(Number(i.months)||0):insAllN(i),lastA=insLastAmt(i);
-      return `<div class="panel" id="pay-${i.id}" style="padding:15px 16px;margin-bottom:10px${done?';opacity:.5':''}">
+      return `<div class="panel${done?' fd':''}" id="pay-${i.id}" style="padding:15px 16px;margin-bottom:10px">
         <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px">
           <span style="font-family:var(--f-disp);font-size:14.5px;font-weight:600">${esc(i.name)}</span>
           <span class="n" style="font-size:15px;font-weight:600">${fmt(i.monthly)}</span>
@@ -11271,12 +11271,11 @@ function wIns(){
         </div>
         <div style="font-size:11.5px;color:var(--muted);margin-top:6px">${insSrcLabel(i)}${insAhead(i)>0?` · مدفوع مقدم <span class="n">${insAhead(i)}</span> شهر`:''}</div>
         ${insLast(i)?`<div style="font-size:11.5px;color:var(--muted);margin-top:6px">آخر دفعة: ${dLabel(insLast(i).d)} · ${insLast(i).type==='extra'?'دفعة زيادة <span class="n">'+fmt(insLast(i).amount)+'</span>':'عن شهر '+mLabel(insLast(i).m)}</div>`:''}
+        ${!done&&isCardIns(i)?`<div style="font-size:11.5px;color:var(--muted);margin-top:6px">بتدفعه مع سداد <bdi>${esc(accName(i.src))}</bdi></div>`:''}
         ${(!done&&i.mode==='bank'&&insRefunded(i))?`<div class="hint">${INS_REF}</div>`:''}
         <div class="chips" style="margin-top:12px">
           ${i.stop?`<button class="chip sm" onclick="app.insStopBack('${i.id}')">رجّع التقسيط</button>`:(!done&&i.mode==='bank')?`<button class="chip sm" onclick="app.insStopGo('${i.id}')">${insStopD&&insStopD.id===i.id?'اقفل':'البنك لغى التقسيط'}</button>`:''}
-          ${done?'':(isCardIns(i)
-            ?`<span class="hint" style="margin:0;flex:1 0 100%">بتدفعه مع سداد <bdi>${esc(accName(i.src))}</bdi></span>`
-            :`<button class="chip sm${insDue(i)?' on':''}" onclick="app.startPay('${i.id}','front')">${insDue(i)?'سدد':'ادفع'} قسط ${mLabel(insNextMonth(i))}${(!insDue(i)&&insNextMonth(i)>monthOf(today()))?' مقدم':''}</button>`)}
+          ${done||isCardIns(i)?'':`<button class="chip sm${insDue(i)?' on':''}" onclick="app.startPay('${i.id}','front')">${insDue(i)?'سدد':'ادفع'} قسط ${mLabel(insNextMonth(i))}${(!insDue(i)&&insNextMonth(i)>monthOf(today()))?' مقدم':''}</button>`}
           ${(!done&&canPostpone(i))?`<button class="chip sm" onclick="app.postponeIns('${i.id}')">أجّل شهر</button>`:''}
           ${(!done&&canPostpone(i))?`<button class="chip sm" onclick="app.startPay('${i.id}','extra')">ادفع مبلغ زيادة</button>`:''}
           <button class="chip sm" onclick="app.startInsEdit('${i.id}')">${insEdit===i.id?'اقفل':'عدّل'}</button>
@@ -11366,6 +11365,7 @@ function maintHtml(v){
       <input class="f" id="mc_warn" type="text" inputmode="numeric" value="${esc(String(c.warn||''))}" oninput="numFix(this,0)">
       <div class="hint">الجاي بيتحسب من آخر مرة مقرّبة لأقرب 100 كيلو. خانة فاضية = مايفكّركش بيها.</div>
       <button class="btn" data-need="${fil==='km'?'+mc_filterKm':''}" onclick="app.mCfgSave('${v.id}')">احفظ</button>
+      <button class="btn ghost" onclick="app.mCfgToggle()">إلغاء</button>
     </div>`:''}
     ${M.rows.map(row).join('')}
   </div>`;
@@ -11414,7 +11414,8 @@ function wVeh(){
         </div>
         ${vehRename===cur.id?`<label class="f">الاسم الجديد</label>
           <input class="f" id="vehnewname" value="${esc(cur.name)}">
-          <button class="btn" data-need="~vehnewname" onclick="app.saveVehName('${cur.id}')">احفظ</button>`:''}
+          <button class="btn" data-need="~vehnewname" onclick="app.saveVehName('${cur.id}')">احفظ</button>
+          <button class="btn ghost" onclick="app.renameVeh('${cur.id}')">إلغاء</button>`:''}
       </div>`;})():'<div class="empty" style="padding:22px 10px">ماسجلتش مركبات لسه.<br><span style="font-size:12px">ضيف سكوتر أو عربية عشان تتابع بنزينها وصيانتها وأوراقها.</span></div>'}
 
     ${showVeh?`<div class="panel" style="padding:15px 16px;margin-top:12px">
@@ -11495,7 +11496,7 @@ function wCerts(){
           ${(!c.redeemed&&certSecuredBy(c))?`<span style="display:block">ضامنة ${esc(certSecuredBy(c).name)}</span>`:''}</span></span>
         <span class="vl" style="color:var(--mint)">${c.redeemed||(certOver(c)&&!certWaiting(c))?'—':fmt(c.monthly)}</span>
       </div>
-      <div class="chips" style="padding:0 16px 14px;margin-top:-4px;border-bottom:1px solid var(--line)${c.redeemed?';opacity:.5':''}">
+      <div class="chips" style="padding:0 16px 14px;margin-top:-4px;border-bottom:1px solid var(--line)">
         ${certEarlyOk(c)?`<button class="chip sm${certWaiting(c)||certEarly===c.id?' on':''}" onclick="app.certPayOpen('${c.id}')">نزل؟</button>`:''}
         ${c.redeemed?'':`<button class="chip sm" onclick="app.startCertEdit('${c.id}')">${certEdit===c.id?'اقفل':'عدّل'}</button>`}
         <span style="margin-inline-start:auto;display:flex;gap:8px">${delBtn('cert'+c.id,`app.delCert('${c.id}')`)}</span>
@@ -11529,6 +11530,7 @@ function wCerts(){
         <label class="f">العائد بيدخل على</label>
         ${pickRow('cer'+c.id,certRetAccs().map(a=>({id:a.id,label:esc(a.name)})),c.account,"app.certEditRet_"+c.id)}
         <button class="btn" data-need="${[Number(c.amount)>0&&'+camt',Number(c.monthly)>0&&'+cmo',c.end&&'~cend'].filter(Boolean).join(' ')}" data-day="cday|${Number(c.day)||0}" data-after="cend|${c.start||''}|تاريخ التجديد لازم يبقى بعد يوم ${c.type==='deposit'?'الإيداع':'الشراء'}." onclick="app.saveCertEdit('${c.id}')">احفظ</button>
+        <button class="btn ghost" onclick="app.cancelCertEdit()">إلغاء</button>
         ${certSecuredBy(c)
           ?`<div class="hint">ضامنة ${esc(certSecuredBy(c).name)} — عشان تكسرها لازم توقف الكارت الأول.</div>`
           :`<label class="f">كسرتها؟</label>
@@ -11536,7 +11538,6 @@ function wCerts(){
             ${D.psplit?wsvCard(certWsv[c.id],"((v)=>app.certWsvSet('"+c.id+"',v))",'cwsv'+c.id):''}
             <button class="btn ghost"${D.psplit&&!certWsv[c.id]?' disabled':''} onclick="app.breakCert('${c.id}')">كسرتها</button>
             <div class="hint">المبلغ هيدخل على <bdi>${esc(accName(c.bank||c.account))}</bdi>.</div>`}
-        <button class="btn ghost" onclick="app.cancelCertEdit()">إلغاء</button>
       </div>`:''}`).join('')}</div>`:'<div class="empty" style="padding:18px 10px">مفيش حاجة مسجلة.</div>'}
 
   </div>`;
@@ -12075,14 +12076,13 @@ function priceSetHtml(){
 /* الإعدادات ← «دفتر المكتب»: مفتوح ولا مقفول، والاسم وحد الرسوم بـ«احفظ» واحد، ومسح بياناته */
 function officeSetHtml(){
   const on=officeOn();
-  return stc('',`${yesNo('officeon',on,'app.setOfficeOn','مقفول','شغّال')}<div class="hint">هيظهر فوق جنب «فلوسي».</div>`)
+  return stc('',`${on&&hasOfficeData()?'<div class="chips"><button class="chip sm" disabled>مقفول</button><button class="chip sm on">شغّال</button></div>':yesNo('officeon',on,'app.setOfficeOn','مقفول','شغّال')}<div class="hint">هيظهر فوق جنب «فلوسي».</div>`)
     +(on?stc('اسم الدفتر',`<input class="f" id="bknamein" placeholder="المكتب" value="${esc(D.bookName||'')}">
         <div class="hint">الاسم ده بيظهر فوق جنب «فلوسي»، وفي عناوين الدفتر.</div>`)
       +stc('حد الرسوم',`${setNum('ofeelim',D.ofeeLimit)}
         <div class="hint">رسوم مصاريف الدفتر بتتحسب عليك، ولما توصل الحد ده بيجيلك تنبيه تاخدها.</div>`)
       +`<button class="btn" data-need="+ofeelim" data-why="حد الرسوم لازم يبقى أكبر من 0." onclick="app.saveBook()">احفظ</button>`:'')
     +((on&&hasOfficeData())?`
-        <div class="note warn">فيه بيانات مسجلة في الدفتر ده، فمش هينفع تقفله. امسحها الأول.</div>
         ${(function(){
           const b=balances('office');
           const held=D.accounts.filter(a=>Math.abs(b[a.id]||0)>0.01);
@@ -12091,16 +12091,16 @@ function officeSetHtml(){
           const hds=holders().filter(h=>Math.abs(b[h.id]||0)>0.01);
           if(held.length||loan||fees||hds.length){
             const parts=[];
-            held.forEach(a=>parts.push(esc(a.name)+' <span class="n">'+fmt(b[a.id])+'</span>'));
-            hds.forEach(h=>parts.push('مع '+esc(h.who)+' <span class="n">'+fmt(b[h.id])+'</span>'));
-            if(loan)parts.push('سلفة عهدة <span class="n">'+fmt(Math.abs(loanBalance()))+'</span>');
-            if(fees)parts.push('رسوم ليك <span class="n">'+fmt(ofeeBalance())+'</span>');
-            return `<div class="note warn">لسه فيه رصيد عهدة: ${parts.join(' · ')}. اقفل الفترة أو سدّد الباقي الأول.</div>`;
+            held.forEach(a=>parts.push('<bdi>'+esc(offAccLabel(a))+'</bdi> <span class="n">'+fmt(b[a.id])+'</span>'));
+            hds.forEach(h=>parts.push('مع <bdi>'+esc(h.who)+'</bdi> <span class="n">'+fmt(b[h.id])+'</span>'));
+            if(loan)parts.push((loanBalance()>0?'عليك للعهدة':'العهدة عليها ليك')+' <span class="n">'+fmt(Math.abs(loanBalance()))+'</span>');
+            if(fees)parts.push('رسوم '+esc(bookName())+' ليك <span class="n">'+fmt(ofeeBalance())+'</span>');
+            return `<div class="note warn"><b>مش هينفع تقفل الدفتر غير لما تقفل الفترة وتصفّي الرصيد</b><br>${parts.join('<br>')}</div>`;
           }
-          return confirmKey==='owipe'
+          return '<div class="note warn"><b>مش هينفع تقفل الدفتر غير لما تمسح العمليات المتسجلة فيه</b></div>'+(confirmKey==='owipe'
             ?`<button class="btn danger" onclick="app.wipeOffice()">أكّد مسح بيانات الدفتر</button>
               <button class="btn ghost" onclick="app.cancelDel()">إلغاء</button>`
-            :`<button class="btn danger" onclick="app.askDel('owipe')">امسح بيانات الدفتر</button>`;})()}`:'');
+            :`<button class="btn danger" onclick="app.askDel('owipe')">امسح بيانات الدفتر</button>`);})()}`:'');
 }
 /* الإعدادات ← «باقات بالرصيد» */
 const lineSetHtml=()=>stc('بياخد كام % من اللي بتدفعه؟',`${setNum('lc_pct',linePct())}
@@ -12357,8 +12357,8 @@ const accSetHtml=()=>{accCfgSync();return `
         ${D.accounts.length>1?`<div class="chips" style="margin-top:14px">
           ${delBtn('acc'+a.id,`app.delAccount('${a.id}')`,'امسح الحساب وعملياته')}
         </div>`:''}
-        <button class="btn" id="accsave${a.id}" ${accCfgOk(a.id)?'':'disabled'} onclick="app.saveAccount('${a.id}')">احفظ</button>
-        <button class="btn ghost" onclick="app.openAccCfg('')">إلغاء</button>
+        ${feeEd&&feeEd.acc===a.id&&feeAccOk(a)?'':`<button class="btn" id="accsave${a.id}" ${accCfgOk(a.id)?'':'disabled'} onclick="app.saveAccount('${a.id}')">احفظ</button>
+        <button class="btn ghost" onclick="app.openAccCfg('')">إلغاء</button>`}
       </div>`}).join('')}`;};
 const sugN=n=>n?plural(n,'اقتراح واحد','اقتراحين','اقتراحات','اقتراح'):'';
 const catN=n=>plural(n,'تصنيف واحد','تصنيفين','تصنيفات','تصنيف');
@@ -17024,10 +17024,8 @@ const appRaw={
     confirmKey='';save();render();app.toast('اتمسحت');
   },
   setOfficeOn(v){
-    if(!v&&hasOfficeData()){
-      alert('فيه بيانات مسجلة في دفتر '+bookName()+'. امسحها الأول لو عايز تقفل الدفتر.');
-      return;
-    }
+    /* «مقفول» مقفول على الشاشة والسبب مكتوب تحت (officeSetHtml) */
+    if(!v&&hasOfficeData())return;
     D.officeOn=!!v;
     if(!v){book='me';try{localStorage.setItem(BKEY,'me');}catch(e){}}
     save();render();

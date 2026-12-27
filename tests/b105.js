@@ -15,7 +15,7 @@ const sub=o=>Object.assign({id:'s1',name:'اشتراك',amount:100,cur:'EGP',cyc
 // --- الشاشة
 {const {run,V}=boot(seed({}),NOW);
   run("app.go('wallet');wtab='subs';render();app.toggleSub();");
-  t('«النوع»: أسبوعي · شهري · تجربة مجانية · باقة برصيد', ['أسبوعي','شهري','تجربة مجانية','باقة برصيد'].every(x=>V().indexOf('>'+x+'</button>')>-1));
+  t('«النوع»: بالأسابيع · بالشهور · تجربة مجانية · باقة برصيد', ['بالأسابيع','بالشهور','تجربة مجانية','باقة برصيد'].every(x=>V().indexOf('>'+x+'</button>')>-1));
   t('الصف التاني بيبدأ على «كل شهر»', /chip sm on" onclick="[^"]*">كل شهر</.test(V())&&V().indexOf('>كل 6 شهور<')>-1&&V().indexOf('>عدد تاني<')>-1);
   run("app.cycSet('sub','','cycle','weekly');");t('أسبوعي: «كل أسبوع» و«كل أسبوعين» والأول متختار', /chip sm on" onclick="[^"]*">كل أسبوع</.test(V())&&V().indexOf('>كل أسبوعين<')>-1);
   run("app.cycSet('sub','','cycle','monthly');app.cycSet('sub','','every','o');");t('«عدد تاني» بيسأل «كل كام شهر؟»', V().indexOf('كل كام شهر؟')>-1);
