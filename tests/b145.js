@@ -97,7 +97,7 @@ const K=(run,n)=>run(`lvKey(${JSON.stringify(n)})`);
 { // --- التنبيه وصف الرئيسية
   const {run,V}=boot(S({cutSug:{}}));run("lvSuggest('مشروب أزرق','less');");
   run("app.go('home');alertsOpen=true;render();");let s=strip(V());
-  t('تنبيه «اقتراحات مستنية رأيك» بالعدد: 3 حاجات', /اقتراحات مستنية رأيك 3 حاجات — أقلله، أبطّله، ولا لأ؟ راجع/.test(s), s.slice(s.indexOf('محتاج انتباهك'),s.indexOf('محتاج انتباهك')+400));
+  t('تنبيه «اقتراحات مستنية رأيك» بالعدد: 3 حاجات', /اقتراحات مستنية رأيك 3 حاجات — أبطّله، أقلله، ولا لأ؟ راجع/.test(s), s.slice(s.indexOf('محتاج انتباهك'),s.indexOf('محتاج انتباهك')+400));
   t('صف «اللي بتقلله وتبطّله» مستخبي لحد أول اختيار', V().indexOf('class="crow" onclick="app.goCut()"')<0&&s.indexOf('أقلله · ')<0);
   run("app.goCut();");t('«راجع» بتفتح القايمة في الإعدادات', run("tab")==='settings'&&run("setPg")==='cutlv'&&V().indexOf('class="lvs"')>-1);
   run("app.lvSetCat('snacks','quit');app.go('home');render();");s=strip(V());

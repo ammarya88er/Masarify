@@ -64,10 +64,10 @@ const mk=o=>boot(seed(Object.assign({accounts:ACC},o||{})),NOW);
   t('من الكاش: مابتتملاش', run("draft.feeAmt")==='');
   run("D.xferFee=Object.assign(xfeeCfg(),{min:1});save();");t('من الإعدادات', run("xferFeeFor(100)")===1);
 }
-{ // «أقلله أو أبطّله؟» في التسجيل: بيظهر لما تكتب اسم في الملاحظة
+{ // «أبطّله أو أقلله؟» في التسجيل: بيظهر لما تكتب اسم في الملاحظة
   const {run,V}=mk();run("app.go('add');app.setKind('expense');app.setCat('eatout');");
-  t('من غير اسم: مفيش الزرار', V().indexOf('أقلله أو أبطّله؟')<0);
-  run("app.dset('note','مونستر');app.setCat('eatout');");t('مع اسم: بيظهر', V().indexOf('أقلله أو أبطّله؟')>-1);
+  t('من غير اسم: مفيش الزرار', V().indexOf('أبطّله أو أقلله؟')<0);
+  run("app.dset('note','مونستر');app.setCat('eatout');");t('مع اسم: بيظهر', V().indexOf('أبطّله أو أقلله؟')>-1);
 }
 t('الكود القديم اتشال', !/function (chargeSub|autoCharge|chargedAlready|beforeChargeTime)\(/.test(require('fs').readFileSync(__dirname+'/s0.js','utf8')));
 done();

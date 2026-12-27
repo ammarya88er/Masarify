@@ -23,7 +23,9 @@ const ex=(id,amt,date,item,note,o)=>Object.assign({id:id,book:'office',kind:'exp
   t('العمولة لسه ماتجاوبتش: الزرار مقفول', /id="closebtn" disabled/.test(V()));
   t('الشرح: نصيب المكتب في CIB هيتحول، والكاش يدخل كاشك', V().indexOf('هيتحول على طول')>-1&&V().indexOf('في كاش العهدة هتدخل كاش')>-1);
   run("app.setCloseFee(true);");
-  t('أيوه من غير مبلغ: لسه مقفول', /id="closebtn" disabled/.test(V()));
+  t('أيوه: الرسوم اتملت لوحدها (0.1% بحد أقصى 20)، والزرار فتح', run('closeFeeAmt')==='20'&&/value="20"/.test(V())&&!/id="closebtn" disabled/.test(V()), run('closeFeeAmt'));
+  run("app.setCloseFeeAmt('');render()");t('مسحتها: مقفول', /id="closebtn" disabled/.test(V()));
+  run("app.setCloseFee(false)");t('«لأ»: اتشالت', run('closeFeeAmt')==='');run("app.setCloseFee(true)");
   run("app.setCloseFeeAmt('5');render();app.closePeriod();");
   t('اتقفل', run("D.closings.length")===1);
   t('شريط التراجع: «قفلت الفترة»', run("lastUndo&&lastUndo.label")==='قفلت الفترة', run("lastUndo&&lastUndo.label"));

@@ -155,7 +155,7 @@ const P=run=>JSON.parse(run("JSON.stringify(partsView())"));
 }
 { // اختيار التصنيفات: من غير فواتير ورسوم وفلوس الناس والاشتراكات، والأكتر استخدامًا مع «كل التصنيفات»
   const {run,V}=boot(base(),NOW);
-  run("stampQ();D.psplit={start:'2026-10-14',q:0,a0:0,l0:0,m0:15000,v:4};save();");
+  run("stampQ();D.psplit={start:'2026-10-14',q:0,a0:0,l0:0,m0:15000,v:4};D.txns.find(t=>t.id==='rc').items[2].who='';save();");   // صنف حد تاني تصنيفه مابيتحسبش من اللي بتستخدمه
   run("app.go('settings');app.openSet('food');app.foodCatsEdit();");
   const sv=strip(V()), i=sv.indexOf('التصنيفات اللي بتتحسب أكل'), part=sv.slice(i,sv.indexOf('نصيبك بس',i));
   t('التصنيفات اللي مالهاش دعوة مش موجودة', !/فواتير|عمولات ورسوم|فلوس عند الناس|اشتراكات/.test(part), part);
