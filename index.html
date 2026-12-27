@@ -2931,9 +2931,9 @@ function recordAccFee(a,f,amt){
   D.txns.unshift(t);f.next=feeNext(f);sortTxns();
 }
 const feeEdNow=f=>({name:f.name,amount:Number(f.amount)>0?String(f.amount):'',cycle:f.cycle||'m',next:f.next});
-function feeEdSync(){if(!feeEd||!feeEd.id)return;const a=D.accounts.find(x=>x.id===feeEd.acc), f=((a&&a.fees)||[]).find(x=>x.id===feeEd.id);if(f)feeEd.was=draftSync(feeEd,feeEd.was,feeEdNow(f));}
+function feeEdSync(){if(!feeEd||!feeEd.id)return;const a=D.accounts.find(x=>x.id===feeEd.acc), f=((a&&a.fees)||[]).find(x=>x.id===feeEd.id);if(f)feeEd.was=draftSync(feeEd,feeEd.was,feeEdNow(f));else feeEd=null;/* اتمسح من جهاز تاني أو بـ«تراجع» */}
 function accFeesHtml(a){
-  const L=a.fees||[], ed=feeEd&&feeEd.acc===a.id?feeEd:null;feeEdSync();
+  feeEdSync();const L=a.fees||[], ed=feeEd&&feeEd.acc===a.id?feeEd:null;
   const form=`<div class="inline">
       <label class="f">الاسم</label>
       <input class="f" value="${esc(ed?ed.name:'')}" placeholder="رسوم الحساب" oninput="app.feeEdSet('name',this.value)">
@@ -12092,7 +12092,7 @@ function officeSetHtml(){
           if(held.length||loan||fees||hds.length){
             const parts=[];
             held.forEach(a=>parts.push('<bdi>'+esc(offAccLabel(a))+'</bdi> <span class="n">'+fmt(b[a.id])+'</span>'));
-            hds.forEach(h=>parts.push('مع <bdi>'+esc(h.who)+'</bdi> <span class="n">'+fmt(b[h.id])+'</span>'));
+            hds.forEach(h=>parts.push((b[h.id]>0?'مع <bdi>'+esc(h.who):esc(bookName())+' عليه <bdi>'+esc(toName(h.who)))+'</bdi> <span class="n">'+fmt(Math.abs(b[h.id]))+'</span>'));
             if(loan)parts.push((loanBalance()>0?'عليك للعهدة':'العهدة عليها ليك')+' <span class="n">'+fmt(Math.abs(loanBalance()))+'</span>');
             if(fees)parts.push('رسوم '+esc(bookName())+' ليك <span class="n">'+fmt(ofeeBalance())+'</span>');
             return `<div class="note warn"><b>مش هينفع تقفل الدفتر غير لما تقفل الفترة وتصفّي الرصيد</b><br>${parts.join('<br>')}</div>`;
@@ -13866,7 +13866,7 @@ const appRaw={
   feeEdPick(k,v){if(!feeEd)return;feeEd[k]=v;render();},
   feeEdCancel(){feeEd=null;render();},
   feeEdSave(){
-    if(!feeEd)return;feeEdSync();const a=D.accounts.find(x=>x.id===feeEd.acc);if(!a)return;
+    feeEdSync();if(!feeEd)return;const a=D.accounts.find(x=>x.id===feeEd.acc);if(!a)return;
     const nm=String(feeEd.name||'').trim();if(!nm||!feeEd.next)return;
     if(!a.fees)a.fees=[];
     const amt=Number(onlyNum(feeEd.amount))||0, day=Number(String(feeEd.next).slice(8,10))||1;
